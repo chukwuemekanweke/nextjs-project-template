@@ -220,7 +220,7 @@ describe("Billing overview: subscription state", () => {
     expect(markup).toContain("Current period");
     expect(markup).toContain("Nov 23, 2026 – Dec 23, 2026");
     expect(markup).toContain("Next billing date");
-    expect(markup).toContain("renews automatically on Dec 22, 2026");
+    expect(markup).toContain("automatic renewal requested for Dec 22, 2026");
     expect(markup).toContain("Enabled");
     expect(markup).toContain('data-subscription-status="Active"');
     expect(markup).toContain(HISTORY_TABLE);

@@ -21,14 +21,21 @@ export const billingRoutes = {
   checkout: "/billing/checkout",
   /**
    * Provider return destinations. The backend sends absolute versions of the
-   * success/cancelled routes to Bachs (`Payments:Bachs:SuccessUrl` and
-   * `Payments:Bachs:CancelUrl`); each route verifies the purchase with the
-   * backend before showing an outcome. `checkoutReturn` is the hint-free
-   * equivalent for providers with a single return URL.
+   * success/cancelled routes to Bachs through the intent-specific
+   * `Payments:Bachs:ReturnUrls:SubscriptionPurchase` configuration and appends
+   * the purchase id. Each route verifies that purchase with the backend before
+   * showing an outcome. `checkoutReturn` is the hint-free equivalent for
+   * providers with a single return URL.
    */
   checkoutReturn: "/billing/checkout/return",
   checkoutSuccess: "/billing/checkout/success",
   checkoutCancelled: "/billing/checkout/cancelled",
+  checkoutReturnForPurchase: (purchaseId: string) =>
+    `/billing/checkout/return?${new URLSearchParams({ purchaseId }).toString()}`,
+  checkoutSuccessForPurchase: (purchaseId: string) =>
+    `/billing/checkout/success?${new URLSearchParams({ purchaseId }).toString()}`,
+  checkoutCancelledForPurchase: (purchaseId: string) =>
+    `/billing/checkout/cancelled?${new URLSearchParams({ purchaseId }).toString()}`,
   purchase: (purchaseId: string) =>
     `/billing/purchases/${encodeURIComponent(purchaseId)}`,
   checkoutForPlan: (planId: string, billingInterval?: string) =>

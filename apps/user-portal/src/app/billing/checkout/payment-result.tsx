@@ -78,15 +78,21 @@ export function PaymentResultCard({
 export function PaymentResultSummary({
   amount,
   amountLabel,
+  paymentMethod,
   planDetail,
   planName,
+  provider,
   reference,
+  status,
 }: Readonly<{
   amount: string;
   amountLabel: string;
+  paymentMethod?: string | undefined;
   planDetail?: string | undefined;
   planName?: string | undefined;
+  provider?: string | undefined;
   reference?: string | undefined;
+  status?: string | undefined;
 }>) {
   return (
     <div className="border-border bg-surface-2 rounded-lg border p-4">
@@ -111,6 +117,11 @@ export function PaymentResultSummary({
               ]
             : []),
           { label: amountLabel, value: amount },
+          ...(provider ? [{ label: "Provider", value: provider }] : []),
+          ...(paymentMethod
+            ? [{ label: "Payment method", value: paymentMethod }]
+            : []),
+          ...(status ? [{ label: "Status", value: status }] : []),
           ...(reference
             ? [
                 {

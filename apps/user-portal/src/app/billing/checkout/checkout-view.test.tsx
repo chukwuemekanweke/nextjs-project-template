@@ -232,7 +232,7 @@ describe("CheckoutView", () => {
     expect(markup).toMatch(inputWith(AUTO_RENEW, 'checked=""'));
     expect(markup).toContain("Renew automatically at the end of each year");
     expect(markup).toContain("Yearly subscription");
-    expect(markup).toContain("Renews automatically each year.");
+    expect(markup).toContain("Automatic renewal is requested for each year");
     expect(markup).toContain("/ year");
 
     hooks.useRememberedCheckoutAttempt.mockReturnValue({
@@ -244,9 +244,9 @@ describe("CheckoutView", () => {
       planId: PLAN_ID,
     });
     markup = render();
-    expect(markup).toContain("Does not renew automatically.");
+    expect(markup).toContain("Automatic renewal is off.");
     expect(markup).toContain("Access ends at the end of the paid year");
-    expect(markup).not.toContain("Renews automatically each year.");
+    expect(markup).not.toContain("Automatic renewal is requested");
   });
 
   it("pre-selects a settled attempt's choices without reusing its checkout", () => {
@@ -283,9 +283,12 @@ describe("CheckoutView", () => {
     });
     const markup = render();
     expect(markup).toContain(
-      "Bachs does not support automatic recurring charges.",
+      "Automatic renewal is requested, but Bachs cannot be charged automatically.",
     );
-    expect(markup).toContain("Does not renew automatically.");
+    expect(markup).toContain(
+      "Automatic renewal is requested, but this checkout method cannot be charged automatically.",
+    );
+    expect(markup).toMatch(inputWith(AUTO_RENEW, 'checked=""'));
     expect(markup).not.toContain("Renews automatically each month.");
   });
 

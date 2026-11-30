@@ -379,12 +379,12 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-025"></a>GAP-017-025: Customer billing limitations (already documented)
 
 - **Severity:** low (not a blocker). **Kind:** backend-missing. **Owner:** backend.
-- **Observed:** No history filters/export, no purchaseId on history rows, no upgrade/downgrade/proration/refund/resume/immediate cancel for customers; Bachs return URLs carry no purchase id.
-- **Desired:** As listed in docs/architecture/11-subscriptions-and-billing.md.
+- **Observed:** The Bachs return-correlation subset is resolved: subscription-specific return URLs now carry `purchaseId`, and the frontend validates it for owner-scoped status recovery. Remaining limitations are no history filters/export, no purchaseId on history rows, and no upgrade/downgrade/proration/refund/resume/immediate cancel for customers.
+- **Desired:** Keep unsupported product actions absent; configure public Bachs subscription success/cancel destinations per environment.
 - **Evidence:** `docs/architecture/11-subscriptions-and-billing.md`.
 - **Prerequisite:** Backend.
-- **Acceptance criteria:** UI keeps these actions absent.
-- **Tests:** Existing billing tests.
+- **Acceptance criteria:** UI keeps unsupported actions absent; provider returns recover the same purchase without requiring browser storage and never infer payment state from the route.
+- **Tests:** Billing unit/rendering tests and payment-return browser navigation tests.
 - **Sequencing:** Backend-led.
 - **Existing tickets:** [CAF-FE-007 — Implement subscription and billing user experience](https://trello.com/c/SnrHMj1K/8-caf-fe-007-implement-subscription-and-billing-user-experience)
 - **Affected actions:** `USR-BILLING.cancel-at-period-end`, `USR-BILLING-HISTORY.filter-billing-history`, `USR-BILLING-HISTORY.export-billing-history`, `USR-BILLING-HISTORY.open-row-detail`.

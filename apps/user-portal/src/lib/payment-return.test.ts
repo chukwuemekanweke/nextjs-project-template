@@ -2,11 +2,25 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalPaymentReturnRoute,
   isAwaitingBackend,
+  parsePaymentReturnPurchaseParameter,
+  resolvePaymentReturnPurchase,
   resolvePaymentReturnView,
   type ProviderReturnHint,
 } from "./payment-return";
 
 const HINTS: ProviderReturnHint[] = ["success", "cancelled", undefined];
+const PURCHASE_ID = "019a0000-0000-7000-8000-000000000002";
+const OTHER_PURCHASE_ID = "019a0000-0000-7000-8000-000000000003";
+const attempt = {
+  autoRenew: true,
+  billingAccountOwnerType: "Stakeholder" as const,
+  billingInterval: "Monthly",
+  createdAtUtc: "2026-11-23T12:00:00Z",
+  idempotencyKey: "4d3c3a2e-6f9b-4f43-9a55-0c5b3f6f1a10",
+  paymentProviderId: "provider-link",
+  planId: "019a0000-0000-7000-8000-000000000001",
+  purchaseId: PURCHASE_ID,
+};
 const view = (status: string, hint: ProviderReturnHint) =>
   resolvePaymentReturnView({ status }, hint);
 
@@ -64,30 +78,120 @@ describe("resolvePaymentReturnView", () => {
 
 describe("canonicalPaymentReturnRoute", () => {
   it("moves confirmed outcomes to their matching route", () => {
-    expect(canonicalPaymentReturnRoute("active", "cancelled")).toBe(
-      "/billing/checkout/success",
+    expect(
+      canonicalPaymentReturnRoute("active", "cancelled", PURCHASE_ID),
+    ).toBe(`/billing/checkout/success?purchaseId=${PURCHASE_ID}`);
+    expect(canonicalPaymentReturnRoute("active", undefined, PURCHASE_ID)).toBe(
+      `/billing/checkout/success?purchaseId=${PURCHASE_ID}`,
     );
-    expect(canonicalPaymentReturnRoute("active", undefined)).toBe(
-      "/billing/checkout/success",
-    );
-    expect(canonicalPaymentReturnRoute("cancelled", "success")).toBe(
-      "/billing/checkout/cancelled",
-    );
-    expect(canonicalPaymentReturnRoute("cancelled", undefined)).toBe(
-      "/billing/checkout/cancelled",
-    );
+    expect(
+      canonicalPaymentReturnRoute("cancelled", "success", PURCHASE_ID),
+    ).toBe(`/billing/checkout/cancelled?purchaseId=${PURCHASE_ID}`);
+    expect(
+      canonicalPaymentReturnRoute("cancelled", undefined, PURCHASE_ID),
+    ).toBe(`/billing/checkout/cancelled?purchaseId=${PURCHASE_ID}`);
   });
 
   it("stays put when already on the matching route or not yet final", () => {
-    expect(canonicalPaymentReturnRoute("active", "success")).toBeUndefined();
     expect(
-      canonicalPaymentReturnRoute("cancelled", "cancelled"),
+      canonicalPaymentReturnRoute("active", "success", PURCHASE_ID),
+    ).toBeUndefined();
+    expect(
+      canonicalPaymentReturnRoute("cancelled", "cancelled", PURCHASE_ID),
     ).toBeUndefined();
     for (const pending of ["pending", "activating", "not-completed"] as const) {
       for (const hint of HINTS) {
-        expect(canonicalPaymentReturnRoute(pending, hint)).toBeUndefined();
+        expect(
+          canonicalPaymentReturnRoute(pending, hint, PURCHASE_ID),
+        ).toBeUndefined();
       }
     }
+  });
+});
+
+describe("payment-return purchase correlation", () => {
+  it("accepts one valid purchase id and rejects missing, empty, malformed, or repeated input", () => {
+    expect(parsePaymentReturnPurchaseParameter(PURCHASE_ID)).toEqual({
+      kind: "valid",
+      purchaseId: PURCHASE_ID,
+    });
+    expect(parsePaymentReturnPurchaseParameter(undefined)).toEqual({
+      kind: "absent",
+    });
+    expect(parsePaymentReturnPurchaseParameter("")).toEqual({
+      kind: "invalid",
+    });
+    expect(parsePaymentReturnPurchaseParameter("not-an-id")).toEqual({
+      kind: "invalid",
+    });
+    expect(
+      parsePaymentReturnPurchaseParameter([PURCHASE_ID, OTHER_PURCHASE_ID]),
+    ).toEqual({ kind: "invalid" });
+    expect(
+      parsePaymentReturnPurchaseParameter([PURCHASE_ID, PURCHASE_ID]),
+    ).toEqual({ kind: "invalid" });
+  });
+
+  it("uses an explicit URL id without storage and keeps matching metadata only", () => {
+    const parameter = parsePaymentReturnPurchaseParameter(PURCHASE_ID);
+    expect(
+      resolvePaymentReturnPurchase(parameter, null, "Stakeholder"),
+    ).toEqual({
+      attempt: undefined,
+      kind: "resolved",
+      purchaseId: PURCHASE_ID,
+    });
+    expect(
+      resolvePaymentReturnPurchase(parameter, attempt, "Stakeholder"),
+    ).toEqual({ attempt, kind: "resolved", purchaseId: PURCHASE_ID });
+  });
+
+  it("ignores unrelated or wrong-owner remembered metadata for an explicit URL id", () => {
+    const parameter = parsePaymentReturnPurchaseParameter(OTHER_PURCHASE_ID);
+    expect(
+      resolvePaymentReturnPurchase(parameter, attempt, "Stakeholder"),
+    ).toEqual({
+      attempt: undefined,
+      kind: "resolved",
+      purchaseId: OTHER_PURCHASE_ID,
+    });
+    expect(
+      resolvePaymentReturnPurchase(
+        parsePaymentReturnPurchaseParameter(PURCHASE_ID),
+        { ...attempt, billingAccountOwnerType: "Tenant" },
+        "Stakeholder",
+      ),
+    ).toEqual({
+      attempt: undefined,
+      kind: "resolved",
+      purchaseId: PURCHASE_ID,
+    });
+  });
+
+  it("falls back to a valid remembered purchase only when the URL id is absent", () => {
+    const absent = parsePaymentReturnPurchaseParameter(undefined);
+    expect(
+      resolvePaymentReturnPurchase(absent, undefined, "Stakeholder"),
+    ).toEqual({
+      kind: "loading",
+    });
+    expect(
+      resolvePaymentReturnPurchase(absent, attempt, "Stakeholder"),
+    ).toEqual({
+      attempt,
+      kind: "resolved",
+      purchaseId: PURCHASE_ID,
+    });
+    expect(resolvePaymentReturnPurchase(absent, null, "Stakeholder")).toEqual({
+      kind: "missing",
+      planId: undefined,
+    });
+  });
+
+  it("never falls back after an explicit invalid purchase id", () => {
+    expect(
+      resolvePaymentReturnPurchase({ kind: "invalid" }, attempt, "Stakeholder"),
+    ).toEqual({ kind: "invalid" });
   });
 });
 

@@ -53,8 +53,9 @@ export function billingPeriodProgress(
 }
 
 /**
- * One-line summary under the plan name. Renewal wording appears only when
- * the backend reports auto-renew on, no cancellation, and a next billing date.
+ * One-line summary under the plan name. `autoRenew` is the customer's stored
+ * preference; the API does not expose whether a usable recurring authorization
+ * exists, so the copy does not guarantee that a charge will succeed.
  */
 export function subscriptionSummary(
   subscription: Pick<
@@ -82,8 +83,10 @@ export function subscriptionSummary(
   const nextBilling = subscription.autoRenew
     ? formatBillingDate(subscription.nextBillingAtUtc)
     : undefined;
-  if (nextBilling) return `${price} · renews automatically on ${nextBilling}.`;
-  if (subscription.autoRenew) return `${price} · renews automatically.`;
+  if (nextBilling) {
+    return `${price} · automatic renewal requested for ${nextBilling}.`;
+  }
+  if (subscription.autoRenew) return `${price} · automatic renewal requested.`;
   return `${price} · auto-renew is off.`;
 }
 

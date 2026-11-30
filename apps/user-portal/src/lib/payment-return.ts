@@ -1,5 +1,10 @@
-import type { GetSubscriptionPurchaseStatusQueryResponse } from "@template/api-client/subscriptions";
+import type {
+  BillingAccountOwnerType,
+  GetSubscriptionPurchaseStatusQueryResponse,
+} from "@template/api-client/subscriptions";
 import { billingRoutes } from "@/config/billing";
+import { isBackendId } from "./billing-display";
+import type { CheckoutAttempt } from "./checkout-attempt";
 
 /**
  * Which provider return route the customer landed on. It is only a UI hint
@@ -7,6 +12,73 @@ import { billingRoutes } from "@/config/billing";
  * `/billing/checkout/return` route.
  */
 export type ProviderReturnHint = "cancelled" | "success" | undefined;
+
+/** Validated shape of the provider-return purchaseId query parameter. */
+export type PaymentReturnPurchaseParameter =
+  | Readonly<{ kind: "absent" }>
+  | Readonly<{ kind: "invalid" }>
+  | Readonly<{ kind: "valid"; purchaseId: string }>;
+
+/**
+ * Validates the provider-return lookup key at the route boundary. Repeated
+ * values are rejected deliberately, even when identical, so the route never
+ * silently chooses between ambiguous provider input.
+ */
+export function parsePaymentReturnPurchaseParameter(
+  value: string | string[] | undefined,
+): PaymentReturnPurchaseParameter {
+  if (value === undefined) return { kind: "absent" };
+  if (Array.isArray(value) || !isBackendId(value)) return { kind: "invalid" };
+  return { kind: "valid", purchaseId: value };
+}
+
+export type PaymentReturnPurchaseResolution =
+  | Readonly<{ kind: "invalid" }>
+  | Readonly<{ kind: "loading" }>
+  | Readonly<{ kind: "missing"; planId?: string }>
+  | Readonly<{
+      attempt?: CheckoutAttempt;
+      kind: "resolved";
+      purchaseId: string;
+    }>;
+
+/**
+ * Resolves URL-first purchase correlation and optional matching presentation
+ * metadata. An explicit invalid value never falls back to browser storage.
+ */
+export function resolvePaymentReturnPurchase(
+  parameter: PaymentReturnPurchaseParameter,
+  attempt: CheckoutAttempt | null | undefined,
+  ownerType: BillingAccountOwnerType,
+): PaymentReturnPurchaseResolution {
+  if (parameter.kind === "invalid") return { kind: "invalid" };
+  if (parameter.kind === "valid") {
+    const matchingAttempt =
+      attempt?.billingAccountOwnerType === ownerType &&
+      attempt.purchaseId === parameter.purchaseId
+        ? attempt
+        : undefined;
+    return {
+      attempt: matchingAttempt,
+      kind: "resolved",
+      purchaseId: parameter.purchaseId,
+    };
+  }
+  if (attempt === undefined) return { kind: "loading" };
+  if (
+    attempt?.billingAccountOwnerType === ownerType &&
+    isBackendId(attempt.purchaseId)
+  ) {
+    return { attempt, kind: "resolved", purchaseId: attempt.purchaseId };
+  }
+  return {
+    kind: "missing",
+    planId:
+      attempt?.billingAccountOwnerType === ownerType
+        ? attempt.planId
+        : undefined,
+  };
+}
 
 export type PaymentReturnView =
   /** Backend confirmed payment and an active subscription. */
@@ -80,12 +152,13 @@ export function resolvePaymentReturnView(
 export function canonicalPaymentReturnRoute(
   view: PaymentReturnView,
   hint: ProviderReturnHint,
+  purchaseId: string,
 ): string | undefined {
   if ((view === "active" || view === "scheduled") && hint !== "success") {
-    return billingRoutes.checkoutSuccess;
+    return billingRoutes.checkoutSuccessForPurchase(purchaseId);
   }
   if (view === "cancelled" && hint !== "cancelled") {
-    return billingRoutes.checkoutCancelled;
+    return billingRoutes.checkoutCancelledForPurchase(purchaseId);
   }
   return undefined;
 }

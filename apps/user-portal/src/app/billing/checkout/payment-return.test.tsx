@@ -6,7 +6,10 @@ import type {
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProviderReturnHint } from "@/lib/payment-return";
+import type {
+  PaymentReturnPurchaseParameter,
+  ProviderReturnHint,
+} from "@/lib/payment-return";
 
 const hooks = vi.hoisted(() => ({
   usePurchaseSubscription: vi.fn(),
@@ -112,10 +115,14 @@ function queryState(
   };
 }
 
-function render(hint: ProviderReturnHint) {
+function render(
+  hint: ProviderReturnHint,
+  purchase: PaymentReturnPurchaseParameter = { kind: "absent" },
+) {
   return renderToStaticMarkup(
     createElement(PaymentReturn, {
       hint,
+      purchase,
       supportEmail: "support@example.com",
     }),
   )
@@ -279,6 +286,57 @@ describe("PaymentReturn cancelled route", () => {
 });
 
 describe("PaymentReturn checkout context", () => {
+  it("uses a valid URL purchase without remembered checkout or storage", () => {
+    hooks.useRememberedCheckoutAttempt.mockReturnValue(null);
+    hooks.useSubscriptionPurchaseStatus.mockReturnValue(queryState(active));
+    const markup = render("success", {
+      kind: "valid",
+      purchaseId: PURCHASE_ID,
+    });
+    expect(hooks.useSubscriptionPurchaseStatus).toHaveBeenCalledWith(
+      PURCHASE_ID,
+      "Stakeholder",
+    );
+    expect(markup).toContain("Payment successful");
+    expect(markup).toContain("NGN 7,500.00");
+    expect(markup).toContain("Bachs");
+    expect(markup).toContain("Hosted checkout");
+    expect(markup).not.toContain("Pro Monthly");
+  });
+
+  it("does not wait for unavailable storage when a valid URL purchase is present", () => {
+    hooks.useRememberedCheckoutAttempt.mockReturnValue(undefined);
+    render("success", { kind: "valid", purchaseId: PURCHASE_ID });
+    expect(hooks.useSubscriptionPurchaseStatus).toHaveBeenCalledWith(
+      PURCHASE_ID,
+      "Stakeholder",
+    );
+  });
+
+  it("uses URL identity and ignores another purchase's plan metadata", () => {
+    hooks.useRememberedCheckoutAttempt.mockReturnValue(attempt);
+    const otherPurchaseId = "019a0000-0000-7000-8000-000000000003";
+    hooks.useSubscriptionPurchaseStatus.mockReturnValue(
+      queryState(status({ purchaseId: otherPurchaseId })),
+    );
+    const markup = render("success", {
+      kind: "valid",
+      purchaseId: otherPurchaseId,
+    });
+    expect(hooks.useSubscriptionPurchaseStatus).toHaveBeenCalledWith(
+      otherPurchaseId,
+      "Stakeholder",
+    );
+    expect(markup).not.toContain("Pro Monthly");
+    expect(markup).not.toContain("Billed monthly");
+  });
+
+  it("shows an invalid-checkout recovery state without using remembered data", () => {
+    const markup = render("success", { kind: "invalid" });
+    expect(markup).toContain("This checkout link is invalid");
+    expect(hooks.useSubscriptionPurchaseStatus).not.toHaveBeenCalled();
+  });
+
   it("waits for the remembered checkout while hydrating", () => {
     hooks.useRememberedCheckoutAttempt.mockReturnValue(undefined);
     const markup = render("success");
@@ -338,5 +396,30 @@ describe("PaymentReturn checkout context", () => {
     const markup = render("success");
     expect(markup).toContain("NGN 7,500.00");
     expect(markup).not.toContain("Pro Monthly");
+  });
+
+  it("offers generic checkout navigation after terminal failure without matching metadata", () => {
+    hooks.useRememberedCheckoutAttempt.mockReturnValue(null);
+    hooks.useSubscriptionPurchaseStatus.mockReturnValue(queryState(failed));
+    const markup = render("success", {
+      kind: "valid",
+      purchaseId: PURCHASE_ID,
+    });
+    expect(markup).toMatch(
+      /href="\/billing\/checkout"[^>]*>Return to checkout/,
+    );
+    expect(markup).not.toContain(`planId=${PLAN_ID}`);
+    expect(hooks.usePurchaseSubscription).not.toHaveBeenCalled();
+  });
+
+  it("does not encourage another payment while an unmatched purchase is pending", () => {
+    hooks.useRememberedCheckoutAttempt.mockReturnValue(null);
+    const markup = render("cancelled", {
+      kind: "valid",
+      purchaseId: PURCHASE_ID,
+    });
+    expect(markup).toContain("Payment not completed");
+    expect(markup).not.toMatch(/return to checkout/i);
+    expect(markup).toMatch(/href="\/billing"[^>]*>Go to billing/);
   });
 });

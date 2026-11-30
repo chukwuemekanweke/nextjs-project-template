@@ -26,6 +26,7 @@ export function SubscriptionOrderSummary({
   intervalControl,
   plan,
   price,
+  supportsRecurringPayments,
 }: Readonly<{
   autoRenew: boolean;
   /** The selected, backend-offered interval. */
@@ -38,6 +39,7 @@ export function SubscriptionOrderSummary({
   intervalControl?: ReactNode;
   plan: SubscriptionPlanResponse;
   price: string;
+  supportsRecurringPayments?: boolean | undefined;
 }>) {
   const cadence = billingCadence(billingInterval);
   return (
@@ -99,9 +101,11 @@ export function SubscriptionOrderSummary({
               {billingInterval} subscription
             </h4>
             <p className="text-small text-fg-muted mt-0.5">
-              {autoRenew
-                ? `Renews automatically each ${cadence}. Cancel anytime from Billing; access continues until the end of the current billing period.`
-                : `Does not renew automatically. Access ends at the end of the paid ${cadence} unless you renew.`}
+              {!autoRenew
+                ? `Automatic renewal is off. Access ends at the end of the paid ${cadence} unless you renew.`
+                : supportsRecurringPayments === false
+                  ? "Automatic renewal is requested, but this checkout method cannot be charged automatically. Renewal requires a supported payment method and valid authorization."
+                  : `Automatic renewal is requested for each ${cadence} and requires a supported payment method with valid authorization. Cancel anytime from Billing; access continues until the end of the current billing period.`}
             </p>
           </div>
         </div>

@@ -131,14 +131,17 @@ describe("authentication links", () => {
 
 describe("provider return destinations", () => {
   it("bring an expired session back to the payment return route after sign-in", () => {
+    const purchaseId = "019a0000-0000-7000-8000-000000000002";
     const redirect = createSignInRedirectUrl(
-      new URL("https://portal.example/billing/checkout/success?checkout_id=x"),
+      new URL(
+        `https://portal.example/billing/checkout/success?purchaseId=${purchaseId}`,
+      ),
       "/sign-in",
     );
     const returnTo = redirect.searchParams.get("returnTo") ?? undefined;
     expect(redirect.origin).toBe("https://portal.example");
     expect(safeSignInDestination(returnTo)).toBe(
-      "/billing/checkout/success?checkout_id=x",
+      `/billing/checkout/success?purchaseId=${purchaseId}`,
     );
     expect(safeSignInDestination("/billing/checkout/cancelled")).toBe(
       "/billing/checkout/cancelled",

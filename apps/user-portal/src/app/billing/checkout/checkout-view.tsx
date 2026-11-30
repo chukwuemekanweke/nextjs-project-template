@@ -154,9 +154,6 @@ function PlanCheckout({
   const selectedProvider = providers.data?.find(
     (provider) => provider.id === providerId,
   );
-  // Never promise renewal through a provider that cannot charge again.
-  const renewsAutomatically =
-    autoRenew && selectedProvider?.supportsRecurringPayments !== false;
   const canSubmit =
     !purchase.isPending &&
     selectedPrice !== undefined &&
@@ -217,10 +214,13 @@ function PlanCheckout({
           </CardContent>
         </Card>
         <SubscriptionOrderSummary
-          autoRenew={renewsAutomatically}
+          autoRenew={autoRenew}
           billingInterval={billingInterval}
           plan={plan}
           price={price}
+          supportsRecurringPayments={
+            selectedProvider?.supportsRecurringPayments
+          }
         />
       </div>
     );
@@ -289,7 +289,7 @@ function PlanCheckout({
         </Card>
       </div>
       <SubscriptionOrderSummary
-        autoRenew={renewsAutomatically}
+        autoRenew={autoRenew}
         billingInterval={billingInterval}
         changeHref={billingRoutes.checkout}
         intervalControl={
@@ -305,6 +305,7 @@ function PlanCheckout({
         }
         plan={plan}
         price={price}
+        supportsRecurringPayments={selectedProvider?.supportsRecurringPayments}
       >
         <div className="space-y-3">
           <Button
@@ -338,7 +339,8 @@ function PlanCheckout({
 /**
  * Auto-renew preference (reference `.switch` card). A native checkbox with
  * `role="switch"` keeps form semantics. The provider's recurring capability
- * decides whether renewal is promised; the stored preference is unchanged.
+ * explains whether this checkout method can be charged again; the submitted
+ * customer preference is unchanged.
  */
 function AutoRenewSwitch({
   cadence,
@@ -362,12 +364,15 @@ function AutoRenewSwitch({
         </span>
         {unsupported ? (
           <span className="text-small text-warning mt-0.5 block">
-            {provider.name} does not support automatic recurring charges.
+            Automatic renewal is requested, but {provider.name} cannot be
+            charged automatically. A supported payment method and valid
+            authorization will be required.
           </span>
         ) : (
           <span className="text-small text-fg-muted mt-0.5 block">
-            Renewal needs a provider that supports auto-renew. You can cancel at
-            period end from Billing.
+            Renewal is requested and requires a supported payment method with a
+            valid recurring authorization. You can cancel at period end from
+            Billing.
           </span>
         )}
       </span>

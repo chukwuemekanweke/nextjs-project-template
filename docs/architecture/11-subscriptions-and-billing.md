@@ -80,7 +80,7 @@ The checkout route is protected by the User Portal proxy, so an unauthenticated 
 - After the backend reports a settled purchase, the status page marks the attempt settled; its key is never reused. Attempts older than 24 hours are discarded. Logout clears the attempt.
 - An interrupted, unsettled attempt for the same plan restores its selection on the checkout page and links to its status before the user pays again. Submitting the same selection replays the same key, so the backend returns the original purchase (and its payment link) rather than creating another.
 - A settled attempt for the same plan (for example after "Return to checkout" from a cancelled payment) only pre-selects its provider and auto-renew choice; submitting it creates a new attempt and key.
-- When the selected provider reports `supportsRecurringPayments: false`, the page warns and the order summary does not promise automatic renewal. The user's choice is still sent unchanged.
+- `autoRenew` is the customer's persisted preference and is sent unchanged. The selected provider's `supportsRecurringPayments` flag describes only whether that checkout method supports recurring charges. The toggle and order summary say that renewal was requested but still requires a supported payment method and valid recurring authorization; the frontend has no contract that proves such an authorization exists.
 
 ### Payment instructions and hosted checkout
 
@@ -96,20 +96,21 @@ The checkout route is protected by the User Portal proxy, so an unauthenticated 
 
 ### Return from hosted checkout
 
-Bachs checkout sessions carry two optional redirect fields, `success_url` and `cancel_url`. The backend fills them from its own configuration (`Payments:Bachs:SuccessUrl` / `Payments:Bachs:CancelUrl`, environment variables `Payments__Bachs__SuccessUrl` / `Payments__Bachs__CancelUrl`, exposed in the backend compose file as `BACHS_SUCCESS_URL` / `BACHS_CANCEL_URL`). They are static per backend deployment; the purchase API does not accept return URLs. Set them per environment to the User Portal origin:
+Bachs checkout sessions carry two optional redirect fields, `success_url` and `cancel_url`. For subscription purchases the backend fills them from intent-specific configuration and appends the persisted `purchaseId`; the purchase API does not accept return URLs and the frontend never constructs or overrides them. Set the subscription destinations per environment to the User Portal origin:
 
 ```text
-Payments__Bachs__SuccessUrl=https://<user-portal-origin>/billing/checkout/success
-Payments__Bachs__CancelUrl=https://<user-portal-origin>/billing/checkout/cancelled
+Payments__Bachs__ReturnUrls__SubscriptionPurchase__SuccessUrl=https://<user-portal-origin>/billing/checkout/success
+Payments__Bachs__ReturnUrls__SubscriptionPurchase__CancelUrl=https://<user-portal-origin>/billing/checkout/cancelled
 ```
 
 Bachs rejects localhost and private-network redirect URLs, so local end-to-end returns need a public tunnel to the User Portal.
 
 `/billing/checkout/success`, `/billing/checkout/cancelled`, and the hint-free `/billing/checkout/return` all render `PaymentReturn` (`app/billing/checkout/payment-return.tsx`). It:
 
-1. Ignores every provider query parameter. The purchase id comes only from this browser's remembered checkout attempt, and only when the attempt's owner type matches. With no remembered purchase it shows a recoverable "We couldn't find your checkout" state linking to Billing and checkout. It never shows success and never purchases.
-2. Reads the authoritative status with `useSubscriptionPurchaseStatus` (same polling policy as below; the hook invalidates the owner's current subscription and billing history once the purchase is terminal) and marks the attempt settled when `isTerminal`.
-3. Maps status plus the route hint with `resolvePaymentReturnView` (`lib/payment-return.ts`). The hint only changes wording; it never overrides the backend:
+1. Validates exactly one `purchaseId` query value at the page boundary. A valid explicit id is primary; when it is absent, a valid remembered purchase for the portal owner type is the fallback. Empty, malformed, or repeated values show a recoverable invalid-link state and never fall back to another remembered purchase.
+2. Uses remembered checkout data only when its purchase id matches the resolved id. Matching data may supply the optional plan name, interval, and plan-specific retry; unrelated data is neither displayed nor modified. A valid URL id therefore works with unavailable, cleared, expired, cross-browser, or overwritten storage.
+3. Reads the authoritative owner-scoped status with `useSubscriptionPurchaseStatus` (same polling policy as below; the hook invalidates the owner's current subscription and billing history once the purchase is terminal). A terminal outcome marks only a matching remembered attempt settled; a `404` forgets only a matching remembered purchase. Nothing on a return route creates a purchase.
+4. Maps status plus the route hint with `resolvePaymentReturnView` (`lib/payment-return.ts`). The hint only changes wording; it never overrides the backend:
 
 | Backend status                                 | Success / return route         | Cancelled route                                         |
 | ---------------------------------------------- | ------------------------------ | ------------------------------------------------------- |
@@ -123,11 +124,11 @@ Bachs rejects localhost and private-network redirect URLs, so local end-to-end r
 | `SubscriptionCancelled`, `SubscriptionExpired` | Subscription has since ended   | same                                                    |
 | unknown                                        | Confirming; "Check again"      | same                                                    |
 
-`canonicalPaymentReturnRoute` replaces the URL only for backend-confirmed success or cancellation, so a refresh shows the matching page. A polling timeout keeps the waiting state with "Check again" and states that it is not a failure. "Return to checkout" links to `/billing/checkout?planId=&billingInterval=` for the remembered plan and interval and never purchases by itself.
+`canonicalPaymentReturnRoute` replaces the URL only for backend-confirmed success or cancellation and carries only the validated `purchaseId`, so the same purchase remains selected without forwarding arbitrary provider parameters. A matching route does not redirect. A polling timeout keeps the waiting state with "Check again" and states that it is not a failure. Terminal unsuccessful purchases link to the matching plan checkout when metadata exists, or generic checkout otherwise; a pending unmatched purchase prioritizes status refresh and Billing rather than a new payment. Navigation never purchases by itself.
 
-Session recovery uses the existing proxy: an expired access token is refreshed; without a valid session the proxy redirects to `/sign-in?returnTo=/billing/checkout/success…`, `safeSignInDestination` keeps only same-origin paths, and after sign-in the route re-reads the remembered attempt (session expiry does not clear it; logout does) and re-queries the backend.
+Session recovery uses the existing proxy: an expired access token is refreshed; without a valid session the proxy redirects to `/sign-in?returnTo=/billing/checkout/success?purchaseId=…`, `safeSignInDestination` keeps only same-origin paths and preserves the validated internal query string, and after sign-in the route re-queries the owner-scoped backend purchase.
 
-The result pages share `PaymentResultCard` and `PaymentResultSummary` (`payment-result.tsx`). Amount and currency come from the purchase status; plan name and interval come from the backend plan list for the remembered plan id (the status response has neither) and are omitted if the plan is no longer listed.
+The result pages share `PaymentResultCard` and `PaymentResultSummary` (`payment-result.tsx`). Amount, currency, reference, provider, method, and status come from the purchase-status response. Plan name and interval come from the backend plan list only when matching remembered metadata exists (the status response has neither) and otherwise are omitted.
 
 ## Purchase status and polling
 
@@ -135,15 +136,15 @@ The result pages share `PaymentResultCard` and `PaymentResultSummary` (`payment-
 
 `describePurchaseStatus` maps normalized statuses to presentation:
 
-| Status                                            | Presentation                                                         |
-| ------------------------------------------------- | -------------------------------------------------------------------- |
-| `PurchaseInitiated`, `PaymentPending`             | Waiting for payment (polling)                                        |
-| `PaymentSucceededFulfillmentPending`              | Payment received, activation in progress (polling)                   |
-| `SubscriptionActive`, `SubscriptionScheduled`     | Success; link to billing                                             |
-| `PaymentFailed`/`Cancelled`/`Expired`/`Underpaid` | Unsuccessful payment; "Start a new checkout" for the remembered plan |
-| `SubscriptionCancelled`, `SubscriptionExpired`    | The purchase's subscription has since ended                          |
-| `FulfillmentBlocked`                              | Needs attention; support contact; explicitly not a payment failure   |
-| anything else (for example `SubscriptionPending`) | Confirming; manual "Check again"                                     |
+| Status                                            | Presentation                                                                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `PurchaseInitiated`, `PaymentPending`             | Waiting for payment (polling)                                                                                                        |
+| `PaymentSucceededFulfillmentPending`              | Payment received, activation in progress (polling)                                                                                   |
+| `SubscriptionActive`, `SubscriptionScheduled`     | Success; link to billing                                                                                                             |
+| `PaymentFailed`/`Cancelled`/`Expired`/`Underpaid` | Unsuccessful payment; matching-plan checkout when context exists, generic checkout otherwise (underpayment remains support-oriented) |
+| `SubscriptionCancelled`, `SubscriptionExpired`    | The purchase's subscription has since ended                                                                                          |
+| `FulfillmentBlocked`                              | Needs attention; support contact; explicitly not a payment failure                                                                   |
+| anything else (for example `SubscriptionPending`) | Confirming; manual "Check again"                                                                                                     |
 
 `isTerminal` only means polling has finished for this purchase; it is not read as loss of entitlement.
 
@@ -186,7 +187,7 @@ Independently of these rules, the page head always carries a "Billing history" l
 
 ### Current subscription card
 
-The card (reference `UserBilling-*`) shows plan name, a status badge from `lifecycleStatus` (raw `status` preserved in `data-subscription-status`), an interval chip, a one-line summary (price per cadence and "renews automatically on" the backend next billing date, or the access end when cancelling; `lib/billing-presentation.ts`), the current period with a decorative progress bar (drawn after hydration from the backend boundaries), then next billing date (only when auto-renewing and not cancelling), auto-renewal, and, when cancelling, the effective and requested cancellation dates. `currentPeriodEndUtc`, `nextBillingAtUtc`, and `cancellationEffectiveAtUtc` are displayed separately and never derived from the interval. `PastDue` shows a renewal alert; a scheduled cancellation shows the access end date. The reference's "Keep subscription", "Pay now", "Resume payment" and saved-card sentence are not rendered (no backend operations or fields).
+The card (reference `UserBilling-*`) shows plan name, a status badge from `lifecycleStatus` (raw `status` preserved in `data-subscription-status`), an interval chip, a one-line summary (price per cadence and "automatic renewal requested" with the backend next billing date, or the access end when cancelling; `lib/billing-presentation.ts`), the current period with a decorative progress bar (drawn after hydration from the backend boundaries), then next billing date (only when auto-renewing and not cancelling), auto-renewal, and, when cancelling, the effective and requested cancellation dates. This wording records the preference without claiming a usable recurring authorization. `currentPeriodEndUtc`, `nextBillingAtUtc`, and `cancellationEffectiveAtUtc` are displayed separately and never derived from the interval. `PastDue` shows a renewal alert; a scheduled cancellation shows the access end date. The reference's "Keep subscription", "Pay now", "Resume payment" and saved-card sentence are not rendered (no backend operations or fields).
 
 There is no "Upgrade plan" action: the customer API has no plan-change endpoint, and buying a second plan against an active entitlement is rejected. The card says plan changes are not available yet and that the customer can cancel at period end and choose a new plan afterwards.
 
@@ -226,14 +227,13 @@ When raw `status` is `Active` and `cancelAtPeriodEnd` is false, the current subs
 - Plans expose no tier label or recommendation flag, so cards show neither. The frontend still accepts the legacy single `price`/`billingInterval` plan shape alongside `prices`.
 - `GET /subscriptions/current` returns `404` once a subscription is cancelled or expired, so the Billing page cannot show the ended plan; billing history remains the record of past subscriptions.
 - The backend does not currently restrict which tenant users may act for a `Tenant` billing account; the User Portal uses `Stakeholder` only.
-- Bachs `success_url`/`cancel_url` come from one backend-wide setting (`BachsOptions.SuccessUrl`/`CancelUrl`) applied to every Bachs checkout, including wallet top-ups. Pointing it at the User Portal subscription routes also sends wallet top-up returns there. The backend needs per-intent return URLs (for example `Payments:Bachs:ReturnUrls:SubscriptionPurchase:*`) selected in `BachsPaymentProviderService` from the payment intent.
-- The redirect carries no purchase correlation, so recovery depends on this browser's remembered attempt. Proposed backend change: append the purchase id (for example `?purchaseId={id}`) when building `success_url`/`cancel_url` per checkout. The frontend would use it only as a lookup key; the owner-scoped status endpoint already returns `404` for other owners.
+- Bachs subscription return correlation is resolved: the backend uses `Payments:Bachs:ReturnUrls:SubscriptionPurchase:SuccessUrl` and `CancelUrl` and appends `purchaseId`. Deployment still must configure public environment-specific destinations and provider credentials/webhooks; the identifier remains only a lookup key and owner-scoped status returns `404` for another owner.
 - A cancelled Bachs checkout is verified as `PaymentStatus.Failed` (`provider_reported_cancelled` in `BachsPaymentProviderService.VerifyPaymentAsync`), never `Cancelled`, and only by reconciliation: the webhook subscribes to `collection.*` and `checkout.expired`, not to a cancellation event. After a cancel redirect the backend usually still reports `PaymentPending` until reconciliation or checkout expiry, so the cancelled route shows "Payment not completed". Proposed: map provider cancellation to `PaymentStatus.Cancelled` and subscribe to a Bachs checkout-cancelled event if one exists.
 - `Card` instruction fields are undocumented, so card-method providers are shown but cannot be selected.
 - Billing-history rows carry no `purchaseId` and no invoice/receipt ids or URLs, so rows have no detail, invoice or receipt action; the invoice/receipt screens (Trello FE-UI-018) stay preview-only until those fields and document reads exist (BE-DS-007). There is no status filter parameter or CSV export endpoint.
 - The purchase-status response has no event list; the purchase detail timeline shows only `paymentCompletedAtUtc`, `fulfilledAtUtc` and `fulfillmentBlockedAtUtc`. Creation and redirect events need a backend events field.
 - Plans have no backend feature/entitlement list; the pricing page shows no feature bullets unless marketing copy is configured.
 - The backend accepts `autoRenew: true` for a provider whose `supportsRecurringPayments` is false (no validation in `PurchaseSubscriptionHandler`). The UI warns and does not promise renewal, but does not change the submitted choice.
-- Checkout recovery works across tabs of the same browser (`localStorage`) for 24 hours. Returning on another browser or device falls back to the billing page, because the backend has no "latest purchase" endpoint to recover from.
+- Checkout retry metadata works across tabs of the same browser (`localStorage`) for 24 hours. A backend-appended purchase id makes authoritative return status recoverable in another browser or device, but plan name/interval and plan-specific retry remain unavailable there because purchase status does not expose them.
 - The remembered attempt is cleared on explicit logout but not when a session simply expires. If a different user then signs in on the same browser, the checkout page may link to the previous user's purchase; the backend answers `404` for it, so no data is exposed.
-- End-to-end browser tests are not included because the repository has no browser test runner; journeys are covered by unit, route, and rendering tests.
+- Browser-component tests execute canonical return navigation effects; a live provider journey still requires a configured public environment and must not be inferred from mocked tests.

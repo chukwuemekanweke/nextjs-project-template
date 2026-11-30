@@ -57,12 +57,12 @@ describe("subscriptionSummary", () => {
     planPrice: 1500000,
   };
 
-  it("promises renewal only with a backend next billing date", () => {
+  it("presents the stored preference without guaranteeing a recurring charge", () => {
     expect(summary(base)).toBe(
-      "NGN 15,000.00 per month · renews automatically on Dec 14, 2026.",
+      "NGN 15,000.00 per month · automatic renewal requested for Dec 14, 2026.",
     );
     expect(summary({ ...base, nextBillingAtUtc: null })).toBe(
-      "NGN 15,000.00 per month · renews automatically.",
+      "NGN 15,000.00 per month · automatic renewal requested.",
     );
     expect(summary({ ...base, autoRenew: false })).toBe(
       "NGN 15,000.00 per month · auto-renew is off.",

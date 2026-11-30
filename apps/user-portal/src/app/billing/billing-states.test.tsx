@@ -77,7 +77,7 @@ describe("billing lifecycle states (reference UserBilling-*)", () => {
     expect(markup).toMatch(/data-tone="success"[^>]*>Active</);
     expect(markup).toContain(">Monthly<");
     expect(markup).toContain(
-      "NGN 15,000.00 per month · renews automatically on Dec 14, 2026.",
+      "NGN 15,000.00 per month · automatic renewal requested for Dec 14, 2026.",
     );
     expect(markup).toContain("Nov 14, 2026 – Dec 14, 2026");
     expect(markup).toContain('role="progressbar"');
@@ -96,7 +96,7 @@ describe("billing lifecycle states (reference UserBilling-*)", () => {
     expect(markup).toContain("Cancellation requested");
     expect(markup).not.toContain(">Cancel at period end<");
     expect(markup).not.toContain(">Keep subscription<");
-    expect(markup).not.toContain("renews automatically on");
+    expect(markup).not.toContain("automatic renewal requested for");
   });
 
   it("past due: danger badge and alert without a pay-now action", () => {
