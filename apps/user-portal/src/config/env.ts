@@ -17,6 +17,8 @@ const environment = createBrowserEnvironment(
     NEXT_PUBLIC_APPLICATION_VERSION:
       process.env.NEXT_PUBLIC_APPLICATION_VERSION,
     NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+    NEXT_PUBLIC_KYC_TRUSTED_PROVIDER_HOSTS:
+      process.env.NEXT_PUBLIC_KYC_TRUSTED_PROVIDER_HOSTS,
     NEXT_PUBLIC_PRODUCT_NAME: process.env.NEXT_PUBLIC_PRODUCT_NAME,
     NEXT_PUBLIC_ORGANIZATION_NAME: process.env.NEXT_PUBLIC_ORGANIZATION_NAME,
     NEXT_PUBLIC_LOGO_LIGHT: process.env.NEXT_PUBLIC_LOGO_LIGHT,
@@ -44,5 +46,6 @@ export const env = Object.freeze({
   applicationVersion: environment.NEXT_PUBLIC_APPLICATION_VERSION,
   description: environment.NEXT_PUBLIC_USER_PORTAL_DESCRIPTION,
   googleClientId: environment.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+  kycTrustedProviderHosts: environment.NEXT_PUBLIC_KYC_TRUSTED_PROVIDER_HOSTS,
 });
 export const branding = brandingFromEnvironment(environment);
