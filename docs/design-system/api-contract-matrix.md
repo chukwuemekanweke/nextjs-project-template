@@ -76,7 +76,7 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 ## Commercial (B5)
 
-- **Pricing, plans, checkout and return** are live. The backend is authoritative for price, currency (minor units), interval, eligibility, payment link and status. The purchase call sends `Idempotency-Key`. The return routes read the outcome only from purchase status, never from the URL. Cache invalidation is scoped to the billing owner.
+- **Pricing, plans, checkout and return** are live. The backend is authoritative for price, currency (minor units), interval, eligibility, payment link and status. The purchase call sends `Idempotency-Key`. Bachs uses intent-specific subscription return URLs and appends `purchaseId`; the frontend validates that lookup key, falls back to matching browser state only when it is absent, and reads the outcome only from owner-scoped purchase status. Canonical navigation preserves the id. Cache invalidation is scoped to the billing owner.
 - **Billing history** uses page/pageSize, with no filters, export or row drill-down ([GAP-017-025](./integration-handoff.md#gap-017-025)).
 - **Invoices and receipts** have no backend (BE-DS-007, [GAP-017-016](./integration-handoff.md#gap-017-016)). Browser print is `local-static`. Server PDF download is `unavailable`.
 - **Wallet.** Transactions, top-up lookup and payment initiation exist on the backend, but there is no balance read model (BE-DS-005) and no customer list of providers. The initiate amount is a decimal with no idempotency key ([GAP-017-019](./integration-handoff.md#gap-017-019)).

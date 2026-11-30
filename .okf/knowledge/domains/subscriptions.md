@@ -73,19 +73,28 @@ minor units on the wire; format them only with `formatMinorUnits`
 - Navigate only to a backend `paymentLink` that is absolute HTTPS. Render
   documented `BankTransfer` fields. Do not invent `Card` or other flows.
 - Provider returns land on `/billing/checkout/success`, `/cancelled`, or the
-  hint-free `/return`, all rendering `PaymentReturn`. Query parameters are
-  ignored; the purchase id comes only from the remembered attempt, and the
-  outcome only from purchase status via `resolvePaymentReturnView`
-  (`lib/payment-return.ts`). The route is a wording hint: success needs
-  `SubscriptionActive`/`Scheduled` (paid but unfulfilled is "activating"), a
-  cancel return with no final payment state is "not completed", and confirmed
-  outcomes replace the URL with the matching route. No context: recoverable
-  state, never success, never a purchase.
-- Bachs `success_url`/`cancel_url` come from backend config
-  `Payments:Bachs:SuccessUrl`/`CancelUrl` (one value for all Bachs intents, no
-  purchase id). Bachs cancellation is verified as `PaymentFailed`, so a cancel
-  return plus `PaymentFailed` reads as cancelled. Backend gaps are listed in
-  `docs/architecture/11-subscriptions-and-billing.md`.
+  hint-free `/return`, all rendering `PaymentReturn`. Exactly one valid
+  backend-appended `purchaseId` is primary; when absent, a valid remembered
+  Stakeholder attempt is the fallback. Invalid/repeated explicit ids never
+  fall back. Remembered plan/interval metadata is used only when its purchase
+  matches. Outcome comes only from owner-scoped purchase status via
+  `resolvePaymentReturnView`; a route is only a wording hint. Confirmed
+  canonical navigation preserves the validated purchase id and forwards no
+  other provider parameters; storage recovery also adds that id to the current
+  return URL. Definitive 401/403/404 responses suppress cached purchase
+  presentation and terminal navigation. Terminal/404 storage updates match
+  purchase id, and return navigation never creates a purchase.
+- Bachs subscription `success_url`/`cancel_url` come from backend config
+  `Payments:Bachs:ReturnUrls:SubscriptionPurchase:SuccessUrl`/`CancelUrl`; the
+  backend appends `purchaseId`. Public environment URLs, provider credentials,
+  and webhooks remain deployment configuration. Bachs cancellation can remain
+  pending until reconciliation. Only confirmed `PaymentCancelled` reads as
+  cancelled; `PaymentFailed` remains a failure on every return route.
+- `autoRenew` is the stored customer preference and is sent unchanged even
+  when the initial provider reports `supportsRecurringPayments: false`.
+  Checkout and current-subscription copy must not guarantee a recurring charge:
+  it requires a supported method and valid authorization, which the customer
+  contracts do not expose.
 - `/billing` is the single entry point. `lib/billing-view.ts` owns every
   layout rule: the current-subscription result picks the view (loading and
   errors are never "no subscription"; only `404`/`null` or an ended lifecycle

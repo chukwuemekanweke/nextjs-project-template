@@ -1,6 +1,5 @@
 "use client";
 
-import { isApiError } from "@template/api-client";
 import type {
   BillingAccountOwnerType,
   GetSubscriptionPurchaseStatusQueryResponse,
@@ -16,7 +15,9 @@ import { useEffect, type ReactNode } from "react";
 import { billingRoutes, resolveBillingOwnerType } from "@/config/billing";
 import {
   billingIntervalLabel,
+  definitivePurchaseStatusError,
   describePurchaseStatus,
+  paymentMethodLabel,
 } from "@/lib/billing-display";
 import {
   browserCheckoutAttemptStore,
@@ -25,6 +26,8 @@ import {
 import {
   canonicalPaymentReturnRoute,
   isAwaitingBackend,
+  resolvePaymentReturnPurchase,
+  type PaymentReturnPurchaseParameter,
   resolvePaymentReturnView,
   type PaymentReturnView,
   type ProviderReturnHint,
@@ -38,28 +41,36 @@ import {
 } from "./payment-result";
 
 /**
- * Landing view for provider returns. The purchase comes only from this
- * browser's remembered checkout attempt; provider query parameters are never
- * read. The outcome comes only from the backend purchase status. Nothing here
- * can start a purchase.
+ * Landing view for provider returns. A validated URL purchase id is primary;
+ * the remembered checkout is fallback navigation/presentation context only.
+ * The outcome comes only from backend purchase status. Nothing here can start
+ * a purchase.
  */
 export function PaymentReturn({
   hint,
+  purchase,
   supportEmail,
-}: Readonly<{ hint: ProviderReturnHint; supportEmail: string }>) {
+}: Readonly<{
+  hint: ProviderReturnHint;
+  purchase: PaymentReturnPurchaseParameter;
+  supportEmail: string;
+}>) {
   const ownerType = resolveBillingOwnerType();
   const attempt = useRememberedCheckoutAttempt();
+  const resolution = resolvePaymentReturnPurchase(purchase, attempt, ownerType);
 
-  if (attempt === undefined) return <CheckingPayment />;
-  if (!attempt?.purchaseId || attempt.billingAccountOwnerType !== ownerType) {
-    return <MissingCheckout planId={attempt?.planId} />;
+  if (resolution.kind === "loading") return <CheckingPayment />;
+  if (resolution.kind === "invalid") return <InvalidCheckout />;
+  if (resolution.kind === "missing") {
+    return <MissingCheckout planId={resolution.planId} />;
   }
   return (
     <VerifiedPaymentReturn
-      attempt={attempt}
+      attempt={resolution.attempt}
       hint={hint}
       ownerType={ownerType}
-      purchaseId={attempt.purchaseId}
+      purchaseId={resolution.purchaseId}
+      purchaseIdInUrl={resolution.source === "url"}
       supportEmail={supportEmail}
     />
   );
@@ -70,24 +81,30 @@ function VerifiedPaymentReturn({
   hint,
   ownerType,
   purchaseId,
+  purchaseIdInUrl,
   supportEmail,
 }: Readonly<{
-  attempt: CheckoutAttempt;
+  attempt?: CheckoutAttempt;
   hint: ProviderReturnHint;
   ownerType: BillingAccountOwnerType;
   purchaseId: string;
+  purchaseIdInUrl: boolean;
   supportEmail: string;
 }>) {
   const router = useRouter();
   const status = useSubscriptionPurchaseStatus(purchaseId, ownerType);
   const plans = useSubscriptionPlans();
-  const plan = plans.data?.find((candidate) => candidate.id === attempt.planId);
-  const view = status.data
-    ? resolvePaymentReturnView(status.data, hint)
+  const plan = attempt
+    ? plans.data?.find((candidate) => candidate.id === attempt.planId)
     : undefined;
-  const settled = status.data?.isTerminal === true;
+  const accessError = definitivePurchaseStatusError(status.error);
+  const usableData = accessError ? undefined : status.data;
+  const view = usableData
+    ? resolvePaymentReturnView(usableData, hint)
+    : undefined;
+  const settled = usableData?.isTerminal === true;
   const canonicalRoute = view
-    ? canonicalPaymentReturnRoute(view, hint)
+    ? canonicalPaymentReturnRoute(view, hint, purchaseId, purchaseIdInUrl)
     : undefined;
 
   // A final outcome ends the attempt, so the next checkout gets a new key.
@@ -95,20 +112,27 @@ function VerifiedPaymentReturn({
     if (settled) browserCheckoutAttemptStore().markSettled(purchaseId);
   }, [purchaseId, settled]);
 
+  // A 404 can forget only a matching remembered purchase; an unrelated URL
+  // purchase never alters the browser's current checkout attempt.
+  const missing = accessError === 404;
+  const inaccessible = accessError === 401 || accessError === 403;
+  useEffect(() => {
+    if (missing) browserCheckoutAttemptStore().forgetPurchase(purchaseId);
+  }, [missing, purchaseId]);
+
   // Keep the URL in line with the confirmed outcome (for example a cancel
   // redirect for a purchase the backend reports as paid and active).
   useEffect(() => {
     if (canonicalRoute) router.replace(canonicalRoute);
   }, [canonicalRoute, router]);
 
-  if (!status.data || !view) {
+  if (!usableData || !view) {
     if (status.isPending) return <CheckingPayment />;
-    const missing = isApiError(status.error) && status.error.status === 404;
     return (
       <PaymentResultCard
         actions={
           <>
-            {missing ? null : (
+            {missing || inaccessible ? null : (
               <button
                 className={largePrimaryButtonClass}
                 disabled={status.isFetching}
@@ -126,27 +150,31 @@ function VerifiedPaymentReturn({
         description={
           missing
             ? "We could not find this checkout for your account. Your billing page shows your subscription and payment history."
-            : "We could not reach our billing service just now. This does not affect your payment."
+            : inaccessible
+              ? "We could not access this checkout for your account. Sign in again if your session ended, or check Billing for your payment history."
+              : "We could not reach our billing service just now. This does not affect your payment."
         }
         icon="attention"
         title={
           missing
             ? "We couldn't find this checkout"
-            : "We couldn't check your payment"
+            : inaccessible
+              ? "We couldn't access this checkout"
+              : "We couldn't check your payment"
         }
       />
     );
   }
 
   const polling =
-    status.data.shouldContinuePolling &&
+    usableData.shouldContinuePolling &&
     !status.pollingExhausted &&
     !status.isError;
-  const content = describeView(view, status.data, {
-    retryHref: billingRoutes.checkoutForPlan(
-      attempt.planId,
-      attempt.billingInterval,
-    ),
+  const content = describeView(view, usableData, {
+    retryHref: attempt
+      ? billingRoutes.checkoutForPlan(attempt.planId, attempt.billingInterval)
+      : billingRoutes.checkout,
+    specificRetry: attempt !== undefined,
     supportEmail,
   });
   const needsManualCheck = isAwaitingBackend(view) && !polling;
@@ -181,7 +209,7 @@ function VerifiedPaymentReturn({
       description={
         <>
           {content.description}
-          {needsManualCheck && status.data.shouldContinuePolling ? (
+          {needsManualCheck && usableData.shouldContinuePolling ? (
             <>
               {" "}
               This is taking longer than usual. It does not mean your payment
@@ -202,7 +230,7 @@ function VerifiedPaymentReturn({
       title={content.title}
     >
       <PaymentResultSummary
-        amount={formatMinorUnits(status.data.amount, status.data.currencyCode)}
+        amount={formatMinorUnits(usableData.amount, usableData.currencyCode)}
         amountLabel={content.paid ? "Amount paid" : "Amount"}
         planDetail={
           plan && attempt?.billingInterval
@@ -210,7 +238,10 @@ function VerifiedPaymentReturn({
             : undefined
         }
         planName={plan?.name}
-        reference={status.data.merchantReference}
+        paymentMethod={paymentMethodLabel(usableData.paymentMethodType)}
+        provider={usableData.paymentProviderName}
+        reference={usableData.merchantReference}
+        status={describePurchaseStatus(usableData.status).title}
       />
     </PaymentResultCard>
   );
@@ -231,8 +262,13 @@ function describeView(
   data: GetSubscriptionPurchaseStatusQueryResponse,
   {
     retryHref,
+    specificRetry,
     supportEmail,
-  }: Readonly<{ retryHref: string; supportEmail: string }>,
+  }: Readonly<{
+    retryHref: string;
+    specificRetry: boolean;
+    supportEmail: string;
+  }>,
 ): ViewContent {
   const billingLink = (
     <Link className={textLinkClass} href={billingRoutes.overview}>
@@ -305,10 +341,12 @@ function describeView(
       };
     case "not-completed":
       return {
-        description: `We haven't received a payment for this checkout yet. If you left ${data.paymentProviderName} before paying, return to checkout to continue. If you did pay, this page updates once the payment is confirmed.`,
+        description: specificRetry
+          ? `We haven't received a payment for this checkout yet. If you left ${data.paymentProviderName} before paying, return to checkout to continue. If you did pay, this page updates once the payment is confirmed.`
+          : `We haven't received a payment for this checkout yet. If you paid through ${data.paymentProviderName}, keep checking this purchase while the backend confirms the outcome.`,
         icon: "pending",
-        primary: returnToCheckout,
-        secondary: dashboardLink,
+        primary: specificRetry ? returnToCheckout : undefined,
+        secondary: specificRetry ? dashboardLink : billingLink,
         title: "Payment not completed",
       };
     case "cancelled":
@@ -412,6 +450,29 @@ function MissingCheckout({ planId }: Readonly<{ planId: string | undefined }>) {
       description="We couldn't find a recent checkout in this browser, so we can't confirm a payment here. Your billing page shows your current subscription and payment history, including any payment confirmed since."
       icon="attention"
       title="We couldn't find your checkout"
+    />
+  );
+}
+
+function InvalidCheckout() {
+  return (
+    <PaymentResultCard
+      actions={
+        <>
+          <Link
+            className={largePrimaryButtonClass}
+            href={billingRoutes.overview}
+          >
+            Go to billing
+          </Link>
+          <Link className={textLinkClass} href={billingRoutes.checkout}>
+            Return to checkout
+          </Link>
+        </>
+      }
+      description="This payment return link does not contain one clear, valid purchase identifier. Check your billing page or return to checkout safely."
+      icon="attention"
+      title="This checkout link is invalid"
     />
   );
 }

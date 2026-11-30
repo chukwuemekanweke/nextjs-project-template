@@ -10474,7 +10474,7 @@
           "id": "USR-CHECKOUT-RESULT.poll-purchase-status",
           "screenId": "USR-CHECKOUT-RESULT",
           "verb": "read",
-          "name": "Poll the remembered purchase status",
+          "name": "Poll the correlated purchase status",
           "classification": "live",
           "backendCapability": "verified-existing",
           "backend": {
@@ -10514,7 +10514,7 @@
           },
           "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession)",
           "statusSemantics": "Declared 200, 400, 404.",
-          "uiBehavior": "Query params ignored; purchase id only from the remembered attempt; refetchInterval while shouldContinuePolling, bounded by maxPolls (exhausted = processing, not failure); 404 forgets the attempt.",
+          "uiBehavior": "One valid URL purchaseId is primary; when absent, a valid remembered Stakeholder purchase is the fallback. Matching remembered metadata is optional. Owner-scoped refetchInterval runs while shouldContinuePolling and is bounded by maxPolls (exhausted = processing, not failure); terminal and 404 storage updates affect only the matching purchase.",
           "backendAuthoritativeFields": [
             "paymentStatus",
             "fulfillmentStatus",
@@ -13897,17 +13897,17 @@
       "kind": "backend-missing",
       "title": "Customer billing limitations (already documented)",
       "owner": "backend",
-      "observed": "No history filters/export, no purchaseId on history rows, no upgrade/downgrade/proration/refund/resume/immediate cancel for customers; Bachs return URLs carry no purchase id.",
-      "desired": "As listed in docs/architecture/11-subscriptions-and-billing.md.",
+      "observed": "Bachs return correlation is resolved with subscription-specific URLs and a backend-appended purchaseId. Remaining limitations: no history filters/export, no purchaseId on history rows, and no upgrade/downgrade/proration/refund/resume/immediate cancel for customers.",
+      "desired": "Keep unsupported product actions absent and configure public Bachs subscription return destinations per environment.",
       "evidence": [
         "docs/architecture/11-subscriptions-and-billing.md"
       ],
       "prerequisite": "Backend.",
       "acceptanceCriteria": [
-        "UI keeps these actions absent."
+        "UI keeps unsupported actions absent; provider returns recover the same owner-scoped purchase without requiring browser storage."
       ],
       "tests": [
-        "Existing billing tests."
+        "Billing unit/rendering tests and payment-return browser navigation tests."
       ],
       "sequencing": "Backend-led.",
       "relatedTickets": [

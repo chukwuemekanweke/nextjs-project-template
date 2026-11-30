@@ -154,9 +154,6 @@ function PlanCheckout({
   const selectedProvider = providers.data?.find(
     (provider) => provider.id === providerId,
   );
-  // Never promise renewal through a provider that cannot charge again.
-  const renewsAutomatically =
-    autoRenew && selectedProvider?.supportsRecurringPayments !== false;
   const canSubmit =
     !purchase.isPending &&
     selectedPrice !== undefined &&
@@ -217,10 +214,13 @@ function PlanCheckout({
           </CardContent>
         </Card>
         <SubscriptionOrderSummary
-          autoRenew={renewsAutomatically}
+          autoRenew={autoRenew}
           billingInterval={billingInterval}
           plan={plan}
           price={price}
+          supportsRecurringPayments={
+            selectedProvider?.supportsRecurringPayments
+          }
         />
       </div>
     );
@@ -289,7 +289,7 @@ function PlanCheckout({
         </Card>
       </div>
       <SubscriptionOrderSummary
-        autoRenew={renewsAutomatically}
+        autoRenew={autoRenew}
         billingInterval={billingInterval}
         changeHref={billingRoutes.checkout}
         intervalControl={
@@ -305,6 +305,7 @@ function PlanCheckout({
         }
         plan={plan}
         price={price}
+        supportsRecurringPayments={selectedProvider?.supportsRecurringPayments}
       >
         <div className="space-y-3">
           <Button
@@ -338,7 +339,8 @@ function PlanCheckout({
 /**
  * Auto-renew preference (reference `.switch` card). A native checkbox with
  * `role="switch"` keeps form semantics. The provider's recurring capability
- * decides whether renewal is promised; the stored preference is unchanged.
+ * explains whether this checkout method can be charged again; the submitted
+ * customer preference is unchanged.
  */
 function AutoRenewSwitch({
   cadence,
@@ -353,21 +355,29 @@ function AutoRenewSwitch({
   onChange: (checked: boolean) => void;
   provider: EligiblePaymentProviderResponse | undefined;
 }>) {
-  const unsupported = checked && provider?.supportsRecurringPayments === false;
+  const unsupported = provider?.supportsRecurringPayments === false;
   return (
     <label className="flex cursor-pointer items-start justify-between gap-4 has-disabled:cursor-not-allowed">
       <span className="min-w-0">
         <span className="text-fg block font-medium">
           Renew automatically at the end of each {cadence}
         </span>
-        {unsupported ? (
+        {!checked ? (
+          <span className="text-small text-fg-muted mt-0.5 block">
+            Automatic renewal is off. Access ends at the end of the paid{" "}
+            {cadence} unless you renew manually.
+          </span>
+        ) : unsupported ? (
           <span className="text-small text-warning mt-0.5 block">
-            {provider.name} does not support automatic recurring charges.
+            Automatic renewal is requested, but {provider.name} cannot be
+            charged automatically. A supported payment method and valid
+            authorization will be required.
           </span>
         ) : (
           <span className="text-small text-fg-muted mt-0.5 block">
-            Renewal needs a provider that supports auto-renew. You can cancel at
-            period end from Billing.
+            Renewal is requested and requires a supported payment method with a
+            valid recurring authorization. You can cancel at period end from
+            Billing.
           </span>
         )}
       </span>
