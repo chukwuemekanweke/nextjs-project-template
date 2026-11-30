@@ -7,8 +7,11 @@ const hooks = vi.hoisted(() => ({
 }));
 
 vi.mock("@template/api-react/kyc", () => ({
-  useCurrentKycVerification: () => hooks.current(),
+  useCurrentKycVerification: (...args: unknown[]) => hooks.current(...args),
   useStartKycVerification: () => hooks.start(),
+}));
+vi.mock("@/config/env", () => ({
+  env: { kycTrustedProviderHosts: ["forms.kycaid.com"] },
 }));
 
 import { VerificationLive } from "./verification-live";
@@ -33,6 +36,7 @@ function query(data: ReturnType<typeof response>) {
     isPending: false,
     pollingExhausted: false,
     refetch: vi.fn(),
+    restartPolling: vi.fn(),
   };
 }
 
@@ -45,6 +49,11 @@ beforeEach(() => {
 });
 
 describe("live verification screen", () => {
+  it("explicitly opts this page into automatic status polling", () => {
+    renderToStaticMarkup(<VerificationLive />);
+    expect(hooks.current).toHaveBeenCalledWith({ polling: true });
+  });
+
   it.each([
     ["NotStarted", "Verify your identity"],
     ["Pending", "Verification in progress"],
@@ -97,6 +106,7 @@ describe("live verification screen", () => {
       isPending: true,
       pollingExhausted: false,
       refetch: vi.fn(),
+      restartPolling: vi.fn(),
     });
     expect(renderToStaticMarkup(<VerificationLive />)).toContain(
       "Loading verification status",
@@ -106,6 +116,7 @@ describe("live verification screen", () => {
       isPending: false,
       pollingExhausted: false,
       refetch: vi.fn(),
+      restartPolling: vi.fn(),
     });
     expect(renderToStaticMarkup(<VerificationLive />)).toContain(
       "Verification status unavailable",

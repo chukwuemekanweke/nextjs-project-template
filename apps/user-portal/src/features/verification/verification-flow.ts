@@ -1,11 +1,22 @@
 import { isApiError } from "@template/api-client";
 import type { StartKycVerificationMutationResponse } from "@template/api-client/kyc";
 
-export function safeVerificationUrl(value: string | null): string | undefined {
+export function safeVerificationUrl(
+  value: string | null,
+  trustedProviderHosts: readonly string[],
+): string | undefined {
   if (!value) return undefined;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" ? url.toString() : undefined;
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      !trustedProviderHosts.includes(url.hostname.toLowerCase())
+    ) {
+      return undefined;
+    }
+    return url.toString();
   } catch {
     return undefined;
   }
@@ -44,9 +55,11 @@ export type VerificationStartOutcome =
 export function createVerificationStarter({
   navigate,
   start,
+  trustedProviderHosts,
 }: Readonly<{
   navigate: (href: string) => void;
   start: () => Promise<StartKycVerificationMutationResponse>;
+  trustedProviderHosts: readonly string[];
 }>) {
   let inFlight = false;
   return {
@@ -58,7 +71,10 @@ export function createVerificationStarter({
       inFlight = true;
       try {
         const response = await start();
-        const href = safeVerificationUrl(response.verificationUrl);
+        const href = safeVerificationUrl(
+          response.verificationUrl,
+          trustedProviderHosts,
+        );
         if (!href) return { type: "preparing" };
         navigate(href);
         return { href, type: "redirect" };

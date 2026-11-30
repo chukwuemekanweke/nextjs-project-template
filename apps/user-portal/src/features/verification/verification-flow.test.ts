@@ -15,6 +15,7 @@ const response = (
   verificationId: "verification-1",
   verificationUrl,
 });
+const trustedProviderHosts = ["forms.kycaid.com"];
 
 describe("verification start workflow", () => {
   it("navigates once to the backend-returned HTTPS URL", async () => {
@@ -22,7 +23,11 @@ describe("verification start workflow", () => {
     const start = vi
       .fn()
       .mockResolvedValue(response("https://forms.kycaid.com/form/1"));
-    const starter = createVerificationStarter({ navigate, start });
+    const starter = createVerificationStarter({
+      navigate,
+      start,
+      trustedProviderHosts,
+    });
 
     await expect(starter.run()).resolves.toMatchObject({ type: "redirect" });
 
@@ -40,7 +45,11 @@ describe("verification start workflow", () => {
         }),
     );
     const navigate = vi.fn();
-    const starter = createVerificationStarter({ navigate, start });
+    const starter = createVerificationStarter({
+      navigate,
+      start,
+      trustedProviderHosts,
+    });
 
     const first = starter.run();
     await expect(starter.run()).resolves.toEqual({ type: "ignored" });
@@ -57,11 +66,43 @@ describe("verification start workflow", () => {
       const starter = createVerificationStarter({
         navigate,
         start: vi.fn().mockResolvedValue(response(value)),
+        trustedProviderHosts,
       });
       await expect(starter.run()).resolves.toEqual({ type: "preparing" });
     }
     expect(navigate).not.toHaveBeenCalled();
-    expect(safeVerificationUrl("not a url")).toBeUndefined();
+    expect(
+      safeVerificationUrl("not a url", trustedProviderHosts),
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ["https://forms.kycaid.com/form/1", true],
+    ["https://evil.example/form/1", false],
+    ["https://forms.kycaid.com.evil.example/form/1", false],
+    ["https://user:secret@forms.kycaid.com/form/1", false],
+    ["http://forms.kycaid.com/form/1", false],
+    ["javascript:alert(1)", false],
+    ["not a url", false],
+    [null, false],
+  ])("validates provider URL %s", (value, accepted) => {
+    expect(Boolean(safeVerificationUrl(value, trustedProviderHosts))).toBe(
+      accepted,
+    );
+  });
+
+  it("never navigates to an untrusted HTTPS URL", async () => {
+    const navigate = vi.fn();
+    const starter = createVerificationStarter({
+      navigate,
+      start: vi
+        .fn()
+        .mockResolvedValue(response("https://forms.kycaid.com.evil.example/x")),
+      trustedProviderHosts,
+    });
+
+    await expect(starter.run()).resolves.toEqual({ type: "preparing" });
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -61,7 +61,7 @@ const VERIFICATION_HREF = "/verification";
 
 /** Uses the same authoritative KYC key as the verification page. */
 export function DashboardVerificationCallout() {
-  const query = useCurrentKycVerification();
+  const query = useCurrentKycVerification({ polling: false });
   if (!query.data || query.isError || query.isPending) return null;
   const state = toVerificationState(query.data);
   if (!state || state.status === "verified") return null;

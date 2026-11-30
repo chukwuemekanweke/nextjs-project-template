@@ -22,7 +22,7 @@ vi.mock("@template/api-react/subscriptions", () => ({
   useCurrentSubscription: (...args: unknown[]) => queries.subscription(...args),
 }));
 vi.mock("@template/api-react/kyc", () => ({
-  useCurrentKycVerification: () => queries.kyc(),
+  useCurrentKycVerification: (...args: unknown[]) => queries.kyc(...args),
 }));
 
 import {
@@ -99,6 +99,7 @@ beforeEach(() => {
 describe("DashboardVerificationCallout", () => {
   it("links an unverified stakeholder to the shared verification route", () => {
     const markup = render(DashboardVerificationCallout);
+    expect(queries.kyc).toHaveBeenCalledWith({ polling: false });
     expect(markup).toContain("Verify your identity");
     expect(markup).toMatch(/href="\/verification"[^>]*>Start verification</);
   });

@@ -6,6 +6,7 @@ import {
 } from "@template/api-react/kyc";
 import { Alert, Button } from "@template/ui-core";
 import { useState, type ReactNode } from "react";
+import { env } from "@/config/env";
 import { toVerificationScreenModel } from "./verification-adapter";
 import {
   createVerificationStarter,
@@ -17,12 +18,16 @@ import { VerificationScreen } from "./verification-sections";
 export function VerificationLive({
   navigate = (href) => window.location.assign(href),
 }: Readonly<{ navigate?: (href: string) => void }>) {
-  const verification = useCurrentKycVerification();
+  const verification = useCurrentKycVerification({ polling: true });
   const start = useStartKycVerification();
   const [manualRefresh, setManualRefresh] = useState(false);
   const [outcome, setOutcome] = useState<VerificationStartOutcome>();
   const [starter] = useState(() =>
-    createVerificationStarter({ navigate, start: start.mutateAsync }),
+    createVerificationStarter({
+      navigate,
+      start: start.mutateAsync,
+      trustedProviderHosts: env.kycTrustedProviderHosts,
+    }),
   );
 
   const model = toVerificationScreenModel(
@@ -50,6 +55,9 @@ export function VerificationLive({
       return;
     }
     const result = await starter.run();
+    if (result.type === "preparing" || result.type === "redirect") {
+      verification.restartPolling();
+    }
     if (result.type !== "ignored" && result.type !== "redirect") {
       setOutcome(result);
     }

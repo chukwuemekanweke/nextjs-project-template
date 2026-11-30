@@ -9,9 +9,9 @@ import { createApiQueryClient } from "../query-client/create-query-client";
 import { kycKeys } from "./kyc.keys";
 import { startKycVerificationMutationOptions } from "./kyc.mutations";
 import {
+  createKycPollingSession,
   currentKycVerificationQueryOptions,
-  isKycVerificationPollingExhausted,
-  nextKycVerificationPoll,
+  shouldAutomaticallyPollKycVerification,
 } from "./kyc.queries";
 
 const policy = { intervalMs: 1_000, maxPolls: 3 };
@@ -68,21 +68,32 @@ describe("KYC query", () => {
     expect(client.getCurrentKycVerification).toHaveBeenCalledWith({
       signal: expect.any(AbortSignal),
     });
+    expect(
+      currentKycVerificationQueryOptions(client).refetchInterval,
+    ).toBeUndefined();
+  });
+
+  it("deduplicates simultaneous consumers through the shared query key", async () => {
+    const client = createClient();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const options = currentKycVerificationQueryOptions(client);
+
+    await Promise.all([
+      queryClient.fetchQuery(options),
+      queryClient.fetchQuery(options),
+    ]);
+
+    expect(client.getCurrentKycVerification).toHaveBeenCalledOnce();
   });
 
   it.each(["Pending", "InProgress"])(
-    "polls the transient %s status",
+    "allows automatic polling for unverified %s status",
     (status) => {
       expect(
-        nextKycVerificationPoll(
-          {
-            data: verification({ status }),
-            dataUpdateCount: 1,
-            status: "success",
-          },
-          policy,
-        ),
-      ).toBe(1_000);
+        shouldAutomaticallyPollKycVerification(verification({ status })),
+      ).toBe(true);
     },
   );
 
@@ -95,34 +106,48 @@ describe("KYC query", () => {
     "Future",
   ])("does not poll the %s status", (status) => {
     expect(
-      nextKycVerificationPoll(
-        {
-          data: verification({ status }),
-          dataUpdateCount: 1,
-          status: "success",
-        },
-        policy,
+      shouldAutomaticallyPollKycVerification(verification({ status })),
+    ).toBe(false);
+  });
+
+  it("stops whenever isVerified is authoritative regardless of attempt status", () => {
+    expect(
+      shouldAutomaticallyPollKycVerification(
+        verification({ isVerified: true, status: "InProgress" }),
       ),
     ).toBe(false);
   });
 
-  it("stops after an error or the polling budget and reports exhaustion", () => {
-    const state = {
-      data: verification({ status: "Pending" }),
-      dataUpdateCount: 3,
-      status: "success" as const,
-    };
-    expect(nextKycVerificationPoll(state, policy)).toBe(false);
-    expect(isKycVerificationPollingExhausted(state, policy)).toBe(true);
-    expect(nextKycVerificationPoll({ ...state, status: "error" }, policy)).toBe(
-      false,
-    );
+  it("scopes the automatic polling budget to a resettable monitoring session", () => {
+    const session = createKycPollingSession(policy);
+    const pending = verification({ status: "Pending" });
+
+    // Cached reads, invalidations, and manual refreshes do not touch the budget.
+    expect(session.automaticPolls()).toBe(0);
+    expect(session.exhausted(pending)).toBe(false);
+    expect(session.automaticPolls()).toBe(0);
+
+    expect(session.recordAutomaticPoll()).toBe(true);
+    expect(session.recordAutomaticPoll()).toBe(true);
+    expect(session.recordAutomaticPoll()).toBe(true);
+    expect(session.recordAutomaticPoll()).toBe(false);
+    expect(session.exhausted(pending)).toBe(true);
+
+    // A verified stakeholder is never reported as polling-exhausted.
     expect(
-      isKycVerificationPollingExhausted(
-        { ...state, data: verification({ status: "Verified" }) },
-        policy,
-      ),
+      session.exhausted(verification({ isVerified: true, status: "Pending" })),
     ).toBe(false);
+
+    // A successful new attempt or new page session receives a fresh budget.
+    session.reset();
+    expect(session.automaticPolls()).toBe(0);
+    expect(session.exhausted(pending)).toBe(false);
+
+    session.stop();
+    expect(session.active()).toBe(false);
+    expect(session.recordAutomaticPoll()).toBe(false);
+    session.reset();
+    expect(session.active()).toBe(true);
   });
 });
 
