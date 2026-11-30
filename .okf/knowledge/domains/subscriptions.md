@@ -80,14 +80,16 @@ minor units on the wire; format them only with `formatMinorUnits`
   matches. Outcome comes only from owner-scoped purchase status via
   `resolvePaymentReturnView`; a route is only a wording hint. Confirmed
   canonical navigation preserves the validated purchase id and forwards no
-  other provider parameters. Terminal/404 storage updates match purchase id,
-  and return navigation never creates a purchase.
+  other provider parameters; storage recovery also adds that id to the current
+  return URL. Definitive 401/403/404 responses suppress cached purchase
+  presentation and terminal navigation. Terminal/404 storage updates match
+  purchase id, and return navigation never creates a purchase.
 - Bachs subscription `success_url`/`cancel_url` come from backend config
   `Payments:Bachs:ReturnUrls:SubscriptionPurchase:SuccessUrl`/`CancelUrl`; the
   backend appends `purchaseId`. Public environment URLs, provider credentials,
   and webhooks remain deployment configuration. Bachs cancellation can remain
-  pending until reconciliation; a confirmed `PaymentFailed` on the cancelled
-  route reads as cancelled.
+  pending until reconciliation. Only confirmed `PaymentCancelled` reads as
+  cancelled; `PaymentFailed` remains a failure on every return route.
 - `autoRenew` is the stored customer preference and is sent unchanged even
   when the initial provider reports `supportsRecurringPayments: false`.
   Checkout and current-subscription copy must not guarantee a recurring charge:

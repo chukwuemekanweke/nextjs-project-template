@@ -8,6 +8,16 @@ export type StatusTone = "danger" | "info" | "neutral" | "success" | "warning";
 
 const DISPLAY_LOCALE = "en-US";
 
+/** Errors that make any cached purchase details unsafe to keep presenting. */
+export function definitivePurchaseStatusError(
+  error: unknown,
+): 401 | 403 | 404 | undefined {
+  if (!isApiError(error)) return undefined;
+  return error.status === 401 || error.status === 403 || error.status === 404
+    ? error.status
+    : undefined;
+}
+
 /**
  * Formats a backend UTC timestamp as a calendar date. Values are displayed as
  * returned; billing dates are never derived from the interval.

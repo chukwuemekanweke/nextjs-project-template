@@ -1,6 +1,5 @@
 "use client";
 
-import { isApiError } from "@template/api-client";
 import type {
   BillingAccountOwnerType,
   GetSubscriptionPurchaseStatusQueryResponse,
@@ -16,6 +15,7 @@ import { useEffect, type ReactNode } from "react";
 import { billingRoutes, resolveBillingOwnerType } from "@/config/billing";
 import {
   billingIntervalLabel,
+  definitivePurchaseStatusError,
   describePurchaseStatus,
   paymentMethodLabel,
 } from "@/lib/billing-display";
@@ -70,6 +70,7 @@ export function PaymentReturn({
       hint={hint}
       ownerType={ownerType}
       purchaseId={resolution.purchaseId}
+      purchaseIdInUrl={resolution.source === "url"}
       supportEmail={supportEmail}
     />
   );
@@ -80,12 +81,14 @@ function VerifiedPaymentReturn({
   hint,
   ownerType,
   purchaseId,
+  purchaseIdInUrl,
   supportEmail,
 }: Readonly<{
   attempt?: CheckoutAttempt;
   hint: ProviderReturnHint;
   ownerType: BillingAccountOwnerType;
   purchaseId: string;
+  purchaseIdInUrl: boolean;
   supportEmail: string;
 }>) {
   const router = useRouter();
@@ -94,12 +97,14 @@ function VerifiedPaymentReturn({
   const plan = attempt
     ? plans.data?.find((candidate) => candidate.id === attempt.planId)
     : undefined;
-  const view = status.data
-    ? resolvePaymentReturnView(status.data, hint)
+  const accessError = definitivePurchaseStatusError(status.error);
+  const usableData = accessError ? undefined : status.data;
+  const view = usableData
+    ? resolvePaymentReturnView(usableData, hint)
     : undefined;
-  const settled = status.data?.isTerminal === true;
+  const settled = usableData?.isTerminal === true;
   const canonicalRoute = view
-    ? canonicalPaymentReturnRoute(view, hint, purchaseId)
+    ? canonicalPaymentReturnRoute(view, hint, purchaseId, purchaseIdInUrl)
     : undefined;
 
   // A final outcome ends the attempt, so the next checkout gets a new key.
@@ -109,7 +114,8 @@ function VerifiedPaymentReturn({
 
   // A 404 can forget only a matching remembered purchase; an unrelated URL
   // purchase never alters the browser's current checkout attempt.
-  const missing = isApiError(status.error) && status.error.status === 404;
+  const missing = accessError === 404;
+  const inaccessible = accessError === 401 || accessError === 403;
   useEffect(() => {
     if (missing) browserCheckoutAttemptStore().forgetPurchase(purchaseId);
   }, [missing, purchaseId]);
@@ -120,13 +126,13 @@ function VerifiedPaymentReturn({
     if (canonicalRoute) router.replace(canonicalRoute);
   }, [canonicalRoute, router]);
 
-  if (!status.data || !view) {
+  if (!usableData || !view) {
     if (status.isPending) return <CheckingPayment />;
     return (
       <PaymentResultCard
         actions={
           <>
-            {missing ? null : (
+            {missing || inaccessible ? null : (
               <button
                 className={largePrimaryButtonClass}
                 disabled={status.isFetching}
@@ -144,23 +150,27 @@ function VerifiedPaymentReturn({
         description={
           missing
             ? "We could not find this checkout for your account. Your billing page shows your subscription and payment history."
-            : "We could not reach our billing service just now. This does not affect your payment."
+            : inaccessible
+              ? "We could not access this checkout for your account. Sign in again if your session ended, or check Billing for your payment history."
+              : "We could not reach our billing service just now. This does not affect your payment."
         }
         icon="attention"
         title={
           missing
             ? "We couldn't find this checkout"
-            : "We couldn't check your payment"
+            : inaccessible
+              ? "We couldn't access this checkout"
+              : "We couldn't check your payment"
         }
       />
     );
   }
 
   const polling =
-    status.data.shouldContinuePolling &&
+    usableData.shouldContinuePolling &&
     !status.pollingExhausted &&
     !status.isError;
-  const content = describeView(view, status.data, {
+  const content = describeView(view, usableData, {
     retryHref: attempt
       ? billingRoutes.checkoutForPlan(attempt.planId, attempt.billingInterval)
       : billingRoutes.checkout,
@@ -199,7 +209,7 @@ function VerifiedPaymentReturn({
       description={
         <>
           {content.description}
-          {needsManualCheck && status.data.shouldContinuePolling ? (
+          {needsManualCheck && usableData.shouldContinuePolling ? (
             <>
               {" "}
               This is taking longer than usual. It does not mean your payment
@@ -220,7 +230,7 @@ function VerifiedPaymentReturn({
       title={content.title}
     >
       <PaymentResultSummary
-        amount={formatMinorUnits(status.data.amount, status.data.currencyCode)}
+        amount={formatMinorUnits(usableData.amount, usableData.currencyCode)}
         amountLabel={content.paid ? "Amount paid" : "Amount"}
         planDetail={
           plan && attempt?.billingInterval
@@ -228,10 +238,10 @@ function VerifiedPaymentReturn({
             : undefined
         }
         planName={plan?.name}
-        paymentMethod={paymentMethodLabel(status.data.paymentMethodType)}
-        provider={status.data.paymentProviderName}
-        reference={status.data.merchantReference}
-        status={describePurchaseStatus(status.data.status).title}
+        paymentMethod={paymentMethodLabel(usableData.paymentMethodType)}
+        provider={usableData.paymentProviderName}
+        reference={usableData.merchantReference}
+        status={describePurchaseStatus(usableData.status).title}
       />
     </PaymentResultCard>
   );

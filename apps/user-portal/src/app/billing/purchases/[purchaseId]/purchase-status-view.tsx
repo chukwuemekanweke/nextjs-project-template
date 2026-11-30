@@ -1,6 +1,5 @@
 "use client";
 
-import { isApiError } from "@template/api-client";
 import type { GetSubscriptionPurchaseStatusQueryResponse } from "@template/api-client/subscriptions";
 import { useSubscriptionPurchaseStatus } from "@template/api-react/subscriptions";
 import {
@@ -22,6 +21,7 @@ import { useEffect } from "react";
 import { billingRoutes, resolveBillingOwnerType } from "@/config/billing";
 import {
   describePurchaseStatus,
+  definitivePurchaseStatusError,
   formatBillingDate,
   formatBillingDateTime,
   paymentMethodLabel,
@@ -52,9 +52,11 @@ export function PurchaseStatusView({
   const remembered = useRememberedCheckoutAttempt();
   const retryAttempt =
     remembered?.purchaseId === purchaseId ? remembered : undefined;
-  const settled = status.data?.isTerminal === true;
-  const missing =
-    !status.data && isApiError(status.error) && status.error.status === 404;
+  const accessError = definitivePurchaseStatusError(status.error);
+  const usableData = accessError ? undefined : status.data;
+  const settled = usableData?.isTerminal === true;
+  const missing = accessError === 404;
+  const inaccessible = accessError === 401 || accessError === 403;
 
   // A settled purchase ends its attempt: a new checkout gets a new key.
   useEffect(() => {
@@ -75,7 +77,7 @@ export function PurchaseStatusView({
     );
   }
 
-  if (!status.data) {
+  if (!usableData) {
     return (
       <Card>
         <ErrorState
@@ -90,16 +92,22 @@ export function PurchaseStatusView({
           description={
             missing
               ? "We could not find this purchase for your account."
-              : "We could not check this purchase right now. Your payment is not affected."
+              : inaccessible
+                ? "We could not access this purchase for your account. Sign in again if your session ended, or return to Billing."
+                : "We could not check this purchase right now. Your payment is not affected."
           }
-          {...(missing
+          {...(missing || inaccessible
             ? {}
             : {
                 onRetry: () => void status.refetch(),
                 retrying: status.isFetching,
               })}
           title={
-            missing ? "Purchase not found" : "We couldn't load this purchase"
+            missing
+              ? "Purchase not found"
+              : inaccessible
+                ? "We couldn't access this purchase"
+                : "We couldn't load this purchase"
           }
         />
       </Card>
@@ -108,7 +116,7 @@ export function PurchaseStatusView({
 
   return (
     <PurchaseStatusDetails
-      data={status.data}
+      data={usableData}
       isFetching={status.isFetching}
       onRefresh={() => void status.refetch()}
       pollingExhausted={status.pollingExhausted}

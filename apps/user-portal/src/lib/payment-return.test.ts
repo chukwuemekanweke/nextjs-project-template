@@ -61,9 +61,8 @@ describe("resolvePaymentReturnView", () => {
     expect(view("PurchaseInitiated", "cancelled")).toBe("not-completed");
   });
 
-  it("reads a cancel return with a failed payment as a cancellation", () => {
-    // Bachs records a cancelled checkout as a failed payment.
-    expect(view("PaymentFailed", "cancelled")).toBe("cancelled");
+  it("keeps backend failure distinct from cancellation on every route", () => {
+    expect(view("PaymentFailed", "cancelled")).toBe("failed");
     expect(view("PaymentCancelled", "cancelled")).toBe("cancelled");
     expect(view("PaymentCancelled", undefined)).toBe("cancelled");
     expect(view("PaymentFailed", undefined)).toBe("failed");
@@ -107,6 +106,18 @@ describe("canonicalPaymentReturnRoute", () => {
       }
     }
   });
+
+  it("adds a storage-recovered purchase id to the current canonical route", () => {
+    expect(
+      canonicalPaymentReturnRoute("active", "success", PURCHASE_ID, false),
+    ).toBe(`/billing/checkout/success?purchaseId=${PURCHASE_ID}`);
+    expect(
+      canonicalPaymentReturnRoute("pending", "cancelled", PURCHASE_ID, false),
+    ).toBe(`/billing/checkout/cancelled?purchaseId=${PURCHASE_ID}`);
+    expect(
+      canonicalPaymentReturnRoute("pending", undefined, PURCHASE_ID, false),
+    ).toBe(`/billing/checkout/return?purchaseId=${PURCHASE_ID}`);
+  });
 });
 
 describe("payment-return purchase correlation", () => {
@@ -140,10 +151,16 @@ describe("payment-return purchase correlation", () => {
       attempt: undefined,
       kind: "resolved",
       purchaseId: PURCHASE_ID,
+      source: "url",
     });
     expect(
       resolvePaymentReturnPurchase(parameter, attempt, "Stakeholder"),
-    ).toEqual({ attempt, kind: "resolved", purchaseId: PURCHASE_ID });
+    ).toEqual({
+      attempt,
+      kind: "resolved",
+      purchaseId: PURCHASE_ID,
+      source: "url",
+    });
   });
 
   it("ignores unrelated or wrong-owner remembered metadata for an explicit URL id", () => {
@@ -154,6 +171,7 @@ describe("payment-return purchase correlation", () => {
       attempt: undefined,
       kind: "resolved",
       purchaseId: OTHER_PURCHASE_ID,
+      source: "url",
     });
     expect(
       resolvePaymentReturnPurchase(
@@ -165,6 +183,7 @@ describe("payment-return purchase correlation", () => {
       attempt: undefined,
       kind: "resolved",
       purchaseId: PURCHASE_ID,
+      source: "url",
     });
   });
 
@@ -181,6 +200,7 @@ describe("payment-return purchase correlation", () => {
       attempt,
       kind: "resolved",
       purchaseId: PURCHASE_ID,
+      source: "storage",
     });
     expect(resolvePaymentReturnPurchase(absent, null, "Stakeholder")).toEqual({
       kind: "missing",

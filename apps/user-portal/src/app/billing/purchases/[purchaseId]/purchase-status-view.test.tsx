@@ -197,6 +197,27 @@ describe("PurchaseStatusView", () => {
     expect(markup).not.toContain("Start a new checkout");
   });
 
+  it.each([
+    [401, "unauthorized", "We could not access this purchase"],
+    [403, "forbidden", "We could not access this purchase"],
+    [404, "not-found", "Purchase not found"],
+  ] as const)(
+    "suppresses cached purchase details after a definitive %s",
+    (httpStatus, kind, heading) => {
+      hooks.useSubscriptionPurchaseStatus.mockReturnValue(
+        queryState(status(), {
+          error: new ApiError({ kind, safeMessage: "x", status: httpStatus }),
+          isError: true,
+        }),
+      );
+      const markup = render();
+      expect(markup).toContain(heading);
+      expect(markup).not.toContain("NGN 7,500.00");
+      expect(markup).not.toContain("pay_1");
+      expect(markup).not.toContain("Waiting for payment");
+    },
+  );
+
   it("supports direct navigation and refresh with a loading state", () => {
     hooks.useSubscriptionPurchaseStatus.mockReturnValue({ isPending: true });
     expect(render()).toContain("Loading purchase status");

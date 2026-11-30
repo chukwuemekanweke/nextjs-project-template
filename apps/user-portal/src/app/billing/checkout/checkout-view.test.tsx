@@ -281,7 +281,7 @@ describe("CheckoutView", () => {
       paymentProviderId: "provider-link",
       planId: PLAN_ID,
     });
-    const markup = render();
+    let markup = render();
     expect(markup).toContain(
       "Automatic renewal is requested, but Bachs cannot be charged automatically.",
     );
@@ -290,6 +290,20 @@ describe("CheckoutView", () => {
     );
     expect(markup).toMatch(inputWith(AUTO_RENEW, 'checked=""'));
     expect(markup).not.toContain("Renews automatically each month.");
+
+    hooks.useRememberedCheckoutAttempt.mockReturnValue({
+      autoRenew: false,
+      billingAccountOwnerType: "Stakeholder",
+      createdAtUtc: "2026-11-23T12:00:00Z",
+      idempotencyKey: "4d3c3a2e-6f9b-4f43-9a55-0c5b3f6f1a10",
+      paymentProviderId: "provider-link",
+      planId: PLAN_ID,
+    });
+    markup = render();
+    expect(markup).toContain(
+      "Automatic renewal is off. Access ends at the end of the paid month unless you renew manually.",
+    );
+    expect(markup).not.toContain("Automatic renewal is requested");
   });
 
   it("disables provider selection and shows progress while purchasing", () => {

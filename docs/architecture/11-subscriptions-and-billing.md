@@ -118,13 +118,13 @@ Bachs rejects localhost and private-network redirect URLs, so local end-to-end r
 | `PaymentSucceededFulfillmentPending`           | "Activating your subscription" | same                                                    |
 | `PurchaseInitiated`, `PaymentPending`          | "Confirming your payment"      | "Payment not completed" (checkout can still be resumed) |
 | `PaymentCancelled`                             | URL replaced with `/cancelled` | "Payment cancelled"                                     |
-| `PaymentFailed`                                | "Payment failed"               | "Payment cancelled" (Bachs records cancel as a failure) |
+| `PaymentFailed`                                | "Payment failed"               | "Payment failed"                                        |
 | `PaymentExpired`                               | "Payment expired"              | same                                                    |
 | `PaymentUnderpaid`, `FulfillmentBlocked`       | Needs attention + support      | same                                                    |
 | `SubscriptionCancelled`, `SubscriptionExpired` | Subscription has since ended   | same                                                    |
 | unknown                                        | Confirming; "Check again"      | same                                                    |
 
-`canonicalPaymentReturnRoute` replaces the URL only for backend-confirmed success or cancellation and carries only the validated `purchaseId`, so the same purchase remains selected without forwarding arbitrary provider parameters. A matching route does not redirect. A polling timeout keeps the waiting state with "Check again" and states that it is not a failure. Terminal unsuccessful purchases link to the matching plan checkout when metadata exists, or generic checkout otherwise; a pending unmatched purchase prioritizes status refresh and Billing rather than a new payment. Navigation never purchases by itself.
+`canonicalPaymentReturnRoute` replaces the URL for a backend-confirmed success or cancellation and carries only the validated `purchaseId`, so the same purchase remains selected without forwarding arbitrary provider parameters. When storage supplied the id, it also normalizes an already matching return URL to include that id; the next URL-backed render stays put. A polling timeout keeps the waiting state with "Check again" and states that it is not a failure. Definitive `401`, `403`, and `404` status reads suppress cached purchase details and any cached terminal settlement or canonical navigation; recoverable network and `5xx` refresh failures keep the last confirmed state. Terminal unsuccessful purchases link to the matching plan checkout when metadata exists, or generic checkout otherwise; a pending unmatched purchase prioritizes status refresh and Billing rather than a new payment. Navigation never purchases by itself.
 
 Session recovery uses the existing proxy: an expired access token is refreshed; without a valid session the proxy redirects to `/sign-in?returnTo=/billing/checkout/success?purchaseId=…`, `safeSignInDestination` keeps only same-origin paths and preserves the validated internal query string, and after sign-in the route re-queries the owner-scoped backend purchase.
 
@@ -132,7 +132,7 @@ The result pages share `PaymentResultCard` and `PaymentResultSummary` (`payment-
 
 ## Purchase status and polling
 
-`/billing/purchases/{purchaseId}` uses `useSubscriptionPurchaseStatus`. Its `refetchInterval` polls every 3 seconds only while the backend's `shouldContinuePolling` is true and stops after 40 successful reads or after a failed read (`nextPurchaseStatusPoll`). `pollingExhausted` reports a still-pending purchase at the bound; the page then shows a processing message ("this does not mean it failed") and a manual "Check again" button. A failed status read keeps the last confirmed state and offers a manual retry; it never starts a payment.
+`/billing/purchases/{purchaseId}` uses `useSubscriptionPurchaseStatus`. Its `refetchInterval` polls every 3 seconds only while the backend's `shouldContinuePolling` is true and stops after 40 successful reads or after a failed read (`nextPurchaseStatusPoll`). `pollingExhausted` reports a still-pending purchase at the bound; the page then shows a processing message ("this does not mean it failed") and a manual "Check again" button. A recoverable network or `5xx` status read keeps the last confirmed state and offers a manual retry. A definitive `401`, `403`, or `404` suppresses cached details; it never starts a payment.
 
 `describePurchaseStatus` maps normalized statuses to presentation:
 

@@ -264,9 +264,11 @@ describe("PaymentReturn cancelled route", () => {
     expect(hooks.usePurchaseSubscription).not.toHaveBeenCalled();
   });
 
-  it("treats a Bachs cancellation recorded as a failed payment as cancelled", () => {
+  it("keeps a backend failure authoritative on the cancelled route", () => {
     hooks.useSubscriptionPurchaseStatus.mockReturnValue(queryState(failed));
-    expect(render("cancelled")).toContain("Payment cancelled");
+    const markup = render("cancelled");
+    expect(markup).toContain("Payment failed");
+    expect(markup).not.toContain("Payment cancelled");
   });
 
   it("does not declare cancellation while the payment is still pending", () => {
@@ -378,6 +380,41 @@ describe("PaymentReturn checkout context", () => {
     const markup = render("cancelled");
     expect(markup).toContain("We couldn't find this checkout");
     expect(markup).not.toContain("Try again");
+  });
+
+  it.each([
+    [401, "unauthorized", "We couldn't access this checkout"],
+    [403, "forbidden", "We couldn't access this checkout"],
+    [404, "not-found", "We couldn't find this checkout"],
+  ] as const)(
+    "suppresses cached checkout details after a definitive %s",
+    (httpStatus, kind, heading) => {
+      hooks.useSubscriptionPurchaseStatus.mockReturnValue(
+        queryState(active, {
+          error: new ApiError({ kind, safeMessage: "x", status: httpStatus }),
+          isError: true,
+        }),
+      );
+      const markup = render("cancelled");
+      expect(markup).toContain(heading);
+      expect(markup).not.toContain("Payment successful");
+      expect(markup).not.toContain("NGN 7,500.00");
+      expect(markup).not.toContain("pay_1");
+      expect(markup).not.toContain("Pro Monthly");
+    },
+  );
+
+  it("keeps cached checkout details for a recoverable refresh failure", () => {
+    hooks.useSubscriptionPurchaseStatus.mockReturnValue(
+      queryState(active, {
+        error: new ApiError({ kind: "server", safeMessage: "x", status: 503 }),
+        isError: true,
+      }),
+    );
+    const markup = render("success");
+    expect(markup).toContain("Payment successful");
+    expect(markup).toContain("NGN 7,500.00");
+    expect(markup).toContain("last confirmed state is shown");
   });
 
   it("offers a retry when the status cannot be read", () => {

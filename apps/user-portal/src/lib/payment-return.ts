@@ -40,6 +40,7 @@ export type PaymentReturnPurchaseResolution =
       attempt?: CheckoutAttempt;
       kind: "resolved";
       purchaseId: string;
+      source: "storage" | "url";
     }>;
 
 /**
@@ -62,6 +63,7 @@ export function resolvePaymentReturnPurchase(
       attempt: matchingAttempt,
       kind: "resolved",
       purchaseId: parameter.purchaseId,
+      source: "url",
     };
   }
   if (attempt === undefined) return { kind: "loading" };
@@ -69,7 +71,12 @@ export function resolvePaymentReturnPurchase(
     attempt?.billingAccountOwnerType === ownerType &&
     isBackendId(attempt.purchaseId)
   ) {
-    return { attempt, kind: "resolved", purchaseId: attempt.purchaseId };
+    return {
+      attempt,
+      kind: "resolved",
+      purchaseId: attempt.purchaseId,
+      source: "storage",
+    };
   }
   return {
     kind: "missing",
@@ -105,10 +112,8 @@ export type PaymentReturnView =
  *
  * - Success needs `SubscriptionActive`; a paid but unfulfilled purchase is
  *   `activating`, never success.
- * - The cancel hint can soften wording but never overrides the backend: a
- *   paid purchase still resolves to `active`/`activating`. Bachs records a
- *   cancelled checkout as a failed payment (no money taken), so a cancel
- *   return plus `PaymentFailed` reads as a cancellation.
+ * - The route hint never overrides the backend. Only `PaymentCancelled`
+ *   resolves to cancellation; `PaymentFailed` remains a failure everywhere.
  * - While the backend has no payment, a cancel return is `not-completed`
  *   (the checkout can still be paid until it expires), never `cancelled`.
  */
@@ -129,7 +134,7 @@ export function resolvePaymentReturnView(
     case "PaymentCancelled":
       return "cancelled";
     case "PaymentFailed":
-      return hint === "cancelled" ? "cancelled" : "failed";
+      return "failed";
     case "PaymentExpired":
       return "expired";
     case "PaymentUnderpaid":
@@ -153,12 +158,22 @@ export function canonicalPaymentReturnRoute(
   view: PaymentReturnView,
   hint: ProviderReturnHint,
   purchaseId: string,
+  purchaseIdInUrl = true,
 ): string | undefined {
   if ((view === "active" || view === "scheduled") && hint !== "success") {
     return billingRoutes.checkoutSuccessForPurchase(purchaseId);
   }
   if (view === "cancelled" && hint !== "cancelled") {
     return billingRoutes.checkoutCancelledForPurchase(purchaseId);
+  }
+  if (!purchaseIdInUrl) {
+    if (hint === "success") {
+      return billingRoutes.checkoutSuccessForPurchase(purchaseId);
+    }
+    if (hint === "cancelled") {
+      return billingRoutes.checkoutCancelledForPurchase(purchaseId);
+    }
+    return billingRoutes.checkoutReturnForPurchase(purchaseId);
   }
   return undefined;
 }

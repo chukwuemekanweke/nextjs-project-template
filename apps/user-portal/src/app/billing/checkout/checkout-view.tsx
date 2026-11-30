@@ -355,14 +355,19 @@ function AutoRenewSwitch({
   onChange: (checked: boolean) => void;
   provider: EligiblePaymentProviderResponse | undefined;
 }>) {
-  const unsupported = checked && provider?.supportsRecurringPayments === false;
+  const unsupported = provider?.supportsRecurringPayments === false;
   return (
     <label className="flex cursor-pointer items-start justify-between gap-4 has-disabled:cursor-not-allowed">
       <span className="min-w-0">
         <span className="text-fg block font-medium">
           Renew automatically at the end of each {cadence}
         </span>
-        {unsupported ? (
+        {!checked ? (
+          <span className="text-small text-fg-muted mt-0.5 block">
+            Automatic renewal is off. Access ends at the end of the paid{" "}
+            {cadence} unless you renew manually.
+          </span>
+        ) : unsupported ? (
           <span className="text-small text-warning mt-0.5 block">
             Automatic renewal is requested, but {provider.name} cannot be
             charged automatically. A supported payment method and valid
