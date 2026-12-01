@@ -7,10 +7,8 @@ import type { BadgeTone } from "@template/ui-core";
  * `admin-subscriptions`, plus `admin-invoices` (Trello FE-UI-018). Each
  * feature owns its own record model.
  *
- * There is no admin billing API yet (DR-070): nothing in production builds
- * these states. Future adapters (CAF-FE-012/014/015/016) map authoritative
- * backend data into them; they must not invent statuses, amounts, dates or
- * outcomes the backend did not return. Amounts stay whole minor units and
+ * Each live adapter maps authoritative backend data without inventing
+ * statuses, amounts, dates or outcomes. Amounts stay whole minor units and
  * are formatted only with `formatMinorUnits`; dates are shown in UTC.
  */
 

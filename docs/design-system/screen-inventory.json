@@ -1202,8 +1202,8 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
-        "proposed": "/payments/[paymentId]",
+        "existing": "/payments/[paymentId]",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (payments.read)"
       },
@@ -1249,10 +1249,12 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-payments/payment-detail.tsx",
+          "apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx",
+          "apps/admin-portal/src/app/payments/[paymentId]/page.tsx",
           "apps/admin-portal/src/features/admin-payments/payments-model.ts",
           "apps/admin-portal/src/features/admin-payments/payments-preview.fixtures.ts",
           "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
@@ -1264,11 +1266,9 @@
         ]
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": [
-          "Payment detail, fulfillment outcome, status history, webhook/reconciliation log"
-        ]
+        "support": "Existing",
+        "operations": ["GET /api/v1/admin/payments/{id}"],
+        "missingCapabilities": ["Persisted payment status-transition history"]
       },
       "uiGaps": ["kv card, outcome alert, timeline, events table."],
       "dependencies": ["ADM-PAYMENTS"],
@@ -1279,8 +1279,8 @@
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
         "designRevision": "ad9386e",
-        "surface": "preview-composition",
-        "deployedRoute": null,
+        "surface": "live-route",
+        "deployedRoute": "/payments/[paymentId]",
         "referenceFiles": {
           "compared": 4
         },
@@ -1300,8 +1300,8 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
-        "proposed": "/payments",
+        "existing": "/payments",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (payments.read)"
       },
@@ -1347,24 +1347,29 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-payments/payments-model.ts",
           "apps/admin-portal/src/features/admin-payments/payments-list.tsx",
+          "apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx",
+          "apps/admin-portal/src/app/payments/page.tsx",
           "apps/admin-portal/src/features/admin-payments/payments-preview.fixtures.ts",
           "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
           "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
         ],
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): feature-local composition in features/admin-payments: header with Export CSV intent, search plus five filters (UTC created range, provider, currency, intent, status) with URL parse/serialise helpers, eight-column table with stacked phone rows, pager; loading/error/empty/filtered-empty/unavailable/forbidden states.",
-          "Preview-only: rendered by payments-screens.test.tsx from typed fixtures; no route, navigation item or production import. Filters, export and row links are inert without caller handlers/routes."
+          "CAF-FE-012: live payments.read route with canonical URL filters, debounced server search, opaque cursor load-more, provider IDs, observed currency IDs and detail navigation. CSV export stays explicitly unavailable."
         ]
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": ["Admin payment transaction search/list"]
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/payments",
+          "GET /api/v1/payment-providers"
+        ],
+        "missingCapabilities": ["General currency directory", "CSV export"]
       },
       "uiGaps": ["Search, 5 filters, 8-column table, CSV export."],
       "dependencies": ["FE-UI-006"],
@@ -1375,8 +1380,8 @@
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
         "designRevision": "ad9386e",
-        "surface": "preview-composition",
-        "deployedRoute": null,
+        "surface": "live-route",
+        "deployedRoute": "/payments",
         "referenceFiles": {
           "compared": 4
         },

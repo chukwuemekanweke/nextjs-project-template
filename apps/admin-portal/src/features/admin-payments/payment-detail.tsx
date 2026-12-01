@@ -121,14 +121,15 @@ export function PaymentDetailScreen({
                       ) : (
                         payment.ownerDisplayName
                       )
+                    ) : payment.ownerId ? (
+                      <span className="font-mono break-all">
+                        {payment.ownerId}
+                      </span>
                     ) : (
                       <NotAvailable />
                     ),
                   },
-                  {
-                    label: "Tenant",
-                    value: payment.tenantName ?? <NotAvailable />,
-                  },
+                  { label: "Tenant ID", value: payment.tenantId },
                   { label: "Provider", value: payment.providerName },
                   {
                     label: "Method",
@@ -144,6 +145,18 @@ export function PaymentDetailScreen({
                   },
                   { label: "Amount", value: amount },
                   {
+                    label: "Amount paid",
+                    value:
+                      payment.amountPaid === null ? (
+                        <NotAvailable />
+                      ) : (
+                        formatMinorUnits(
+                          payment.amountPaid,
+                          payment.currencyCode,
+                        )
+                      ),
+                  },
+                  {
                     label: "Created",
                     value: formatUtcDateTime(payment.createdAtUtc) ?? (
                       <NotAvailable />
@@ -154,6 +167,26 @@ export function PaymentDetailScreen({
                     value: formatUtcDateTime(payment.completedAtUtc) ?? (
                       <NotAvailable label="Not completed" />
                     ),
+                  },
+                  {
+                    label: "Expires",
+                    value: formatUtcDateTime(payment.expiresAtUtc) ?? (
+                      <NotAvailable />
+                    ),
+                  },
+                  {
+                    label: "Last reconciled",
+                    value: formatUtcDateTime(payment.lastStatusCheckAtUtc) ?? (
+                      <NotAvailable label="Not reconciled" />
+                    ),
+                  },
+                  {
+                    label: "Status reason",
+                    value: payment.statusReason ?? <NotAvailable />,
+                  },
+                  {
+                    label: "Failure summary",
+                    value: payment.failureReason ?? <NotAvailable />,
                   },
                 ]}
               />

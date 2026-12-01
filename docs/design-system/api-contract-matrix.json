@@ -231,7 +231,7 @@
       "declaredResponses": [
         "200:GetAdminPaymentsResult"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@50834bb",
       "inCheckedInOpenApi": false,
       "frontendOperation": null,
       "webhook": false
@@ -252,7 +252,7 @@
       "declaredResponses": [
         "200:GetAdminPaymentDetailResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:55@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:55@50834bb",
       "inCheckedInOpenApi": false,
       "frontendOperation": null,
       "webhook": false
@@ -4324,27 +4324,29 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/payments/[paymentId]",
-        "previewOnly": true
+        "existing": "/payments/[paymentId]",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-payments/payment-detail.tsx"
+        "apps/admin-portal/src/features/admin-payments/payment-detail.tsx",
+        "apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx",
+        "apps/admin-portal/src/app/payments/[paymentId]/page.tsx"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-PAYMENT-DETAIL.read-payment",
           "screenId": "ADM-PAYMENT-DETAIL",
           "verb": "read",
           "name": "Read payment transaction detail",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments/{id}",
             "method": "GET",
@@ -4353,35 +4355,33 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/[paymentId]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payments getAdminPaymentDetail",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payments useAdminPaymentDetail",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:GetAdminPaymentDetailResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Live direct URL with distinct loading, forbidden, not-found and retryable error states; safe current-state/webhook/fulfillment fields only.",
           "backendAuthoritativeFields": [
             "payment status",
             "fulfillment outcome (independent of payment status)",
             "webhook/reconciliation records"
           ],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:55@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:55@50834bb"
           ],
-          "gapIds": [
-            "GAP-017-008"
-          ],
-          "followUp": "CAF-FE-014 (referenced in code; status unverified)"
+          "gapIds": [],
+          "followUp": null
         }
       ]
     },
@@ -4398,28 +4398,30 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/payments",
-        "previewOnly": true
+        "existing": "/payments",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
         "apps/admin-portal/src/features/admin-payments/payments-list.tsx",
-        "apps/admin-portal/src/features/admin-payments/payments-model.ts"
+        "apps/admin-portal/src/features/admin-payments/payments-model.ts",
+        "apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx",
+        "apps/admin-portal/src/app/payments/page.tsx"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-PAYMENTS.read-payments",
           "screenId": "ADM-PAYMENTS",
           "verb": "read",
           "name": "List payment transactions",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments",
             "method": "GET",
@@ -4428,39 +4430,37 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payments listAdminPayments",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payments useAdminPaymentsList",
+            "reason": null
           },
           "dto": {
             "summary": "ListAdminPaymentsRequest {tenantId?, stakeholderId?, paymentProviderId?, currencyId?, paymentIntent?, paymentStatus?, paymentMethodType?, createdFromUtc?, createdToUtc?, search?, cursor?, limit=20} -> GetAdminPaymentsResult."
           },
           "authPolicy": "permission payments.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Live URL-backed server-filtered list with append-only opaque cursor pagination and no invented total.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@50834bb"
           ],
-          "gapIds": [
-            "GAP-017-008"
-          ],
-          "followUp": "CAF-FE-014 (referenced in code; status unverified)"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-PAYMENTS.filter-payments",
           "screenId": "ADM-PAYMENTS",
           "verb": "filter",
           "name": "Filter by status/intent/provider/currency/search",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments",
             "method": "GET",
@@ -4469,30 +4469,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payments listAdminPayments",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payments useAdminPaymentsList",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:GetAdminPaymentsResult (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "URL search params -> query values; unknown statuses are dropped, provider/currency validated by the API.",
+          "uiBehavior": "Canonical URL IDs, exact enums, debounced server search, and inclusive UTC dates converted to a half-open backend range.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@50834bb"
           ],
-          "gapIds": [
-            "GAP-017-008"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -4500,8 +4498,8 @@
           "screenId": "ADM-PAYMENTS",
           "verb": "paginate",
           "name": "Cursor pagination",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments",
             "method": "GET",
@@ -4510,30 +4508,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payments listAdminPayments",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payments getInfiniteQueryOptions",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:GetAdminPaymentsResult (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Backend is cursor-based (cursor/limit); the preview model uses page reset semantics — adapter must switch to cursor.",
+          "uiBehavior": "Load-more follows the opaque next cursor, deduplicates transaction IDs, and resets naturally when the filter query key changes.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@50834bb"
           ],
-          "gapIds": [
-            "GAP-017-008"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -4541,7 +4537,7 @@
           "screenId": "ADM-PAYMENTS",
           "verb": "navigate",
           "name": "Open a payment",
-          "classification": "mock-preview-only",
+          "classification": "live",
           "backendCapability": "not-required",
           "backend": {
             "value": null,
@@ -4565,7 +4561,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Navigation to proposed /payments/[paymentId].",
+          "uiBehavior": "Navigation to /payments/[paymentId] with a validated internal list return target.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [],
@@ -13475,22 +13471,24 @@
     {
       "id": "GAP-017-008",
       "severity": "medium",
-      "kind": "missing-integration",
-      "title": "Admin payments list/detail exist; frontend preview-only",
+      "kind": "resolved-integration",
+      "title": "Resolved — admin payment transactions are live",
       "owner": "frontend",
-      "observed": "GET /admin/payments (cursor/limit, filters) and /admin/payments/{id} (payments.read). Preview model paginates by page reset; backend is cursor-based.",
-      "desired": "Adapter (CAF-FE-014) with cursor pagination.",
+      "observed": "CAF-FE-012 integrates GET /admin/payments and /admin/payments/{id} with payments.read, opaque cursor pagination, server filters, and safe detail projections.",
+      "desired": "Keep the read-only list/detail contract and tests aligned with the backend.",
       "evidence": [
-        "apps/admin-portal/src/features/admin-payments/payments-model.ts"
+        "docs/architecture/admin-payment-transactions.md",
+        "apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx",
+        "packages/api-client/src/admin-payments/operations.ts"
       ],
       "prerequisite": "None.",
       "acceptanceCriteria": [
-        "Null fields render 'Not available', never zero."
+        "Null fields render 'Not available', never zero; cursors remain opaque and fulfillment remains independent."
       ],
       "tests": [
-        "Operation + composition tests."
+        "Operation, query, URL/UTC, mapper, composition, navigation and boundary tests."
       ],
-      "sequencing": "After dashboard.",
+      "sequencing": "Resolved by CAF-FE-012.",
       "relatedTickets": [
         "CAF-FE-012 — Build admin payment transactions and detail pages (https://trello.com/c/pcUv381R/14-caf-fe-012-build-admin-payment-transactions-and-detail-pages)"
       ],

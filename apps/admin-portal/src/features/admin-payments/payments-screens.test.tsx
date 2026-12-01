@@ -39,12 +39,14 @@ describe("payment filters", () => {
       ),
     );
     expect(filters).toEqual({
-      currency: "NGN",
+      currency: "ngn",
+      from: "",
       intent: "WalletTopUp",
       provider: "fixture",
       query: "FIX-PAY",
       range: "7d",
       status: "",
+      to: "",
     });
   });
 
@@ -65,11 +67,39 @@ describe("payment filters", () => {
       ...DEFAULT_PAYMENT_FILTERS,
       query: "ref",
       status: "Failed",
-    };
+    } as const;
     const params = paymentFiltersToSearchParams(filters);
     expect(params.toString()).toBe("q=ref&status=Failed");
     expect(parsePaymentFilters(params)).toEqual(filters);
     expect(hasActivePaymentFilters(filters)).toBe(true);
+  });
+
+  it("uses canonical ID params and validates custom leap-day ranges", () => {
+    const filters = parsePaymentFilters(
+      new URLSearchParams(
+        "range=custom&from=2024-02-29&to=2024-03-01&providerId=provider-id&currencyId=currency-id&intent=Subscription&status=PendingInitiation",
+      ),
+    );
+    expect(filters).toMatchObject({
+      currency: "currency-id",
+      from: "2024-02-29",
+      intent: "Subscription",
+      provider: "provider-id",
+      range: "custom",
+      status: "PendingInitiation",
+      to: "2024-03-01",
+    });
+    expect(paymentFiltersToSearchParams(filters).toString()).toContain(
+      "providerId=provider-id",
+    );
+    expect(paymentFiltersToSearchParams(filters).toString()).toContain(
+      "currencyId=currency-id",
+    );
+    expect(
+      parsePaymentFilters(
+        new URLSearchParams("range=custom&from=2024-02-30&to=2024-03-01"),
+      ).range,
+    ).toBe("30d");
   });
 });
 
@@ -150,7 +180,7 @@ describe("PaymentsScreen", () => {
     }
     expect(markup).toMatch(/NGN\s15,000\.00/);
     expect(markup).toContain("Not completed");
-    expect(markup).toContain(">Not available<");
+    expect(markup).toContain("user-fixture-5");
     expect(markup).toContain(">ProviderReview</span>");
     expect(markup).toContain("Showing 1–7 of 7");
     expect(markup).toContain("max-md:block");
@@ -190,6 +220,32 @@ describe("PaymentsScreen", () => {
     expect(markup).toContain("Export is not available yet.");
     expect((markup.match(/<select[^>]*disabled=""/g) ?? []).length).toBe(5);
     expect(markup).toMatch(/<input[^>]*type="search"[^>]*disabled=""/);
+  });
+
+  it("keeps deep-linked IDs visible when option directories fail", () => {
+    const markup = render(
+      <PaymentsScreen
+        currencyOptions={{
+          message: "Currency directory unavailable.",
+          state: "error",
+        }}
+        filters={{
+          ...DEFAULT_PAYMENT_FILTERS,
+          currency: "currency-id",
+          provider: "provider-id",
+        }}
+        onFiltersChange={noop}
+        providerOptions={{
+          message: "Provider directory forbidden.",
+          state: "error",
+        }}
+        state={fixturePaymentList([])}
+      />,
+    );
+    expect(markup).toContain("Selected provider (provider-id)");
+    expect(markup).toContain("Selected currency (currency-id)");
+    expect(markup).toContain("Provider directory forbidden.");
+    expect(markup).toContain("Currency directory unavailable.");
   });
 
   it("enables export only with a handler and a ready list", () => {
@@ -287,7 +343,7 @@ describe("PaymentDetailScreen", () => {
     for (const text of [
       "Merchant reference",
       "Provider reference",
-      "Fixture Tenant",
+      "01900000-0000-7000-8000-000000000001",
       "Hosted checkout",
       "Not fulfilled",
       "FIXTURE: the provider declined the charge.",
@@ -367,17 +423,20 @@ describe("production boundary", () => {
     }
   });
 
-  it("adds no route, navigation entry or production import", () => {
-    expect(() => statSync(join(sourceRoot, "app", "payments"))).toThrow();
+  it("publishes live list and detail routes without fixture fallback", () => {
+    expect(statSync(join(sourceRoot, "app", "payments")).isDirectory()).toBe(
+      true,
+    );
     const navigation = readFileSync(
       join(sourceRoot, "config", "navigation.ts"),
       "utf8",
     );
-    expect(navigation).not.toMatch(/"\/payments/);
-    for (const file of productionFiles(join(sourceRoot, "app"))) {
-      expect(readFileSync(file, "utf8"), file).not.toMatch(
-        /features\/admin-payments/,
-      );
-    }
+    expect(navigation).toMatch(/"\/payments/);
+    const live = readFileSync(
+      join(sourceRoot, "features", "admin-payments", "admin-payments-live.tsx"),
+      "utf8",
+    );
+    expect(live).toMatch(/useAdminPaymentsList/);
+    expect(live).not.toMatch(/payments-preview\.fixtures/);
   });
 });

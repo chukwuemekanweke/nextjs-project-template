@@ -5,7 +5,9 @@ import { useId } from "react";
 import { DashboardHeader } from "@template/dashboard-ui";
 import {
   DownloadIcon,
+  Button,
   FormField,
+  Input,
   SearchInput,
   formatMinorUnits,
   type TableColumn,
@@ -23,6 +25,7 @@ import {
   readyOptions,
   type AdminListState,
   type AdminOptionsState,
+  type AdminOption,
 } from "../admin-billing-shared/billing-model";
 import {
   BillingListTable,
@@ -38,6 +41,8 @@ import {
   hasActivePaymentFilters,
   paymentIntentFilterOptions,
   paymentIntentLabel,
+  parsePaymentIntent,
+  parsePaymentStatus,
   paymentStatusFilterOptions,
   type AdminPaymentFilters,
   type AdminPaymentRow,
@@ -45,13 +50,23 @@ import {
 
 /*
  * Payment transactions list (reference `AdminPayments*`, one responsive
- * composition). Presentation only: the future page owns URL filter state,
- * the admin payments read and CSV export. Without handlers the filters and
- * export are inert with a visible reason. Rows link to a detail page only
- * when the caller supplies `detailHref` (no route exists yet).
+ * composition). Presentation only: the live page owns URL filter state and
+ * the admin payment reads. CSV export remains unavailable. Without handlers
+ * controls are inert with a visible reason.
  */
 
 export const PAYMENTS_PAGE_TITLE = "Payments";
+
+function optionsWithSelectedId(
+  state: AdminOptionsState | undefined,
+  selected: string,
+  noun: string,
+): readonly AdminOption[] {
+  const options = readyOptions(state);
+  return selected && !options.some((option) => option.value === selected)
+    ? [...options, { label: `Selected ${noun} (${selected})`, value: selected }]
+    : options;
+}
 
 export function PaymentsScreen({
   currencyOptions,
@@ -61,12 +76,16 @@ export function PaymentsScreen({
   onExport,
   onFiltersChange,
   onPageChange,
+  onLoadMore,
+  hasNextPage = false,
+  loadingMore = false,
+  loadMoreError,
   onRetry,
   providerOptions,
   state,
 }: Readonly<{
   currencyOptions?: AdminOptionsState;
-  /** Detail URL for a row; omit while the detail route does not exist. */
+  /** Detail URL for a row. */
   detailHref?: (row: AdminPaymentRow) => string;
   exportBusy?: boolean;
   filters: AdminPaymentFilters;
@@ -74,6 +93,10 @@ export function PaymentsScreen({
   onExport?: () => void;
   onFiltersChange?: (filters: AdminPaymentFilters) => void;
   onPageChange?: (page: number) => void;
+  onLoadMore?: () => void;
+  hasNextPage?: boolean;
+  loadingMore?: boolean;
+  loadMoreError?: string;
   onRetry?: () => void;
   providerOptions?: AdminOptionsState;
   state: AdminListState<AdminPaymentRow>;
@@ -152,8 +175,35 @@ export function PaymentsScreen({
               disabledReason={filterReason}
               label="Created"
               onChange={change ? (range) => change({ range }) : undefined}
+              onSelectCustom={
+                change ? () => change({ range: "custom" }) : undefined
+              }
               value={filters.range}
             />
+            {filters.range === "custom" ? (
+              <>
+                <FormField inputId={`${id}-from`} label="Start date (UTC)">
+                  <Input
+                    disabled={!change}
+                    id={`${id}-from`}
+                    max={filters.to || undefined}
+                    onChange={(event) => change?.({ from: event.target.value })}
+                    type="date"
+                    value={filters.from}
+                  />
+                </FormField>
+                <FormField inputId={`${id}-to`} label="End date (UTC)">
+                  <Input
+                    disabled={!change}
+                    id={`${id}-to`}
+                    min={filters.from || undefined}
+                    onChange={(event) => change?.({ to: event.target.value })}
+                    type="date"
+                    value={filters.to}
+                  />
+                </FormField>
+              </>
+            ) : null}
             <FilterSelect
               disabledReason={
                 filterReason ??
@@ -162,7 +212,11 @@ export function PaymentsScreen({
               id={`${id}-provider`}
               label="Provider"
               onChange={change ? (provider) => change({ provider }) : undefined}
-              options={readyOptions(providerOptions)}
+              options={optionsWithSelectedId(
+                providerOptions,
+                filters.provider,
+                "provider",
+              )}
               value={filters.provider}
             />
             <FilterSelect
@@ -173,14 +227,22 @@ export function PaymentsScreen({
               id={`${id}-currency`}
               label="Currency"
               onChange={change ? (currency) => change({ currency }) : undefined}
-              options={readyOptions(currencyOptions)}
+              options={optionsWithSelectedId(
+                currencyOptions,
+                filters.currency,
+                "currency",
+              )}
               value={filters.currency}
             />
             <FilterSelect
               disabledReason={filterReason}
               id={`${id}-intent`}
               label="Intent"
-              onChange={change ? (intent) => change({ intent }) : undefined}
+              onChange={
+                change
+                  ? (intent) => change({ intent: parsePaymentIntent(intent) })
+                  : undefined
+              }
               options={paymentIntentFilterOptions}
               value={filters.intent}
             />
@@ -188,7 +250,11 @@ export function PaymentsScreen({
               disabledReason={filterReason}
               id={`${id}-status`}
               label="Status"
-              onChange={change ? (status) => change({ status }) : undefined}
+              onChange={
+                change
+                  ? (status) => change({ status: parsePaymentStatus(status) })
+                  : undefined
+              }
               options={paymentStatusFilterOptions}
               value={filters.status}
             />
@@ -212,8 +278,31 @@ export function PaymentsScreen({
           loadingLabel="Loading payments"
           onPageChange={onPageChange}
           onRetry={onRetry}
+          paged={!onLoadMore}
           state={state}
         />
+        {onLoadMore && state.state === "ready" && state.rows.length > 0 ? (
+          <div className="border-border grid justify-items-center gap-2 border-t p-4">
+            {loadMoreError ? (
+              <p className="text-small text-danger" role="alert">
+                {loadMoreError}
+              </p>
+            ) : null}
+            <Button
+              disabled={!hasNextPage || loadingMore}
+              loading={loadingMore}
+              onClick={onLoadMore}
+              type="button"
+              variant="secondary"
+            >
+              {loadMoreError
+                ? "Retry loading more"
+                : hasNextPage
+                  ? "Load more payments"
+                  : "All payments loaded"}
+            </Button>
+          </div>
+        ) : null}
       </AdminListCard>
     </section>
   );
@@ -236,6 +325,8 @@ export function paymentColumns(
       cell: (row) =>
         row.ownerDisplayName ? (
           <span className="text-fg font-medium">{row.ownerDisplayName}</span>
+        ) : row.ownerId ? (
+          <span className="font-mono break-all">{row.ownerId}</span>
         ) : (
           <NotAvailable />
         ),

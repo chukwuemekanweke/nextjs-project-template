@@ -111,8 +111,8 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | `ADM-KYC-DETAIL`             | admin-portal  | /kyc/[verificationId] (proposed)             | mock-preview-only |       2 | mock-preview-only 1, unavailable 1                 | 007                |
 | `ADM-NAV-MOBILE`             | admin-portal  | layout                                       | local-static      |       2 | local-static 1, live 1                             | —                  |
 | `ADM-PAYMENT-ANALYTICS`      | admin-portal  | /analytics/payments (proposed)               | mock-preview-only |       6 | mock-preview-only 6                                | 010                |
-| `ADM-PAYMENT-DETAIL`         | admin-portal  | /payments/[paymentId] (proposed)             | mock-preview-only |       1 | mock-preview-only 1                                | 008                |
-| `ADM-PAYMENTS`               | admin-portal  | /payments (proposed)                         | mock-preview-only |       4 | mock-preview-only 4                                | 008                |
+| `ADM-PAYMENT-DETAIL`         | admin-portal  | /payments/[paymentId]                        | live              |       1 | live 1                                             | —                  |
+| `ADM-PAYMENTS`               | admin-portal  | /payments                                    | live              |       4 | live 4                                             | —                  |
 | `ADM-PLANS`                  | admin-portal  | /plans (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                                | 002, 003, 009      |
 | `ADM-PROVIDERS`              | admin-portal  | /providers (proposed)                        | mock-preview-only |       5 | mock-preview-only 3, unavailable 2                 | 001, 002, 012      |
 | `ADM-REFERENCE-DATA`         | admin-portal  | /reference-data (proposed)                   | mock-preview-only |       4 | mock-preview-only 2, unavailable 2                 | 013                |
