@@ -27,9 +27,8 @@ import {
 
 /*
  * KYC monitoring list (reference `AdminKyc*`; Trello FE-UI-013). Read-only:
- * the provider decides verifications. No KYC API, route or navigation item
- * exists yet (DR-054); typed preview data lives in `kyc-preview.fixtures.ts`
- * and is used by tests only.
+ * the provider decides verifications. Production maps the live monitoring API
+ * into this controlled view; preview fixtures remain test-only.
  */
 
 function optionalText(value: string | undefined): ReactNode {
@@ -44,9 +43,11 @@ function VerificationUser({ item }: Readonly<{ item: AdminKycListItem }>) {
         <span className="text-fg block font-semibold break-words">
           {item.user.displayName}
         </span>
-        <span className="text-caption text-fg-subtle block break-all">
-          {item.user.email}
-        </span>
+        {item.user.email ? (
+          <span className="text-caption text-fg-subtle block break-all">
+            {item.user.email}
+          </span>
+        ) : null}
       </span>
     </span>
   );
@@ -156,7 +157,7 @@ export function AdminKycScreen({
         <AdminKpiCard label="In progress" metric={counts.inProgress} />
         <AdminKpiCard label="Verified" metric={counts.verified} />
         <AdminKpiCard
-          label="Rejected or failed"
+          label="Rejected (7 days)"
           metric={counts.rejectedOrFailed}
         />
       </AdminKpiGrid>

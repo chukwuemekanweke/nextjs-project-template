@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -75,7 +76,7 @@ describe("AdminKpiCard", () => {
 
 describe("AdminSummaryCard", () => {
   it("renders an action only with ready data", () => {
-    const action = <a href="/kyc">Open KYC monitoring</a>;
+    const action = <Link href="/kyc">Open KYC monitoring</Link>;
     expect(
       renderToStaticMarkup(
         <AdminSummaryCard

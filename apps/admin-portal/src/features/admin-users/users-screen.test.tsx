@@ -703,31 +703,33 @@ describe("production boundary", () => {
     }
   });
 
-  it("keeps unpublished roles and KYC features out of production routes", () => {
+  it("keeps unpublished role features out of production routes", () => {
     const outside = productionFiles(sourceRoot).filter(
       (file) => !ownDirectories.some((directory) => file.startsWith(directory)),
     );
     for (const file of outside) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(
-        /features\/admin-(roles|kyc)/,
+        /features\/admin-roles/,
       );
     }
   });
 
-  it("publishes users without publishing roles or KYC", () => {
+  it("publishes users and KYC without publishing roles", () => {
     const appDirectory = join(sourceRoot, "app");
+    expect(() => statSync(join(appDirectory, "kyc"))).not.toThrow();
     expect(() => statSync(join(appDirectory, "users"))).not.toThrow();
-    for (const route of ["roles", "kyc"]) {
+    for (const route of ["roles"]) {
       expect(() => statSync(join(appDirectory, route)), route).toThrow();
     }
     const navigation = readFileSync(
       join(sourceRoot, "config", "navigation.ts"),
       "utf8",
     );
+    expect(navigation).toMatch(/href: "\/kyc/);
     expect(navigation).toMatch(/href: "\/users/);
-    expect(navigation).not.toMatch(/href: "\/(roles|kyc)/);
-    for (const directory of ownDirectories.filter(
-      (directory) => !directory.endsWith("admin-users"),
+    expect(navigation).not.toMatch(/href: "\/roles/);
+    for (const directory of ownDirectories.filter((directory) =>
+      directory.endsWith("admin-roles"),
     )) {
       for (const file of productionFiles(directory)) {
         const source = readFileSync(file, "utf8");

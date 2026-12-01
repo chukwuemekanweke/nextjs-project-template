@@ -15,7 +15,13 @@ export const adminNavigation: readonly {
   items: readonly { label: string; href: string }[];
 }[] = [
   { items: [{ label: "Dashboard", href: "/" }] },
-  { label: "Operations", items: [{ label: "Users", href: "/users" }] },
+  {
+    label: "Operations",
+    items: [
+      { label: "Users", href: "/users" },
+      { label: "KYC monitoring", href: "/kyc" },
+    ],
+  },
 ];
 
 /** Top-bar breadcrumb trails by route: reference group, then page. */
@@ -23,6 +29,7 @@ const adminBreadcrumbTrails: Readonly<
   Record<string, readonly BreadcrumbItem[]>
 > = {
   "/": [{ label: "Dashboard" }],
+  "/kyc": [{ label: "Operations" }, { label: "KYC monitoring" }],
   "/users": [{ label: "Operations" }, { label: "Users" }],
 };
 
@@ -32,6 +39,13 @@ export function adminBreadcrumbs(pathname: string): readonly BreadcrumbItem[] {
       { label: "Operations" },
       { href: "/users", label: "Users" },
       { label: "User details" },
+    ];
+  }
+  if (pathname.startsWith("/kyc/")) {
+    return [
+      { label: "Operations" },
+      { href: "/kyc", label: "KYC monitoring" },
+      { label: "Verification details" },
     ];
   }
   const route = resolveActiveNavHref(
