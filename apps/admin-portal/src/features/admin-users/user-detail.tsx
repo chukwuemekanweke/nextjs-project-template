@@ -42,8 +42,7 @@ import {
 
 /*
  * User detail (reference `AdminUserDetail*`; Trello FE-UI-013).
- * Presentation only: no route, navigation item or admin user API exists
- * yet (DR-071, DR-072, DR-121).
+ * Controlled presentation used by the live `/users/[userId]` composition.
  *
  * Privileged actions follow one lifecycle:
  * 1. Opening a confirmation captures the intent with its explicit target

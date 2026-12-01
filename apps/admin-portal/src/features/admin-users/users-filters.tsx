@@ -91,11 +91,15 @@ export function AdminUserFilterBar({
   onFiltersChange,
   planOptions,
   roleOptions,
+  supportsKyc = true,
+  supportsSort = true,
 }: Readonly<{
   filters: AdminUserFilters;
   onFiltersChange?: (filters: AdminUserFilters) => void;
   planOptions?: readonly AdminOption[];
   roleOptions?: readonly AdminOption[];
+  supportsKyc?: boolean;
+  supportsSort?: boolean;
 }>) {
   const id = useId();
   const hintId = `${id}-hint`;
@@ -143,7 +147,7 @@ export function AdminUserFilterBar({
         </FormField>
         <FilterSelect
           describedBy={describedBy}
-          disabled={inert}
+          disabled={inert || !supportsKyc}
           label="Status"
           onChange={(value) => change("status", parseStatusFilter(value))}
           options={statusOptions}
@@ -180,7 +184,7 @@ export function AdminUserFilterBar({
         >
           <Select
             aria-describedby={describedBy}
-            disabled={inert}
+            disabled={inert || !supportsSort}
             id={`${id}-sort`}
             onChange={(event) => changeSort(event.target.value)}
             value={filters.sort}
