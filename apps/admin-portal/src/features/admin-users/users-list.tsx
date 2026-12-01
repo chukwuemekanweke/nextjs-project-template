@@ -26,10 +26,8 @@ import {
 
 /*
  * Admin users list (reference `AdminUsers*`; Trello FE-UI-013).
- * Presentation only: it renders the list state it is given and reports
- * filter and page changes. There is no route or navigation item until an
- * admin user API exists (DR-071); typed preview data lives in
- * `users-preview.fixtures.ts` and is used by tests only.
+ * Controlled presentation: production maps the live admin-user API into this
+ * model, while deterministic preview data remains test-only.
  */
 
 function RoleChips({ roles }: Readonly<{ roles: readonly AdminRoleRef[] }>) {
@@ -141,6 +139,8 @@ export function AdminUsersScreen({
   onReload,
   planOptions,
   roleOptions,
+  supportsKyc,
+  supportsSort,
 }: Readonly<{
   filters?: AdminUserFilters;
   getUserHref?: (userId: string) => string;
@@ -150,6 +150,8 @@ export function AdminUsersScreen({
   onReload?: () => void;
   planOptions?: readonly AdminOption[];
   roleOptions?: readonly AdminOption[];
+  supportsKyc?: boolean;
+  supportsSort?: boolean;
 }>) {
   if (model.state === "forbidden") {
     return (
@@ -184,6 +186,8 @@ export function AdminUsersScreen({
             onFiltersChange={onFiltersChange}
             planOptions={planOptions}
             roleOptions={roleOptions}
+            supportsKyc={supportsKyc}
+            supportsSort={supportsSort}
           />
         }
       >

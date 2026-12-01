@@ -70,7 +70,7 @@ export function AdminKycFilterBar({
             disabled={inert}
             id={`${id}-q`}
             onChange={(event) => change({ query: event.target.value })}
-            placeholder="User, email or provider reference"
+            placeholder="User or provider reference"
             value={filters.query}
           />
         </FormField>

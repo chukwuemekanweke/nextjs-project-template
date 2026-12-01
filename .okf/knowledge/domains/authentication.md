@@ -17,11 +17,15 @@ code_refs:
     apps/user-portal/src/lib/registration.ts,
     apps/user-portal/src/lib/password-reset*.ts,
     apps/admin-portal/src/app/sign-in/**,
+    apps/admin-portal/src/app/api/v1/admin/users/**,
+    apps/admin-portal/src/lib/admin-user-step-up.ts,
     apps/user-portal/src/lib/auth-feedback.ts,
     apps/user-portal/src/components/user-auth-layout.tsx,
     apps/admin-portal/src/lib/sign-in-feedback.ts,
     packages/api-client/src/authentication/**,
     packages/api-react/src/authentication/**,
+    packages/api-client/src/admin-users/**,
+    packages/api-react/src/admin-users/**,
   ]
 sources:
   - kind: file
@@ -130,10 +134,14 @@ session is best-effort logged out, cleared, and never stored. Role checks are
 repeated during protected-route validation/refresh, but the backend remains
 authoritative for every privileged operation. Sessions without the role are
 redirected to sign-in, never shown the in-shell 403 (`AdminForbidden`), which
-is only for backend 403s inside an admitted session. `AdminStepUpDialog` is
-presentation only (no step-up endpoint or admin MFA exists): it passes the
-code to the caller, never verifies, stores or logs it, and is not the User
-Portal MFA or recovery flow.
+is only for backend 403s inside an admitted session. Admin user mutations use
+backend step-up MFA. The browser submits an authenticator code plus required
+audit reason to a narrow same-origin BFF. The BFF verifies the code against the
+exact intended method, encoded path, query, and body, then attaches the
+short-lived, single-use `X-Step-Up-Authorization` proof to exactly one backend
+request. Codes and proofs never enter URLs, logs, caches, or browser-readable
+responses, and mutations are never automatically retried. This is distinct
+from User Portal sign-in MFA and recovery flows.
 
 Authentication screens (Trello FE-UI-006) compose the shared `AuthLayout`.
 Registration shows Email → Your details (profile and password in one form,

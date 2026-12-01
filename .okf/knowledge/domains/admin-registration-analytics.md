@@ -38,5 +38,5 @@ query. The browser must not aggregate pages into global figures.
 
 Only all-time, reporting-period, previous-period, and percentage-change values
 are reported. Today/week/month cards and name/email search remain unavailable.
-User detail links remain absent until `/users/[userId]` is integrated; the
-response's `appUserId` is the compatible identifier.
+User detail links remain absent from the analytics table; the response's
+`appUserId` is compatible with the live `/users/[userId]` route.

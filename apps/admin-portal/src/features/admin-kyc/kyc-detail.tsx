@@ -43,8 +43,8 @@ import {
 /*
  * Verification detail (reference `AdminKycDetail*`; Trello FE-UI-013).
  * Read-only: the provider decides verifications, so there is no approve,
- * reject or override; the only intent is "Refresh status" through
- * `onRefresh`. No KYC API, route or navigation item exists yet (DR-054).
+ * reject or override. The backend exposes no provider-refresh operation, so
+ * production leaves that control unavailable.
  */
 
 function StatusBadge({ status }: Readonly<{ status: string }>) {
@@ -114,10 +114,11 @@ function VerificationUserCard({
           <p className="text-fg font-semibold break-words">
             {user.displayName}
           </p>
-          <p className="text-small text-fg-muted break-all">
-            {user.email}
-            {user.country ? ` · ${user.country}` : null}
-          </p>
+          {user.email || user.country ? (
+            <p className="text-small text-fg-muted break-all">
+              {[user.email, user.country].filter(Boolean).join(" · ")}
+            </p>
+          ) : null}
         </div>
         {getUserHref ? (
           <Button asChild size="sm" variant="secondary">
