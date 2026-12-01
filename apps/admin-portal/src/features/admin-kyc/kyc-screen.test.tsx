@@ -89,7 +89,7 @@ describe("AdminKycScreen", () => {
 
   it("renders stat tiles with missing distinct from zero", () => {
     expect(markup).toMatch(/data-kpi="Pending review" data-state="ready"/);
-    expect(markup).toMatch(/data-kpi="Rejected or failed" data-state="ready"/);
+    expect(markup).toMatch(/data-kpi="Rejected \(7 days\)" data-state="ready"/);
     expect(markup).toMatch(/data-kpi="Verified" data-state="unavailable"/);
     expect(markup).toContain(">0</p>");
   });

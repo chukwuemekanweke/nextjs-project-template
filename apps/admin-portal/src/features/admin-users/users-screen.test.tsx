@@ -707,22 +707,26 @@ describe("production boundary", () => {
     );
     for (const file of outside) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(
-        /features\/admin-(users|roles|kyc)/,
+        /features\/admin-(users|roles)/,
       );
     }
   });
 
   it("adds no route, navigation entry or preview switch", () => {
     const appDirectory = join(sourceRoot, "app");
-    for (const route of ["users", "roles", "kyc"]) {
+    expect(() => statSync(join(appDirectory, "kyc"))).not.toThrow();
+    for (const route of ["users", "roles"]) {
       expect(() => statSync(join(appDirectory, route)), route).toThrow();
     }
     const navigation = readFileSync(
       join(sourceRoot, "config", "navigation.ts"),
       "utf8",
     );
-    expect(navigation).not.toMatch(/href: "\/(users|roles|kyc)/);
-    for (const directory of ownDirectories) {
+    expect(navigation).toMatch(/href: "\/kyc/);
+    expect(navigation).not.toMatch(/href: "\/(users|roles)/);
+    for (const directory of ownDirectories.filter(
+      (directory) => !directory.endsWith("admin-kyc"),
+    )) {
       for (const file of productionFiles(directory)) {
         const source = readFileSync(file, "utf8");
         expect(source, file).not.toMatch(/process\.env|NEXT_PUBLIC/);

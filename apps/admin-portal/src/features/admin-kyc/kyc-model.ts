@@ -11,11 +11,9 @@ import {
 /*
  * Admin KYC monitoring view models (ADM-KYC, ADM-KYC-DETAIL).
  *
- * There is no KYC API (DR-054): nothing in production builds these models.
- * Verification decisions belong to the provider; the admin view is
- * read-only apart from asking for the latest status, which is an intent
- * the future adapter performs. Statuses the source does not recognise map
- * to `"unknown"`.
+ * Production adapters map the read-only backend monitoring API into these
+ * presentation models. Statuses the source does not recognise map to
+ * `"unknown"`.
  */
 
 export const ADMIN_KYC_STATUSES = [
@@ -47,15 +45,26 @@ export function kycStatusBadge(status: string): AdminBadge {
 
 /** Maps a raw value to a known status; anything else is `"unknown"`. */
 export function parseAdminKycStatus(value: unknown): AdminKycStatus {
-  return (ADMIN_KYC_STATUSES as readonly unknown[]).includes(value)
-    ? (value as AdminKycStatus)
+  if (typeof value !== "string") return "unknown";
+  const normalized = value.replace(/[_\s-]/g, "").toLowerCase();
+  const mappings: Readonly<Record<string, AdminKycStatus>> = {
+    expired: "expired",
+    failed: "failed",
+    inprogress: "inProgress",
+    notstarted: "notStarted",
+    pending: "pending",
+    rejected: "rejected",
+    verified: "verified",
+  };
+  return Object.hasOwn(mappings, normalized)
+    ? mappings[normalized]!
     : "unknown";
 }
 
 export type AdminKycUser = Readonly<{
   id: string;
   displayName: string;
-  email: string;
+  email?: string;
   country?: string;
 }>;
 

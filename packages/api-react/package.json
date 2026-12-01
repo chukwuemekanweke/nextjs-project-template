@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./admin-kyc": "./src/admin-kyc/index.ts",
     "./authentication": "./src/authentication/index.ts",
     "./kyc": "./src/kyc/index.ts",
     "./payments": "./src/payments/index.ts",
