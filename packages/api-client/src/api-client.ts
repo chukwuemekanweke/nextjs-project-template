@@ -3,6 +3,10 @@ import {
   type AuthenticationClient,
 } from "./authentication";
 import {
+  createAdminActiveUserAnalyticsClient,
+  type AdminActiveUserAnalyticsClient,
+} from "./admin-active-user-analytics";
+import {
   createAdminRegistrationAnalyticsClient,
   type AdminRegistrationAnalyticsClient,
 } from "./admin-registration-analytics";
@@ -24,6 +28,7 @@ import {
 } from "./reference-data";
 
 export interface ApiClient extends ApiTransport {
+  readonly adminActiveUserAnalytics: AdminActiveUserAnalyticsClient;
   readonly adminRegistrationAnalytics: AdminRegistrationAnalyticsClient;
   readonly adminKyc: AdminKycClient;
   readonly adminUsers: AdminUsersClient;
@@ -47,6 +52,7 @@ export function createApiClientWithTransport(
   transport: ApiTransport,
 ): ApiClient {
   return Object.assign(transport, {
+    adminActiveUserAnalytics: createAdminActiveUserAnalyticsClient(transport),
     adminRegistrationAnalytics:
       createAdminRegistrationAnalyticsClient(transport),
     adminKyc: createAdminKycClient(transport),

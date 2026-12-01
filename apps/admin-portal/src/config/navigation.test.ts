@@ -38,6 +38,10 @@ describe("admin navigation", () => {
       href: "/analytics/registrations",
       label: "Registrations",
     });
+    expect(items).toContainEqual({
+      href: "/analytics/active-users",
+      label: "Active users",
+    });
   });
 
   it("uses unique destinations so exactly one item can be active", () => {
@@ -51,6 +55,10 @@ describe("adminBreadcrumbs", () => {
     expect(adminBreadcrumbs("/analytics/registrations")).toEqual([
       { label: "Analytics" },
       { label: "Registrations" },
+    ]);
+    expect(adminBreadcrumbs("/analytics/active-users")).toEqual([
+      { label: "Analytics" },
+      { label: "Active users" },
     ]);
   });
 

@@ -100,7 +100,7 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 | Screen                       | Portal        | Route (existing, or proposed)                | Overall           | Actions | Action classifications                             | Gaps (GAP-017-)    |
 | ---------------------------- | ------------- | -------------------------------------------- | ----------------- | ------: | -------------------------------------------------- | ------------------ |
-| `ADM-ACTIVE-USERS`           | admin-portal  | /analytics/active-users (proposed)           | mock-preview-only |       3 | mock-preview-only 3                                | 010                |
+| `ADM-ACTIVE-USERS`           | admin-portal  | /analytics/active-users                      | live              |       3 | live 3                                             | 010                |
 | `ADM-ALLOCATE`               | admin-portal  | /subscriptions/allocate (proposed)           | mock-preview-only |       4 | mock-preview-only 2, unavailable 1, local-static 1 | 002, 003, 006, 009 |
 | `ADM-AUDIT`                  | admin-portal  | /audit (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                                | 011                |
 | `ADM-DASHBOARD`              | admin-portal  | /                                            | partial           |       8 | unavailable 7, local-static 1                      | 005                |
