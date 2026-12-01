@@ -59,7 +59,6 @@ vi.mock("@template/ui-core", async (importOriginal) => ({
 }));
 
 import { AdminStepUpDialog } from "@/components/admin-patterns";
-import { ConfirmDialog } from "@template/ui-core";
 import { AdminUserDetailScreen } from "./user-detail";
 import { UserActionConfirmation } from "./user-action-confirmation";
 import { AdminUsersScreen } from "./users-list";
@@ -435,15 +434,12 @@ describe("user action confirmations", () => {
     userId,
   };
 
-  it("assumes step-up for account, all-session and role changes", () => {
-    for (const intent of intents) {
+  it("requires step-up for every privileged user mutation", () => {
+    for (const intent of [...intents, revoke]) {
       expect(userActionConfirmation(intent, fixtureUserDetail).kind).toBe(
         "stepUp",
       );
     }
-    expect(userActionConfirmation(revoke, fixtureUserDetail).kind).toBe(
-      "confirm",
-    );
   });
 
   it("states only the intended effect, never timing or success", () => {
@@ -489,15 +485,18 @@ describe("user action confirmations", () => {
       user: fixtureUserDetail,
     }) as ReactElement<Parameters<typeof AdminStepUpDialog>[0]>;
     expect(element.type).toBe(AdminStepUpDialog);
-    expect(element.props.reason).toBeUndefined();
+    expect(element.props.reason).toMatchObject({ required: true });
     element.props.onCancel();
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
-    element.props.onSubmit({ code: "123456" });
-    expect(onSubmit).toHaveBeenCalledWith({ code: "123456" });
+    element.props.onSubmit({ code: "123456", reason: "Approved" });
+    expect(onSubmit).toHaveBeenCalledWith({
+      code: "123456",
+      reason: "Approved",
+    });
   });
 
-  it("uses ConfirmDialog for one session and shows a safe failure", () => {
+  it("uses step-up for one session and shows a safe failure", () => {
     const onCancel = vi.fn();
     const onSubmit = vi.fn();
     const props = {
@@ -510,13 +509,16 @@ describe("user action confirmations", () => {
       user: fixtureUserDetail,
     };
     const element = UserActionConfirmation(props) as ReactElement<
-      Parameters<typeof ConfirmDialog>[0]
+      Parameters<typeof AdminStepUpDialog>[0]
     >;
-    expect(element.type).toBe(ConfirmDialog);
+    expect(element.type).toBe(AdminStepUpDialog);
     element.props.onCancel();
     expect(onCancel).toHaveBeenCalledTimes(1);
-    element.props.onConfirm();
-    expect(onSubmit).toHaveBeenCalledWith();
+    element.props.onSubmit({ code: "123456", reason: "Compromised device" });
+    expect(onSubmit).toHaveBeenCalledWith({
+      code: "123456",
+      reason: "Compromised device",
+    });
     const markup = render(<UserActionConfirmation {...props} />);
     expect(markup).toContain("Revoke this session?");
     expect(markup).toContain("Safari on iPhone");
@@ -701,28 +703,32 @@ describe("production boundary", () => {
     }
   });
 
-  it("is not imported by routes, components or configuration", () => {
+  it("keeps unpublished roles and KYC features out of production routes", () => {
     const outside = productionFiles(sourceRoot).filter(
       (file) => !ownDirectories.some((directory) => file.startsWith(directory)),
     );
     for (const file of outside) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(
-        /features\/admin-(users|roles|kyc)/,
+        /features\/admin-(roles|kyc)/,
       );
     }
   });
 
-  it("adds no route, navigation entry or preview switch", () => {
+  it("publishes users without publishing roles or KYC", () => {
     const appDirectory = join(sourceRoot, "app");
-    for (const route of ["users", "roles", "kyc"]) {
+    expect(() => statSync(join(appDirectory, "users"))).not.toThrow();
+    for (const route of ["roles", "kyc"]) {
       expect(() => statSync(join(appDirectory, route)), route).toThrow();
     }
     const navigation = readFileSync(
       join(sourceRoot, "config", "navigation.ts"),
       "utf8",
     );
-    expect(navigation).not.toMatch(/href: "\/(users|roles|kyc)/);
-    for (const directory of ownDirectories) {
+    expect(navigation).toMatch(/href: "\/users/);
+    expect(navigation).not.toMatch(/href: "\/(roles|kyc)/);
+    for (const directory of ownDirectories.filter(
+      (directory) => !directory.endsWith("admin-users"),
+    )) {
       for (const file of productionFiles(directory)) {
         const source = readFileSync(file, "utf8");
         expect(source, file).not.toMatch(/process\.env|NEXT_PUBLIC/);

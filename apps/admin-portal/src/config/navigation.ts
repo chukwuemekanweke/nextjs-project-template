@@ -13,16 +13,27 @@ import {
 export const adminNavigation: readonly {
   label?: string;
   items: readonly { label: string; href: string }[];
-}[] = [{ items: [{ label: "Dashboard", href: "/" }] }];
+}[] = [
+  { items: [{ label: "Dashboard", href: "/" }] },
+  { label: "Operations", items: [{ label: "Users", href: "/users" }] },
+];
 
 /** Top-bar breadcrumb trails by route: reference group, then page. */
 const adminBreadcrumbTrails: Readonly<
   Record<string, readonly BreadcrumbItem[]>
 > = {
   "/": [{ label: "Dashboard" }],
+  "/users": [{ label: "Operations" }, { label: "Users" }],
 };
 
 export function adminBreadcrumbs(pathname: string): readonly BreadcrumbItem[] {
+  if (pathname.startsWith("/users/")) {
+    return [
+      { label: "Operations" },
+      { href: "/users", label: "Users" },
+      { label: "User details" },
+    ];
+  }
   const route = resolveActiveNavHref(
     Object.keys(adminBreadcrumbTrails),
     pathname,

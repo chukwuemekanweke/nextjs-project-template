@@ -1,6 +1,5 @@
 "use client";
 
-import { Alert, ConfirmDialog } from "@template/ui-core";
 import {
   AdminStepUpDialog,
   type StepUpSubmission,
@@ -13,8 +12,8 @@ import {
 
 /**
  * Confirmation for a captured privileged intent: `AdminStepUpDialog`
- * (authenticator code; the dialog clears the code on close and after a
- * failure) or `ConfirmDialog`. Stateless: the detail screen owns the
+ * (authenticator code plus required audit reason; the dialog clears the code
+ * on close and after a failure). Stateless: the detail screen owns the
  * captured intent, pending state and failure message.
  */
 export function UserActionConfirmation({
@@ -37,34 +36,22 @@ export function UserActionConfirmation({
 }>) {
   const copy = userActionConfirmation(intent, user);
 
-  if (copy.kind === "stepUp") {
-    return (
-      <AdminStepUpDialog
-        action={{ description: copy.description, title: copy.title }}
-        confirmLabel={copy.confirmLabel}
-        confirmTone={copy.tone}
-        description={copy.stepUpDescription ?? ""}
-        error={error}
-        onCancel={onCancel}
-        onSubmit={onSubmit}
-        open={open}
-        pending={pending}
-      />
-    );
-  }
-
   return (
-    <ConfirmDialog
+    <AdminStepUpDialog
+      action={{ description: copy.description, title: copy.title }}
       confirmLabel={copy.confirmLabel}
-      description={copy.description}
+      confirmTone={copy.tone}
+      description={copy.stepUpDescription ?? ""}
+      error={error}
       onCancel={onCancel}
-      onConfirm={() => onSubmit()}
+      onSubmit={onSubmit}
       open={open}
       pending={pending}
-      title={copy.title}
-      tone={copy.tone}
-    >
-      {error ? <Alert variant="error">{error}</Alert> : null}
-    </ConfirmDialog>
+      reason={{
+        hint: "This reason is recorded in the security audit trail.",
+        label: "Reason",
+        required: true,
+      }}
+    />
   );
 }

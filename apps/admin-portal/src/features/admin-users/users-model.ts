@@ -11,12 +11,9 @@ import type { AdminKycStatus } from "@/features/admin-kyc/kyc-model";
 /*
  * Admin user management view models (ADM-USERS, ADM-USER-DETAIL).
  *
- * There is no admin user API (DR-071, DR-072): nothing in production builds
- * these models, and every action is an intent the future adapter performs
- * through the backend. These are local presentation types, not API DTOs.
- * Admin access today is one configured role claim (`proxy.ts`); the
- * permission names in the reference (users.read, users.manage) are future
- * targets and are never evaluated here.
+ * Production adapters map the backend admin-user contract into these local
+ * presentation types. Backend authorization remains authoritative for
+ * users.read and users.manage.
  *
  * The KYC status vocabulary comes from `admin-kyc` (one-way): KYC owns what
  * verification statuses mean, and the users list and detail only show them.
@@ -318,8 +315,7 @@ export function isUserIntentStillAllowed(
 }
 
 export type AdminUserConfirmation = Readonly<{
-  /** "stepUp" collects an authenticator code; "confirm" is a plain dialog. */
-  kind: "stepUp" | "confirm";
+  kind: "stepUp";
   title: string;
   description?: string;
   confirmLabel: string;
@@ -329,11 +325,8 @@ export type AdminUserConfirmation = Readonly<{
 }>;
 
 /**
- * Confirmation copy for an intent. Account, all-session and role changes
- * assume a fresh authenticator check (reference `AdminStepUp`); revoking
- * one session is a plain confirmation. Which actions really need step-up is
- * the backend's decision (DR-072, DR-121). Copy states the intended effect
- * only — success is never shown by this screen.
+ * Every current backend mutation requires a fresh authenticator check and an
+ * audit reason, including individual-session revocation.
  */
 export function userActionConfirmation(
   intent: AdminUserIntent,
@@ -376,7 +369,9 @@ export function userActionConfirmation(
       return {
         confirmLabel: "Revoke session",
         description: `Ends the "${intent.sessionLabel}" session for ${name}.`,
-        kind: "confirm",
+        kind: "stepUp",
+        stepUpDescription:
+          "Revoking a session needs a fresh authenticator check.",
         title: "Revoke this session?",
         tone: "danger",
       };
