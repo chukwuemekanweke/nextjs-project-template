@@ -16,6 +16,10 @@ export const adminNavigation: readonly {
 }[] = [
   { items: [{ label: "Dashboard", href: "/" }] },
   {
+    label: "Analytics",
+    items: [{ label: "Registrations", href: "/analytics/registrations" }],
+  },
+  {
     label: "Operations",
     items: [
       { label: "Users", href: "/users" },
@@ -29,6 +33,10 @@ const adminBreadcrumbTrails: Readonly<
   Record<string, readonly BreadcrumbItem[]>
 > = {
   "/": [{ label: "Dashboard" }],
+  "/analytics/registrations": [
+    { label: "Analytics" },
+    { label: "Registrations" },
+  ],
   "/kyc": [{ label: "Operations" }, { label: "KYC monitoring" }],
   "/users": [{ label: "Operations" }, { label: "Users" }],
 };

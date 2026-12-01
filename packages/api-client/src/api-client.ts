@@ -2,6 +2,10 @@ import {
   createAuthenticationClient,
   type AuthenticationClient,
 } from "./authentication";
+import {
+  createAdminRegistrationAnalyticsClient,
+  type AdminRegistrationAnalyticsClient,
+} from "./admin-registration-analytics";
 import { createAdminKycClient, type AdminKycClient } from "./admin-kyc";
 import { createAdminUsersClient, type AdminUsersClient } from "./admin-users";
 import { createFetchApiTransport } from "./transport/fetch-api-transport";
@@ -20,6 +24,7 @@ import {
 } from "./reference-data";
 
 export interface ApiClient extends ApiTransport {
+  readonly adminRegistrationAnalytics: AdminRegistrationAnalyticsClient;
   readonly adminKyc: AdminKycClient;
   readonly adminUsers: AdminUsersClient;
   readonly authentication: AuthenticationClient;
@@ -42,6 +47,8 @@ export function createApiClientWithTransport(
   transport: ApiTransport,
 ): ApiClient {
   return Object.assign(transport, {
+    adminRegistrationAnalytics:
+      createAdminRegistrationAnalyticsClient(transport),
     adminKyc: createAdminKycClient(transport),
     adminUsers: createAdminUsersClient(transport),
     authentication: createAuthenticationClient(transport),

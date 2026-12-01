@@ -116,7 +116,7 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | `ADM-PLANS`                  | admin-portal  | /plans (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                                | 002, 003, 009      |
 | `ADM-PROVIDERS`              | admin-portal  | /providers (proposed)                        | mock-preview-only |       5 | mock-preview-only 3, unavailable 2                 | 001, 002, 012      |
 | `ADM-REFERENCE-DATA`         | admin-portal  | /reference-data (proposed)                   | mock-preview-only |       4 | mock-preview-only 2, unavailable 2                 | 013                |
-| `ADM-REGISTRATIONS`          | admin-portal  | /analytics/registrations (proposed)          | mock-preview-only |       3 | mock-preview-only 3                                | 010                |
+| `ADM-REGISTRATIONS`          | admin-portal  | /analytics/registrations                     | live              |       3 | live 3                                             | 010                |
 | `ADM-ROLE-EDIT`              | admin-portal  | /roles/[roleId], /roles/new (proposed)       | mock-preview-only |       2 | mock-preview-only 1, unavailable 1                 | 014                |
 | `ADM-ROLES`                  | admin-portal  | /roles (proposed)                            | mock-preview-only |       1 | mock-preview-only 1                                | 014                |
 | `ADM-SIGN-IN`                | admin-portal  | /sign-in                                     | live              |       4 | live 2, partial 1, unverified 1                    | 003, 004, 022      |

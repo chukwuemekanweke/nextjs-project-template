@@ -46,6 +46,7 @@ export type RegistrationAnalyticsModel = Readonly<{
   reportingRange?: UtcDateRange;
   metrics: Readonly<{
     total: AdminMetric;
+    period?: AdminMetric;
     today: AdminMetric;
     week: AdminMetric;
     month: AdminMetric;

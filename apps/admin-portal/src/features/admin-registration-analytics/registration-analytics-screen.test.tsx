@@ -57,7 +57,7 @@ describe("RegistrationAnalyticsScreen", () => {
     expect(markup).toMatch(/aria-pressed="false"[^>]*disabled=""/);
   });
 
-  it("preserves the backend permission when the user read is forbidden", () => {
+  it("preserves aggregate data and the backend permission when the user read is forbidden", () => {
     const markup = renderToStaticMarkup(
       <RegistrationAnalyticsScreen
         filters={filters}
@@ -71,8 +71,24 @@ describe("RegistrationAnalyticsScreen", () => {
         }}
       />,
     );
+    expect(markup).toContain("New registrations");
+    expect(markup).toContain("12,480");
     expect(markup).toContain("Error 403");
     expect(markup).toContain("analytics.registrations.read");
     expect(markup).toContain("Copy request details");
+  });
+
+  it("explains why backend user search is disabled", () => {
+    const markup = renderToStaticMarkup(
+      <RegistrationAnalyticsScreen
+        filters={filters}
+        model={registrationAnalyticsPreview}
+        onFiltersChange={() => undefined}
+        supportsSearch={false}
+      />,
+    );
+    expect(markup).toContain(
+      "Search is not supported by the registration-user API.",
+    );
   });
 });
