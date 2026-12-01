@@ -13,7 +13,6 @@ import { describe, expect, it } from "vitest";
 const src = fileURLToPath(new URL("../", import.meta.url));
 
 const unpublishedRoutes = [
-  "analytics/registrations",
   "analytics/active-users",
   "analytics/payments",
   "analytics/subscriptions",

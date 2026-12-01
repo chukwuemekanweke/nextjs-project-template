@@ -31,6 +31,13 @@ describe("admin navigation", () => {
     }
   });
 
+  it("publishes registration analytics under Analytics", () => {
+    expect(items).toContainEqual({
+      href: "/analytics/registrations",
+      label: "Registrations",
+    });
+  });
+
   it("uses unique destinations so exactly one item can be active", () => {
     const hrefs = items.map(({ href }) => href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
@@ -38,8 +45,12 @@ describe("admin navigation", () => {
 });
 
 describe("adminBreadcrumbs", () => {
-  it("labels the dashboard and nothing else", () => {
+  it("labels the dashboard and registration analytics", () => {
     expect(adminBreadcrumbs("/")).toEqual([{ label: "Dashboard" }]);
+    expect(adminBreadcrumbs("/analytics/registrations")).toEqual([
+      { label: "Analytics" },
+      { label: "Registrations" },
+    ]);
     expect(adminBreadcrumbs("/users")).toEqual([]);
   });
 });

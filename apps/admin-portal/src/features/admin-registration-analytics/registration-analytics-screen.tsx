@@ -47,22 +47,14 @@ export function RegistrationAnalyticsScreen({
   model,
   onFiltersChange,
   onPageChange,
+  supportsSearch = true,
 }: Readonly<{
   filters: RegistrationAnalyticsFilters;
   model: RegistrationAnalyticsModel;
   onFiltersChange?: (filters: RegistrationAnalyticsFilters) => void;
   onPageChange?: (page: number) => void;
+  supportsSearch?: boolean;
 }>) {
-  if (model.users.state === "forbidden") {
-    return (
-      <AdminForbidden
-        permission={model.users.permission}
-        requestDetails={model.users.requestDetails}
-        resourceLabel="Registration analytics"
-      />
-    );
-  }
-
   const selectedPeriod = model.periods.find((period) =>
     isSameUtcRange(period.range, filters.selectedPeriod),
   );
@@ -128,6 +120,15 @@ export function RegistrationAnalyticsScreen({
           label: "Total registered users",
           metric: model.metrics.total,
         },
+        ...(model.metrics.period
+          ? [
+              {
+                id: "period",
+                label: "Reporting period",
+                metric: model.metrics.period,
+              },
+            ]
+          : []),
         { id: "today", label: "New today", metric: model.metrics.today },
         { id: "week", label: "New this week", metric: model.metrics.week },
         { id: "month", label: "New this month", metric: model.metrics.month },
@@ -149,23 +150,35 @@ export function RegistrationAnalyticsScreen({
         }
         toolbar={
           <AdminSearchFilter
-            disabledReason={FILTERS_UNAVAILABLE}
+            disabledReason={
+              supportsSearch
+                ? FILTERS_UNAVAILABLE
+                : "Search is not supported by the registration-user API."
+            }
             label="Search registered users"
-            onChange={wired ? changeQuery : undefined}
+            onChange={wired && supportsSearch ? changeQuery : undefined}
             placeholder="Name or email"
             value={filters.query}
           />
         }
       >
-        <AdminListTable
-          caption="Registered users"
-          columns={registrationColumns}
-          emptyTitle="No registrations in this period"
-          keyField={(row) => row.id}
-          loadingLabel="Loading registered users"
-          onPageChange={onPageChange}
-          state={model.users}
-        />
+        {model.users.state === "forbidden" ? (
+          <AdminForbidden
+            permission={model.users.permission}
+            requestDetails={model.users.requestDetails}
+            resourceLabel="Registered users"
+          />
+        ) : (
+          <AdminListTable
+            caption="Registered users"
+            columns={registrationColumns}
+            emptyTitle="No registrations in this period"
+            keyField={(row) => row.id}
+            loadingLabel="Loading registered users"
+            onPageChange={onPageChange}
+            state={model.users}
+          />
+        )}
       </AdminListCard>
     </AnalyticsScreenLayout>
   );

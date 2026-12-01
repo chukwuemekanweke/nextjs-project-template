@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./admin-registration-analytics": "./src/admin-registration-analytics/index.ts",
     "./authentication": "./src/authentication/index.ts",
     "./browser": "./src/browser/index.ts",
     "./kyc": "./src/kyc/index.ts",

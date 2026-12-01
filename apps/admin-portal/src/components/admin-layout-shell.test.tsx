@@ -39,7 +39,9 @@ describe("AdminLayoutShell", () => {
       (match) => match[1],
     );
 
-    expect(new Set(hrefs)).toEqual(new Set(["/", "#main-content"]));
+    expect(new Set(hrefs)).toEqual(
+      new Set(["/", "/analytics/registrations", "#main-content"]),
+    );
     expect(markup).not.toContain("Workspace settings");
     expect(markup).not.toContain("Review audit events");
   });
