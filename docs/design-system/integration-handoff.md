@@ -186,7 +186,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-010"></a>GAP-017-010: Admin analytics screens have backend endpoints but no adapters
 
 - **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** frontend.
-- **Observed:** Registrations, active users (+ user lists), payment and subscription analytics endpoints exist. Requests use DateOnly from/to and interval ('Day' default); timezone semantics of DateOnly ranges are not documented in the controller (assumed UTC days — verify in backend analytics docs).
+- **Observed:** Registration and active-user analytics (+ selected-day user list) are integrated. Payment and subscription analytics endpoints still lack adapters. Active-user requests use inclusive UTC DateOnly from/to and deliberately send no interval; the selected list uses one required UTC date.
 - **Desired:** Adapters + range mapping.
 - **Evidence:** `docs/architecture/administrative-user-analytics.md@1fcad50 (backend)`, `docs/architecture/payment-analytics.md@1fcad50 (backend)`, `docs/architecture/subscription-analytics.md@1fcad50 (backend)`.
 - **Prerequisite:** None.

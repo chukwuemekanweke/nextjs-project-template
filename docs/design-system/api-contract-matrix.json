@@ -2326,27 +2326,31 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/analytics/active-users",
-        "previewOnly": true
+        "existing": "/analytics/active-users",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-active-user-analytics"
+        "apps/admin-portal/src/features/admin-active-user-analytics",
+        "apps/admin-portal/src/app/analytics/active-users/page.tsx",
+        "packages/api-client/src/admin-active-user-analytics",
+        "packages/api-react/src/admin-active-user-analytics"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-ACTIVE-USERS.read-active-user-metrics",
           "screenId": "ADM-ACTIVE-USERS",
           "verb": "read",
           "name": "Read DAU/WAU/MAU and stickiness for the range",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "integrationNote": "Loaded through the authenticated admin BFF and independent React Query analytics query.",
+          "backendCapability": "verified-existing",
           "backend": {
             "endpoint": "GET /api/v1/admin/analytics/active-users",
             "method": "GET",
@@ -2355,39 +2359,44 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "portal": "admin-portal",
+            "method": "GET",
+            "path": "/api/v1/admin/analytics/active-users",
+            "file": "apps/admin-portal/src/app/api/v1/admin/analytics/active-users/route.ts"
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "domain": "admin-active-user-analytics",
+            "operation": "getActiveUserAnalytics",
+            "export": "@template/api-client/admin-active-user-analytics",
+            "implementation": "packages/api-client/src/admin-active-user-analytics/operations.ts"
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "export": "@template/api-react/admin-active-user-analytics",
+            "query": "activeUserAnalyticsQueryOptions"
           },
           "dto": {
             "summary": "ActiveUserAnalyticsRequest {from?: DateOnly, to?: DateOnly, tenantId?} -> ActiveUserAnalyticsResponse."
           },
           "authPolicy": "permission users.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Live DAU/WAU/MAU/stickiness metrics and daily timeline with independent loading, error and forbidden handling. Previous-day comparison is explicitly unavailable.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:44@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:44@50834bb"
           ],
           "gapIds": [
             "GAP-017-010"
           ],
-          "followUp": "FE-UI-031 (roadmap)"
+          "followUp": null
         },
         {
           "id": "ADM-ACTIVE-USERS.read-active-user-list",
           "screenId": "ADM-ACTIVE-USERS",
           "verb": "read",
           "name": "Read the active-user list for a selected day",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "integrationNote": "Loads the selected UTC day independently from the aggregate analytics request.",
+          "backendCapability": "verified-existing",
           "backend": {
             "endpoint": "GET /api/v1/admin/users/active",
             "method": "GET",
@@ -2396,39 +2405,43 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "portal": "admin-portal",
+            "method": "GET",
+            "path": "/api/v1/admin/users/active",
+            "file": "apps/admin-portal/src/app/api/v1/admin/users/active/route.ts"
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "domain": "admin-active-user-analytics",
+            "operation": "listActiveUsers",
+            "export": "@template/api-client/admin-active-user-analytics",
+            "implementation": "packages/api-client/src/admin-active-user-analytics/operations.ts"
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "export": "@template/api-react/admin-active-user-analytics",
+            "query": "activeUsersQueryOptions"
           },
           "dto": {
             "summary": "Response 200:ActiveUserListPage (backend record names; fields not copied)."
           },
           "authPolicy": "permission users.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Paged selected-day list with explicit UTC dates, app-user detail links, and states independent from the aggregate chart.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsUsersController.cs:40@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsUsersController.cs:40@50834bb"
           ],
           "gapIds": [
             "GAP-017-010"
           ],
-          "followUp": "FE-UI-031 (roadmap)"
+          "followUp": null
         },
         {
           "id": "ADM-ACTIVE-USERS.filter-range",
           "screenId": "ADM-ACTIVE-USERS",
           "verb": "filter",
           "name": "Change the UTC date range (7d/30d/90d/custom)",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "verified-existing",
           "backend": {
             "value": null,
             "reason": "Local control; maps to from/to (DateOnly) query values of the reads above."
@@ -2451,7 +2464,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Controlled UTC range intent; no request until an adapter exists.",
+          "uiBehavior": "URL-backed UTC range and selected-day state; range/day changes reset list pagination.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [
