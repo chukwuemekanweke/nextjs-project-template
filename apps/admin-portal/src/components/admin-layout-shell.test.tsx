@@ -42,6 +42,7 @@ describe("AdminLayoutShell", () => {
     expect(new Set(hrefs)).toEqual(
       new Set([
         "/",
+        "/analytics/active-users",
         "/analytics/registrations",
         "/users",
         "/kyc",

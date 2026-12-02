@@ -118,7 +118,7 @@
       "not-captured-external": 8,
       "reference-only": 5
     },
-    "screensWithDeployedRoute": 28
+    "screensWithDeployedRoute": 29
   },
   "screens": [
     {
@@ -128,8 +128,8 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
-        "proposed": "/analytics/active-users",
+        "existing": "/analytics/active-users",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (users.analytics.read)"
       },
@@ -180,27 +180,35 @@
       "implementation": {
         "status": "Implemented",
         "classification": "D",
-        "files": ["apps/admin-portal/src/features/admin-active-user-analytics"],
+        "files": [
+          "apps/admin-portal/src/app/analytics/active-users/page.tsx",
+          "apps/admin-portal/src/features/admin-active-user-analytics",
+          "packages/api-client/src/admin-active-user-analytics",
+          "packages/api-react/src/admin-active-user-analytics"
+        ],
         "existingFunctionality": [
-          "Responsive preview composition with DAU/WAU/MAU and stickiness metrics, daily trend, controlled UTC range intent, activity table, typed states and isolated fixtures; no route or production data source."
+          "Live DAU/WAU/MAU and stickiness metrics, daily trend, URL-backed UTC range/day state, and an independently paged selected-day activity list."
         ]
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": ["DAU/WAU/MAU and per-day active-user list"]
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/analytics/active-users",
+          "GET /api/v1/admin/users/active"
+        ],
+        "missingCapabilities": ["Previous-day DAU comparison"]
       },
-      "uiGaps": ["Stat tiles, daily chart with day drill-down, table."],
-      "dependencies": ["FE-UI-031"],
+      "uiGaps": [],
+      "dependencies": ["Backend revision 50834bb or compatible contracts"],
       "priority": "P3",
-      "roadmapTicket": "FE-UI-031",
+      "roadmapTicket": "CAF-FE-011",
       "discrepancies": ["DR-070"],
       "notes": [],
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
         "designRevision": "ad9386e",
         "surface": "preview-composition",
-        "deployedRoute": null,
+        "deployedRoute": "/analytics/active-users",
         "referenceFiles": {
           "compared": 4
         },

@@ -8,6 +8,7 @@ describe("package boundaries", () => {
     ) as { exports: Record<string, string> };
     expect(Object.keys(manifest.exports).sort()).toEqual([
       ".",
+      "./admin-active-user-analytics",
       "./admin-kyc",
       "./admin-payments",
       "./admin-registration-analytics",

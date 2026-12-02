@@ -103,7 +103,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 | Screen ID                                                   | Screen                                       | Kind           | App          | Existing route          | Proposed route                                           | Status      | Class | Backend      | Priority | Ticket    |
 | ----------------------------------------------------------- | -------------------------------------------- | -------------- | ------------ | ----------------------- | -------------------------------------------------------- | ----------- | ----- | ------------ | -------- | --------- |
-| [`ADM-ACTIVE-USERS`](#adm-active-users)                     | Active-user analytics                        | page           | admin-portal | —                       | `/analytics/active-users`                                | Implemented | D     | Missing      | P3       | FE-UI-031 |
+| [`ADM-ACTIVE-USERS`](#adm-active-users)                     | Active-user analytics                        | page           | admin-portal | —                       | `/analytics/active-users`                                | Implemented | D     | Live         | P3       | FE-UI-031 |
 | [`ADM-ALLOCATE`](#adm-allocate)                             | Allocate subscription                        | page           | admin-portal | —                       | `/subscriptions/allocate`                                | Missing     | D     | Missing      | P3       | FE-UI-026 |
 | [`ADM-AUDIT`](#adm-audit)                                   | Audit history                                | page           | admin-portal | —                       | `/audit`                                                 | Implemented | D     | Missing      | P3       | FE-UI-030 |
 | [`ADM-DASHBOARD`](#adm-dashboard)                           | Operations overview                          | page           | admin-portal | `/`                     | —                                                        | Implemented | C     | Missing      | P2       | FE-UI-023 |
@@ -657,7 +657,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserWallet` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Missing (D); **backend:** Partial; **priority:** P3; **ticket:** FE-UI-021.
-- **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
+- **QA (FE-UI-016):** historical preview-composition visual pass; 4 compared. CAF-FE-011 adds the production route.
 - **Implementation:** `apps/user-portal/src/features/wallet/wallet-model.ts`, `apps/user-portal/src/features/wallet/wallet-screen.tsx`, `apps/user-portal/src/features/wallet/wallet-preview.fixtures.ts`, `packages/api-client/src/payments/operations.ts`, `packages/api-react/src/payments`
 - **Works today:** api-client/api-react wallet transaction operations exist.
 - **Composition (Trello FE-UI-011, design `ad9386e`):** `apps/user-portal/src/features/wallet/` — `wallet-model.ts` (summary figures, transaction list typed on `WalletTransactionResponse` plus preview-only status/provider/reference, filters, top-up config, intents, amount parsing), `wallet-screen.tsx` (header with Top up, summary tiles, filters, transactions table with stacked phone rows and Load more), `wallet-top-up-dialog.tsx`, `wallet-preview.fixtures.ts` (tests only). Rendered by `wallet-screen.test.tsx`; no route, navigation item, API call or production import.
@@ -689,12 +689,12 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Active-user analytics** — page; target `admin-portal`; auth: admin (users.analytics.read).
 
 - **Artboards:** `AdminActiveUsers` — 4 reference files (desktop/mobile; dark/light; interactive: range:7d|30d|90d|custom, day-selected drill-down).
-- **Status:** Implemented (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-031.
+- **Status:** Implemented (D); **backend:** Live; **priority:** P3; **ticket:** CAF-FE-011.
 - **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
-- **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-active-user-analytics/` — supplied DAU/WAU/MAU and stickiness metrics, daily chart with controlled day drill-down (typed ISO date), preset and custom UTC ranges, and a paged activity table titled with the selected date ([DR-135](./discrepancy-register.md#dr-135)). No route, navigation item or production source; deterministic fixtures are test-only.
-- **Unsupported / missing backend:** DAU/WAU/MAU and per-day active-user list
-- **Gap:** Stat tiles, daily chart with day drill-down, table.
-- **Depends on:** FE-UI-031
+- **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-active-user-analytics/` — live DAU/WAU/MAU and stickiness metrics, daily chart with selected-day drill-down, URL-backed preset/custom UTC ranges, and a paged active-user table. Deterministic fixtures remain test/preview-only.
+- **Unsupported / missing backend:** Previous-day DAU comparison is not reported and is shown as unavailable.
+- **Gap:** None for CAF-FE-011; payment and subscription analytics remain under GAP-017-010.
+- **Depends on:** Backend revision `50834bb` or compatible active-user analytics contracts.
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070)
 
 ### ADM-ALLOCATE

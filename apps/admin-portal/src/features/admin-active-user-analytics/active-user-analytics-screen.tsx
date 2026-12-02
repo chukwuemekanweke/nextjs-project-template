@@ -40,16 +40,6 @@ export function ActiveUserAnalyticsScreen({
   onFiltersChange?: (filters: ActiveUserAnalyticsFilters) => void;
   onPageChange?: (page: number) => void;
 }>) {
-  if (model.users.state === "forbidden") {
-    return (
-      <AdminForbidden
-        permission={model.users.permission}
-        requestDetails={model.users.requestDetails}
-        resourceLabel="Active-user analytics"
-      />
-    );
-  }
-
   const selectedDay = model.days.find(
     (day) => day.date === filters.selectedDate,
   );
@@ -81,7 +71,7 @@ export function ActiveUserAnalyticsScreen({
           title: "Daily active users",
         },
       ]}
-      description="Daily, weekly and monthly qualifying activity. Token refresh is not counted as activity."
+      description="Daily, weekly and monthly qualifying activity. Token refresh is not counted. Current-day activity is eventually consistent, and historical aggregates can exceed the visible user list."
       filters={
         <AnalyticsReportingPeriodFields
           disabledReason={FILTERS_UNAVAILABLE}
@@ -120,15 +110,23 @@ export function ActiveUserAnalyticsScreen({
             : "Active users in the reporting period"
         }
       >
-        <AdminListTable
-          caption="Active users"
-          columns={activeColumns}
-          emptyTitle="No active users in this period"
-          keyField={(row) => row.id}
-          loadingLabel="Loading active users"
-          onPageChange={onPageChange}
-          state={model.users}
-        />
+        {model.users.state === "forbidden" ? (
+          <AdminForbidden
+            permission={model.users.permission}
+            requestDetails={model.users.requestDetails}
+            resourceLabel="Active-user list"
+          />
+        ) : (
+          <AdminListTable
+            caption="Active users"
+            columns={activeColumns}
+            emptyTitle="No active users on this UTC day"
+            keyField={(row) => row.id}
+            loadingLabel="Loading active users"
+            onPageChange={onPageChange}
+            state={model.users}
+          />
+        )}
       </AdminListCard>
     </AnalyticsScreenLayout>
   );
@@ -166,7 +164,7 @@ const activeColumns: readonly TableColumn<ActiveUserRow>[] = [
       row.lastLoginAtUtc ? (
         <AdminDateTime value={row.lastLoginAtUtc} />
       ) : (
-        <span className="text-fg-subtle">Never</span>
+        <span className="text-fg-subtle">Not available</span>
       ),
   },
   {

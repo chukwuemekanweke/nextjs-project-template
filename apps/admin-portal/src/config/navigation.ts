@@ -17,7 +17,10 @@ export const adminNavigation: readonly {
   { items: [{ label: "Dashboard", href: "/" }] },
   {
     label: "Analytics",
-    items: [{ label: "Registrations", href: "/analytics/registrations" }],
+    items: [
+      { label: "Registrations", href: "/analytics/registrations" },
+      { label: "Active users", href: "/analytics/active-users" },
+    ],
   },
   {
     label: "Operations",
@@ -37,6 +40,10 @@ const adminBreadcrumbTrails: Readonly<
   "/analytics/registrations": [
     { label: "Analytics" },
     { label: "Registrations" },
+  ],
+  "/analytics/active-users": [
+    { label: "Analytics" },
+    { label: "Active users" },
   ],
   "/kyc": [{ label: "Operations" }, { label: "KYC monitoring" }],
   "/payments": [{ label: "Operations" }, { label: "Payments" }],
