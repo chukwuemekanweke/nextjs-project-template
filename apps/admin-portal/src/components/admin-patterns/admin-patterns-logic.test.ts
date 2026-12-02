@@ -1,15 +1,25 @@
 import { ApiError } from "@template/api-client";
 import { describe, expect, it, vi } from "vitest";
-import { countMetric, moneyMetric } from "./admin-metric";
+import {
+  compactMoneyMetric,
+  countMetric,
+  formatCompactMinorUnits,
+  moneyMetric,
+} from "./admin-metric";
 import {
   CHART_HEIGHT,
   CHART_WIDTH,
+  areaPath,
   categoryBand,
   chartScaleMax,
   groupedBars,
   linePath,
+  niceTicks,
+  xLabelIndexes,
+  yPercent,
 } from "./chart-geometry";
-import { chartSummary } from "./chart-section";
+import { chartSummary, formatAxisNumber } from "./chart-section";
+import { donutArcs } from "./donut-chart";
 import { copyForbiddenDetails } from "./forbidden";
 import {
   forbiddenDetailsFromError,
@@ -83,6 +93,76 @@ describe("chart geometry", () => {
     expect(
       chartSummary("Payments", { message: "boom", state: "error" }),
     ).not.toContain("boom");
+  });
+});
+
+describe("chart axes", () => {
+  it("chooses even, readable ticks that cover the data", () => {
+    expect(niceTicks([[711, 842]], { integer: true })).toEqual([
+      0, 250, 500, 750, 1000,
+    ]);
+    expect(niceTicks([[3, 5]], { integer: true })).toEqual([0, 2, 4, 6]);
+    expect(niceTicks([[0, null]], { integer: true })).toEqual([0, 1, 2, 3, 4]);
+    for (const ticks of [niceTicks([[0.3]]), niceTicks([[123_456]])]) {
+      const steps = ticks.slice(1).map((tick, index) => tick - ticks[index]!);
+      expect(new Set(steps.map((step) => step.toFixed(6))).size).toBe(1);
+    }
+    expect(niceTicks([[123_456]]).at(-1)).toBeGreaterThanOrEqual(123_456);
+  });
+
+  it("places ticks from the baseline up, leaving headroom at the top", () => {
+    expect(yPercent(0, 100)).toBe(100);
+    expect(yPercent(100, 100)).toBeGreaterThan(0);
+    expect(yPercent(100, 100)).toBeLessThan(5);
+  });
+
+  it("thins dense category labels and halves them again on phones", () => {
+    const { all, phone } = xLabelIndexes(30, 8);
+    expect(all.length).toBeLessThanOrEqual(8);
+    expect(all[0]).toBe(0);
+    expect([...phone].length).toBe(Math.ceil(all.length / 2));
+    expect(xLabelIndexes(0, 8)).toEqual({ all: [], phone: new Set() });
+    expect(xLabelIndexes(3, 8).all).toEqual([0, 1, 2]);
+  });
+
+  it("formats compact axis numbers without losing small values", () => {
+    expect(formatAxisNumber(842)).toBe("842");
+    expect(formatAxisNumber(2_500_000)).toBe("2.5M");
+    expect(formatCompactMinorUnits(620_000_000, "NGN")).toBe("₦6.2M");
+    expect(formatCompactMinorUnits(79_000_000, "NGN")).toBe("₦790K");
+    expect(compactMoneyMetric(620_000_000, "NGN")).toMatchObject({
+      exactValue: expect.stringMatching(/^NGN\s6,200,000\.00$/),
+      state: "ready",
+      value: "₦6.2M",
+    });
+    expect(compactMoneyMetric(261_250, "NGN")).toMatchObject({
+      value: "₦2,612.50",
+    });
+    expect(compactMoneyMetric(null, "NGN")).toMatchObject({
+      state: "unavailable",
+    });
+  });
+
+  it("closes each continuous area run at the baseline and skips gaps", () => {
+    const path = areaPath([1, 2, null, 3, 4], 4);
+    expect(path.match(/M/g)).toHaveLength(2);
+    expect(path.match(/Z/g)).toHaveLength(2);
+    expect(path).toContain(`${CHART_HEIGHT}`);
+    expect(areaPath([1, null, 2], 2)).toBe("");
+  });
+});
+
+describe("donut arcs", () => {
+  it("splits the ring by share and skips zero segments", () => {
+    const arcs = donutArcs([
+      { label: "Successful", series: 1, value: 3 },
+      { label: "Failed", series: 3, value: 0 },
+      { label: "Processing", series: 4, value: 1 },
+    ]);
+    expect(arcs.map((arc) => arc.label)).toEqual(["Successful", "Processing"]);
+    expect(arcs[0]!.share).toBe(0.75);
+    expect(arcs[1]!.offset).toBeCloseTo(arcs[0]!.dash);
+    expect(donutArcs([{ label: "None", series: 1, value: 0 }])).toEqual([]);
   });
 });
 

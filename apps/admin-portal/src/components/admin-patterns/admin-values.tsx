@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import { formatAdminDate, formatAdminDateTime } from "./admin-dates";
+import {
+  formatAdminDate,
+  formatAdminDateTime,
+  formatAdminTime,
+} from "./admin-dates";
 
 /*
  * Small value presentations shared by admin list and detail screens, so
@@ -7,12 +11,10 @@ import { formatAdminDate, formatAdminDateTime } from "./admin-dates";
  */
 
 /** Default explanation beside an action without a wired handler. */
-export const ADMIN_ACTION_UNAVAILABLE =
-  "This action is not available yet: it needs an admin API.";
+export const ADMIN_ACTION_UNAVAILABLE = "This action is not available yet.";
 
 /** Default explanation beside filters without a live data source. */
-export const ADMIN_FILTERS_UNAVAILABLE =
-  "Filtering is not available yet: it needs an admin API.";
+export const ADMIN_FILTERS_UNAVAILABLE = "Filtering is not available yet.";
 
 /** A dash for sighted users, "Not available" for assistive technology. */
 export function AdminNotAvailable() {
@@ -31,15 +33,36 @@ export function AdminNotAvailable() {
  */
 export function AdminDateTime({
   dateOnly = false,
+  timeOnly = false,
   value,
-}: Readonly<{ dateOnly?: boolean; value: string | null | undefined }>) {
+  zone = "visible",
+}: Readonly<{
+  dateOnly?: boolean;
+  /** "08:10" within a UTC day the surrounding heading names. */
+  timeOnly?: boolean;
+  value: string | null | undefined;
+  /**
+   * "hidden" omits the visible "UTC" where a table heading or reporting
+   * range states it (reference tables); it is still announced.
+   */
+  zone?: "visible" | "hidden";
+}>) {
   const formatted = dateOnly
     ? formatAdminDate(value)
-    : formatAdminDateTime(value);
+    : timeOnly
+      ? formatAdminTime(value)
+      : formatAdminDateTime(value, { zone: zone === "visible" });
   if (!formatted || !value) {
     return <AdminNotAvailable />;
   }
-  return <time dateTime={value}>{formatted}</time>;
+  return (
+    <time dateTime={value}>
+      {formatted}
+      {!dateOnly && (timeOnly || zone === "hidden") ? (
+        <span className="sr-only"> UTC</span>
+      ) : null}
+    </time>
+  );
 }
 
 /**

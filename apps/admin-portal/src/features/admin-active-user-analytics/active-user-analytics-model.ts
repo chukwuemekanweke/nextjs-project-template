@@ -32,6 +32,11 @@ export type ActiveUserRow = Readonly<{
 export type ActiveUserAnalyticsModel = Readonly<{
   /** The UTC days the figures cover, as reported by the source. */
   reportingRange?: UtcDateRange;
+  /**
+   * The UTC day `users` lists when no day is selected (the latest day of the
+   * reporting range), so the heading names what is actually shown.
+   */
+  listDate?: string;
   metrics: Readonly<{
     dau: AdminMetric;
     wau: AdminMetric;

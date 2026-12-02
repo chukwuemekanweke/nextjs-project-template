@@ -39,8 +39,11 @@ describe("RegistrationAnalyticsScreen", () => {
         onFiltersChange={() => undefined}
       />,
     );
-    expect(markup).toMatch(/aria-pressed="true"[^>]*>(?:<[^>]*>)*24 Nov/);
+    expect(markup).toMatch(
+      /aria-label="24 Nov: [^"]*"[^>]*aria-pressed="true"/,
+    );
     expect(markup).toContain("Users registered 24 Nov – 24 Nov 2026 (UTC)");
+    expect(markup).toContain("Selected:");
   });
 
   it("disables filters, search and period selection with a reason", () => {
@@ -50,11 +53,10 @@ describe("RegistrationAnalyticsScreen", () => {
         model={registrationAnalyticsPreview}
       />,
     );
-    expect(markup).toContain(
-      "Registration filters become available with the admin analytics API.",
-    );
+    expect(markup).toContain("Filtering is not available yet.");
     expect(markup).toMatch(/<input[^>]*disabled=""/);
-    expect(markup).toMatch(/aria-pressed="false"[^>]*disabled=""/);
+    // Without a handler the chart has no period buttons to press.
+    expect(markup).not.toContain("aria-pressed");
   });
 
   it("preserves aggregate data and the backend permission when the user read is forbidden", () => {
@@ -78,7 +80,7 @@ describe("RegistrationAnalyticsScreen", () => {
     expect(markup).toContain("Copy request details");
   });
 
-  it("explains why backend user search is disabled", () => {
+  it("omits user search when the source cannot search", () => {
     const markup = renderToStaticMarkup(
       <RegistrationAnalyticsScreen
         filters={filters}
@@ -87,8 +89,6 @@ describe("RegistrationAnalyticsScreen", () => {
         supportsSearch={false}
       />,
     );
-    expect(markup).toContain(
-      "Search is not supported by the registration-user API.",
-    );
+    expect(markup).not.toContain("Search registered users");
   });
 });

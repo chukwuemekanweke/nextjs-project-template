@@ -11,11 +11,8 @@ const days: readonly ActiveUserDay[] = [19, 20, 21, 22, 23, 24, 25].map(
 export const activeUserAnalyticsPreview: ActiveUserAnalyticsModel = {
   days,
   metrics: {
-    dau: {
-      delta: { label: "+4.2%", trend: "up" },
-      state: "ready",
-      value: "842",
-    },
+    // The source reports no previous-day comparison, so no delta.
+    dau: { context: "UTC day", state: "ready", value: "842" },
     mau: countMetric(7_430),
     stickiness: { context: "DAU / MAU", state: "ready", value: "11.3%" },
     wau: countMetric(3_210),

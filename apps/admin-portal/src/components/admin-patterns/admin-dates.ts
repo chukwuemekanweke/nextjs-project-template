@@ -17,14 +17,11 @@ const TIMESTAMP_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/i;
 const CALENDAR_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const utcDateTime = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
+const utcTime = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   hourCycle: "h23",
   minute: "2-digit",
-  month: "short",
   timeZone: "UTC",
-  year: "numeric",
 });
 
 const utcDate = new Intl.DateTimeFormat("en-GB", {
@@ -62,15 +59,31 @@ function parseCalendarDate(value: string): number | undefined {
   return epoch;
 }
 
-/** "25 Nov 2026, 10:32 UTC" for a zone-qualified timestamp. */
+/**
+ * "25 Nov 2026 · 10:32 UTC" (reference detail format) for a zone-qualified
+ * timestamp. `zone: false` drops the visible "UTC" for tables whose
+ * heading or reporting range already states it (`AdminDateTime` then keeps
+ * it for assistive technology).
+ */
 export function formatAdminDateTime(
   value: string | null | undefined,
+  { zone = true }: Readonly<{ zone?: boolean }> = {},
 ): string | undefined {
   const timestamp = parseAdminTimestamp(value);
   if (timestamp === undefined) {
     return undefined;
   }
-  return `${utcDateTime.format(timestamp)} UTC`;
+  const date = utcDate.format(timestamp);
+  const time = utcTime.format(timestamp);
+  return `${date} · ${time}${zone ? " UTC" : ""}`;
+}
+
+/** "10:32" (UTC) for a zone-qualified timestamp, within a known UTC day. */
+export function formatAdminTime(
+  value: string | null | undefined,
+): string | undefined {
+  const timestamp = parseAdminTimestamp(value);
+  return timestamp === undefined ? undefined : utcTime.format(timestamp);
 }
 
 /**

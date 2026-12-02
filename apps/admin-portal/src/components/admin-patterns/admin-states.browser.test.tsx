@@ -122,8 +122,23 @@ describe("admin chart period selection", () => {
     const screen = await render(<ChartHarness onSelect={onSelect} />);
     const tue = screen.getByRole("button", { name: "Tue" });
 
-    await userEvent.click(screen.getByRole("button", { name: "Mon" }));
-    await userEvent.tab();
+    const mon = screen.getByRole("button", { name: "Mon" });
+
+    // One tab stop for the whole plot; arrows, Home and End move between
+    // periods (roving tabindex).
+    await userEvent.click(mon);
+    expect(onSelect).toHaveBeenLastCalledWith("Mon");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(tue).toHaveFocus();
+    await expect.element(tue).toHaveAttribute("tabindex", "0");
+    await expect.element(mon).toHaveAttribute("tabindex", "-1");
+    await userEvent.keyboard("{Home}");
+    await expect.element(mon).toHaveFocus();
+    await userEvent.keyboard("{End}");
+    await expect
+      .element(screen.getByRole("button", { name: "Wed" }))
+      .toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
     await expect.element(tue).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     expect(onSelect).toHaveBeenLastCalledWith("Tue");

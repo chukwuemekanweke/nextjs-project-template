@@ -16,7 +16,7 @@ import type {
   RegistrationUser,
 } from "./registration-analytics-model";
 
-const NOT_REPORTED = "This figure is not reported by the registrations API.";
+const NOT_REPORTED = "This figure is not available yet.";
 
 export function mapRegistrationMetrics(
   response: RegistrationAnalyticsResponse | undefined,
@@ -39,12 +39,15 @@ export function mapRegistrationMetrics(
     period.state === "ready"
       ? {
           ...period,
-          context: `${response.previousRegistrationCount.toLocaleString("en-US")} in the previous period`,
+          context:
+            change === null
+              ? `${response.previousRegistrationCount.toLocaleString("en-GB")} in the previous period`
+              : `vs ${response.previousRegistrationCount.toLocaleString("en-GB")} in the previous period`,
           ...(change === null
             ? {}
             : {
                 delta: {
-                  label: `${Math.abs(change).toLocaleString("en-US", { maximumFractionDigits: 1 })}% vs previous period`,
+                  label: `${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change).toLocaleString("en-GB", { maximumFractionDigits: 1 })}%`,
                   trend:
                     change > 0
                       ? ("up" as const)

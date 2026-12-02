@@ -1,10 +1,12 @@
+import Link from "next/link";
 import { DashboardHeader } from "@template/dashboard-ui";
 import {
   ActivityIcon,
   Alert,
+  Button,
   CreditCardIcon,
+  RepeatIcon,
   UsersIcon,
-  WalletIcon,
 } from "@template/ui-core";
 import {
   AdminChartSection,
@@ -22,8 +24,9 @@ const countFormatter = new Intl.NumberFormat("en-US");
 /**
  * Operations overview (reference `AdminDashboard`, all four variants share
  * this one responsive composition). It renders the state it is given; the
- * route decides the source. Summary cards have no "Open …" links until
- * their routes exist.
+ * route decides the source. Only panels whose route is published get an
+ * "Open …" action (registrations report, KYC monitoring); subscriptions and
+ * providers have no admin route yet, so their reference actions are omitted.
  */
 export function AdminDashboard({
   data,
@@ -51,9 +54,9 @@ export function AdminDashboard({
         title="Operations overview"
       />
       {unavailableCount > 0 ? (
-        <Alert title="Operational data is not connected yet" variant="info">
-          Panels marked &ldquo;Not available&rdquo; have no admin API yet. They
-          never show sample or estimated figures.
+        <Alert title="Some figures are not available yet" variant="info">
+          Panels marked &ldquo;Not available&rdquo; fill in as each source is
+          connected. They never show sample or estimated figures.
         </Alert>
       ) : null}
       <AdminKpiGrid>
@@ -73,27 +76,44 @@ export function AdminDashboard({
           metric={data.kpis.paymentVolume}
         />
         <AdminKpiCard
-          icon={<WalletIcon />}
-          label="Monthly recurring revenue"
+          icon={<RepeatIcon />}
+          label="MRR"
           metric={data.kpis.recurringRevenue}
         />
       </AdminKpiGrid>
-      <div className="grid grid-cols-1 gap-3 md:gap-5 xl:grid-cols-2">
+      {/* Reference `.g2`: two charts side by side when 340px each fit. */}
+      <div className="grid min-w-0 grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
         <AdminChartSection
+          actions={
+            <Link
+              className="text-small text-brand-ink font-medium hover:underline"
+              href="/analytics/registrations"
+            >
+              Open report
+            </Link>
+          }
           data={data.registrations}
           formatValue={(value) => countFormatter.format(value)}
-          kind="line"
+          kind="area"
           title="New registrations"
         />
         <AdminChartSection
           data={data.payments}
           formatValue={(value) => countFormatter.format(value)}
           kind="bars"
-          title="Payments: successful vs failed"
+          title="Payments · successful vs failed"
         />
       </div>
       <AdminSummaryGrid>
-        <AdminSummaryCard data={data.kycQueue} title="KYC queue" />
+        <AdminSummaryCard
+          action={
+            <Button asChild size="sm" variant="secondary">
+              <Link href="/kyc">Open KYC monitoring</Link>
+            </Button>
+          }
+          data={data.kycQueue}
+          title="KYC queue"
+        />
         <AdminSummaryCard
           data={data.subscriptionsNeedingAttention}
           title="Subscriptions needing attention"

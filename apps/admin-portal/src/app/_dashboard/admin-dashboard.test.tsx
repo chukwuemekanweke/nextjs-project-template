@@ -32,18 +32,18 @@ describe("admin dashboard route", () => {
       "Total users",
       "Daily active users",
       "Payment volume",
-      "Monthly recurring revenue",
+      "MRR",
     ]) {
       expect(sectionState(markup, "kpi", label), label).toBe("unavailable");
     }
     for (const title of [
       "New registrations",
-      "Payments: successful vs failed",
+      "Payments · successful vs failed",
     ]) {
       expect(sectionState(markup, "chart", title), title).toBe("unavailable");
     }
-    expect(markup).toContain("Needs an admin analytics API.");
-    expect(markup).toContain("Operational data is not connected yet");
+    expect(markup).toContain("Analytics are not available yet.");
+    expect(markup).toContain("Some figures are not available yet");
     for (const sample of [
       "12,480",
       "₦",
@@ -56,14 +56,15 @@ describe("admin dashboard route", () => {
     }
   });
 
-  it("links nowhere: report, KYC, subscription and provider routes do not exist", () => {
-    expect(markup).not.toMatch(/<a\s/);
-    for (const label of [
-      "Open report",
-      "Open KYC monitoring",
-      "Review subscriptions",
-      "Manage providers",
-    ]) {
+  it("links only to published routes, and only from available panels", () => {
+    const hrefs = [...markup.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+    expect(hrefs).toEqual(["/analytics/registrations"]);
+    expect(markup).toContain("Open report");
+    expect(markup).not.toContain("Open KYC monitoring");
+    // Subscriptions and providers have no published admin route yet.
+    for (const label of ["Review subscriptions", "Manage providers"]) {
       expect(markup).not.toContain(label);
     }
   });
@@ -79,6 +80,8 @@ describe("AdminDashboard with preview fixtures (test harness only)", () => {
   const markup = render(previewAdminDashboard);
 
   it("presents the full reference composition", () => {
+    expect(markup).toContain('href="/kyc"');
+    expect(markup).toContain("Open KYC monitoring");
     expect(markup).toContain("12,480");
     expect(markup).toContain("+4.2%");
     expect(markup).toContain("vs previous 30 days");

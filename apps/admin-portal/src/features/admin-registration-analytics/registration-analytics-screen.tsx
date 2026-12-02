@@ -1,46 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { Avatar, type TableColumn } from "@template/ui-core";
 import {
+  Avatar,
+  CalendarIcon,
+  CloseIcon,
+  SegmentedControl,
+  buttonVariants,
+  type TableColumn,
+} from "@template/ui-core";
+import {
+  ADMIN_FILTERS_UNAVAILABLE,
   AdminDateTime,
+  AdminFilterBar,
   AdminForbidden,
   AdminListCard,
   AdminListPager,
   AdminListTable,
   AdminSearchFilter,
   formatUtcRange,
-  type AdminOption,
+  type AdminMetric,
 } from "@/components/admin-patterns";
 import {
   AnalyticsReportingPeriodFields,
   AnalyticsScreenLayout,
-  AnalyticsSelect,
+  type AnalyticsMetric,
   type AnalyticsReportingPeriod,
 } from "../admin-analytics-shared/analytics-layout";
 import {
+  REGISTRATION_GRANULARITIES,
   isSameUtcRange,
-  parseRegistrationGranularity,
   type RegistrationAnalyticsFilters,
   type RegistrationAnalyticsModel,
+  type RegistrationGranularity,
   type RegistrationUser,
 } from "./registration-analytics-model";
 
-const granularityOptions: readonly AdminOption[] = [
-  { label: "Day", value: "day" },
-  { label: "Week", value: "week" },
-  { label: "Month", value: "month" },
-  { label: "Year", value: "year" },
-];
-
-const FILTERS_UNAVAILABLE =
-  "Registration filters become available with the admin analytics API.";
+const granularityLabels: Readonly<Record<RegistrationGranularity, string>> = {
+  day: "Day",
+  month: "Month",
+  week: "Week",
+  year: "Year",
+};
 
 /**
- * Registration analytics (reference `AdminRegistrationsPage`). Controlled:
+ * Registration analytics (reference `AdminRegistrations`). Controlled:
  * filters, the selected chart period and the page are owned by the caller,
  * which loads the matching users. Changing the range or granularity clears
- * the selected period, since the chart periods change with them.
+ * the selected period, since the chart periods change with them. Figures
+ * the source does not report are omitted rather than shown as placeholders.
  */
 export function RegistrationAnalyticsScreen({
   filters,
@@ -53,6 +61,7 @@ export function RegistrationAnalyticsScreen({
   model: RegistrationAnalyticsModel;
   onFiltersChange?: (filters: RegistrationAnalyticsFilters) => void;
   onPageChange?: (page: number) => void;
+  /** Whether the user source can search; without it the search is omitted. */
   supportsSearch?: boolean;
 }>) {
   const selectedPeriod = model.periods.find((period) =>
@@ -63,11 +72,8 @@ export function RegistrationAnalyticsScreen({
     onFiltersChange?.({ ...filters, ...period, selectedPeriod: null });
   }
 
-  function changeGranularity(value: string) {
-    const granularity = parseRegistrationGranularity(value);
-    if (granularity) {
-      onFiltersChange?.({ ...filters, granularity, selectedPeriod: null });
-    }
+  function changeGranularity(granularity: RegistrationGranularity) {
+    onFiltersChange?.({ ...filters, granularity, selectedPeriod: null });
   }
 
   function selectChartPeriod(label: string | null) {
@@ -75,20 +81,54 @@ export function RegistrationAnalyticsScreen({
     onFiltersChange?.({ ...filters, selectedPeriod: period?.range ?? null });
   }
 
-  function changeQuery(query: string) {
-    onFiltersChange?.({ ...filters, query });
-  }
-
   const wired = Boolean(onFiltersChange);
+  const metrics: AnalyticsMetric[] = [
+    { id: "total", label: "Total users", metric: model.metrics.total },
+    ...(model.metrics.period
+      ? [
+          {
+            id: "period",
+            label: "New in period",
+            metric: model.metrics.period,
+          },
+        ]
+      : []),
+    { id: "today", label: "New today", metric: model.metrics.today },
+    { id: "week", label: "New this week", metric: model.metrics.week },
+    { id: "month", label: "New this month", metric: model.metrics.month },
+  ].filter((item) => reported(item.metric));
+
   return (
     <AnalyticsScreenLayout
+      actions={
+        <AnalyticsReportingPeriodFields
+          onChange={wired ? changePeriod : undefined}
+          reportedRange={model.reportingRange}
+          value={{ customRange: filters.customRange, range: filters.range }}
+        />
+      }
       charts={[
         {
+          actions: (
+            <span title={wired ? undefined : ADMIN_FILTERS_UNAVAILABLE}>
+              <SegmentedControl
+                aria-label="Granularity"
+                disabled={!wired}
+                onValueChange={changeGranularity}
+                options={REGISTRATION_GRANULARITIES.map((value) => ({
+                  label: granularityLabels[value],
+                  value,
+                }))}
+                value={filters.granularity}
+              />
+            </span>
+          ),
           data: model.trend,
+          description: "All dates in UTC",
           id: "registrations",
-          kind: "line",
+          kind: "area",
           selection: {
-            disabledReason: FILTERS_UNAVAILABLE,
+            disabledReason: ADMIN_FILTERS_UNAVAILABLE,
             label: "Registration period",
             onSelect: wired ? selectChartPeriod : undefined,
             selected: selectedPeriod?.label ?? null,
@@ -96,46 +136,16 @@ export function RegistrationAnalyticsScreen({
           title: "New registrations",
         },
       ]}
-      description="Registration growth and the users behind it. Reporting dates use UTC."
-      filters={
-        <>
-          <AnalyticsReportingPeriodFields
-            disabledReason={FILTERS_UNAVAILABLE}
-            onChange={wired ? changePeriod : undefined}
-            reportedRange={model.reportingRange}
-            value={{ customRange: filters.customRange, range: filters.range }}
-          />
-          <AnalyticsSelect
-            disabledReason={wired ? undefined : FILTERS_UNAVAILABLE}
-            label="Granularity"
-            onChange={wired ? changeGranularity : undefined}
-            options={granularityOptions}
-            value={filters.granularity}
-          />
-        </>
-      }
-      metrics={[
-        {
-          id: "total",
-          label: "Total registered users",
-          metric: model.metrics.total,
-        },
-        ...(model.metrics.period
-          ? [
-              {
-                id: "period",
-                label: "Reporting period",
-                metric: model.metrics.period,
-              },
-            ]
-          : []),
-        { id: "today", label: "New today", metric: model.metrics.today },
-        { id: "week", label: "New this week", metric: model.metrics.week },
-        { id: "month", label: "New this month", metric: model.metrics.month },
-      ]}
+      description="Who is signing up, and how fast."
+      metrics={metrics}
       title="Registrations"
     >
       <AdminListCard
+        actions={
+          <span className="text-small text-fg-subtle">
+            Last login = most recent successful sign-in
+          </span>
+        }
         footer={
           <AdminListPager
             label="Registration pages"
@@ -143,23 +153,32 @@ export function RegistrationAnalyticsScreen({
             state={model.users}
           />
         }
-        title={
-          filters.selectedPeriod
-            ? `Users registered ${formatUtcRange(filters.selectedPeriod)}`
-            : "Users registered in the reporting period"
-        }
+        title="Users registered in period"
         toolbar={
-          <AdminSearchFilter
-            disabledReason={
-              supportsSearch
-                ? FILTERS_UNAVAILABLE
-                : "Search is not supported by the registration-user API."
-            }
-            label="Search registered users"
-            onChange={wired && supportsSearch ? changeQuery : undefined}
-            placeholder="Name or email"
-            value={filters.query}
-          />
+          filters.selectedPeriod || supportsSearch ? (
+            <AdminFilterBar label="Registered user filters">
+              {filters.selectedPeriod ? (
+                <SelectedPeriodChip
+                  label={formatUtcRange(filters.selectedPeriod)}
+                  onClear={wired ? () => selectChartPeriod(null) : undefined}
+                />
+              ) : null}
+              {supportsSearch ? (
+                <AdminSearchFilter
+                  className="max-w-[320px]"
+                  hideLabel
+                  label="Search registered users"
+                  onChange={
+                    wired
+                      ? (query) => onFiltersChange?.({ ...filters, query })
+                      : undefined
+                  }
+                  placeholder="Search name or email"
+                  value={filters.query}
+                />
+              ) : null}
+            </AdminFilterBar>
+          ) : undefined
         }
       >
         {model.users.state === "forbidden" ? (
@@ -170,7 +189,11 @@ export function RegistrationAnalyticsScreen({
           />
         ) : (
           <AdminListTable
-            caption="Registered users"
+            caption={
+              filters.selectedPeriod
+                ? `Users registered ${formatUtcRange(filters.selectedPeriod)}`
+                : "Users registered in the reporting period"
+            }
             columns={registrationColumns}
             emptyTitle="No registrations in this period"
             keyField={(row) => row.id}
@@ -184,45 +207,73 @@ export function RegistrationAnalyticsScreen({
   );
 }
 
+function reported(metric: AdminMetric): boolean {
+  return metric.state !== "unavailable";
+}
+
+/** Reference "Selected: 24 Nov 2026 ×" chip; clearing lists the whole range. */
+function SelectedPeriodChip({
+  label,
+  onClear,
+}: Readonly<{ label: string; onClear?: () => void }>) {
+  return (
+    <span className="border-border bg-surface-3 text-small text-fg-muted inline-flex min-h-[38px] items-center gap-2 rounded-sm border px-3 font-medium">
+      <CalendarIcon size="xs" />
+      <span>Selected: {label}</span>
+      {onClear ? (
+        <button
+          aria-label="Clear selected period"
+          className="hover:text-fg focus-visible:outline-focus -mr-1 grid size-6 place-items-center rounded-sm focus-visible:outline-2"
+          onClick={onClear}
+          type="button"
+        >
+          <CloseIcon size="xs" />
+        </button>
+      ) : null}
+    </span>
+  );
+}
+
 const registrationColumns: readonly TableColumn<RegistrationUser>[] = [
   {
     header: "User",
     cell: (row) => (
-      <div className="flex items-center gap-3">
-        <Avatar decorative name={row.fullName} size="sm" src={row.avatarUrl} />
-        <div>
+      <div className="flex items-center gap-2.5">
+        <Avatar decorative name={row.fullName} src={row.avatarUrl} />
+        <div className="min-w-0 leading-tight">
           <p className="text-fg font-medium">{row.fullName}</p>
-          <p className="text-small text-fg-muted">{row.email}</p>
+          <p className="text-caption text-fg-subtle font-normal">{row.email}</p>
         </div>
       </div>
     ),
   },
   {
     header: "Signed up",
-    cell: (row) => <AdminDateTime value={row.signedUpAtUtc} />,
+    cell: (row) => <AdminDateTime value={row.signedUpAtUtc} zone="hidden" />,
   },
   {
     header: "Last login",
     cell: (row) =>
       row.lastLoginAtUtc ? (
-        <AdminDateTime value={row.lastLoginAtUtc} />
+        <AdminDateTime value={row.lastLoginAtUtc} zone="hidden" />
       ) : (
-        <span className="text-fg-subtle">Never</span>
+        <span>Never</span>
       ),
   },
   {
     header: "Actions",
+    hideHeader: true,
+    mobileLabel: "",
     align: "right",
     cell: (row) =>
       row.detailHref ? (
         <Link
-          className="text-brand-ink font-medium hover:underline"
+          aria-label={`Details for ${row.fullName}`}
+          className={buttonVariants({ size: "sm", variant: "secondary" })}
           href={row.detailHref}
         >
           Details
         </Link>
-      ) : (
-        <span className="text-fg-subtle">Unavailable</span>
-      ),
+      ) : null,
   },
 ];

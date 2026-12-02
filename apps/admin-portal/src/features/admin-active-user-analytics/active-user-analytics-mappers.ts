@@ -29,15 +29,10 @@ export function mapActiveUserMetrics(
     });
   }
 
+  // No previous-day comparison is reported, so DAU has no delta.
   const dau = countMetric(response.dailyActiveUsers);
   return {
-    dau:
-      dau.state === "ready"
-        ? {
-            ...dau,
-            context: `As of ${response.to} (UTC). Previous-day comparison is not reported by the API.`,
-          }
-        : dau,
+    dau: dau.state === "ready" ? { ...dau, context: "UTC day" } : dau,
     mau: countMetric(response.monthlyActiveUsers),
     stickiness: percentageMetric(response.dailyToMonthlyPercentage),
     wau: countMetric(response.weeklyActiveUsers),
@@ -144,7 +139,7 @@ function percentageMetric(value: number): AdminMetric {
         state: "ready",
         value: `${value.toLocaleString("en-US", { maximumFractionDigits: 1 })}%`,
       }
-    : { reason: "Not reported by the backend.", state: "unavailable" };
+    : { reason: "Not available yet.", state: "unavailable" };
 }
 
 function dayLabel(value: string): string {

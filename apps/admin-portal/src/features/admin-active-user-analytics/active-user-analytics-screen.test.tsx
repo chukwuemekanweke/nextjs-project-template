@@ -18,7 +18,8 @@ describe("ActiveUserAnalyticsScreen", () => {
         model={activeUserAnalyticsPreview}
       />,
     );
-    expect(markup).toContain("DAU / MAU stickiness");
+    expect(markup).toContain("Stickiness");
+    expect(markup).toContain("DAU / MAU");
     expect(markup).toContain("Last activity");
     expect(markup).toContain("Last login");
     expect(markup).toContain("Active users in the reporting period");
@@ -32,8 +33,10 @@ describe("ActiveUserAnalyticsScreen", () => {
         onFiltersChange={() => undefined}
       />,
     );
-    expect(markup).toContain("Active on 24 Nov 2026 (UTC)");
-    expect(markup).toMatch(/aria-pressed="true"[^>]*>(?:<[^>]*>)*24 Nov/);
+    expect(markup).toContain("Active on 24 Nov 2026");
+    expect(markup).toMatch(
+      /aria-label="24 Nov: [^"]*"[^>]*aria-pressed="true"/,
+    );
   });
 
   it("shows custom UTC dates when the custom range is chosen", () => {

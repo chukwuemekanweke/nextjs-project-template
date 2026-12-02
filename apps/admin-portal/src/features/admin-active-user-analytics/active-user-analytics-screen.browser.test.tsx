@@ -36,17 +36,20 @@ describe("ActiveUserAnalyticsScreen", () => {
     const onFiltersChange = vi.fn();
     const screen = await render(<Harness onFiltersChange={onFiltersChange} />);
 
-    screen.getByRole("button", { name: "24 Nov" }).element().focus();
+    screen
+      .getByRole("button", { name: /^24 Nov:/ })
+      .element()
+      .focus();
     await userEvent.keyboard("{Enter}");
     expect(onFiltersChange).toHaveBeenLastCalledWith({
       ...initialFilters,
       selectedDate: "2026-11-24",
     });
     await expect
-      .element(screen.getByText("Active on 24 Nov 2026 (UTC)"))
+      .element(screen.getByRole("heading", { name: "Active on 24 Nov 2026" }))
       .toBeVisible();
 
-    await screen.getByLabelText("Reporting period").selectOptions("30d");
+    await screen.getByRole("radio", { exact: true, name: "30d" }).click();
     expect(onFiltersChange).toHaveBeenLastCalledWith({
       ...initialFilters,
       range: "30d",
@@ -61,7 +64,7 @@ describe("ActiveUserAnalyticsScreen", () => {
     const onFiltersChange = vi.fn();
     const screen = await render(<Harness onFiltersChange={onFiltersChange} />);
 
-    await screen.getByLabelText("Reporting period").selectOptions("custom");
+    await screen.getByRole("radio", { name: "Custom" }).click();
     await screen.getByLabelText("End date").fill("2026-11-22");
     expect(onFiltersChange).toHaveBeenLastCalledWith({
       ...initialFilters,

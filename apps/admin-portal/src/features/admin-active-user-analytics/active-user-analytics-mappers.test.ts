@@ -18,14 +18,14 @@ const analytics = {
 };
 
 describe("active-user analytics mappers", () => {
-  it("keeps genuine zero metrics and marks the absent comparison explicitly", () => {
+  it("keeps genuine zero metrics and never invents a comparison", () => {
     const result = mapActiveUserMetrics(analytics, false, null);
-    expect(result.dau).toMatchObject({ state: "ready", value: "0" });
     expect(result.dau).toMatchObject({
-      context: expect.stringContaining(
-        "Previous-day comparison is not reported",
-      ),
+      context: "UTC day",
+      state: "ready",
+      value: "0",
     });
+    expect(result.dau).not.toHaveProperty("delta");
     expect(result.stickiness).toMatchObject({ state: "ready", value: "0%" });
   });
 

@@ -17,6 +17,11 @@ export type AdminMetric =
       state: "ready";
       /** Already formatted for display, for example "12,480" or "₦18.4M". */
       value: string;
+      /**
+       * The exact figure when `value` is abbreviated ("NGN 6,200,000.00" for
+       * "₦6.2M"): read by assistive technology and shown on hover.
+       */
+      exactValue?: string;
       delta?: AdminMetricDelta;
       /** Secondary context, for example "vs previous 30 days". */
       context?: string;
@@ -33,7 +38,7 @@ const countFormatter = new Intl.NumberFormat("en-US");
  */
 export function countMetric(
   value: number | null | undefined,
-  unavailableReason = "Not reported by the backend.",
+  unavailableReason = "Not available yet.",
 ): AdminMetric {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     return { reason: unavailableReason, state: "unavailable" };
@@ -50,7 +55,7 @@ export function moneyMetric(
   currencyCode: string | null | undefined,
 ): AdminMetric {
   if (amountMinor === null || amountMinor === undefined) {
-    return { reason: "Not reported by the backend.", state: "unavailable" };
+    return { reason: "Not available yet.", state: "unavailable" };
   }
   if (!currencyCode?.trim()) {
     return { reason: "Currency not reported.", state: "unavailable" };
@@ -59,4 +64,57 @@ export function moneyMetric(
     state: "ready",
     value: formatMinorUnits(amountMinor, currencyCode.trim().toUpperCase()),
   };
+}
+
+/**
+ * A money KPI shown compactly ("₦6.2M", reference stat tiles) with the
+ * exact amount kept as `exactValue`, so long amounts never wrap a tile.
+ */
+export function compactMoneyMetric(
+  amountMinor: number | null | undefined,
+  currencyCode: string | null | undefined,
+): AdminMetric {
+  const exact = moneyMetric(amountMinor, currencyCode);
+  if (exact.state !== "ready" || typeof amountMinor !== "number") return exact;
+  const currency = currencyCode!.trim().toUpperCase();
+  const major = amountMinor / 10 ** minorExponent(currency);
+  // Below a million the symbol form is short enough to stay exact.
+  const value =
+    Math.abs(major) >= 1_000_000
+      ? formatCompactMinorUnits(amountMinor, currency)
+      : new Intl.NumberFormat("en-US", {
+          currency,
+          currencyDisplay: "narrowSymbol",
+          style: "currency",
+        }).format(major);
+  return { exactValue: exact.value, state: "ready", value };
+}
+
+function minorExponent(currency: string): number {
+  return (
+    new Intl.NumberFormat("en-GB", {
+      currency,
+      style: "currency",
+    }).resolvedOptions().maximumFractionDigits ?? 2
+  );
+}
+
+/**
+ * Compact amount for chart axes ("₦790K", "₦1.2M") from minor units, using
+ * the currency's own minor-unit exponent. Never combines currencies.
+ */
+export function formatCompactMinorUnits(
+  amountMinor: number,
+  currencyCode: string,
+): string {
+  const currency = currencyCode.trim().toUpperCase();
+  const exponent = minorExponent(currency);
+  // en-US compact suffixes ("K", "M") are stable across ICU builds.
+  return new Intl.NumberFormat("en-US", {
+    currency,
+    currencyDisplay: "narrowSymbol",
+    maximumFractionDigits: 1,
+    notation: "compact",
+    style: "currency",
+  }).format(amountMinor / 10 ** exponent);
 }

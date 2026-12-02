@@ -1,51 +1,91 @@
-import { countMetric, moneyMetric } from "@/components/admin-patterns";
+import { compactMoneyMetric, countMetric } from "@/components/admin-patterns";
 import type { SubscriptionAnalyticsModel } from "./subscription-analytics-model";
 
-const chart = (title: string, values: readonly number[]) => ({
-  categories: ["Sep", "Oct", "Nov"],
-  series: [{ label: title, series: 1 as const, values }],
-  state: "ready" as const,
-  summary: `${title} for September through November.`,
-});
+// Test-only preview data (synthetic); never imported by production code.
+const months = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+
 export const subscriptionAnalyticsPreview: SubscriptionAnalyticsModel = {
   reportedCurrencyCode: "NGN",
   lifecycleTrend: {
-    categories: ["Sep", "Oct", "Nov"],
+    categories: months,
     series: [
-      { label: "New", series: 1, values: [42, 51, 63] },
-      { label: "Cancelled", series: 2, values: [7, 9, 8] },
+      { label: "New", series: 1, values: [96, 104, 118, 121, 131, 142] },
+      { label: "Cancelled", series: 2, values: [41, 44, 39, 42, 39, 37] },
     ],
     state: "ready",
     summary: "New subscriptions exceeded cancellations in each month.",
   },
   metrics: [
-    { id: "active", label: "Active subscriptions", metric: countMetric(1_284) },
     {
-      id: "mrr",
-      label: "Monthly recurring revenue",
-      metric: moneyMetric(18_400_000, "NGN"),
-    },
-    { id: "churn", label: "Churn", metric: { state: "ready", value: "1.8%" } },
-    {
-      id: "growth",
-      label: "Growth",
+      id: "active",
+      label: "Active subscriptions",
       metric: {
-        delta: { label: "+6.1%", trend: "up" },
+        delta: { label: "+3.1%", trend: "up" },
         state: "ready",
-        value: "6.1%",
+        value: "1,204",
       },
     },
+    {
+      id: "mrr",
+      label: "MRR (NGN)",
+      metric: compactMoneyMetric(620_000_000, "NGN"),
+    },
+    {
+      id: "arr",
+      label: "ARR (NGN)",
+      metric: compactMoneyMetric(7_440_000_000, "NGN"),
+    },
+    {
+      id: "renewal-success",
+      label: "Renewal success",
+      metric: { state: "ready", value: "94.8%" },
+    },
+    { id: "new", label: "New", metric: countMetric(142) },
+    { id: "cancelled", label: "Cancelled / churned", metric: countMetric(37) },
+    { id: "past-due", label: "Past due", metric: countMetric(23) },
+    {
+      id: "cancel-at-period-end",
+      label: "Cancel at period end",
+      metric: countMetric(41),
+    },
   ],
-  mrrTrend: chart("MRR", [14_800_000, 16_300_000, 18_400_000]),
-  planBreakdown: chart("Active subscriptions", [480, 526, 278]),
-  renewalTrend: {
-    categories: ["Sep", "Oct", "Nov"],
+  mrrTrend: {
+    categories: months,
     series: [
-      { label: "Successful", series: 1, values: [201, 228, 246] },
-      { label: "Failed", series: 3, values: [11, 9, 13] },
+      {
+        label: "MRR",
+        series: 1,
+        values: [
+          512_000_000, 538_000_000, 561_000_000, 579_000_000, 600_000_000,
+          620_000_000,
+        ],
+      },
     ],
     state: "ready",
-    summary: "Successful renewals exceeded failed renewals.",
+    summary:
+      "Monthly recurring revenue rose every month from June to November.",
   },
-  reportingRange: { end: "2026-11-25", start: "2026-10-27" },
+  planBreakdown: {
+    segments: [
+      { label: "Basic", series: 1, value: 512 },
+      { label: "Standard", series: 4, value: 498 },
+      { label: "Premium", series: 3, value: 194 },
+    ],
+    state: "ready",
+    summary: "512 Basic, 498 Standard and 194 Premium active subscriptions.",
+  },
+  renewalTrend: {
+    categories: months,
+    series: [
+      {
+        label: "Successful",
+        series: 1,
+        values: [201, 214, 228, 236, 241, 246],
+      },
+      { label: "Failed", series: 2, values: [14, 12, 15, 11, 13, 13] },
+    ],
+    state: "ready",
+    summary: "Successful renewals exceeded failed renewals every month.",
+  },
+  reportingRange: { end: "2026-11-25", start: "2026-06-01" },
 };

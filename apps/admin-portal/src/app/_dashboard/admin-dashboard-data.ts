@@ -33,7 +33,7 @@ export type AdminDashboardData = Readonly<{
   paymentProviders: AdminSummaryData;
 }>;
 
-const ANALYTICS_REASON = "Needs an admin analytics API.";
+const ANALYTICS_REASON = "Analytics are not available yet.";
 
 /**
  * What production renders today. The backend exposes no admin analytics,
@@ -49,15 +49,15 @@ export const productionAdminDashboard: AdminDashboardData = {
     totalUsers: { reason: ANALYTICS_REASON, state: "unavailable" },
   },
   kycQueue: {
-    reason: "Needs a KYC verification queue API.",
+    reason: "The verification queue is not available yet.",
     state: "unavailable",
   },
   paymentProviders: {
-    reason: "Needs a payment provider status API.",
+    reason: "Provider status is not available yet.",
     state: "unavailable",
   },
   payments: {
-    reason: "Payment analytics need an admin analytics API.",
+    reason: "Payment analytics are not available yet.",
     state: "unavailable",
   },
   period: {
@@ -65,11 +65,11 @@ export const productionAdminDashboard: AdminDashboardData = {
     unavailableReason: "Available once admin analytics are connected.",
   },
   registrations: {
-    reason: "Registration analytics need an admin analytics API.",
+    reason: "Registration analytics are not available yet.",
     state: "unavailable",
   },
   subscriptionsNeedingAttention: {
-    reason: "Needs an admin subscriptions API.",
+    reason: "Subscription figures are not available yet.",
     state: "unavailable",
   },
 };

@@ -1,19 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { Avatar, type TableColumn } from "@template/ui-core";
 import {
+  Avatar,
+  SegmentedControl,
+  buttonVariants,
+  type TableColumn,
+} from "@template/ui-core";
+import {
+  ADMIN_FILTERS_UNAVAILABLE,
   AdminDateTime,
   AdminForbidden,
   AdminListCard,
   AdminListPager,
   AdminListTable,
   formatAdminDate,
+  type AdminMetric,
+  type AdminReportingRange,
 } from "@/components/admin-patterns";
 import {
-  AnalyticsReportingPeriodFields,
   AnalyticsScreenLayout,
-  type AnalyticsReportingPeriod,
+  UtcDateRangeFields,
 } from "../admin-analytics-shared/analytics-layout";
 import type {
   ActiveUserAnalyticsFilters,
@@ -21,13 +28,25 @@ import type {
   ActiveUserRow,
 } from "./active-user-analytics-model";
 
-const FILTERS_UNAVAILABLE =
-  "Activity filters become available with the admin analytics API.";
+const RANGE_OPTIONS: readonly { label: string; value: AdminReportingRange }[] =
+  [
+    { label: "7d", value: "7d" },
+    { label: "30d", value: "30d" },
+    { label: "90d", value: "90d" },
+    { label: "Custom", value: "custom" },
+  ];
+
+const dayMonth = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 
 /**
- * Active-user analytics (reference `AdminActiveUsersPage`). Controlled: the
- * reporting period and the selected chart date are owned by the caller,
- * which loads that day's active users. Changing the period clears the date.
+ * Active-user analytics (reference `AdminActiveUsers`). Controlled: the
+ * reporting period and the selected chart day are owned by the caller,
+ * which loads that day's active users (`model.listDate` when no day is
+ * chosen, the latest reported day). Changing the period clears the day.
  */
 export function ActiveUserAnalyticsScreen({
   filters,
@@ -40,12 +59,11 @@ export function ActiveUserAnalyticsScreen({
   onFiltersChange?: (filters: ActiveUserAnalyticsFilters) => void;
   onPageChange?: (page: number) => void;
 }>) {
-  const selectedDay = model.days.find(
-    (day) => day.date === filters.selectedDate,
-  );
+  const listDate = filters.selectedDate ?? model.listDate ?? null;
+  const selectedDay = model.days.find((day) => day.date === listDate);
 
-  function changePeriod(period: AnalyticsReportingPeriod) {
-    onFiltersChange?.({ ...filters, ...period, selectedDate: null });
+  function changeRange(range: AdminReportingRange) {
+    onFiltersChange?.({ ...filters, range, selectedDate: null });
   }
 
   function selectChartDate(label: string | null) {
@@ -54,16 +72,34 @@ export function ActiveUserAnalyticsScreen({
   }
 
   const wired = Boolean(onFiltersChange);
-  const selectedDateLabel = formatAdminDate(filters.selectedDate);
+  const listDateLabel = formatAdminDate(listDate);
+  const anchor = model.reportingRange?.end;
+  const anchorLabel = anchor
+    ? dayMonth.format(new Date(`${anchor}T00:00:00Z`))
+    : null;
+
   return (
     <AnalyticsScreenLayout
+      actions={
+        <span title={wired ? undefined : ADMIN_FILTERS_UNAVAILABLE}>
+          <SegmentedControl
+            aria-label="Reporting period"
+            disabled={!wired}
+            onValueChange={changeRange}
+            options={RANGE_OPTIONS}
+            value={filters.range}
+          />
+        </span>
+      }
       charts={[
         {
           data: model.trend,
+          description: "All dates in UTC · today may still be updating",
           id: "active-users",
-          kind: "line",
+          kind: "area",
           selection: {
-            disabledReason: FILTERS_UNAVAILABLE,
+            disabledReason: ADMIN_FILTERS_UNAVAILABLE,
+            hint: "Click a day to see who was active",
             label: "Activity date",
             onSelect: wired ? selectChartDate : undefined,
             selected: selectedDay?.label ?? null,
@@ -71,32 +107,54 @@ export function ActiveUserAnalyticsScreen({
           title: "Daily active users",
         },
       ]}
-      description="Daily, weekly and monthly qualifying activity. Token refresh is not counted. Current-day activity is eventually consistent, and historical aggregates can exceed the visible user list."
+      description="Engagement from qualifying authenticated activity. Token refreshes don't count."
       filters={
-        <AnalyticsReportingPeriodFields
-          disabledReason={FILTERS_UNAVAILABLE}
-          onChange={wired ? changePeriod : undefined}
-          reportedRange={model.reportingRange}
-          value={{ customRange: filters.customRange, range: filters.range }}
-        />
+        filters.range === "custom" ? (
+          <UtcDateRangeFields
+            onChange={
+              wired
+                ? (customRange) =>
+                    onFiltersChange?.({
+                      ...filters,
+                      customRange,
+                      selectedDate: null,
+                    })
+                : undefined
+            }
+            value={filters.customRange}
+          />
+        ) : undefined
       }
       metrics={[
-        { id: "dau", label: "Daily active users", metric: model.metrics.dau },
-        { id: "wau", label: "Weekly active users", metric: model.metrics.wau },
+        {
+          id: "dau",
+          label: anchorLabel ? `DAU · ${anchorLabel}` : "DAU",
+          metric: model.metrics.dau,
+        },
+        {
+          id: "wau",
+          label: "WAU · 7-day",
+          metric: withContext(model.metrics.wau, "rolling window"),
+        },
         {
           id: "mau",
-          label: "Monthly active users",
-          metric: model.metrics.mau,
+          label: "MAU · 30-day",
+          metric: withContext(model.metrics.mau, "rolling window"),
         },
         {
           id: "stickiness",
-          label: "DAU / MAU stickiness",
+          label: "Stickiness",
           metric: model.metrics.stickiness,
         },
       ]}
       title="Active users"
     >
       <AdminListCard
+        actions={
+          <span className="text-small text-fg-subtle">
+            Last active ≠ last login
+          </span>
+        }
         footer={
           <AdminListPager
             label="Active-user pages"
@@ -105,8 +163,8 @@ export function ActiveUserAnalyticsScreen({
           />
         }
         title={
-          selectedDateLabel
-            ? `Active on ${selectedDateLabel} (UTC)`
+          listDateLabel
+            ? `Active on ${listDateLabel}`
             : "Active users in the reporting period"
         }
       >
@@ -118,8 +176,12 @@ export function ActiveUserAnalyticsScreen({
           />
         ) : (
           <AdminListTable
-            caption="Active users"
-            columns={activeColumns}
+            caption={
+              listDateLabel
+                ? `Users active on ${listDateLabel} (UTC)`
+                : "Active users"
+            }
+            columns={activeColumns(Boolean(listDateLabel))}
             emptyTitle="No active users on this UTC day"
             keyField={(row) => row.id}
             loadingLabel="Loading active users"
@@ -132,54 +194,66 @@ export function ActiveUserAnalyticsScreen({
   );
 }
 
-const activeColumns: readonly TableColumn<ActiveUserRow>[] = [
-  {
-    header: "User",
-    cell: (row) => (
-      <div className="flex items-center gap-3">
-        <Avatar decorative name={row.fullName} size="sm" src={row.avatarUrl} />
-        <div>
-          <p className="text-fg font-medium">{row.fullName}</p>
-          <p className="text-small text-fg-muted">{row.email}</p>
+function withContext(metric: AdminMetric, context: string): AdminMetric {
+  return metric.state === "ready" && !metric.context
+    ? { ...metric, context }
+    : metric;
+}
+
+/** Times only within a named UTC day (reference "08:10"). */
+function activeColumns(
+  withinDay: boolean,
+): readonly TableColumn<ActiveUserRow>[] {
+  const activity = (value: string) => (
+    <AdminDateTime timeOnly={withinDay} value={value} zone="hidden" />
+  );
+  return [
+    {
+      header: "User",
+      cell: (row) => (
+        <div className="flex items-center gap-2.5">
+          <Avatar decorative name={row.fullName} src={row.avatarUrl} />
+          <div className="min-w-0 leading-tight">
+            <p className="text-fg font-medium">{row.fullName}</p>
+            <p className="text-caption text-fg-subtle font-normal">
+              {row.email}
+            </p>
+          </div>
         </div>
-      </div>
-    ),
-  },
-  {
-    header: "First activity",
-    cell: (row) => <AdminDateTime value={row.firstActivityAtUtc} />,
-  },
-  {
-    header: "Last activity",
-    cell: (row) => <AdminDateTime value={row.lastActivityAtUtc} />,
-  },
-  {
-    header: "Activity",
-    align: "right",
-    cell: (row) => row.activityCount.toLocaleString("en-US"),
-  },
-  {
-    header: "Last login",
-    cell: (row) =>
-      row.lastLoginAtUtc ? (
-        <AdminDateTime value={row.lastLoginAtUtc} />
-      ) : (
-        <span className="text-fg-subtle">Not available</span>
       ),
-  },
-  {
-    header: "Actions",
-    align: "right",
-    cell: (row) =>
-      row.detailHref ? (
-        <Link
-          className="text-brand-ink font-medium hover:underline"
-          href={row.detailHref}
-        >
-          Details
-        </Link>
-      ) : (
-        <span className="text-fg-subtle">Unavailable</span>
-      ),
-  },
-];
+    },
+    {
+      header: "First activity",
+      cell: (row) => activity(row.firstActivityAtUtc),
+    },
+    {
+      header: "Last activity",
+      cell: (row) => activity(row.lastActivityAtUtc),
+    },
+    {
+      header: "Activity",
+      align: "right",
+      cell: (row) => row.activityCount.toLocaleString("en-GB"),
+    },
+    {
+      header: "Last login",
+      cell: (row) => <AdminDateTime value={row.lastLoginAtUtc} zone="hidden" />,
+    },
+    {
+      header: "Actions",
+      hideHeader: true,
+      mobileLabel: "",
+      align: "right",
+      cell: (row) =>
+        row.detailHref ? (
+          <Link
+            aria-label={`Details for ${row.fullName}`}
+            className={buttonVariants({ size: "sm", variant: "secondary" })}
+            href={row.detailHref}
+          >
+            Details
+          </Link>
+        ) : null,
+    },
+  ];
+}

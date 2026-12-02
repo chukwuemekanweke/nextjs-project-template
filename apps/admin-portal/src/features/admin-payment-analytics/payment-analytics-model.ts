@@ -1,5 +1,6 @@
 import type {
   AdminChartData,
+  AdminDonutData,
   AdminMetric,
   AdminRangePreset,
   UtcDateRange,
@@ -38,8 +39,10 @@ export type PaymentAnalyticsModel = Readonly<{
     label: string;
     metric: AdminMetric;
   }>[];
+  /** Successful and failed volume per period (minor units, one currency). */
   volumeTrend: AdminChartData;
-  statusBreakdown: AdminChartData;
+  /** Payment counts by outcome (reference donut). */
+  statusBreakdown: AdminDonutData;
   /** `null` when no source reports the breakdown (not an empty list). */
   providers: readonly PaymentBreakdownRow[] | null;
   intents: readonly PaymentBreakdownRow[] | null;

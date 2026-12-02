@@ -6,6 +6,7 @@ import { describeAdminActionFailure } from "./admin-action-failure";
 import {
   formatAdminDate,
   formatAdminDateTime,
+  formatAdminTime,
   parseAdminTimestamp,
 } from "./admin-dates";
 import {
@@ -28,13 +29,13 @@ function render(node: ReactNode) {
 describe("admin dates", () => {
   it("formats zone-qualified timestamps in UTC", () => {
     expect(formatAdminDateTime("2026-11-25T10:32:00Z")).toBe(
-      "25 Nov 2026, 10:32 UTC",
+      "25 Nov 2026 · 10:32 UTC",
     );
     expect(formatAdminDateTime("2026-11-25T11:32:00+01:00")).toBe(
-      "25 Nov 2026, 10:32 UTC",
+      "25 Nov 2026 · 10:32 UTC",
     );
     expect(formatAdminDateTime("2026-11-25T23:30:00.123-02:00")).toBe(
-      "26 Nov 2026, 01:30 UTC",
+      "26 Nov 2026 · 01:30 UTC",
     );
   });
 
@@ -68,7 +69,21 @@ describe("admin dates", () => {
       "Not available",
     );
     expect(render(<AdminDateTime value="2026-11-25T10:32:00Z" />)).toBe(
-      '<time dateTime="2026-11-25T10:32:00Z">25 Nov 2026, 10:32 UTC</time>',
+      '<time dateTime="2026-11-25T10:32:00Z">25 Nov 2026 · 10:32 UTC</time>',
+    );
+  });
+
+  it("keeps UTC readable when a column shows only the time or hides the zone", () => {
+    expect(formatAdminTime("2026-11-25T11:32:00+01:00")).toBe("10:32");
+    expect(
+      render(<AdminDateTime timeOnly value="2026-11-25T10:32:00Z" />),
+    ).toBe(
+      '<time dateTime="2026-11-25T10:32:00Z">10:32<span class="sr-only"> UTC</span></time>',
+    );
+    expect(
+      render(<AdminDateTime value="2026-11-25T10:32:00Z" zone="hidden" />),
+    ).toBe(
+      '<time dateTime="2026-11-25T10:32:00Z">25 Nov 2026 · 10:32<span class="sr-only"> UTC</span></time>',
     );
   });
 });

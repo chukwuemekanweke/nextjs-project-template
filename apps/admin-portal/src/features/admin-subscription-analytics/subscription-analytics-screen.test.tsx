@@ -42,7 +42,7 @@ describe("SubscriptionAnalyticsScreen", () => {
         state={{ data: subscriptionAnalyticsPreview, state: "ready" }}
       />,
     );
-    expect(markup).toContain("All plans");
+    expect(markup).toContain(">All<");
     expect(markup).toMatch(/<option value="plan-pro" selected="">Pro/);
     expect(markup).toContain("Owner read failed.");
   });

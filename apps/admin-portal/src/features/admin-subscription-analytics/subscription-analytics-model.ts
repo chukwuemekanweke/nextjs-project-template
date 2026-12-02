@@ -1,5 +1,6 @@
 import type {
   AdminChartData,
+  AdminDonutData,
   AdminMetric,
   AdminRangePreset,
   UtcDateRange,
@@ -27,5 +28,6 @@ export type SubscriptionAnalyticsModel = Readonly<{
   mrrTrend: AdminChartData;
   lifecycleTrend: AdminChartData;
   renewalTrend: AdminChartData;
-  planBreakdown: AdminChartData;
+  /** Active subscriptions per plan (reference donut). */
+  planBreakdown: AdminDonutData;
 }>;
