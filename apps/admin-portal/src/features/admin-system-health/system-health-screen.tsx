@@ -5,16 +5,14 @@ import {
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   type BadgeTone,
 } from "@template/ui-core";
 import { DashboardHeader } from "@template/dashboard-ui";
 import {
   AdminForbidden,
-  AdminKpiCard,
   AdminSectionBody,
   formatAdminDateTime,
+  type AdminMetric,
 } from "@/components/admin-patterns";
 import type {
   HealthStatus,
@@ -80,7 +78,7 @@ export function SystemHealthScreen({
             ) : null}
           </div>
         }
-        description="Authoritative service and dependency checks. Frontend health alone is not system health."
+        description="Live status of services and integrations."
         title="System health"
       />
       <AdminSectionBody label="system health" onRetry={onRetry} section={state}>
@@ -96,15 +94,10 @@ function SystemHealthContent({
 }: Readonly<{ model: SystemHealthModel; onRetry?: () => void }>) {
   return (
     <>
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-small text-fg-muted">Overall status</p>
-            <p className="text-h2 text-fg">System health</p>
-          </div>
-          <Badge tone={tone[model.overall]}>{statusLabel(model.overall)}</Badge>
-        </CardContent>
-      </Card>
+      <p className="text-small text-fg-muted -mt-1 flex items-center gap-2 md:-mt-2">
+        Overall status
+        <Badge tone={tone[model.overall]}>{statusLabel(model.overall)}</Badge>
+      </p>
       <AdminSectionBody
         label="service health"
         onRetry={onRetry}
@@ -112,11 +105,15 @@ function SystemHealthContent({
       >
         {(services) =>
           services.length ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            // Reference: compact service tiles, four to a row on desktop.
+            <ul
+              aria-label="Services"
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-5 xl:grid-cols-4"
+            >
               {services.map((service) => (
-                <ServiceCard key={service.id} service={service} />
+                <ServiceTile key={service.id} service={service} />
               ))}
-            </div>
+            </ul>
           ) : (
             <Card>
               <CardContent>
@@ -132,38 +129,47 @@ function SystemHealthContent({
   );
 }
 
-function ServiceCard({ service }: Readonly<{ service: ServiceHealth }>) {
+function metricText(metric: AdminMetric, suffix = ""): string | undefined {
+  return metric.state === "ready" ? `${metric.value}${suffix}` : undefined;
+}
+
+function ServiceTile({ service }: Readonly<{ service: ServiceHealth }>) {
   const checked = formatAdminDateTime(service.checkedAtUtc);
+  const figures = [
+    metricText(service.latency),
+    metricText(service.uptime, " uptime"),
+  ].filter(Boolean);
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <CardTitle as="h3">{service.name}</CardTitle>
+    <li className="min-w-0">
+      <Card className="h-full">
+        <CardContent className="grid gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h3 className="text-h3 text-fg min-w-0">{service.name}</h3>
+            <Badge tone={tone[service.status]}>
+              {statusLabel(service.status)}
+            </Badge>
+          </div>
           {service.description ? (
-            <p className="text-small text-fg-muted mt-1">
-              {service.description}
-            </p>
+            <p className="text-small text-fg-muted">{service.description}</p>
           ) : null}
-        </div>
-        <Badge tone={tone[service.status]}>{statusLabel(service.status)}</Badge>
-      </CardHeader>
-      <CardContent className="grid gap-3">
-        <div className="grid grid-cols-2 gap-3">
-          <AdminKpiCard label="Latency" metric={service.latency} />
-          <AdminKpiCard label="Uptime" metric={service.uptime} />
-        </div>
-        <p className="text-small text-fg-muted">
-          Last checked: {checked ?? "Not reported"}
-        </p>
-        {service.details?.length ? (
-          <ul className="text-small text-fg-muted list-disc pl-5">
-            {service.details.map((detail) => (
-              <li key={detail}>{detail}</li>
-            ))}
-          </ul>
-        ) : null}
-      </CardContent>
-    </Card>
+          <p className="text-small text-fg">
+            {figures.length > 0
+              ? figures.join(" · ")
+              : "Latency and uptime not reported"}
+          </p>
+          <p className="text-caption text-fg-subtle">
+            Last checked: {checked ?? "Not reported"}
+          </p>
+          {service.details?.length ? (
+            <ul className="text-small text-fg-muted list-disc pl-5">
+              {service.details.map((detail) => (
+                <li key={detail}>{detail}</li>
+              ))}
+            </ul>
+          ) : null}
+        </CardContent>
+      </Card>
+    </li>
   );
 }
 
