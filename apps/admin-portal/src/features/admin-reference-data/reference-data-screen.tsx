@@ -31,8 +31,7 @@ const singularLabels: Readonly<Record<ReferenceDataCategory, string>> = {
   languages: "Language",
 };
 
-const CATEGORY_UNAVAILABLE =
-  "Switching categories needs an admin reference-data API.";
+const CATEGORY_UNAVAILABLE = "Switching categories is not available yet.";
 
 /**
  * Read-only reference data (reference `AdminReferenceDataPage`). The

@@ -92,9 +92,7 @@ describe("InvoicesScreen", () => {
     expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*Export CSV/);
     expect(markup).toContain("Export is not available yet.");
     expect(markup).toMatch(/<select[^>]*disabled=""/);
-    expect(markup).toContain(
-      "Filters apply once the admin billing API is available.",
-    );
+    expect(markup).toContain("Filtering is not available yet.");
   });
 
   it("shows unavailable KPIs as text, never as zero", () => {

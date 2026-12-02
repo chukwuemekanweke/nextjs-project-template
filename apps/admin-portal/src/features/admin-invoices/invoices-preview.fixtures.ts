@@ -66,7 +66,7 @@ export function fixtureInvoiceList(
 }
 
 const unavailable = {
-  reason: "Not reported by the backend.",
+  reason: "Not available yet.",
   state: "unavailable",
 } as const;
 

@@ -188,7 +188,7 @@ export function subscriptionActionCopy(
     case "retryFulfillment":
       return {
         confirmLabel: "Request retry",
-        description: `Asks the backend to retry granting ${subscription.planName} to ${owner}. No new payment is taken.`,
+        description: `Retries granting ${subscription.planName} to ${owner}. No new payment is taken.`,
         label: "Retry fulfillment",
         title: "Retry fulfillment?",
         tone: "primary",
@@ -206,7 +206,7 @@ export function subscriptionActionCopy(
     case "cancelNow":
       return {
         confirmLabel: "Request immediate cancellation",
-        description: `${owner} loses ${subscription.planName} access as soon as the backend processes this. Refunds are not part of this action.`,
+        description: `${owner} loses ${subscription.planName} access as soon as this is processed. Refunds are not part of this action.`,
         label: "Cancel now",
         title: "Cancel immediately?",
         tone: "danger",

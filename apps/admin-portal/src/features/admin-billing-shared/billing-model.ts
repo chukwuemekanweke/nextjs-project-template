@@ -14,7 +14,7 @@ import type { BadgeTone } from "@template/ui-core";
 
 /** Why a screen has no data in this build. */
 export const ADMIN_BILLING_UNAVAILABLE_REASON =
-  "The admin billing API is not available yet.";
+  "Billing data is not available yet.";
 
 /** Read state of a paged admin list. */
 export type AdminListState<Row> =
@@ -97,14 +97,11 @@ export type StatusPresentation = Readonly<{ label: string; tone: BadgeTone }>;
 /* Dates                                                                     */
 /* ------------------------------------------------------------------------ */
 
-const utcDateTime = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
+const utcTime = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   hourCycle: "h23",
   minute: "2-digit",
-  month: "short",
   timeZone: "UTC",
-  year: "numeric",
 });
 
 const utcDate = new Intl.DateTimeFormat("en-GB", {
@@ -120,14 +117,14 @@ function parseTimestamp(value: string | null | undefined): number | undefined {
   return Number.isFinite(timestamp) ? timestamp : undefined;
 }
 
-/** "23 Nov 2026, 18:45 UTC", or `undefined` for a missing/invalid value. */
+/** "23 Nov 2026 · 18:45 UTC", or `undefined` for a missing/invalid value. */
 export function formatUtcDateTime(
   value: string | null | undefined,
 ): string | undefined {
   const timestamp = parseTimestamp(value);
   return timestamp === undefined
     ? undefined
-    : `${utcDateTime.format(timestamp)} UTC`;
+    : `${utcDate.format(timestamp)} · ${utcTime.format(timestamp)} UTC`;
 }
 
 /** "14 Dec 2026" (UTC), or `undefined`. Never substitutes the current time. */
@@ -144,8 +141,7 @@ export function formatUtcDate(
 
 /** Text shown with an action that has no handler in this build. */
 export const UNAVAILABLE_ACTION_DESCRIPTION =
-  "This action needs the admin billing API, which is not available yet.";
+  "This action is not available yet.";
 
 /** Text shown with a filter that cannot be applied in this build. */
-export const UNAVAILABLE_FILTER_DESCRIPTION =
-  "Filters apply once the admin billing API is available.";
+export const UNAVAILABLE_FILTER_DESCRIPTION = "Filtering is not available yet.";

@@ -52,7 +52,7 @@ import { describePaymentStatus } from "../admin-payments/payments-model";
  */
 
 const NOT_REPORTED: AdminMetric = {
-  reason: "Not reported by the backend.",
+  reason: "Not available yet.",
   state: "unavailable",
 };
 

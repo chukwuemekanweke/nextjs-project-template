@@ -243,7 +243,7 @@ describe("AdminKycDetailScreen", () => {
     expect(markup).toContain(`decided by ${FIXTURE_PROVIDER}`);
     expect(markup).toContain("Pending review");
     expect(markup).toContain("app_fixture_19");
-    expect(markup).toContain("18 Jan 2026, 10:32 UTC");
+    expect(markup).toContain("18 Jan 2026 · 10:32 UTC");
     expect(markup).toContain('<ol aria-label="Status history"');
     expect(markup).toContain("Callback received · pending");
     expect(markup).toContain(" · signature valid");

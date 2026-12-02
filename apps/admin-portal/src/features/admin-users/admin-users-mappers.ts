@@ -9,12 +9,9 @@ import type {
   AdminUserListItem,
 } from "./users-model";
 
-const UNAVAILABLE_ROLES =
-  "The backend does not publish an assignable-role catalogue.";
-const UNAVAILABLE_SESSIONS =
-  "The backend reports only the active-session count; session details are unavailable.";
-const UNAVAILABLE_ACTIVITY =
-  "Security activity is not included in the admin-user API.";
+const UNAVAILABLE_ROLES = "Assignable roles are not available yet.";
+const UNAVAILABLE_SESSIONS = "Only the active-session count is available.";
+const UNAVAILABLE_ACTIVITY = "Security activity is not available yet.";
 
 function role(name: string): AdminRoleRef {
   return { id: name, name };

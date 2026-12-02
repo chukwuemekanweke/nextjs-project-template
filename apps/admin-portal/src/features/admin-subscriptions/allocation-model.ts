@@ -185,7 +185,7 @@ export function allocationSummary(
       label: "Duration",
       value: label(lookups.durations, draft.durationId) ?? notChosen,
     },
-    { label: "Period end", value: "Set by the backend" },
+    { label: "Period end", value: "Set on confirmation" },
     { label: "Auto-renew", value: draft.autoRenew ? "On" : "Off" },
     { label: "Charge", value: "None · complimentary" },
   ];
@@ -201,5 +201,5 @@ export type AllocationOverlap = Readonly<{
 }>;
 
 export function overlapWarning(overlap: AllocationOverlap): string {
-  return `This owner already has a ${overlap.statusLabel.toLowerCase()} ${overlap.planName} subscription. The backend decides whether an allocation can overlap it; it may be rejected.`;
+  return `This owner already has a ${overlap.statusLabel.toLowerCase()} ${overlap.planName} subscription. An overlapping allocation may be rejected when you confirm.`;
 }

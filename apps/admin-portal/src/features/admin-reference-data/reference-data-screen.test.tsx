@@ -28,9 +28,7 @@ describe("ReferenceDataScreen", () => {
         model={referenceDataPreview}
       />,
     );
-    expect(markup).toContain(
-      "Switching categories needs an admin reference-data API.",
-    );
+    expect(markup).toContain("Switching categories is not available yet.");
     expect(markup).toMatch(/role="tab"[^>]*disabled=""[^>]*>Languages/);
     expect(markup).toContain("Filtering is not available yet");
   });

@@ -172,7 +172,7 @@ export function describeFulfillment(
     case "unknown":
       return {
         description:
-          "The backend did not report a fulfillment outcome for this payment.",
+          "No fulfillment outcome has been recorded for this payment.",
         title: "Fulfillment not reported",
         tone: "neutral",
         variant: "info",
@@ -193,7 +193,7 @@ export function describeFulfillment(
       };
     case "fulfilled":
       return {
-        description: "The backend recorded this payment as fulfilled.",
+        description: "This payment was recorded as fulfilled.",
         title: "Fulfilled",
         tone: "success",
         variant: "success",

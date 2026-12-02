@@ -332,8 +332,8 @@ export function AllocateScreen({
                     Renew automatically
                   </label>
                   <p className="text-small text-fg-muted" id={message("renew")}>
-                    The backend decides whether renewal is possible without a
-                    payment method.
+                    Renewal without a payment method is checked when you
+                    confirm.
                   </p>
                 </div>
                 <Switch
@@ -405,7 +405,7 @@ export function AllocateScreen({
       {confirming ? (
         <ConfirmDialog
           confirmLabel="Request allocation"
-          description="Check the details. The backend validates eligibility and sets the period end."
+          description="Check the details. Eligibility is checked and the period end is set when you confirm."
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
             const intent = confirming;
@@ -431,7 +431,7 @@ export function AllocationSummaryList({
       items={rows.map((row) => ({
         label: row.label,
         value:
-          row.value === "Not chosen" || row.value === "Set by the backend" ? (
+          row.value === "Not chosen" || row.value === "Set on confirmation" ? (
             <span className="text-fg-subtle font-normal">{row.value}</span>
           ) : (
             row.value
