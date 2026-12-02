@@ -15,6 +15,11 @@ export type TableColumn<Row> = {
    * `header`. Use `""` for columns that need no label (row actions).
    */
   mobileLabel?: string;
+  /**
+   * Keep the header for assistive technology but show an empty header cell
+   * (reference row-action columns have no visible heading).
+   */
+  hideHeader?: boolean;
 };
 
 export type DataTableMobileLayout = "scroll" | "stack";
@@ -202,7 +207,11 @@ export function DataTable<Row>({
                   role={role("columnheader")}
                   scope="col"
                 >
-                  {column.header}
+                  {column.hideHeader ? (
+                    <span className="sr-only">{column.header}</span>
+                  ) : (
+                    column.header
+                  )}
                 </th>
               ))}
             </tr>
