@@ -198,7 +198,7 @@ describe("PlanEditor", () => {
     const markup = render(<PlanEditor onCancel={noop} title="New plan" />);
     expect(markup).toContain('data-plan-editor="create"');
     expect(markup).toMatch(/<button[^>]*data-intent="create"[^>]*disabled=""/);
-    expect(markup).toContain("needs the admin billing API");
+    expect(markup).toContain("This action is not available yet.");
   });
 
   it("disables the currency choice when currencies have no source", () => {

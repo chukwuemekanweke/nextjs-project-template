@@ -7,8 +7,9 @@ import {
   AdminForbidden,
   AdminListCard,
   AdminListPager,
+  ADMIN_FILTERS_UNAVAILABLE,
+  AdminListSearch,
   AdminListTable,
-  AdminSearchFilter,
   AdminUnavailableHint,
 } from "@/components/admin-patterns";
 import {
@@ -31,8 +32,7 @@ const singularLabels: Readonly<Record<ReferenceDataCategory, string>> = {
   languages: "Language",
 };
 
-const CATEGORY_UNAVAILABLE =
-  "Switching categories needs an admin reference-data API.";
+const CATEGORY_UNAVAILABLE = "Switching categories is not available yet.";
 
 /**
  * Read-only reference data (reference `AdminReferenceDataPage`). The
@@ -55,7 +55,7 @@ export function ReferenceDataScreen({
   onPageChange?: (page: number) => void;
   onRetry?: () => void;
 }>) {
-  const categoryHintId = useId();
+  const hintId = useId();
   if (model.state === "forbidden") {
     return (
       <AdminForbidden
@@ -69,41 +69,46 @@ export function ReferenceDataScreen({
     <section className="grid gap-5 md:gap-6">
       <DashboardHeader
         title="Reference data"
-        description="Backend-owned lookup values. This administration view is read-only."
+        description="Countries, currencies and languages. Read-only here."
       />
       <AdminListCard
+        hideTitle
         title="Reference values"
         toolbar={
           <div className="grid gap-3">
-            <div className="grid gap-1">
-              <Tabs
-                ariaLabel="Reference-data category"
-                items={REFERENCE_DATA_CATEGORIES.map((value) => ({
-                  content: null,
-                  disabled: !onCategoryChange && value !== category,
-                  label: categoryLabels[value],
-                  value,
-                }))}
-                onValueChange={onCategoryChange}
-                panelClassName="hidden"
-                value={category}
-              />
-              {onCategoryChange ? null : (
-                <AdminUnavailableHint id={categoryHintId}>
-                  {CATEGORY_UNAVAILABLE}
-                </AdminUnavailableHint>
-              )}
-            </div>
-            <AdminSearchFilter
+            <Tabs
+              ariaLabel="Reference-data category"
+              items={REFERENCE_DATA_CATEGORIES.map((value) => ({
+                content: null,
+                disabled: !onCategoryChange && value !== category,
+                label: categoryLabels[value],
+                value,
+              }))}
+              onValueChange={onCategoryChange}
+              panelClassName="hidden"
+              value={category}
+            />
+            <AdminListSearch
+              describedBy={onFiltersChange ? undefined : hintId}
               label="Search reference data"
               onChange={
                 onFiltersChange
                   ? (query) => onFiltersChange({ query })
                   : undefined
               }
-              placeholder="Code or name"
+              placeholder="Search code or name"
               value={filters.query}
             />
+            {onCategoryChange && onFiltersChange ? null : (
+              <AdminUnavailableHint id={hintId}>
+                {[
+                  onCategoryChange ? null : CATEGORY_UNAVAILABLE,
+                  onFiltersChange ? null : ADMIN_FILTERS_UNAVAILABLE,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              </AdminUnavailableHint>
+            )}
           </div>
         }
         footer={
@@ -134,7 +139,11 @@ function referenceColumns(
   const columns: TableColumn<ReferenceDataRow>[] = [
     {
       header: "Code",
-      cell: (row) => <span className="font-mono">{row.code}</span>,
+      cell: (row) => (
+        <span className="font-mono text-[13px] whitespace-nowrap">
+          {row.code}
+        </span>
+      ),
     },
     {
       header: singularLabels[category],

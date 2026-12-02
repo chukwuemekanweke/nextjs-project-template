@@ -4,7 +4,15 @@ import { useState } from "react";
 import {
   Badge,
   Button,
+  Card,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   ConfirmDialog,
+  CreditCardIcon,
+  IconTile,
+  ListRow,
+  ServerIcon,
   type BadgeTone,
   type TableColumn,
 } from "@template/ui-core";
@@ -14,8 +22,8 @@ import {
   AdminForbidden,
   AdminListCard,
   AdminListPager,
+  AdminListSearch,
   AdminListTable,
-  AdminSearchFilter,
 } from "@/components/admin-patterns";
 import {
   PROVIDER_ACTION_TYPES,
@@ -114,41 +122,74 @@ export function ProvidersScreen({
     onFiltersChange?.({ query });
   }
 
+  const ready = model.state === "ready" ? model : null;
+  const groups = ready
+    ? PROVIDER_GROUPS.map((group) => ({
+        ...group,
+        rows: ready.rows.filter((row) => row.category === group.category),
+      })).filter((group) => group.rows.length > 0)
+    : [];
+
   return (
     <section className="grid gap-5 md:gap-6">
       <DashboardHeader
-        description="Provider availability and supported capabilities. Sensitive configuration is never displayed."
+        description="Switch the external services the platform uses. Sensitive configuration is never displayed."
         title="Providers"
       />
-      <AdminListCard
-        footer={
+      {onFiltersChange ? (
+        <AdminListSearch
+          label="Search providers"
+          onChange={changeQuery}
+          placeholder="Provider name"
+          value={filters.query}
+        />
+      ) : null}
+      {ready && groups.length > 0 ? (
+        // Reference: payment and service providers as two cards of rows.
+        <div className="grid min-w-0 gap-5 md:gap-6 xl:grid-cols-2 xl:items-start">
+          {groups.map((group) => (
+            <Card className="min-w-0" key={group.category}>
+              <CardHeader>
+                <div className="min-w-0">
+                  <CardTitle>{group.title}</CardTitle>
+                  <CardDescription>{group.description}</CardDescription>
+                </div>
+              </CardHeader>
+              <ul aria-label={group.title}>
+                {group.rows.map((row) => (
+                  <ProviderRow
+                    key={row.id}
+                    onRequest={onAction ? requestAction : undefined}
+                    provider={row}
+                  />
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <AdminListCard hideTitle title="Providers">
+          <AdminListTable
+            caption="Providers"
+            columns={providerColumns()}
+            emptyTitle="No providers"
+            keyField={(row) => row.id}
+            loadingLabel="Loading providers"
+            onPageChange={onPageChange}
+            onRetry={onRetry}
+            state={model}
+          />
+        </AdminListCard>
+      )}
+      {ready && ready.totalPages > 1 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <AdminListPager
             label="Provider pages"
             onPageChange={onPageChange}
             state={model}
           />
-        }
-        title="Provider directory"
-        toolbar={
-          <AdminSearchFilter
-            label="Search providers"
-            onChange={onFiltersChange ? changeQuery : undefined}
-            placeholder="Provider name"
-            value={filters.query}
-          />
-        }
-      >
-        <AdminListTable
-          caption="Providers"
-          columns={providerColumns(onAction ? requestAction : undefined)}
-          emptyTitle="No providers"
-          keyField={(row) => row.id}
-          loadingLabel="Loading providers"
-          onPageChange={onPageChange}
-          onRetry={onRetry}
-          state={model}
-        />
-      </AdminListCard>
+        </div>
+      ) : null}
       {captured && confirmation ? (
         <ConfirmDialog
           confirmLabel={confirmation.confirmLabel}
@@ -163,9 +204,70 @@ export function ProvidersScreen({
   );
 }
 
-function providerColumns(
-  onRequest?: (action: ProviderAction, provider: AdminProvider) => void,
-): readonly TableColumn<AdminProvider>[] {
+const PROVIDER_GROUPS = [
+  {
+    category: "payment",
+    description: "Payment providers available for checkout and top-up.",
+    title: "Payment providers",
+  },
+  {
+    category: "service",
+    description: "One active implementation per service type.",
+    title: "Service providers",
+  },
+] as const;
+
+function ProviderRow({
+  onRequest,
+  provider,
+}: Readonly<{
+  onRequest?: (action: ProviderAction, provider: AdminProvider) => void;
+  provider: AdminProvider;
+}>) {
+  // Only operations the record reports as possible are offered (reference:
+  // "Make active" appears only on an inactive provider that can be active).
+  const offered = PROVIDER_ACTION_TYPES.filter(
+    (type) => provider.actions[type].state === "available",
+  );
+  const details =
+    provider.description ??
+    (provider.capabilities.length > 0
+      ? provider.capabilities.join(" · ")
+      : undefined);
+  return (
+    <ListRow
+      actions={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Badge tone={statusTone[provider.status]}>
+            {statusLabel[provider.status]}
+          </Badge>
+          {offered.map((type) => (
+            <ProviderActionButton
+              key={type}
+              onRequest={onRequest}
+              provider={provider}
+              type={type}
+            />
+          ))}
+        </div>
+      }
+      as="li"
+      description={details}
+      leading={
+        <IconTile>
+          {provider.category === "payment" ? (
+            <CreditCardIcon />
+          ) : (
+            <ServerIcon />
+          )}
+        </IconTile>
+      }
+      title={provider.name}
+    />
+  );
+}
+
+function providerColumns(): readonly TableColumn<AdminProvider>[] {
   return [
     {
       header: "Provider",
@@ -200,22 +302,6 @@ function providerColumns(
           <span className="text-fg-subtle">Not reported</span>
         ),
     },
-    {
-      align: "right",
-      header: "Actions",
-      cell: (row) => (
-        <div className="flex flex-wrap justify-end gap-2">
-          {PROVIDER_ACTION_TYPES.map((type) => (
-            <ProviderActionButton
-              key={type}
-              onRequest={onRequest}
-              provider={row}
-              type={type}
-            />
-          ))}
-        </div>
-      ),
-    },
   ];
 }
 
@@ -240,20 +326,17 @@ function ProviderActionButton({
     Boolean(onRequest) && canRequestProviderAction(provider, type);
 
   return (
-    <div className="grid justify-items-end gap-1">
-      <Button
-        aria-label={`${actionLabels[type]} ${provider.name}`}
-        disabled={!enabled}
-        loading={pending}
-        onClick={() => onRequest?.({ providerId: provider.id, type }, provider)}
-        size="sm"
-        variant="secondary"
-      >
-        {actionLabels[type]}
-      </Button>
-      {reason ? (
-        <span className="text-caption text-fg-subtle">{reason}</span>
-      ) : null}
-    </div>
+    <Button
+      aria-label={`${actionLabels[type]} ${provider.name}`}
+      disabled={!enabled}
+      loading={pending}
+      onClick={() => onRequest?.({ providerId: provider.id, type }, provider)}
+      size="sm"
+      title={reason}
+      variant="secondary"
+    >
+      {actionLabels[type]}
+      {reason ? <span className="sr-only">. {reason}</span> : null}
+    </Button>
   );
 }

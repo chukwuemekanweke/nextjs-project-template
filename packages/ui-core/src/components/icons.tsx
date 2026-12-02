@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Bell,
   Calendar,
+  ChartColumn,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -27,11 +28,14 @@ import {
   Fingerprint,
   Globe,
   History,
+  IdCard,
   House,
   Inbox,
   Info,
   KeyRound,
+  Landmark,
   Laptop,
+  Layers,
   LayoutGrid,
   LoaderCircle,
   Lock,
@@ -44,14 +48,19 @@ import {
   Moon,
   PanelLeft,
   Pencil,
+  Plug,
   Plus,
   Printer,
+  ReceiptText,
   RefreshCw,
+  Repeat,
   Search,
+  Server,
   Settings,
   Shield,
   ShieldCheck,
   Smartphone,
+  Tag,
   Sun,
   Trash2,
   TrendingDown,
@@ -135,6 +144,7 @@ export const KeyIcon = createIcon(KeyRound, "KeyIcon");
 export const LockIcon = createIcon(Lock, "LockIcon");
 export const FingerprintIcon = createIcon(Fingerprint, "FingerprintIcon");
 export const SmartphoneIcon = createIcon(Smartphone, "SmartphoneIcon");
+export const LandmarkIcon = createIcon(Landmark, "LandmarkIcon");
 export const LaptopIcon = createIcon(Laptop, "LaptopIcon");
 export const MonitorIcon = createIcon(Monitor, "MonitorIcon");
 export const GlobeIcon = createIcon(Globe, "GlobeIcon");
@@ -149,6 +159,15 @@ export const MailIcon = createIcon(Mail, "MailIcon");
 export const BellIcon = createIcon(Bell, "BellIcon");
 export const CalendarIcon = createIcon(Calendar, "CalendarIcon");
 export const FileTextIcon = createIcon(FileText, "FileTextIcon");
+// Admin navigation (reference sidebar glyphs).
+export const IdCardIcon = createIcon(IdCard, "IdCardIcon");
+export const BarChartIcon = createIcon(ChartColumn, "BarChartIcon");
+export const LayersIcon = createIcon(Layers, "LayersIcon");
+export const ReceiptIcon = createIcon(ReceiptText, "ReceiptIcon");
+export const RepeatIcon = createIcon(Repeat, "RepeatIcon");
+export const TagIcon = createIcon(Tag, "TagIcon");
+export const PlugIcon = createIcon(Plug, "PlugIcon");
+export const ServerIcon = createIcon(Server, "ServerIcon");
 
 // Status.
 export const CircleCheckIcon = createIcon(CircleCheck, "CircleCheckIcon");

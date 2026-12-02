@@ -5,8 +5,6 @@ import {
   IconTile,
   LoadingStatus,
   Skeleton,
-  TrendingDownIcon,
-  TrendingUpIcon,
   cn,
 } from "@template/ui-core";
 import type { ReactNode } from "react";
@@ -35,15 +33,12 @@ export function AdminKpiCard({
       data-state={metric.state}
     >
       <CardContent className="flex h-full flex-col gap-1">
-        <div className="flex items-start justify-between gap-3">
+        {/* Reference `.stat`: label centred on the 40px icon tile. */}
+        <div className="flex items-center justify-between gap-3">
           <h2 className="text-small text-fg-muted min-w-0 font-normal break-words">
             {label}
           </h2>
-          {icon ? (
-            <IconTile className="max-md:hidden" size="sm">
-              {icon}
-            </IconTile>
-          ) : null}
+          {icon ? <IconTile className="max-md:hidden">{icon}</IconTile> : null}
         </div>
         <KpiBody
           label={label}
@@ -89,7 +84,19 @@ function KpiBody({
     case "ready":
       return (
         <>
-          <p className="text-stat text-fg break-words">{metric.value}</p>
+          <p
+            className="text-stat text-fg mt-1 break-words md:mt-2"
+            title={metric.exactValue}
+          >
+            {metric.exactValue ? (
+              <>
+                <span aria-hidden="true">{metric.value}</span>
+                <span className="sr-only">{metric.exactValue}</span>
+              </>
+            ) : (
+              metric.value
+            )}
+          </p>
           {metric.delta || metric.context ? (
             <p className="text-small flex flex-wrap items-center gap-x-2 gap-y-0.5">
               {metric.delta ? (
@@ -101,12 +108,6 @@ function KpiBody({
                     metric.delta.trend === "neutral" && "text-fg-muted",
                   )}
                 >
-                  {metric.delta.trend === "up" ? (
-                    <TrendingUpIcon size="xs" />
-                  ) : null}
-                  {metric.delta.trend === "down" ? (
-                    <TrendingDownIcon size="xs" />
-                  ) : null}
                   {metric.delta.label}
                 </span>
               ) : null}
@@ -120,10 +121,14 @@ function KpiBody({
   }
 }
 
-/** Four tiles on wide screens (reference `.grid.g4`), two on phones. */
+/**
+ * Reference `.grid.g4`: tiles of at least 210px filling the row (four on a
+ * desktop content column, three on tablets; a short row stretches), and two
+ * columns on phones (`.tp.m .g4`).
+ */
 export function AdminKpiGrid({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 md:gap-5 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(210px,1fr))] md:gap-5">
       {children}
     </div>
   );

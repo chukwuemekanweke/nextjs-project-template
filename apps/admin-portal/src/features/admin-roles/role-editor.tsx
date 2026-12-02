@@ -14,7 +14,9 @@ import {
   Input,
   KeyValueList,
   ListRow,
+  SearchInput,
   Textarea,
+  TrashIcon,
 } from "@template/ui-core";
 import type { ReactNode } from "react";
 import {
@@ -258,14 +260,16 @@ function RoleMembersCard({
       }
     >
       <CardContent className="border-border border-b py-3.5">
-        <FormField inputId="admin-role-add-member" label="Add member">
-          <Input
-            aria-describedby={ROLE_EDIT_HINT_ID}
-            disabled
-            id="admin-role-add-member"
-            placeholder="Name or email"
-          />
-        </FormField>
+        <label className="sr-only" htmlFor="admin-role-add-member">
+          Add member
+        </label>
+        <SearchInput
+          aria-describedby={ROLE_EDIT_HINT_ID}
+          className="md:max-w-none"
+          disabled
+          id="admin-role-add-member"
+          placeholder="Add a person by name or email"
+        />
       </CardContent>
       {list}
     </EditorCard>
@@ -284,7 +288,12 @@ function DangerZoneCard({ role }: Readonly<{ role: AdminRoleDetail }>) {
               : "Members would lose these permissions."}
           </p>
         </div>
-        <Button aria-describedby={ROLE_EDIT_HINT_ID} disabled variant="danger">
+        <Button
+          aria-describedby={ROLE_EDIT_HINT_ID}
+          disabled
+          leadingIcon={<TrashIcon />}
+          variant="dangerOutline"
+        >
           Delete role
         </Button>
       </CardContent>
@@ -370,7 +379,7 @@ export function AdminRoleEditScreen({
           : null}
       </Alert>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-2">
         <div className="grid content-start gap-6">
           <RoleDetailsCard role={role} />
           <RolePermissions groups={groups} onReload={onReload} role={role} />

@@ -60,7 +60,8 @@ export function AdminSummaryCard({
       <CardContent className="flex flex-1 flex-col gap-3">
         <SummaryBody data={data} onRetry={onRetry} title={title} />
         {action && data.state === "ready" ? (
-          <div className="mt-auto pt-1">{action}</div>
+          // Reference: a full-width secondary button closes the card.
+          <div className="mt-auto pt-1 [&>*]:w-full">{action}</div>
         ) : null}
       </CardContent>
     </Card>

@@ -56,7 +56,7 @@ describe("AdminRolesScreen", () => {
     expect(markup).toMatch(
       /<button[^>]*aria-describedby="admin-roles-new-hint"[^>]*disabled=""/,
     );
-    expect(markup).toContain("needs a role-management API");
+    expect(markup).toContain("Creating roles is not available yet.");
   });
 
   it("renders a read-only permission matrix with text states", () => {
@@ -123,7 +123,7 @@ describe("AdminRoleEditScreen (read-only preview editor)", () => {
     expect(markup).toMatch(/<h1[^>]*>Support lead<\/h1>/);
     expect(markup).toContain("Custom role");
     expect(markup).toContain(
-      "5 permissions · 2 members · last changed 20 Jan 2026, 09:00 UTC by Fixture Admin",
+      "5 permissions · 2 members · last changed 20 Jan 2026 · 09:00 UTC by Fixture Admin",
     );
     for (const title of [
       "Details",
@@ -155,7 +155,7 @@ describe("AdminRoleEditScreen (read-only preview editor)", () => {
     for (const input of markup.match(/<(input|textarea)[^>]*>/g) ?? []) {
       expect(input).toContain('disabled=""');
     }
-    expect(markup).toContain("Role editing is not available");
+    expect(markup).toContain("Role editing is not available yet.");
   });
 
   it("explains system roles", () => {

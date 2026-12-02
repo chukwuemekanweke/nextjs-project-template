@@ -1,3 +1,7 @@
+import {
+  compactMoneyMetric,
+  withMetricContext,
+} from "@/components/admin-patterns";
 import type {
   AdminDetailState,
   AdminListState,
@@ -66,7 +70,7 @@ export function fixtureInvoiceList(
 }
 
 const unavailable = {
-  reason: "Not reported by the backend.",
+  reason: "Not available yet.",
   state: "unavailable",
 } as const;
 
@@ -78,14 +82,13 @@ export const unavailableInvoiceSummary: AdminInvoiceSummary = {
 };
 
 export const fixtureInvoiceSummary: AdminInvoiceSummary = {
-  collected: { state: "ready", value: "NGN 61,000.00" },
-  invoiced: {
-    context: "FIXTURE · 6 invoices",
-    state: "ready",
-    value: "NGN 64,000.00",
-  },
-  outstanding: { state: "ready", value: "NGN 2,120.00" },
-  overdue: { state: "ready", value: "NGN 950.00" },
+  collected: compactMoneyMetric(6_100_000, "NGN"),
+  invoiced: withMetricContext(
+    compactMoneyMetric(6_400_000, "NGN"),
+    "FIXTURE · 6 invoices",
+  ),
+  outstanding: compactMoneyMetric(212_000, "NGN"),
+  overdue: compactMoneyMetric(95_000, "NGN"),
 };
 
 export function fixtureInvoiceDetail(
@@ -121,7 +124,7 @@ export function fixtureInvoiceDetail(
       {
         amount: 1_395_349,
         description: "Fixture Standard plan",
-        detail: "Monthly · 12 Jan 2026 – 12 Feb 2026",
+        detail: "Monthly · 12 Jan – 12 Feb 2026",
         id: "line-1",
         quantity: 1,
         unitAmount: 1_395_349,

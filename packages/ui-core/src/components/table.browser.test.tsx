@@ -45,6 +45,43 @@ describe("DataTable", () => {
     expect(getComputedStyle(amountCell.element()).textAlign).toBe("right");
   });
 
+  it("keeps a hidden column header in the accessibility tree", async () => {
+    const screen = await render(
+      <DataTable
+        caption="Payments"
+        columns={[
+          columns[0]!,
+          {
+            cell: (row) => <Button size="sm">Details {row.id}</Button>,
+            header: "Actions",
+            hideHeader: true,
+          },
+        ]}
+        keyField={(row) => row.id}
+        rows={rows}
+      />,
+    );
+    const header = screen.getByRole("columnheader", { name: "Actions" });
+    await expect.element(header).toBeInTheDocument();
+    await expect
+      .element(header.element().querySelector(".sr-only") as HTMLElement)
+      .toHaveTextContent("Actions");
+  });
+
+  it("names a focusable scroll region only when asked", async () => {
+    const screen = await render(
+      <DataTable
+        caption="Payments"
+        columns={columns}
+        keyField={(row) => row.id}
+        rows={rows}
+        scrollRegion
+      />,
+    );
+    const region = screen.getByRole("region", { name: "Payments" });
+    await expect.element(region).toHaveAttribute("tabindex", "0");
+  });
+
   it("shows the empty state", async () => {
     const screen = await render(
       <DataTable

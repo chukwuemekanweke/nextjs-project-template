@@ -21,8 +21,7 @@ export const mapAdminKycDetail = (
   detail: AdminKycDetail,
 ): AdminKycDetailRecord => ({
   attempts: {
-    reason:
-      "The backend does not publish previous attempts for this verification.",
+    reason: "Previous attempts are not available for this verification.",
     state: "unavailable",
   },
   history: {

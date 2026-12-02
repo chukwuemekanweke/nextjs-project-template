@@ -174,3 +174,19 @@ route, navigation item or production fixture import.
   specialised accessible `<table>` with `scope` headers rather than bending
   `DataTable`.
 - Do not move these into `packages/*` unless a second portal needs them.
+
+## Fidelity primitives (FE-UI-021)
+
+See [admin-portal-fidelity-correction.md](./admin-portal-fidelity-correction.md).
+
+| Primitive                                  | Use                                                                                                                                                              |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AdminListCard hideTitle`                  | Reference list card: the title is an sr-only `h2`; no header bar unless actions or a description exist. Carries `min-w-0` so wide tables scroll inside the card. |
+| `AdminListSearch`                          | Toolbar search with a visually hidden label, capped at 320px on wider screens. Inert (disabled) without `onChange`; link the reason with `describedBy`.          |
+| `AdminChipSelect`                          | "Status: Any" chip filters; `FilterSelect` (billing) wraps it.                                                                                                   |
+| `AdminReference`                           | Mono, nowrap id; values over 14 characters show `first8…last4` with the full value announced and in `title`.                                                     |
+| `AdminDateTime short`                      | "25 Nov 10:32" in tables; the full UTC timestamp is announced and in `title`.                                                                                    |
+| `AdminTimeline`                            | Reference `.tl` status history: ringed brand dots joined by a connector. `BillingTimeline` renders through it.                                                   |
+| `compactMoneyMetric` / `withMetricContext` | KPI amounts as `₦15,000` / `₦6.4M` with `exactValue` announced; add context only to ready metrics.                                                               |
+| `AdminDetailHeader`                        | Plain page header; a profile card only when `leading` is set. `monoTitle` for reference ids such as payment references.                                          |
+| Table column `hideHeader`                  | Visually hidden header for action columns (the header stays in the accessibility tree).                                                                          |

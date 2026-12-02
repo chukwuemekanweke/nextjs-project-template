@@ -1,5 +1,10 @@
 import type { ReactNode } from "react";
-import { formatAdminDate, formatAdminDateTime } from "./admin-dates";
+import {
+  formatAdminDate,
+  formatAdminDateTime,
+  formatAdminShortDateTime,
+  formatAdminTime,
+} from "./admin-dates";
 
 /*
  * Small value presentations shared by admin list and detail screens, so
@@ -7,12 +12,10 @@ import { formatAdminDate, formatAdminDateTime } from "./admin-dates";
  */
 
 /** Default explanation beside an action without a wired handler. */
-export const ADMIN_ACTION_UNAVAILABLE =
-  "This action is not available yet: it needs an admin API.";
+export const ADMIN_ACTION_UNAVAILABLE = "This action is not available yet.";
 
 /** Default explanation beside filters without a live data source. */
-export const ADMIN_FILTERS_UNAVAILABLE =
-  "Filtering is not available yet: it needs an admin API.";
+export const ADMIN_FILTERS_UNAVAILABLE = "Filtering is not available yet.";
 
 /** A dash for sighted users, "Not available" for assistive technology. */
 export function AdminNotAvailable() {
@@ -31,15 +34,75 @@ export function AdminNotAvailable() {
  */
 export function AdminDateTime({
   dateOnly = false,
+  short = false,
+  timeOnly = false,
   value,
-}: Readonly<{ dateOnly?: boolean; value: string | null | undefined }>) {
+  zone = "visible",
+}: Readonly<{
+  dateOnly?: boolean;
+  /**
+   * Reference table cell: "25 Nov 10:32" on screen; the full UTC timestamp
+   * is announced and shown on hover.
+   */
+  short?: boolean;
+  /** "08:10" within a UTC day the surrounding heading names. */
+  timeOnly?: boolean;
+  value: string | null | undefined;
+  /**
+   * "hidden" omits the visible "UTC" where a table heading or reporting
+   * range states it (reference tables); it is still announced.
+   */
+  zone?: "visible" | "hidden";
+}>) {
   const formatted = dateOnly
     ? formatAdminDate(value)
-    : formatAdminDateTime(value);
+    : timeOnly
+      ? formatAdminTime(value)
+      : formatAdminDateTime(value, { zone: zone === "visible" });
   if (!formatted || !value) {
     return <AdminNotAvailable />;
   }
-  return <time dateTime={value}>{formatted}</time>;
+  if (short && !dateOnly && !timeOnly) {
+    const full = formatAdminDateTime(value);
+    return (
+      <time className="whitespace-nowrap" dateTime={value} title={full}>
+        <span aria-hidden="true">{formatAdminShortDateTime(value)}</span>
+        <span className="sr-only">{full}</span>
+      </time>
+    );
+  }
+  return (
+    <time dateTime={value}>
+      {formatted}
+      {!dateOnly && (timeOnly || zone === "hidden") ? (
+        <span className="sr-only"> UTC</span>
+      ) : null}
+    </time>
+  );
+}
+
+/**
+ * A provider or system reference in mono. Long values show their start and
+ * end ("vrf_8f21…a9", reference tables); the full value is announced and
+ * shown on hover. Missing values render as `AdminNotAvailable`.
+ */
+export function AdminReference({
+  value,
+}: Readonly<{ value: string | null | undefined }>) {
+  if (!value) return <AdminNotAvailable />;
+  const short =
+    value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+  if (short === value) {
+    return (
+      <span className="font-mono text-[13px] whitespace-nowrap">{value}</span>
+    );
+  }
+  return (
+    <span className="font-mono text-[13px] whitespace-nowrap" title={value}>
+      <span aria-hidden="true">{short}</span>
+      <span className="sr-only">{value}</span>
+    </span>
+  );
 }
 
 /**

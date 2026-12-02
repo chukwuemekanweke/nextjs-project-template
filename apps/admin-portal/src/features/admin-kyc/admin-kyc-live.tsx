@@ -99,7 +99,7 @@ export function AdminKycLive() {
         pending: countMetric(summary.data!.pendingCount),
         inProgress: countMetric(summary.data!.inProgressCount),
         verified: {
-          reason: "Verified count is not reported by the backend.",
+          reason: "The verified count is not available yet.",
           state: "unavailable" as const,
         },
         rejectedOrFailed: countMetric(summary.data!.rejectedLastSevenDaysCount),

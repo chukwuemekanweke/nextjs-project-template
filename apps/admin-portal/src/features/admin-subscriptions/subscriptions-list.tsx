@@ -4,17 +4,20 @@ import Link from "next/link";
 import { useId } from "react";
 import { DashboardHeader } from "@template/dashboard-ui";
 import {
+  Avatar,
   Button,
   Chip,
-  FormField,
+  IconTile,
+  LandmarkIcon,
   PlusIcon,
-  SearchInput,
   type TableColumn,
 } from "@template/ui-core";
 import {
   AdminFilterBar,
   AdminForbidden,
   AdminListCard,
+  AdminListSearch,
+  AdminUnavailableHint,
 } from "@/components/admin-patterns";
 import {
   UNAVAILABLE_FILTER_DESCRIPTION,
@@ -108,76 +111,75 @@ export function SubscriptionsScreen({
         title={SUBSCRIPTIONS_PAGE_TITLE}
       />
       <AdminListCard
+        hideTitle
         title="All subscriptions"
         toolbar={
-          <AdminFilterBar label="Subscription filters">
-            <FormField
-              className="min-w-[220px] flex-[2_1_260px]"
-              descriptionId={filterReason ? searchHintId : undefined}
-              hint={filterReason}
-              inputId={`${id}-search`}
-              label="Search"
-            >
-              <SearchInput
-                aria-describedby={filterReason ? searchHintId : undefined}
-                disabled={!change}
-                id={`${id}-search`}
+          <div className="grid gap-2">
+            <AdminFilterBar label="Subscription filters">
+              <AdminListSearch
+                describedBy={filterReason ? searchHintId : undefined}
+                label="Search subscriptions"
                 maxLength={SUBSCRIPTION_SEARCH_MAX_LENGTH}
-                onChange={(event) => change?.({ query: event.target.value })}
+                onChange={change ? (query) => change({ query }) : undefined}
                 placeholder="Search owner, email or ID"
                 value={filters.query}
               />
-            </FormField>
-            <FilterSelect
-              disabledReason={filterReason}
-              id={`${id}-status`}
-              label="Status"
-              onChange={change ? (status) => change({ status }) : undefined}
-              options={subscriptionStatusFilterOptions}
-              value={filters.status}
-            />
-            <FilterSelect
-              disabledReason={
-                filterReason ?? optionsUnavailableText(planOptions, "Plans")
-              }
-              id={`${id}-plan`}
-              label="Plan"
-              onChange={change ? (plan) => change({ plan }) : undefined}
-              options={readyOptions(planOptions)}
-              value={filters.plan}
-            />
-            <FilterSelect
-              disabledReason={filterReason}
-              id={`${id}-owner`}
-              label="Owner"
-              onChange={
-                change
-                  ? (value) =>
-                      change({
-                        ownerType:
-                          value as AdminSubscriptionFilters["ownerType"],
-                      })
-                  : undefined
-              }
-              options={ownerTypeFilterOptions}
-              value={filters.ownerType}
-            />
-            <FilterSelect
-              disabledReason={filterReason}
-              id={`${id}-renewal`}
-              label="Renewal"
-              onChange={
-                change
-                  ? (value) =>
-                      change({
-                        renewal: value as AdminSubscriptionFilters["renewal"],
-                      })
-                  : undefined
-              }
-              options={renewalFilterOptions}
-              value={filters.renewal}
-            />
-          </AdminFilterBar>
+              <FilterSelect
+                disabledReason={filterReason}
+                id={`${id}-status`}
+                label="Status"
+                onChange={change ? (status) => change({ status }) : undefined}
+                options={subscriptionStatusFilterOptions}
+                value={filters.status}
+              />
+              <FilterSelect
+                disabledReason={
+                  filterReason ?? optionsUnavailableText(planOptions, "Plans")
+                }
+                id={`${id}-plan`}
+                label="Plan"
+                onChange={change ? (plan) => change({ plan }) : undefined}
+                options={readyOptions(planOptions)}
+                value={filters.plan}
+              />
+              <FilterSelect
+                disabledReason={filterReason}
+                id={`${id}-owner`}
+                label="Owner"
+                onChange={
+                  change
+                    ? (value) =>
+                        change({
+                          ownerType:
+                            value as AdminSubscriptionFilters["ownerType"],
+                        })
+                    : undefined
+                }
+                options={ownerTypeFilterOptions}
+                value={filters.ownerType}
+              />
+              <FilterSelect
+                disabledReason={filterReason}
+                id={`${id}-renewal`}
+                label="Renewal"
+                onChange={
+                  change
+                    ? (value) =>
+                        change({
+                          renewal: value as AdminSubscriptionFilters["renewal"],
+                        })
+                    : undefined
+                }
+                options={renewalFilterOptions}
+                value={filters.renewal}
+              />
+            </AdminFilterBar>
+            {filterReason ? (
+              <AdminUnavailableHint id={searchHintId}>
+                {filterReason}
+              </AdminUnavailableHint>
+            ) : null}
+          </div>
         }
       >
         <BillingListTable
@@ -221,19 +223,30 @@ export function subscriptionColumns(
   const columns: TableColumn<AdminSubscriptionRow>[] = [
     {
       cell: (row) => (
-        <div className="min-w-0">
-          {row.ownerDisplayName ? (
-            <span className="text-fg font-semibold break-words">
-              {row.ownerDisplayName}
-            </span>
+        <div className="flex min-w-[200px] items-center gap-3">
+          {row.ownerType === "Stakeholder" ? (
+            row.ownerDisplayName ? (
+              <Avatar decorative name={row.ownerDisplayName} size="sm" />
+            ) : null
           ) : (
-            <NotAvailable label="Owner not available" />
+            <IconTile className="rounded-full" size="sm">
+              <LandmarkIcon size="sm" />
+            </IconTile>
           )}
-          {row.ownerSecondary ? (
-            <div className="text-caption text-fg-subtle break-all">
-              {row.ownerSecondary}
-            </div>
-          ) : null}
+          <div className="min-w-0">
+            {row.ownerDisplayName ? (
+              <span className="text-fg font-medium break-words">
+                {row.ownerDisplayName}
+              </span>
+            ) : (
+              <NotAvailable label="Owner not available" />
+            )}
+            {row.ownerSecondary ? (
+              <div className="text-caption text-fg-subtle truncate">
+                {row.ownerSecondary}
+              </div>
+            ) : null}
+          </div>
         </div>
       ),
       header: "Owner",
@@ -288,6 +301,7 @@ export function subscriptionColumns(
         </Link>
       ),
       header: "Actions",
+      hideHeader: true,
       mobileLabel: "",
     });
   }

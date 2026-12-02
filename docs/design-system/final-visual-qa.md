@@ -150,3 +150,16 @@ Static HTML audit of the 22 live files and 88 canonical variants, plus Chromium 
 - Portals ran with `next start` although they deploy with `output: standalone`.
 - Windows/Chromium only; no Firefox, Safari or real devices.
 - Google Identity states were not exercised end to end.
+
+## Admin Portal fidelity correction (Trello FE-UI-021)
+
+Verified 2026-12-02 against design revision `ad9386e`. All 26 Admin Portal
+screen compositions were captured before and after the correction at desktop
+1440×900, tablet 834×1112 and phone 390×844, in light and dark themes (149
+after captures, kept outside the repository under `qa-captures/fe-ui-021`).
+After the fixes, axe reports no violations and no capture overflows
+horizontally. DR-174 is resolved and DR-084 is updated. Per-screen results and
+remaining deviations are in
+[admin-portal-fidelity-correction.md](./admin-portal-fidelity-correction.md);
+`fidelityCorrection` in `final-visual-qa.json` holds the machine-readable
+summary.

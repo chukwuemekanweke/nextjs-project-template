@@ -126,8 +126,11 @@ describe("AdminKycScreen", () => {
 
   it("renders search, status, provider and UTC period filters", () => {
     expect(markup).toContain('aria-label="Verification filters"');
-    for (const label of ["Search", "Status", "Provider", "Started"]) {
-      expect(markup).toMatch(new RegExp(`<label[^>]*>${label}</label>`));
+    // Reference chips ("Status: Any"); the search label is announced only.
+    for (const label of ["Search verifications", "Status", "Provider"]) {
+      expect(markup).toMatch(
+        new RegExp(`<label[^>]*>${label}(?:<!-- -->)?:?</label>`),
+      );
     }
     expect(markup).toContain("Last 30 days (UTC)");
     expect(markup).not.toMatch(/<select[^>]*disabled=""/);
@@ -243,7 +246,7 @@ describe("AdminKycDetailScreen", () => {
     expect(markup).toContain(`decided by ${FIXTURE_PROVIDER}`);
     expect(markup).toContain("Pending review");
     expect(markup).toContain("app_fixture_19");
-    expect(markup).toContain("18 Jan 2026, 10:32 UTC");
+    expect(markup).toContain("18 Jan 2026 · 10:32 UTC");
     expect(markup).toContain('<ol aria-label="Status history"');
     expect(markup).toContain("Callback received · pending");
     expect(markup).toContain(" · signature valid");

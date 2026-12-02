@@ -111,7 +111,7 @@ describe("payment status and fulfillment", () => {
     });
     expect(describePaymentStatus("Initiated").label).toBe("Pending");
     expect(describePaymentStatus("ProviderReview")).toEqual({
-      label: "ProviderReview",
+      label: "Provider review",
       tone: "neutral",
     });
   });
@@ -164,7 +164,12 @@ describe("PaymentsScreen", () => {
       "Intent",
       "Status",
     ]) {
-      expect(markup).toContain(`>${label}</label>`);
+      // Reference chips label as "Status: Any"; search is announced only.
+      expect(markup).toMatch(
+        new RegExp(
+          `>${label}(?: payments| subscriptions)?(?:<!-- -->)?:?</label>`,
+        ),
+      );
     }
     for (const header of [
       "Reference",
@@ -181,7 +186,7 @@ describe("PaymentsScreen", () => {
     expect(markup).toMatch(/NGN\s15,000\.00/);
     expect(markup).toContain("Not completed");
     expect(markup).toContain("user-fixture-5");
-    expect(markup).toContain(">ProviderReview</span>");
+    expect(markup).toContain(">Provider review</span>");
     expect(markup).toContain("Showing 1–7 of 7");
     expect(markup).toContain("max-md:block");
   });
@@ -211,9 +216,7 @@ describe("PaymentsScreen", () => {
         state={fixturePaymentList()}
       />,
     );
-    expect(markup).toContain(
-      "Filters apply once the admin billing API is available.",
-    );
+    expect(markup).toContain("Filtering is not available yet.");
     expect(markup).toMatch(
       /<button[^>]*data-intent="exportCsv"[^>]*disabled=""/,
     );
@@ -298,7 +301,7 @@ describe("PaymentsScreen", () => {
     );
     expect(unavailable).toContain("Needs the admin payments API.");
     expect(unavailable).not.toContain("No payments yet");
-    expect(unavailable).toContain("Filters apply once");
+    expect(unavailable).toContain("Filtering is not available yet.");
     const loading = render(
       <PaymentsScreen
         filters={DEFAULT_PAYMENT_FILTERS}
@@ -348,7 +351,7 @@ describe("PaymentDetailScreen", () => {
       "Not fulfilled",
       "FIXTURE: the provider declined the charge.",
       'aria-label="Payment status history"',
-      "14 Jan 2026, 10:02 UTC",
+      "14 Jan 2026 · 10:02 UTC",
       "fixture.charge.failed",
       "Confirmed failed",
     ]) {

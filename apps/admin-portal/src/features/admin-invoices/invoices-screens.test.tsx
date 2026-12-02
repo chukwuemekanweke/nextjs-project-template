@@ -35,11 +35,16 @@ describe("describeInvoiceStatus", () => {
     expect(describeInvoiceStatus("Overdue").tone).toBe("danger");
   });
 
-  it.each(["constructor", "toString", "__proto__", "ProviderReview"])(
-    "shows unknown status %s as returned, never as an inherited property",
-    (status) => {
+  it.each([
+    ["constructor", "Constructor"],
+    ["toString", "To string"],
+    ["__proto__", "Proto"],
+    ["ProviderReview", "Provider review"],
+  ])(
+    "shows unknown status %s in words, never as an inherited property",
+    (status, label) => {
       expect(describeInvoiceStatus(status)).toEqual({
-        label: status,
+        label,
         tone: "neutral",
       });
     },
@@ -80,7 +85,13 @@ describe("InvoicesScreen", () => {
       expect(markup).toContain(`>${header}</th>`);
     }
     expect(markup).toContain("NGN 15,000.00");
-    for (const status of ["Paid", "Due", "Overdue", "Void", "ProviderReview"]) {
+    for (const status of [
+      "Paid",
+      "Due",
+      "Overdue",
+      "Void",
+      "Provider review",
+    ]) {
       expect(markup).toContain(`>${status}</span>`);
     }
     expect(markup).toContain("No receipt");
@@ -92,9 +103,7 @@ describe("InvoicesScreen", () => {
     expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*Export CSV/);
     expect(markup).toContain("Export is not available yet.");
     expect(markup).toMatch(/<select[^>]*disabled=""/);
-    expect(markup).toContain(
-      "Filters apply once the admin billing API is available.",
-    );
+    expect(markup).toContain("Filtering is not available yet.");
   });
 
   it("shows unavailable KPIs as text, never as zero", () => {

@@ -174,8 +174,9 @@ describe("AdminChartSection selection", () => {
       />,
     );
     expect(markup).toContain('aria-label="Period"');
-    expect(markup).toMatch(/aria-pressed="true"[^>]*>(?:<[^>]*>)*Tue/);
-    expect(markup).toMatch(/aria-pressed="false"[^>]*>(?:<[^>]*>)*Mon/);
+    expect(markup).toMatch(/aria-label="Tue: [^"]*5"[^>]*aria-pressed="true"/);
+    expect(markup).toMatch(/aria-label="Mon: [^"]*3"[^>]*aria-pressed="false"/);
+    expect(markup).toContain('role="group"');
     expect(markup).toContain("data-selected-band");
     expect(markup).toContain("Selected: Tue.");
   });
@@ -195,7 +196,9 @@ describe("AdminChartSection selection", () => {
     );
     expect(markup).toContain("Needs the analytics API.");
     expect(markup).not.toContain("data-selected-band");
-    expect(markup).toMatch(/<button[^>]*disabled=""/);
+    // Without a handler the plot is not interactive: no buttons to focus.
+    expect(markup).not.toContain("<button");
+    expect(markup).not.toContain("aria-pressed");
   });
 });
 

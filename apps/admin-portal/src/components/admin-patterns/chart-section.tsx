@@ -1,29 +1,44 @@
+"use client";
+
 import {
   ChartFrame,
+  ChartLegend,
   chartColors,
   chartSeriesColor,
   type ChartSeries,
 } from "@template/dashboard-ui/charts";
-import type { ReactNode } from "react";
+import { cn } from "@template/ui-core";
+import {
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   CHART_HEIGHT,
   CHART_WIDTH,
+  areaPath,
   categoryBand,
-  chartScaleMax,
-  gridLines,
   groupedBars,
   linePath,
+  niceTicks,
+  pointX,
+  xLabelIndexes,
+  xPercent,
+  yFor,
+  yPercent,
+  type ChartKind,
   type ChartValue,
 } from "./chart-geometry";
-import {
-  ChartPeriodPicker,
-  type AdminChartSelection,
-} from "./chart-period-picker";
 
 /*
- * Admin chart section: `ChartFrame` (title, legend, state, text summary)
- * plus a small token-coloured SVG and a visually hidden data table, so the
- * figures are available without the picture. No charting library (TD-10).
+ * Admin chart section (reference `svg.chart` cards): `ChartFrame` (title,
+ * reporting context, header legend or controls, state, text summary) around
+ * a token-coloured SVG plot with visible numeric and category axes, an
+ * optional area fill, grouped bars, a hover/focus tooltip and direct period
+ * selection, plus a visually hidden data table so every figure is available
+ * without the picture. No charting library (TD-10).
  */
 
 export type AdminChartSeries = Readonly<{
@@ -48,41 +63,108 @@ export type AdminChartData =
   | Readonly<{ state: "unavailable"; reason: string }>
   | Readonly<{ state: "error"; message: string }>;
 
-export type AdminChartKind = "line" | "bars";
+/** `area` is a line with the reference's 12% fill under it. */
+export type AdminChartKind = ChartKind;
+
+/**
+ * Controlled drill-down: the page owns the selected category and loads the
+ * matching records. The chart only reports the intent; its periods are
+ * selected directly on the plot (one tab stop, arrow keys between periods).
+ */
+export type AdminChartSelection = Readonly<{
+  /** Accessible name of the period group, for example "Registration period". */
+  label: string;
+  /** The selected category label, or `null` for none. */
+  selected: string | null;
+  /** `null` clears the selection. Omit when records cannot be loaded. */
+  onSelect?: (category: string | null) => void;
+  /** Why selection is inert; shown in the header when `onSelect` is missing. */
+  disabledReason?: string;
+  /** Header instruction, for example "Click a day to see who was active". */
+  hint?: string;
+}>;
+
+const numberFormat = new Intl.NumberFormat("en-GB");
+// en-US: "2.5M" in every ICU build (en-GB data varies between "M" and "m").
+const compactFormat = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+  notation: "compact",
+});
+
+/** Plain grouped numbers; compact (1.2M) from a million. */
+export function formatAxisNumber(value: number): string {
+  return Math.abs(value) >= 1_000_000
+    ? compactFormat.format(value)
+    : numberFormat.format(value);
+}
+
+const MAX_X_LABELS = 8;
 
 export function AdminChartSection({
   actions,
   data,
   description,
-  formatValue = String,
+  formatAxisValue = formatAxisNumber,
+  formatValue = (value) => numberFormat.format(value),
   kind,
   onRetry,
   selection,
   title,
 }: Readonly<{
-  /** Header actions, for example a link to an implemented report route. */
+  /** Header controls or links, for example a granularity switch. */
   actions?: ReactNode;
   data: AdminChartData;
+  /** Reporting context under the title, for example "All dates in UTC". */
   description?: ReactNode;
-  /** Formats values in the accessible data table. */
+  /** Formats y-axis ticks (default: grouped numbers, compact from 1M). */
+  formatAxisValue?: (value: number) => string;
+  /** Formats values in the tooltip and the accessible data table. */
   formatValue?: (value: number) => string;
   kind: AdminChartKind;
   onRetry?: () => void;
   selection?: AdminChartSelection;
   title: string;
 }>) {
-  const selectedIndex =
-    data.state === "ready" && selection?.selected
-      ? data.categories.indexOf(selection.selected)
-      : -1;
   const frameState = data.state === "unavailable" ? "empty" : data.state;
-  const showLegend =
-    data.state === "ready" && (kind === "bars" || data.series.length > 1);
+  const ready = data.state === "ready" ? data : null;
+  const showLegend = ready ? kind === "bars" || ready.series.length > 1 : false;
+  const interactive = Boolean(ready && selection?.onSelect);
+  const headerHint = selection
+    ? selection.onSelect
+      ? selection.hint
+      : selection.disabledReason
+    : undefined;
+  // Actions (for example "Open report") stay available in every state;
+  // the hint and legend describe a plot, so they need one.
+  const header =
+    (ready && (showLegend || headerHint)) || actions ? (
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-4 gap-y-2 max-md:w-full max-md:justify-start">
+        {ready && headerHint ? (
+          <span className="text-small text-fg-muted">{headerHint}</span>
+        ) : null}
+        {ready && showLegend ? (
+          <ChartLegend
+            items={ready.series.map(({ label, series }) => ({
+              label,
+              series,
+            }))}
+          />
+        ) : null}
+        {actions}
+      </div>
+    ) : undefined;
 
   return (
-    <div className="min-w-0" data-chart={title} data-state={data.state}>
+    // Fills its grid cell so cards in one row share a height.
+    <div
+      className="flex min-w-0 flex-col"
+      data-chart={title}
+      data-state={data.state}
+    >
       <ChartFrame
-        actions={data.state === "ready" ? actions : undefined}
+        actions={header}
+        className="flex-1"
+        decorativePlot={!interactive}
         description={description}
         emptyMessage={
           data.state === "unavailable"
@@ -92,44 +174,27 @@ export function AdminChartSection({
               : undefined
         }
         errorMessage={data.state === "error" ? data.message : undefined}
-        legend={
-          showLegend
-            ? data.series.map(({ label, series }) => ({ label, series }))
-            : undefined
-        }
         onRetry={onRetry}
         state={frameState}
         summary={chartSummary(title, data)}
         title={title}
       >
-        {data.state === "ready" ? (
-          kind === "line" ? (
-            <LinePlot
-              categoryCount={data.categories.length}
-              selectedIndex={selectedIndex}
-              series={data.series}
-            />
-          ) : (
-            <BarPlot
-              categoryCount={data.categories.length}
-              selectedIndex={selectedIndex}
-              series={data.series}
-            />
-          )
+        {ready ? (
+          <ChartPlot
+            categories={ready.categories}
+            formatAxisValue={formatAxisValue}
+            formatValue={formatValue}
+            kind={kind}
+            selection={selection}
+            series={ready.series}
+          />
         ) : null}
       </ChartFrame>
-      {data.state === "ready" && selection ? (
-        <ChartPeriodPicker
-          categories={data.categories}
-          selectedIndex={selectedIndex}
-          selection={selection}
-        />
-      ) : null}
-      {data.state === "ready" ? (
+      {ready ? (
         <ChartDataTable
-          categories={data.categories}
+          categories={ready.categories}
           formatValue={formatValue}
-          series={data.series}
+          series={ready.series}
           title={title}
         />
       ) : null}
@@ -153,15 +218,183 @@ export function chartSummary(title: string, data: AdminChartData): string {
   }
 }
 
+function ChartPlot({
+  categories,
+  formatAxisValue,
+  formatValue,
+  kind,
+  selection,
+  series,
+}: Readonly<{
+  categories: readonly string[];
+  formatAxisValue: (value: number) => string;
+  formatValue: (value: number) => string;
+  kind: AdminChartKind;
+  selection?: AdminChartSelection;
+  series: readonly AdminChartSeries[];
+}>) {
+  const values = series.map((item) => item.values);
+  const integer = values
+    .flat()
+    .every((value) => value === null || Number.isInteger(value));
+  const ticks = niceTicks(values, { integer });
+  const max = ticks.at(-1) ?? 1;
+  const count = categories.length;
+  const selectedIndex = selection?.selected
+    ? categories.indexOf(selection.selected)
+    : -1;
+  const [hovered, setHovered] = useState<number | null>(null);
+  const labels = xLabelIndexes(count, MAX_X_LABELS);
+  const marker = hovered ?? (selectedIndex >= 0 ? selectedIndex : null);
+
+  function valueText(index: number): string {
+    return series
+      .map(({ label, values: points }) => {
+        const value = points[index];
+        return `${label} ${value === null || value === undefined ? "not reported" : formatValue(value)}`;
+      })
+      .join(", ");
+  }
+
+  return (
+    <div
+      className="grid size-full grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-x-2.5"
+      data-chart-plot=""
+    >
+      <YAxis format={formatAxisValue} max={max} ticks={ticks} />
+      <div className="relative min-h-0" onPointerLeave={() => setHovered(null)}>
+        <svg
+          aria-hidden="true"
+          className="absolute inset-0 size-full overflow-visible"
+          focusable="false"
+          preserveAspectRatio="none"
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+        >
+          {selectedIndex >= 0 ? (
+            <SelectedBand count={count} index={selectedIndex} kind={kind} />
+          ) : null}
+          <g stroke={chartColors.grid} strokeWidth={1}>
+            {ticks.map((tick) => (
+              <line
+                data-grid-line=""
+                key={tick}
+                vectorEffect="non-scaling-stroke"
+                x1={0}
+                x2={CHART_WIDTH}
+                y1={yFor(tick, max)}
+                y2={yFor(tick, max)}
+              />
+            ))}
+          </g>
+          {kind === "bars" ? (
+            <Bars count={count} max={max} series={series} />
+          ) : (
+            <Lines area={kind === "area"} max={max} series={series} />
+          )}
+          {kind !== "bars" && marker !== null ? (
+            <line
+              stroke={chartColors.axis}
+              strokeDasharray="3 3"
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+              x1={pointX(marker, count, kind)}
+              x2={pointX(marker, count, kind)}
+              y1={0}
+              y2={CHART_HEIGHT}
+            />
+          ) : null}
+        </svg>
+        {kind !== "bars" && marker !== null ? (
+          <PointMarkers
+            count={count}
+            index={marker}
+            kind={kind}
+            max={max}
+            series={series}
+          />
+        ) : null}
+        <HitAreas
+          categories={categories}
+          kind={kind}
+          onHover={setHovered}
+          selectedIndex={selectedIndex}
+          selection={selection}
+          valueText={valueText}
+        />
+        {hovered !== null ? (
+          <ChartTooltip
+            category={categories[hovered] ?? ""}
+            formatValue={formatValue}
+            index={hovered}
+            left={xPercent(pointX(hovered, count, kind))}
+            series={series}
+          />
+        ) : null}
+      </div>
+      <div aria-hidden="true" />
+      <div aria-hidden="true" className="relative mt-2 h-4" data-x-axis="">
+        {labels.all.map((index) => (
+          <span
+            className={cn(
+              "text-chart-axis absolute top-0 -translate-x-1/2 text-[11px] leading-4 whitespace-nowrap",
+              !labels.phone.has(index) && "max-md:hidden",
+            )}
+            data-x-label=""
+            key={index}
+            style={{ left: `${xPercent(pointX(index, count, kind))}%` }}
+          >
+            {categories[index]}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function YAxis({
+  format,
+  max,
+  ticks,
+}: Readonly<{
+  format: (value: number) => string;
+  max: number;
+  ticks: readonly number[];
+}>) {
+  const texts = ticks.map(format);
+  return (
+    <div
+      aria-hidden="true"
+      className="text-chart-axis relative min-h-0 text-[11px] leading-none tabular-nums"
+      data-y-axis=""
+    >
+      {/* Invisible copies size the column to the widest tick. */}
+      <div className="invisible h-0 overflow-hidden">
+        {texts.map((text, index) => (
+          <div className="whitespace-nowrap" key={index}>
+            {text}
+          </div>
+        ))}
+      </div>
+      {ticks.map((tick, index) => (
+        <span
+          className="absolute right-0 -translate-y-1/2 whitespace-nowrap"
+          data-y-tick=""
+          key={tick}
+          style={{ top: `${yPercent(tick, max)}%` }}
+        >
+          {texts[index]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function SelectedBand({
-  categoryCount,
+  count,
   index,
   kind,
-}: Readonly<{ categoryCount: number; index: number; kind: AdminChartKind }>) {
-  if (index < 0) {
-    return null;
-  }
-  const band = categoryBand(index, categoryCount, kind);
+}: Readonly<{ count: number; index: number; kind: AdminChartKind }>) {
+  const band = categoryBand(index, count, kind);
   return (
     <rect
       data-selected-band=""
@@ -174,30 +407,32 @@ function SelectedBand({
   );
 }
 
-function LinePlot({
-  categoryCount,
-  selectedIndex,
+function Lines({
+  area,
+  max,
   series,
 }: Readonly<{
-  categoryCount: number;
-  selectedIndex: number;
+  area: boolean;
+  max: number;
   series: readonly AdminChartSeries[];
 }>) {
-  const max = chartScaleMax(series.map(({ values }) => values));
   return (
-    <svg
-      preserveAspectRatio="none"
-      viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-    >
-      <SelectedBand
-        categoryCount={categoryCount}
-        index={selectedIndex}
-        kind="line"
-      />
-      <Grid />
+    <>
+      {area
+        ? series.map(({ label, series: colour, values }) => (
+            <path
+              d={areaPath(values, max)}
+              data-area=""
+              fill={chartSeriesColor(colour)}
+              fillOpacity={0.12}
+              key={`${label}-area`}
+            />
+          ))
+        : null}
       {series.map(({ label, series: colour, values }) => (
         <path
           d={linePath(values, max)}
+          data-line=""
           fill="none"
           key={label}
           stroke={chartSeriesColor(colour)}
@@ -207,65 +442,240 @@ function LinePlot({
           vectorEffect="non-scaling-stroke"
         />
       ))}
-    </svg>
+    </>
   );
 }
 
-function BarPlot({
-  categoryCount,
-  selectedIndex,
+function Bars({
+  count,
+  max,
   series,
 }: Readonly<{
-  categoryCount: number;
-  selectedIndex: number;
+  count: number;
+  max: number;
   series: readonly AdminChartSeries[];
 }>) {
-  const max = chartScaleMax(series.map(({ values }) => values));
   const bars = groupedBars(
     series.map(({ values }) => values),
-    categoryCount,
+    count,
     max,
   );
   return (
-    <svg
-      preserveAspectRatio="none"
-      viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-    >
-      <SelectedBand
-        categoryCount={categoryCount}
-        index={selectedIndex}
-        kind="bars"
-      />
-      <Grid />
+    <>
       {bars.map((bar) => (
         <rect
+          data-bar=""
           fill={chartSeriesColor(series[bar.series]?.series ?? 1)}
           height={bar.height}
           key={`${bar.category}-${bar.series}`}
-          rx={3}
           width={bar.width}
           x={bar.x}
           y={bar.y}
         />
       ))}
-    </svg>
+    </>
   );
 }
 
-function Grid() {
+/** Round point markers in HTML, so they stay circular in a stretched plot. */
+function PointMarkers({
+  count,
+  index,
+  kind,
+  max,
+  series,
+}: Readonly<{
+  count: number;
+  index: number;
+  kind: AdminChartKind;
+  max: number;
+  series: readonly AdminChartSeries[];
+}>) {
+  const left = xPercent(pointX(index, count, kind));
   return (
-    <g stroke={chartColors.grid} strokeWidth={1}>
-      {gridLines().map((y) => (
-        <line
-          key={y}
-          vectorEffect="non-scaling-stroke"
-          x1={0}
-          x2={CHART_WIDTH}
-          y1={y}
-          y2={y}
-        />
-      ))}
-    </g>
+    <>
+      {series.map(({ label, series: colour, values }) => {
+        const value = values[index];
+        if (value === null || value === undefined) return null;
+        return (
+          <span
+            aria-hidden="true"
+            className="border-surface pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+            data-point-marker=""
+            key={label}
+            style={{
+              backgroundColor: chartSeriesColor(colour),
+              left: `${left}%`,
+              top: `${yPercent(value, max)}%`,
+            }}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * One hit area per period. With a selection handler they are toggle buttons
+ * in a single tab stop (roving `tabIndex`; arrows, Home and End move between
+ * periods, Enter or Space toggles). Otherwise they only show the tooltip.
+ */
+function HitAreas({
+  categories,
+  kind,
+  onHover,
+  selectedIndex,
+  selection,
+  valueText,
+}: Readonly<{
+  categories: readonly string[];
+  kind: AdminChartKind;
+  onHover: (index: number | null) => void;
+  selectedIndex: number;
+  selection?: AdminChartSelection;
+  valueText: (index: number) => string;
+}>) {
+  const id = useId();
+  const statusId = `${id}-status`;
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const onSelect = selection?.onSelect;
+  const count = categories.length;
+  const tabIndex = focusIndex ?? (selectedIndex >= 0 ? selectedIndex : 0);
+
+  function move(event: KeyboardEvent, current: number) {
+    const next = {
+      ArrowDown: current + 1,
+      ArrowLeft: current - 1,
+      ArrowRight: current + 1,
+      ArrowUp: current - 1,
+      End: count - 1,
+      Home: 0,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const target = Math.min(count - 1, Math.max(0, next));
+    setFocusIndex(target);
+    buttons.current[target]?.focus();
+  }
+
+  const style = (index: number) => {
+    const band = categoryBand(index, count, kind);
+    return {
+      left: `${xPercent(band.x)}%`,
+      width: `${xPercent(band.width)}%`,
+    };
+  };
+
+  if (!onSelect || !selection) {
+    return (
+      <div aria-hidden="true" className="absolute inset-0">
+        {categories.map((category, index) => (
+          <div
+            className="absolute inset-y-0"
+            key={category}
+            onPointerEnter={() => onHover(index)}
+            style={style(index)}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  const selected = selectedIndex >= 0 ? categories[selectedIndex] : undefined;
+  return (
+    <>
+      <div
+        aria-describedby={statusId}
+        aria-label={selection.label}
+        className="absolute inset-0"
+        data-chart-selection=""
+        role="group"
+      >
+        {categories.map((category, index) => {
+          const pressed = index === selectedIndex;
+          return (
+            <button
+              aria-label={`${category}: ${valueText(index)}`}
+              aria-pressed={pressed}
+              className="focus-visible:outline-focus absolute inset-y-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2"
+              key={category}
+              onBlur={() => onHover(null)}
+              onClick={() => onSelect(pressed ? null : category)}
+              onFocus={() => {
+                setFocusIndex(index);
+                onHover(index);
+              }}
+              onKeyDown={(event) => move(event, index)}
+              onPointerEnter={() => onHover(index)}
+              ref={(element) => {
+                buttons.current[index] = element;
+              }}
+              style={style(index)}
+              tabIndex={index === tabIndex ? 0 : -1}
+              type="button"
+            />
+          );
+        })}
+      </div>
+      <p aria-live="polite" className="sr-only" id={statusId}>
+        {selected
+          ? `Selected: ${selected}. Press it again to clear.`
+          : "No period selected. Choose one to list its records."}
+      </p>
+    </>
+  );
+}
+
+function ChartTooltip({
+  category,
+  formatValue,
+  index,
+  left,
+  series,
+}: Readonly<{
+  category: string;
+  formatValue: (value: number) => string;
+  index: number;
+  left: number;
+  series: readonly AdminChartSeries[];
+}>) {
+  const shift =
+    left < 15
+      ? "translate-x-0"
+      : left > 85
+        ? "-translate-x-full"
+        : "-translate-x-1/2";
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        "border-border bg-surface text-caption z-popover pointer-events-none absolute top-0 rounded-md border px-2.5 py-1.5 font-normal whitespace-nowrap shadow-lg",
+        shift,
+      )}
+      data-chart-tooltip=""
+      style={{ left: `${left}%` }}
+    >
+      <p className="text-fg font-medium">{category}</p>
+      {series.map(({ label, series: colour, values }) => {
+        const value = values[index];
+        return (
+          <p className="text-fg-muted flex items-center gap-1.5" key={label}>
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-[2px]"
+              style={{ backgroundColor: chartSeriesColor(colour) }}
+            />
+            {label}:{" "}
+            <span className="text-fg tabular-nums">
+              {value === null || value === undefined
+                ? "Not reported"
+                : formatValue(value)}
+            </span>
+          </p>
+        );
+      })}
+    </div>
   );
 }
 

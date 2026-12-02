@@ -41,9 +41,9 @@ describe("ProvidersScreen", () => {
     await expect
       .element(screen.getByRole("button", { name: "Test FixturePay" }))
       .toBeDisabled();
-    await expect
-      .element(screen.getByRole("button", { name: "Make active FixtureMail" }))
-      .toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Make active FixtureMail" }).query(),
+    ).toBeNull();
   });
 
   it("requires confirmation and does not report a cancelled operation", async () => {

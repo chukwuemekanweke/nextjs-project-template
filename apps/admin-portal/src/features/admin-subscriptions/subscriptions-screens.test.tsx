@@ -92,7 +92,12 @@ describe("SubscriptionsScreen", () => {
     );
     expect(markup).toMatch(/<h1[^>]*>Subscriptions<\/h1>/);
     for (const label of ["Search", "Status", "Plan", "Owner", "Renewal"]) {
-      expect(markup).toContain(`>${label}</label>`);
+      // Reference chips label as "Status: Any"; search is announced only.
+      expect(markup).toMatch(
+        new RegExp(
+          `>${label}(?: payments| subscriptions)?(?:<!-- -->)?:?</label>`,
+        ),
+      );
     }
     for (const header of [
       "Owner",
@@ -134,9 +139,7 @@ describe("SubscriptionsScreen", () => {
     );
     expect(markup).not.toContain("<a ");
     expect(markup).not.toContain("Allocate subscription");
-    expect(markup).toContain(
-      "Filters apply once the admin billing API is available.",
-    );
+    expect(markup).toContain("Filtering is not available yet.");
     const linked = render(
       <SubscriptionsScreen
         allocateHref="/subscriptions/allocate"
@@ -292,7 +295,7 @@ describe("SubscriptionDetailScreen", () => {
         new RegExp(`<button[^>]*data-intent="${action}"[^>]*disabled=""`),
       );
     }
-    expect(markup).toContain("needs the admin billing API");
+    expect(markup).toContain("This action is not available yet.");
   });
 
   it("marks the busy action and blocks the others", () => {
@@ -326,7 +329,7 @@ describe("SubscriptionDetailScreen", () => {
         }}
       />,
     );
-    expect(markup).toContain("Not reported by the backend.");
+    expect(markup).toContain("Not available yet.");
     expect(markup).toContain("No next billing date reported.");
     expect(markup).toContain("Payment history is not available");
     expect(markup).toContain("Status history is not available");
@@ -453,7 +456,7 @@ describe("allocation validation", () => {
       Charge: "None · complimentary",
       Duration: "3 months",
       Owner: "Fixture User 1 (User)",
-      "Period end": "Set by the backend",
+      "Period end": "Set on confirmation",
       Plan: "Fixture Premium",
       Starts: "2026-02-01 (UTC)",
       Tenant: "Fixture Tenant",
@@ -482,11 +485,13 @@ describe("AllocateScreen", () => {
     expect(markup).toContain('aria-label="Allocate to"');
     expect(markup).toContain("data-owner-lookup");
     expect(markup).toContain("Matching users");
-    expect(markup).toContain("Fixture User 1 · user1@fixture.test");
+    expect(markup).toContain("Fixture User 1");
+    expect(markup).toContain("user1@fixture.test");
+    expect(markup).toContain('<legend class="sr-only">Matching users</legend>');
     expect(markup).toMatch(/<textarea[^>]*aria-required="true"/);
     expect(markup).toContain("Recorded in audit history.");
     expect(markup).toContain('type="date"');
-    expect(markup).toContain("Set by the backend");
+    expect(markup).toContain("Set on confirmation");
     expect(markup).toContain("None · complimentary");
     expect(markup).not.toMatch(
       /<button[^>]*data-intent="allocate"[^>]*disabled=""/,
@@ -513,7 +518,7 @@ describe("AllocateScreen", () => {
     expect(markup).toMatch(
       /<button[^>]*data-intent="allocate"[^>]*disabled=""/,
     );
-    expect(markup).toContain("needs the admin billing API");
+    expect(markup).toContain("This action is not available yet.");
   });
 
   it("shows the overlap warning as a preview, not an eligibility decision", () => {
@@ -521,7 +526,7 @@ describe("AllocateScreen", () => {
     const markup = render(<AllocateScreen {...options} overlap={overlap} />);
     expect(markup).toContain("Existing subscription");
     expect(markup).toContain(overlapWarning(overlap));
-    expect(overlapWarning(overlap)).toMatch(/backend decides/);
+    expect(overlapWarning(overlap)).toMatch(/may be rejected/);
     expect(render(<AllocateScreen {...options} />)).not.toContain(
       "Existing subscription",
     );

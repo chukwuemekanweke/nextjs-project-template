@@ -131,4 +131,4 @@ export function groupGrantCount(
 
 /** Explains why the role editor is read-only. */
 export const ROLE_EDITING_UNAVAILABLE =
-  "Role editing is not available. Roles and permissions are defined by the backend, which has no role-management API yet; this view is read-only.";
+  "Role editing is not available yet. This view is read-only.";

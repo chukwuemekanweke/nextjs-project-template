@@ -112,7 +112,8 @@ export function InvoiceDetailScreen({
             </CardHeader>
             <CardContent className="grid gap-5">
               <KeyValueList
-                className="md:grid-cols-[minmax(96px,120px)_1fr]"
+                // Reference side card: label left, value right-aligned.
+                className="grid-cols-[auto_1fr] gap-x-4 gap-y-3 md:grid-cols-[auto_1fr] [&>dd]:mb-0 [&>dd]:text-right"
                 items={[
                   {
                     label: "Status",
@@ -138,7 +139,7 @@ export function InvoiceDetailScreen({
                     label: "Payment",
                     value: invoice.payment?.reference ? (
                       linked(
-                        <span className="font-mono">
+                        <span className="font-mono text-[13px]">
                           {invoice.payment.reference}
                         </span>,
                         invoice.payment.paymentId,
@@ -151,7 +152,9 @@ export function InvoiceDetailScreen({
                   {
                     label: "Receipt",
                     value: invoice.receiptNumber ? (
-                      <span className="font-mono">{invoice.receiptNumber}</span>
+                      <span className="font-mono text-[13px]">
+                        {invoice.receiptNumber}
+                      </span>
                     ) : (
                       <NotAvailable label="No receipt" />
                     ),

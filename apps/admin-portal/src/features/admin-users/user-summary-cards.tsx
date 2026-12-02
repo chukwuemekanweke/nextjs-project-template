@@ -178,9 +178,11 @@ export function UserRolesCard({
                 No other roles to assign.
               </p>
             ) : (
-              <div className="flex flex-wrap items-end gap-3">
+              // Reference: an inline select and button; the label stays
+              // available to assistive technology.
+              <div className="flex flex-wrap items-center gap-3">
                 <FormField
-                  className="min-w-[200px] flex-[1_1_200px]"
+                  className="max-w-[260px] min-w-[200px] flex-[1_1_200px] [&>label]:sr-only"
                   inputId={roleSelectId}
                   label="Role to assign"
                 >

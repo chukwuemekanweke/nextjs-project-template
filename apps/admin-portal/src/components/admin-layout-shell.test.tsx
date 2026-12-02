@@ -64,9 +64,43 @@ describe("AdminLayoutShell", () => {
     const markup = render();
 
     expect(markup).toContain(">Admin</span>");
-    expect(markup).toContain('aria-label="Account menu for Administrator"');
+    expect(markup).toContain(">Administrator<");
+    expect(markup).toContain("Privileged session");
     expect(markup).not.toContain("Signed-in administrator");
     expect(markup).toContain("Sign out");
+  });
+
+  it("keeps identity in the sidebar foot, not a top-bar account menu", () => {
+    const markup = render();
+    expect(markup).not.toContain("Account menu for");
+    const header = markup.slice(
+      markup.indexOf("<header"),
+      markup.indexOf("</header>"),
+    );
+    expect(header).not.toContain("Administrator");
+  });
+
+  it("gives every navigation item its own feature icon", () => {
+    const markup = render();
+    const nav = markup.slice(
+      markup.indexOf('<nav aria-label="Admin navigation"'),
+      markup.indexOf("</nav>"),
+    );
+    const icons = [
+      ...nav.matchAll(/href="([^"]+)"><svg[^>]*data-icon="(\w+)"/g),
+    ].map((match) => [match[1], match[2]] as const);
+    const byHref = new Map(icons);
+    expect(byHref.size).toBe(6);
+    expect(byHref.get("/analytics/active-users")).toBe("ActivityIcon");
+    expect(byHref.get("/kyc")).toBe("IdCardIcon");
+    expect(new Set(byHref.values()).size).toBe(byHref.size);
+  });
+
+  it("shows the parent trail above the page on phones", () => {
+    state.pathname = "/analytics/active-users";
+    expect(render()).toMatch(/data-mobile-trail="">Analytics</);
+    state.pathname = "/";
+    expect(render()).not.toContain("data-mobile-trail");
   });
 
   it("has no phone tab bar (admin reference uses the drawer only)", () => {

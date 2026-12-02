@@ -119,6 +119,7 @@ function userColumns(
         </Link>
       ),
       header: "Actions",
+      hideHeader: true,
       mobileLabel: "",
     });
   }
@@ -179,6 +180,7 @@ export function AdminUsersScreen({
             state={model}
           />
         }
+        hideTitle
         title="All users"
         toolbar={
           <AdminUserFilterBar

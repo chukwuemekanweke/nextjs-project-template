@@ -72,9 +72,7 @@ describe("PaymentAnalyticsScreen", () => {
         }}
       />,
     );
-    expect(markup).toContain(
-      "This breakdown is not reported by an admin analytics API yet.",
-    );
+    expect(markup).toContain("This breakdown isn&#x27;t reported yet.");
     expect(markup).toContain("No breakdown data");
   });
 

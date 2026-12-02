@@ -6,6 +6,8 @@ import type {
 import { formatMinorUnits } from "@template/ui-core";
 import {
   formatUtcDate,
+  formatUtcDateRange,
+  humanizeStatus,
   type StatusPresentation,
 } from "../admin-billing-shared/billing-model";
 import type { BillingTimelineEvent } from "../admin-billing-shared/billing-sections";
@@ -103,7 +105,7 @@ export function describeInvoiceStatus(status: string): StatusPresentation {
     case "Void":
       return { label: "Void", tone: "neutral" };
     default:
-      return { label: status, tone: "neutral" };
+      return { label: humanizeStatus(status), tone: "neutral" };
   }
 }
 
@@ -158,15 +160,15 @@ export function invoiceDocumentContent(
     formatMinorUnits(amount, invoice.currencyCode);
   const issued = formatUtcDate(invoice.issuedAtUtc);
   const due = formatUtcDate(invoice.dueAtUtc);
-  const start = formatUtcDate(invoice.periodStartUtc);
-  const end = formatUtcDate(invoice.periodEndUtc);
+  const period = formatUtcDateRange(
+    invoice.periodStartUtc,
+    invoice.periodEndUtc,
+  );
   return {
     facts: [
       ...(issued ? [{ label: "Issue date", value: issued }] : []),
       ...(due ? [{ label: "Due date", value: due }] : []),
-      ...(start && end
-        ? [{ label: "Billing period", value: `${start} – ${end}` }]
-        : []),
+      ...(period ? [{ label: "Billing period", value: period }] : []),
       { label: "Currency", value: invoice.currencyCode },
     ],
     footerDetails: invoice.issuerLegalLines,

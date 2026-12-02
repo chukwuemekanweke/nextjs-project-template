@@ -55,19 +55,19 @@ describe("RegistrationAnalyticsScreen", () => {
     const onFiltersChange = vi.fn();
     const screen = await render(<Harness onFiltersChange={onFiltersChange} />);
 
-    await screen.getByRole("button", { name: "24 Nov" }).click();
+    await screen.getByRole("button", { name: /^24 Nov:/ }).click();
     expect(onFiltersChange).toHaveBeenLastCalledWith({
       ...initialFilters,
       selectedPeriod: { end: "2026-11-24", start: "2026-11-24" },
     });
     await expect
-      .element(screen.getByRole("button", { name: "24 Nov" }))
+      .element(screen.getByRole("button", { name: /^24 Nov:/ }))
       .toHaveAttribute("aria-pressed", "true");
     await expect
       .element(screen.getByText("Users registered 24 Nov – 24 Nov 2026 (UTC)"))
       .toBeVisible();
 
-    await screen.getByLabelText("Granularity").selectOptions("week");
+    await screen.getByRole("radio", { name: "Week" }).click();
     expect(onFiltersChange).toHaveBeenLastCalledWith({
       ...initialFilters,
       granularity: "week",

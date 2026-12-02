@@ -130,7 +130,7 @@ describe("AdminUsersScreen", () => {
     expect(markup).toContain("Never");
     // Not reported is not "none": KYC/plan/last login of the unknown user.
     expect(markup).toContain("Not available");
-    expect(markup).toContain("20 Jan 2026, 08:12 UTC");
+    expect(markup).toContain("20 Jan 2026 · 08:12 UTC");
   });
 
   it("shows the five filter menus, search and sort", () => {
@@ -143,9 +143,13 @@ describe("AdminUsersScreen", () => {
       />,
     );
     expect(markup).toContain('aria-label="User filters"');
-    for (const label of ["Search", "Status", "KYC", "Role", "Plan", "Sort"]) {
-      expect(markup).toMatch(new RegExp(`<label[^>]*>${label}</label>`));
+    // Reference chips ("Status: Any"); the search label is announced only.
+    for (const label of ["Search users", "Status", "KYC", "Role", "Plan"]) {
+      expect(markup).toMatch(
+        new RegExp(`<label[^>]*>${label}(?:<!-- -->)?:?</label>`),
+      );
     }
+    expect(markup).toMatch(/<label[^>]*>Sort(?:<!-- -->)?:?<\/label>/);
     expect(markup).toContain(">Compliance officer</option>");
     expect(markup).toContain(">Fixture Basic</option>");
     expect(markup).not.toMatch(/<select[^>]*disabled=""/);
@@ -314,7 +318,7 @@ describe("AdminUserDetailScreen", () => {
     expect(markup).toContain("Role to assign");
     // Held roles are not offered again.
     expect(markup).not.toContain('<option value="role-fixture-support"');
-    expect(markup).toContain("Attempt #3 · started 18 Jan 2026, 10:32 UTC");
+    expect(markup).toContain("Attempt #3 · started 18 Jan 2026 · 10:32 UTC");
     expect(markup).toContain('href="/kyc/vrf-fixture-0003"');
     expect(markup).toContain("Fixture Basic · monthly");
     expect(markup).toContain("auto-renew on");

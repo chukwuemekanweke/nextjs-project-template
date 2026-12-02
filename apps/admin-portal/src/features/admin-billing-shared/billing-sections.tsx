@@ -7,16 +7,18 @@ import {
   DataTable,
   EmptyState,
   ErrorState,
-  FormField,
   InboxIcon,
   LoadingStatus,
   Pager,
-  Select,
   Skeleton,
   type ButtonProps,
   type TableColumn,
 } from "@template/ui-core";
-import { AdminForbidden } from "@/components/admin-patterns";
+import {
+  AdminChipSelect,
+  AdminForbidden,
+  AdminTimeline,
+} from "@/components/admin-patterns";
 import {
   UNAVAILABLE_ACTION_DESCRIPTION,
   type AdminDetailState,
@@ -97,7 +99,6 @@ export function UnavailableActionHint({
 export function FilterSelect({
   anyLabel = "Any",
   disabledReason,
-  id,
   label,
   onChange,
   options,
@@ -105,37 +106,23 @@ export function FilterSelect({
 }: Readonly<{
   anyLabel?: string;
   disabledReason?: string;
-  id: string;
+  /** Kept for callers; the chip generates its own control id. */
+  id?: string;
   label: string;
   onChange?: (value: string) => void;
   options: readonly AdminOption[];
   value: string;
 }>) {
-  const inert = !onChange || Boolean(disabledReason);
-  const hintId = `${id}-hint`;
+  // Reference filter chip ("Provider: Any"); an inert chip announces its
+  // reason and shows it on hover.
   return (
-    <FormField
-      className="min-w-[150px] flex-[1_1_150px] md:flex-none"
-      descriptionId={inert && disabledReason ? hintId : undefined}
-      hint={inert ? disabledReason : undefined}
-      inputId={id}
+    <AdminChipSelect
+      disabledReason={disabledReason}
       label={label}
-    >
-      <Select
-        aria-describedby={inert && disabledReason ? hintId : undefined}
-        disabled={inert}
-        id={id}
-        onChange={(event) => onChange?.(event.target.value)}
-        value={value}
-      >
-        <option value="">{anyLabel}</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
-    </FormField>
+      onChange={onChange}
+      options={[{ label: anyLabel, value: "" }, ...options]}
+      value={value}
+    />
   );
 }
 
@@ -192,6 +179,7 @@ export function BillingListTable<Row>({
     <>
       <DataTable
         caption={caption}
+        scrollRegion
         columns={columns}
         empty={
           <EmptyState
@@ -244,32 +232,26 @@ export function BillingTimeline({
     return <p className="text-small text-fg-muted">No recorded changes.</p>;
   }
   return (
-    <ol aria-label={label} className="grid gap-4">
-      {events.map((event) => {
+    <AdminTimeline
+      items={events.map((event) => {
         const at = formatAt(event.atUtc);
-        return (
-          <li className="flex gap-3" key={event.id}>
-            <span
-              aria-hidden="true"
-              className="bg-brand mt-1.5 size-2.5 shrink-0 rounded-full"
-            />
-            <div className="min-w-0">
-              <p className="text-small text-fg font-semibold break-words">
-                {event.label}
-              </p>
-              <p className="text-caption text-fg-subtle">
-                {at ? (
-                  <time dateTime={event.atUtc}>{at}</time>
-                ) : (
-                  "Time not recorded"
-                )}
-                {event.source ? ` · ${event.source}` : null}
-              </p>
-            </div>
-          </li>
-        );
+        return {
+          id: event.id,
+          meta: (
+            <>
+              {at ? (
+                <time dateTime={event.atUtc}>{at}</time>
+              ) : (
+                "Time not recorded"
+              )}
+              {event.source ? ` · ${event.source}` : null}
+            </>
+          ),
+          title: event.label,
+        };
       })}
-    </ol>
+      label={label}
+    />
   );
 }
 

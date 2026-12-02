@@ -52,6 +52,7 @@ export function ActiveUserAnalyticsLive() {
       filters={filters}
       model={{
         days: chart.days,
+        listDate: selectedDate,
         metrics: mapActiveUserMetrics(
           analytics.data,
           analytics.isPending,

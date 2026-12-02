@@ -9,7 +9,11 @@ import {
   KeyValueList,
   formatMinorUnits,
 } from "@template/ui-core";
-import { AdminDetailHeader } from "@/components/admin-patterns";
+import {
+  AdminDateTime,
+  AdminDetailHeader,
+  AdminReference,
+} from "@/components/admin-patterns";
 import {
   formatUtcDateTime,
   type AdminDetailState,
@@ -79,6 +83,7 @@ export function PaymentDetailScreen({
         back={backHref ? { href: backHref, label: "Payments" } : undefined}
         badges={<BillingStatusBadge status={status} />}
         meta={`${amount} · ${paymentIntentLabel(payment.intent)} · ${payment.providerName}`}
+        monoTitle
         title={payment.merchantReference}
       />
       <div className="grid items-start gap-5 md:gap-6 xl:grid-cols-2">
@@ -93,7 +98,7 @@ export function PaymentDetailScreen({
                   {
                     label: "Merchant reference",
                     value: (
-                      <span className="font-mono">
+                      <span className="font-mono text-[13px]">
                         {payment.merchantReference}
                       </span>
                     ),
@@ -101,7 +106,7 @@ export function PaymentDetailScreen({
                   {
                     label: "Provider reference",
                     value: payment.providerReference ? (
-                      <span className="font-mono">
+                      <span className="font-mono text-[13px]">
                         {payment.providerReference}
                       </span>
                     ) : (
@@ -129,7 +134,10 @@ export function PaymentDetailScreen({
                       <NotAvailable />
                     ),
                   },
-                  { label: "Tenant ID", value: payment.tenantId },
+                  {
+                    label: "Tenant ID",
+                    value: <AdminReference value={payment.tenantId} />,
+                  },
                   { label: "Provider", value: payment.providerName },
                   {
                     label: "Method",
@@ -233,7 +241,7 @@ export function PaymentDetailScreen({
                 columns={[
                   {
                     cell: (event) => (
-                      <span className="text-fg font-medium break-all">
+                      <span className="text-fg font-medium [overflow-wrap:anywhere]">
                         {event.event}
                       </span>
                     ),
@@ -242,14 +250,10 @@ export function PaymentDetailScreen({
                   { cell: (event) => event.source, header: "Source" },
                   { cell: (event) => event.result, header: "Result" },
                   {
-                    cell: (event) => {
-                      const at = formatUtcDateTime(event.atUtc);
-                      return at ? (
-                        <time dateTime={event.atUtc}>{at}</time>
-                      ) : (
-                        <NotAvailable />
-                      );
-                    },
+                    cell: (event) => (
+                      <AdminDateTime short value={event.atUtc} />
+                    ),
+                    className: "whitespace-nowrap",
                     header: "At",
                   },
                 ]}

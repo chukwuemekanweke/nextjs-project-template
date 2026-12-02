@@ -15,7 +15,10 @@ describe("ProvidersScreen", () => {
     expect(markup).toContain("FixturePay");
     expect(markup).toContain("Unknown");
     expect(markup).toContain("This action is not available yet");
-    expect(markup).toContain("Filtering is not available yet");
+    // Reference: grouped cards; search appears only when it can work.
+    expect(markup).toContain("Payment providers");
+    expect(markup).toContain("Service providers");
+    expect(markup).not.toContain("Search providers");
   });
 
   it("enables only operations each record reports as available", () => {
@@ -27,13 +30,12 @@ describe("ProvidersScreen", () => {
         onFiltersChange={noop}
       />,
     );
-    expect(markup).toContain("Only payment providers can be active.");
+    // Operations a record reports as impossible are not offered at all.
+    expect(markup).not.toContain('aria-label="Make active FixtureMail"');
+    expect(markup).toContain("Search providers");
     expect(markup).not.toContain("This action is not available yet");
     expect(markup).toMatch(
       /<button[^>]*aria-label="Make active FixturePay"(?![^>]*disabled="")/,
-    );
-    expect(markup).toMatch(
-      /<button[^>]*aria-label="Make active FixtureMail"[^>]*disabled=""/,
     );
     expect(markup).toMatch(
       /<button[^>]*aria-label="Test FixturePay"[^>]*disabled=""/,

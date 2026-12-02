@@ -86,6 +86,7 @@ export function ChartFrame({
   actions,
   children,
   className,
+  decorativePlot = true,
   description,
   emptyMessage = "No data for this period.",
   errorMessage,
@@ -98,6 +99,13 @@ export function ChartFrame({
   actions?: ReactNode;
   children?: ReactNode;
   className?: string;
+  /**
+   * The plot is a picture (default): hidden from assistive technology, which
+   * reads `summary` and the caller's data table instead. Pass `false` when
+   * the plot holds its own accessible controls (for example selectable
+   * periods); its decorative SVG must then hide itself.
+   */
+  decorativePlot?: boolean;
   description?: ReactNode;
   emptyMessage?: ReactNode;
   errorMessage?: ReactNode;
@@ -126,7 +134,10 @@ export function ChartFrame({
         >
           <figcaption className="sr-only">{summary}</figcaption>
           {state === "ready" ? (
-            <div aria-hidden="true" className="size-full [&_svg]:size-full">
+            <div
+              aria-hidden={decorativePlot ? true : undefined}
+              className="size-full [&>svg]:size-full"
+            >
               {children}
             </div>
           ) : null}

@@ -2,7 +2,9 @@
 
 import { formatMinorUnits } from "@template/ui-core";
 import {
+  AdminDonutChart,
   AdminRangeFilter,
+  formatCompactMinorUnits,
   adminOptionsUnavailableText,
   readyAdminOptions,
   type AdminOptionsState,
@@ -21,9 +23,9 @@ import type {
 } from "./subscription-analytics-model";
 
 const DESCRIPTION =
-  "Supplied subscription, recurring-revenue, lifecycle and renewal aggregates.";
+  "Recurring revenue and renewal health. Complimentary allocations are excluded from revenue.";
 const FILTERS_UNAVAILABLE =
-  "Subscription analytics filters require an authoritative aggregate API.";
+  "Subscription analytics filters are not available yet.";
 
 /**
  * Subscription analytics (reference `AdminSubscriptionAnalyticsPage`).
@@ -111,17 +113,20 @@ function SubscriptionAnalyticsContent({
       : FILTERS_UNAVAILABLE;
   }
 
+  const currency = model.reportedCurrencyCode;
+
   return (
     <AnalyticsScreenLayout
+      chartColumns="auto"
       charts={[
         {
           data: model.mrrTrend,
-          description: `Amounts in ${model.reportedCurrencyCode}`,
-          formatValue: (value) =>
-            formatMinorUnits(value, model.reportedCurrencyCode),
+          description: `Amounts in ${currency}`,
+          formatAxisValue: (value) => formatCompactMinorUnits(value, currency),
+          formatValue: (value) => formatMinorUnits(value, currency),
           id: "mrr",
-          kind: "line",
-          title: "Monthly recurring revenue over time",
+          kind: "area",
+          title: "MRR over time",
         },
         {
           data: model.lifecycleTrend,
@@ -135,13 +140,14 @@ function SubscriptionAnalyticsContent({
           kind: "bars",
           title: "Renewals · successful vs failed",
         },
-        {
-          data: model.planBreakdown,
-          id: "plans",
-          kind: "bars",
-          title: "Active by plan",
-        },
       ]}
+      chartExtras={
+        <AdminDonutChart
+          centerLabel="active"
+          data={model.planBreakdown}
+          title="Active by plan"
+        />
+      }
       description={DESCRIPTION}
       filterNotice={
         <ReportedCurrencyNotice
@@ -158,7 +164,7 @@ function SubscriptionAnalyticsContent({
             value={filters.range}
           />
           <AnalyticsSelect
-            allLabel="All plans"
+            allLabel="All"
             disabledReason={optionsReason(planOptions, "Plans")}
             label="Plan"
             onChange={wired ? changePlan : undefined}
@@ -166,7 +172,7 @@ function SubscriptionAnalyticsContent({
             value={filters.plan}
           />
           <AnalyticsSelect
-            allLabel="All owners"
+            allLabel="All"
             disabledReason={optionsReason(ownerOptions, "Owners")}
             label="Owner"
             onChange={wired ? changeOwner : undefined}

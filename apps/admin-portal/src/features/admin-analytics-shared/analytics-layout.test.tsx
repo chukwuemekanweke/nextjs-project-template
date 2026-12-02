@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AnalyticsReportingPeriodFields,
   AnalyticsScreenLayout,
+  kpiRows,
   AnalyticsScreenStateBoundary,
   AnalyticsSelect,
 } from "./analytics-layout";
@@ -116,18 +117,23 @@ describe("AnalyticsReportingPeriodFields", () => {
   });
 });
 
+describe("kpiRows", () => {
+  it("keeps four or fewer in one row and balances longer sets", () => {
+    const sizes = (count: number) =>
+      kpiRows(Array.from({ length: count }, (_, index) => index)).map(
+        (row) => row.length,
+      );
+    expect(sizes(0)).toEqual([]);
+    expect(sizes(4)).toEqual([4]);
+    expect(sizes(5)).toEqual([3, 2]);
+    expect(sizes(7)).toEqual([4, 3]);
+    expect(sizes(8)).toEqual([4, 4]);
+  });
+});
+
 describe("AnalyticsScreenLayout", () => {
-  it("lets a single chart use the full width", () => {
-    const single = renderToStaticMarkup(
-      <AnalyticsScreenLayout
-        charts={[chart("one")]}
-        description="d"
-        metrics={[]}
-        title="t"
-      />,
-    );
-    expect(single).not.toContain("xl:grid-cols-2");
-    const pair = renderToStaticMarkup(
+  it("stacks charts full width unless a column layout is requested", () => {
+    const stacked = renderToStaticMarkup(
       <AnalyticsScreenLayout
         charts={[chart("one"), chart("two")]}
         description="d"
@@ -135,7 +141,29 @@ describe("AnalyticsScreenLayout", () => {
         title="t"
       />,
     );
-    expect(pair).toContain("xl:grid-cols-2");
+    expect(stacked).not.toContain("xl:grid-cols-2");
+    const paired = renderToStaticMarkup(
+      <AnalyticsScreenLayout
+        chartColumns={2}
+        charts={[chart("one"), chart("two")]}
+        description="d"
+        metrics={[]}
+        title="t"
+      />,
+    );
+    expect(paired).toContain("xl:grid-cols-2");
+    const auto = renderToStaticMarkup(
+      <AnalyticsScreenLayout
+        chartColumns="auto"
+        chartExtras={<section data-extra="" />}
+        charts={[chart("one"), chart("two")]}
+        description="d"
+        metrics={[]}
+        title="t"
+      />,
+    );
+    expect(auto).toContain("minmax(min(100%,340px),1fr)");
+    expect(auto).toContain("data-extra");
   });
 });
 
