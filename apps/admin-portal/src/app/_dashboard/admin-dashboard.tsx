@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { DashboardHeader } from "@template/dashboard-ui";
 import {
