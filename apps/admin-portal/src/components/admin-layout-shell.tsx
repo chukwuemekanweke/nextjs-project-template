@@ -10,30 +10,21 @@ import {
   DashboardSidebarNav,
   DashboardTopbar,
   MobileNavDrawer,
-  ProfileMenu,
   type DashboardNavGroup,
 } from "@template/dashboard-ui";
-import {
-  buttonVariants,
-  cn,
-  DarkModeSwitch,
-  GridIcon,
-} from "@template/ui-core";
+import { buttonVariants, cn, DarkModeSwitch } from "@template/ui-core";
 import type { ReactNode } from "react";
 import { adminBreadcrumbs, adminNavigation } from "@/config/navigation";
+import { adminNavigationIcons } from "@/config/navigation-icons";
 import { branding } from "@/config/env";
 import { LogoutButton } from "./logout-button";
-
-const navigationIcons: Readonly<Record<string, ReactNode>> = {
-  "/": <GridIcon />,
-};
 
 const navigationGroups: readonly DashboardNavGroup[] = adminNavigation.map(
   (group) => ({
     ...group,
     items: group.items.map((item) => ({
       ...item,
-      icon: navigationIcons[item.href],
+      icon: adminNavigationIcons[item.href],
     })),
   }),
 );
@@ -50,7 +41,16 @@ const sidebarActionClassName = cn(
  * the role it admitted rather than a placeholder person (DR-027).
  */
 const ADMIN_ACCOUNT_NAME = "Administrator";
+const ADMIN_ACCOUNT_DETAIL = "Privileged session";
 
+/**
+ * Admin chrome (reference `.side`, `.top`, `.m-top`, mobile menu): the
+ * account identity and sign-out sit in the sidebar foot (and the drawer
+ * foot on phones); the top bar holds the breadcrumb trail and the theme
+ * button. The reference global search is omitted: no admin search exists
+ * (FE-UI-021 deviation). Phones, which hide the top-bar trail, show the
+ * parent trail above the page heading as the reference does.
+ */
 export function AdminLayoutShell({
   children,
 }: Readonly<{ children: ReactNode }>) {
@@ -60,6 +60,11 @@ export function AdminLayoutShell({
     return children;
   }
 
+  const trail = adminBreadcrumbs(pathname);
+  const parentTrail = trail
+    .slice(0, -1)
+    .map((item) => item.label)
+    .join(" / ");
   const brand = (
     <DashboardBrand badge={PORTAL_BADGE} href="/" name={branding.productName} />
   );
@@ -70,6 +75,13 @@ export function AdminLayoutShell({
       groups={navigationGroups}
     />
   );
+  const account = (
+    <AccountSummary
+      className="px-2 py-1"
+      detail={ADMIN_ACCOUNT_DETAIL}
+      name={ADMIN_ACCOUNT_NAME}
+    />
+  );
 
   return (
     <DashboardShell
@@ -78,11 +90,7 @@ export function AdminLayoutShell({
           brand={brand}
           footer={
             <>
-              <AccountSummary
-                className="px-2 py-1"
-                detail={branding.portals.admin}
-                name={ADMIN_ACCOUNT_NAME}
-              />
+              {account}
               <DarkModeSwitch className="px-2" />
               <LogoutButton className={sidebarActionClassName} />
             </>
@@ -98,21 +106,18 @@ export function AdminLayoutShell({
           brandMark={
             <DashboardBrand compact href="/" name={branding.productName} />
           }
-          footer={<LogoutButton className={sidebarActionClassName} />}
+          footer={
+            <>
+              {account}
+              <LogoutButton className={sidebarActionClassName} />
+            </>
+          }
         >
           {navigation}
         </DashboardSidebar>
       }
       topbar={
         <DashboardTopbar
-          actions={
-            <ProfileMenu
-              actions={[<LogoutButton key="logout" />]}
-              meta="Privileged session"
-              name={ADMIN_ACCOUNT_NAME}
-              role={branding.portals.admin}
-            />
-          }
           brand={
             <DashboardBrand
               badge={PORTAL_BADGE}
@@ -121,10 +126,18 @@ export function AdminLayoutShell({
               size="sm"
             />
           }
-          breadcrumbs={<Breadcrumbs items={adminBreadcrumbs(pathname)} />}
+          breadcrumbs={<Breadcrumbs items={trail} />}
         />
       }
     >
+      {parentTrail ? (
+        <p
+          className="text-small text-fg-muted mb-2.5 md:hidden"
+          data-mobile-trail=""
+        >
+          {parentTrail}
+        </p>
+      ) : null}
       {children}
     </DashboardShell>
   );
