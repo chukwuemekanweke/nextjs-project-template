@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { DashboardHeader } from "@template/dashboard-ui";
 import {
+  Avatar,
   Button,
   DownloadIcon,
   formatMinorUnits,
@@ -12,8 +13,10 @@ import {
   AdminFilterBar,
   AdminForbidden,
   AdminKpiCard,
+  AdminKpiGrid,
   AdminListCard,
   AdminRangeFilter,
+  AdminReference,
 } from "@/components/admin-patterns";
 import {
   UNAVAILABLE_FILTER_DESCRIPTION,
@@ -94,13 +97,14 @@ export function InvoicesScreen({
         description="Every invoice issued and the receipt for each payment."
         title="Invoices & receipts"
       />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <AdminKpiGrid>
         <AdminKpiCard label="Invoiced (30d)" metric={summary.invoiced} />
         <AdminKpiCard label="Collected (30d)" metric={summary.collected} />
         <AdminKpiCard label="Outstanding" metric={summary.outstanding} />
         <AdminKpiCard label="Overdue" metric={summary.overdue} />
-      </div>
+      </AdminKpiGrid>
       <AdminListCard
+        hideTitle
         title="Invoices"
         toolbar={
           <AdminFilterBar label="Invoice filters">
@@ -142,22 +146,27 @@ function invoiceColumns(
   const columns: TableColumn<AdminInvoiceRow>[] = [
     {
       cell: (row) => (
-        <span className="text-fg font-mono break-all">{row.invoiceNumber}</span>
+        <span className="text-fg font-mono text-[13px] whitespace-nowrap">
+          {row.invoiceNumber}
+        </span>
       ),
       header: "Invoice",
     },
     {
       cell: (row) =>
         row.customerName ? (
-          <span className="grid min-w-0">
-            <span className="text-fg font-medium break-words">
-              {row.customerName}
-            </span>
-            {row.customerEmail ? (
-              <span className="text-small text-fg-subtle break-all">
-                {row.customerEmail}
+          <span className="flex min-w-[200px] items-center gap-3">
+            <Avatar decorative name={row.customerName} size="sm" />
+            <span className="grid min-w-0">
+              <span className="text-fg font-medium break-words">
+                {row.customerName}
               </span>
-            ) : null}
+              {row.customerEmail ? (
+                <span className="text-caption text-fg-subtle truncate">
+                  {row.customerEmail}
+                </span>
+              ) : null}
+            </span>
           </span>
         ) : (
           <NotAvailable />
@@ -193,7 +202,7 @@ function invoiceColumns(
     {
       cell: (row) =>
         row.receiptNumber ? (
-          <span className="font-mono break-all">{row.receiptNumber}</span>
+          <AdminReference value={row.receiptNumber} />
         ) : (
           <NotAvailable label="No receipt" />
         ),
@@ -212,6 +221,7 @@ function invoiceColumns(
         </Link>
       ),
       header: "Actions",
+      hideHeader: true,
       mobileLabel: "",
     });
   }

@@ -92,7 +92,12 @@ describe("SubscriptionsScreen", () => {
     );
     expect(markup).toMatch(/<h1[^>]*>Subscriptions<\/h1>/);
     for (const label of ["Search", "Status", "Plan", "Owner", "Renewal"]) {
-      expect(markup).toContain(`>${label}</label>`);
+      // Reference chips label as "Status: Any"; search is announced only.
+      expect(markup).toMatch(
+        new RegExp(
+          `>${label}(?: payments| subscriptions)?(?:<!-- -->)?:?</label>`,
+        ),
+      );
     }
     for (const header of [
       "Owner",
@@ -480,7 +485,9 @@ describe("AllocateScreen", () => {
     expect(markup).toContain('aria-label="Allocate to"');
     expect(markup).toContain("data-owner-lookup");
     expect(markup).toContain("Matching users");
-    expect(markup).toContain("Fixture User 1 · user1@fixture.test");
+    expect(markup).toContain("Fixture User 1");
+    expect(markup).toContain("user1@fixture.test");
+    expect(markup).toContain('<legend class="sr-only">Matching users</legend>');
     expect(markup).toMatch(/<textarea[^>]*aria-required="true"/);
     expect(markup).toContain("Recorded in audit history.");
     expect(markup).toContain('type="date"');

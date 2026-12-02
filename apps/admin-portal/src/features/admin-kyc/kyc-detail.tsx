@@ -25,6 +25,7 @@ import {
   AdminDetailFallback,
   AdminNotAvailable,
   AdminSectionBody,
+  AdminTimeline,
   AdminUnavailableHint,
   type AdminSection,
 } from "@/components/admin-patterns";
@@ -60,7 +61,7 @@ function Identifier({ value }: Readonly<{ value: string | undefined }>) {
   if (!value) {
     return <AdminNotAvailable />;
   }
-  return <span className="font-mono break-all">{value}</span>;
+  return <span className="font-mono text-[13px] break-all">{value}</span>;
 }
 
 function verificationItems(
@@ -152,25 +153,19 @@ function StatusHistoryCard({
             events.length === 0 ? (
               <p className="text-fg-muted">No status changes recorded.</p>
             ) : (
-              <ol aria-label="Status history" className="grid gap-4">
-                {events.map((event) => (
-                  <li className="flex gap-3" key={event.id}>
-                    <span
-                      aria-hidden="true"
-                      className="bg-brand mt-1.5 size-2.5 shrink-0 rounded-full"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-fg font-semibold break-words">
-                        {event.label}
-                      </p>
-                      <p className="text-small text-fg-muted">
-                        <AdminDateTime value={event.occurredAt} />
-                        {event.detail ? ` · ${event.detail}` : null}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <AdminTimeline
+                items={events.map((event) => ({
+                  id: event.id,
+                  meta: (
+                    <>
+                      <AdminDateTime value={event.occurredAt} />
+                      {event.detail ? ` · ${event.detail}` : null}
+                    </>
+                  ),
+                  title: event.label,
+                }))}
+                label="Status history"
+              />
             )
           }
         </AdminSectionBody>
@@ -324,8 +319,8 @@ export function AdminKycDetailScreen({
         </Alert>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="grid content-start gap-6">
+      <div className="grid items-start gap-5 md:gap-6 lg:grid-cols-2">
+        <div className="grid content-start gap-5 md:gap-6">
           <Card>
             <CardHeader>
               <CardTitle>Verification</CardTitle>

@@ -85,9 +85,19 @@ export function compactMoneyMetric(
       : new Intl.NumberFormat("en-US", {
           currency,
           currencyDisplay: "narrowSymbol",
+          // Whole amounts drop ".00" (reference "₦15,000").
+          ...(Number.isInteger(major) ? { maximumFractionDigits: 0 } : {}),
           style: "currency",
         }).format(major);
   return { exactValue: exact.value, state: "ready", value };
+}
+
+/** Adds supporting context to a ready metric; other states pass through. */
+export function withMetricContext(
+  metric: AdminMetric,
+  context: string | undefined,
+): AdminMetric {
+  return metric.state === "ready" ? { ...metric, context } : metric;
 }
 
 function minorExponent(currency: string): number {

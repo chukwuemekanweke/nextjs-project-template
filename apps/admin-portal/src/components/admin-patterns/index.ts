@@ -8,6 +8,7 @@ export * from "./admin-metric";
 export * from "./admin-read-state";
 export * from "./admin-states";
 export * from "./admin-status";
+export * from "./admin-timeline";
 export * from "./admin-values";
 export * from "./chart-section";
 export * from "./donut-chart";

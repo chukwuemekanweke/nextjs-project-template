@@ -8,7 +8,10 @@ import type {
   AdminPaymentIntent,
   AdminPaymentStatus,
 } from "@template/api-client/admin-payments";
-import type { StatusPresentation } from "../admin-billing-shared/billing-model";
+import {
+  humanizeStatus,
+  type StatusPresentation,
+} from "../admin-billing-shared/billing-model";
 import type { BillingTimelineEvent } from "../admin-billing-shared/billing-sections";
 
 /*
@@ -102,11 +105,17 @@ const PAYMENT_STATUSES: Readonly<Record<string, StatusPresentation>> = {
 };
 
 /**
- * Raw payment status. Unknown values are shown as returned with a neutral
- * tone; unknown is never presented as successful.
+ * Raw payment status. Unknown values keep a neutral tone and are only
+ * spaced into words ("ProviderReview" → "Provider review"); unknown is
+ * never presented as successful.
  */
 export function describePaymentStatus(status: string): StatusPresentation {
-  return PAYMENT_STATUSES[status] ?? { label: status, tone: "neutral" };
+  return (
+    PAYMENT_STATUSES[status] ?? {
+      label: humanizeStatus(status),
+      tone: "neutral",
+    }
+  );
 }
 
 /** Filterable status values (raw), labelled as in the table. */

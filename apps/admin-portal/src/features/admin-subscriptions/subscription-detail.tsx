@@ -16,6 +16,8 @@ import {
   AdminDetailHeader,
   AdminKpiCard,
   AdminKpiGrid,
+  compactMoneyMetric,
+  withMetricContext,
   type AdminMetric,
 } from "@/components/admin-patterns";
 import {
@@ -118,7 +120,9 @@ export function SubscriptionDetailScreen({
                         ? () => setConfirming(action)
                         : undefined
                     }
-                    variant={copy.variant}
+                    variant={
+                      copy.variant === "danger" ? "dangerOutline" : copy.variant
+                    }
                   >
                     {copy.label}
                   </IntentButton>
@@ -151,16 +155,13 @@ export function SubscriptionDetailScreen({
           label="Recurring amount"
           metric={
             subscription.planPrice !== null && subscription.currencyCode
-              ? {
-                  context: subscription.billingInterval
+              ? kpiMoney(
+                  subscription.planPrice,
+                  subscription.currencyCode,
+                  subscription.billingInterval
                     ? `per ${intervalNoun(subscription.billingInterval)}`
                     : undefined,
-                  state: "ready",
-                  value: formatMinorUnits(
-                    subscription.planPrice,
-                    subscription.currencyCode,
-                  ),
-                }
+                )
               : NOT_REPORTED
           }
         />
@@ -193,18 +194,15 @@ export function SubscriptionDetailScreen({
           label="Lifetime paid"
           metric={
             subscription.lifetimePaid
-              ? {
-                  context: `${subscription.lifetimePaid.paymentCount} ${
+              ? kpiMoney(
+                  subscription.lifetimePaid.amount,
+                  subscription.lifetimePaid.currencyCode,
+                  `${subscription.lifetimePaid.paymentCount} ${
                     subscription.lifetimePaid.paymentCount === 1
                       ? "payment"
                       : "payments"
                   }`,
-                  state: "ready",
-                  value: formatMinorUnits(
-                    subscription.lifetimePaid.amount,
-                    subscription.lifetimePaid.currencyCode,
-                  ),
-                }
+                )
               : NOT_REPORTED
           }
         />
@@ -378,11 +376,37 @@ function intervalNoun(billingInterval: string): string {
   return billingInterval.toLowerCase();
 }
 
+/** Reference KPI amount ("₦15,000"); the exact amount stays announced. */
+function kpiMoney(
+  amount: number | string,
+  currencyCode: string,
+  context: string | undefined,
+): AdminMetric {
+  const minor = typeof amount === "number" ? amount : Number(amount);
+  const metric: AdminMetric = Number.isSafeInteger(minor)
+    ? compactMoneyMetric(minor, currencyCode)
+    : { state: "ready", value: formatMinorUnits(amount, currencyCode) };
+  return withMetricContext(metric, context);
+}
+
 function periodMetric(start: string | null, end: string | null): AdminMetric {
   const from = formatUtcDate(start);
   const to = formatUtcDate(end);
-  if (!from || !to) {
+  if (!from || !to || !start || !end) {
     return { reason: "No current period reported.", state: "unavailable" };
   }
-  return { context: "UTC", state: "ready", value: `${from} – ${to}` };
+  // Reference: "14 Nov – 14 Dec" with the year beneath; full dates in the
+  // accessible value.
+  const fromYear = new Date(start).getUTCFullYear();
+  const toYear = new Date(end).getUTCFullYear();
+  return {
+    context: `${fromYear === toYear ? toYear : `${fromYear}–${toYear}`} · UTC`,
+    exactValue: `${from} – ${to}`,
+    state: "ready",
+    value: `${dropYear(from)} – ${dropYear(to)}`,
+  };
+}
+
+function dropYear(date: string): string {
+  return date.replace(/\s\d{4}$/, "");
 }

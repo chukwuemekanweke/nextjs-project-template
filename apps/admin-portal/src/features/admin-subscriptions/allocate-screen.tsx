@@ -12,13 +12,13 @@ import {
   CardHeader,
   CardTitle,
   ConfirmDialog,
+  Avatar,
+  CheckIcon,
   FieldError,
   FieldHint,
   FormField,
   Input,
   KeyValueList,
-  Radio,
-  RadioGroup,
   SearchInput,
   SegmentedControl,
   Select,
@@ -491,18 +491,51 @@ function UserResults({
     );
   }
   return (
-    <RadioGroup error={error} legend="Matching users">
-      {readyOptions(results).map((option) => (
-        <Radio
-          checked={selected === option.value}
-          disabled={disabled}
-          key={option.value}
-          label={option.label}
-          name={name}
-          onChange={() => onSelect(option.value)}
-          value={option.value}
-        />
-      ))}
-    </RadioGroup>
+    // Reference picker: selectable person rows; native radios keep arrow-key
+    // navigation and the group's accessible name.
+    <fieldset aria-describedby={error ? `${name}-error` : undefined}>
+      <legend className="sr-only">Matching users</legend>
+      <div className="border-border grid gap-1 rounded-lg border p-1.5">
+        {readyOptions(results).map((option) => {
+          const [person, email] = option.label.split(" · ");
+          const checked = selected === option.value;
+          return (
+            <label
+              className="has-[:focus-visible]:outline-focus has-[:checked]:bg-brand-soft hover:bg-surface-2 flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+              key={option.value}
+            >
+              <input
+                checked={checked}
+                className="sr-only"
+                disabled={disabled}
+                name={name}
+                onChange={() => onSelect(option.value)}
+                type="radio"
+                value={option.value}
+              />
+              <Avatar decorative name={person ?? option.label} size="sm" />
+              <span className="grid min-w-0 flex-1">
+                <span className="text-small text-fg font-semibold break-words">
+                  {person}
+                </span>
+                {email ? (
+                  <span className="text-caption text-fg-subtle truncate">
+                    {email}
+                  </span>
+                ) : null}
+              </span>
+              {checked ? (
+                <CheckIcon className="text-brand shrink-0" size="sm" />
+              ) : null}
+            </label>
+          );
+        })}
+      </div>
+      {error ? (
+        <FieldError className="mt-1.5" id={`${name}-error`}>
+          {error}
+        </FieldError>
+      ) : null}
+    </fieldset>
   );
 }

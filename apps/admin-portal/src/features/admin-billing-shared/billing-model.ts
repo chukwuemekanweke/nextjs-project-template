@@ -135,6 +135,29 @@ export function formatUtcDate(
   return timestamp === undefined ? undefined : utcDate.format(timestamp);
 }
 
+/**
+ * "14 Nov – 14 Dec 2026" within one UTC year (reference billing period),
+ * otherwise both full dates. Undefined unless both ends parse.
+ */
+export function formatUtcDateRange(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): string | undefined {
+  const from = parseTimestamp(start);
+  const to = parseTimestamp(end);
+  if (from === undefined || to === undefined) return undefined;
+  const sameYear =
+    new Date(from).getUTCFullYear() === new Date(to).getUTCFullYear();
+  const first = sameYear ? utcDayMonth.format(from) : utcDate.format(from);
+  return `${first} – ${utcDate.format(to)}`;
+}
+
+const utcDayMonth = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
 /* ------------------------------------------------------------------------ */
 /* Actions                                                                   */
 /* ------------------------------------------------------------------------ */
@@ -145,3 +168,13 @@ export const UNAVAILABLE_ACTION_DESCRIPTION =
 
 /** Text shown with a filter that cannot be applied in this build. */
 export const UNAVAILABLE_FILTER_DESCRIPTION = "Filtering is not available yet.";
+
+/** Spaces an unknown raw status into words ("ProviderReview" → "Provider review"). */
+export function humanizeStatus(status: string): string {
+  const words = status
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .trim()
+    .toLowerCase();
+  return words ? words[0]!.toUpperCase() + words.slice(1) : status;
+}
