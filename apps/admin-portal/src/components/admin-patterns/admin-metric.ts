@@ -86,7 +86,9 @@ export function compactMoneyMetric(
           currency,
           currencyDisplay: "narrowSymbol",
           // Whole amounts drop ".00" (reference "₦15,000").
-          ...(Number.isInteger(major) ? { maximumFractionDigits: 0 } : {}),
+          ...(Number.isInteger(major)
+            ? { maximumFractionDigits: 0, minimumFractionDigits: 0 }
+            : {}),
           style: "currency",
         }).format(major);
   return { exactValue: exact.value, state: "ready", value };
@@ -124,6 +126,8 @@ export function formatCompactMinorUnits(
     currency,
     currencyDisplay: "narrowSymbol",
     maximumFractionDigits: 1,
+    // Explicit: older ICU keeps the currency's two-digit minimum ("790.0K").
+    minimumFractionDigits: 0,
     notation: "compact",
     style: "currency",
   }).format(amountMinor / 10 ** exponent);
