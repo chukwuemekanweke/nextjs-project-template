@@ -143,9 +143,13 @@ describe("AdminUsersScreen", () => {
       />,
     );
     expect(markup).toContain('aria-label="User filters"');
-    for (const label of ["Search", "Status", "KYC", "Role", "Plan", "Sort"]) {
-      expect(markup).toMatch(new RegExp(`<label[^>]*>${label}</label>`));
+    // Reference chips ("Status: Any"); the search label is announced only.
+    for (const label of ["Search users", "Status", "KYC", "Role", "Plan"]) {
+      expect(markup).toMatch(
+        new RegExp(`<label[^>]*>${label}(?:<!-- -->)?:?</label>`),
+      );
     }
+    expect(markup).toMatch(/<label[^>]*>Sort(?:<!-- -->)?:?<\/label>/);
     expect(markup).toContain(">Compliance officer</option>");
     expect(markup).toContain(">Fixture Basic</option>");
     expect(markup).not.toMatch(/<select[^>]*disabled=""/);

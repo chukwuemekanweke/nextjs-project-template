@@ -105,6 +105,7 @@ function roleColumns(
         </Link>
       ),
       header: "Actions",
+      hideHeader: true,
       mobileLabel: "",
     });
   }
@@ -113,7 +114,7 @@ function roleColumns(
 
 /**
  * Roles page body: header, roles table and the read-only permission
- * matrix. "New role" is disabled (no role-management API); role links
+ * matrix. "New role" is disabled (role management is not available); role links
  * appear only with `getRoleHref`.
  */
 export function AdminRolesScreen({
@@ -139,20 +140,22 @@ export function AdminRolesScreen({
     <section className="space-y-6">
       <DashboardHeader
         actions={
-          <Button
-            aria-describedby={NEW_ROLE_HINT_ID}
-            disabled
-            leadingIcon={<PlusIcon />}
-          >
-            New role
-          </Button>
+          <div className="grid justify-items-end gap-1 max-sm:justify-items-stretch">
+            <Button
+              aria-describedby={NEW_ROLE_HINT_ID}
+              disabled
+              leadingIcon={<PlusIcon />}
+            >
+              New role
+            </Button>
+            <AdminUnavailableHint id={NEW_ROLE_HINT_ID}>
+              Creating roles is not available yet.
+            </AdminUnavailableHint>
+          </div>
         }
         description="See what each admin role can do and who holds it."
         title="Roles & permissions"
       />
-      <AdminUnavailableHint id={NEW_ROLE_HINT_ID}>
-        Creating and editing roles needs a role-management API.
-      </AdminUnavailableHint>
       <Card>
         <DataTable
           caption="Admin roles"
@@ -192,7 +195,7 @@ export function AdminRolesScreen({
             <div>
               <CardTitle>Permission matrix</CardTitle>
               <CardDescription>
-                Read-only overview of what the backend reports for each role.
+                Read-only overview of each role&apos;s permissions.
               </CardDescription>
             </div>
           </CardHeader>
@@ -212,8 +215,8 @@ export function AdminRolesScreen({
         </Card>
       ) : null}
       <Alert variant="info">
-        System roles come with the platform. Which permissions each role grants
-        is defined by the backend.
+        System roles come with the platform. Their permissions can&apos;t be
+        changed here.
       </Alert>
     </section>
   );

@@ -78,6 +78,26 @@ export function formatAdminDateTime(
   return `${date} · ${time}${zone ? " UTC" : ""}`;
 }
 
+const utcDayMonth = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+
+/**
+ * "25 Nov 10:32" (reference table cells): no year or zone, so dense list
+ * columns stay on one line. Pair it with the full form for assistive
+ * technology (`AdminDateTime short` does).
+ */
+export function formatAdminShortDateTime(
+  value: string | null | undefined,
+): string | undefined {
+  const timestamp = parseAdminTimestamp(value);
+  return timestamp === undefined
+    ? undefined
+    : `${utcDayMonth.format(timestamp)} ${utcTime.format(timestamp)}`;
+}
+
 /** "10:32" (UTC) for a zone-qualified timestamp, within a known UTC day. */
 export function formatAdminTime(
   value: string | null | undefined,

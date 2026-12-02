@@ -6,6 +6,7 @@ import { Avatar, Badge, type TableColumn } from "@template/ui-core";
 import type { ReactNode } from "react";
 import {
   AdminDateTime,
+  AdminReference,
   AdminForbidden,
   AdminKpiCard,
   AdminKpiGrid,
@@ -68,26 +69,21 @@ function kycColumns(
     },
     { cell: (item) => optionalText(item.provider), header: "Provider" },
     {
-      cell: (item) =>
-        item.providerReference ? (
-          <span className="font-mono break-all">{item.providerReference}</span>
-        ) : (
-          <AdminNotAvailable />
-        ),
+      cell: (item) => <AdminReference value={item.providerReference} />,
       header: "Provider ref.",
     },
     {
-      cell: (item) => <AdminDateTime value={item.startedAt} />,
+      cell: (item) => <AdminDateTime short value={item.startedAt} />,
       className: "whitespace-nowrap",
       header: "Started",
     },
     {
-      cell: (item) => <AdminDateTime value={item.submittedAt} />,
+      cell: (item) => <AdminDateTime short value={item.submittedAt} />,
       className: "whitespace-nowrap",
       header: "Submitted",
     },
     {
-      cell: (item) => <AdminDateTime value={item.completedAt} />,
+      cell: (item) => <AdminDateTime short value={item.completedAt} />,
       className: "whitespace-nowrap",
       header: "Completed",
     },
@@ -105,6 +101,7 @@ function kycColumns(
         </Link>
       ),
       header: "Actions",
+      hideHeader: true,
       mobileLabel: "",
     });
   }
@@ -169,6 +166,7 @@ export function AdminKycScreen({
             state={verifications}
           />
         }
+        hideTitle
         title="Verifications"
         toolbar={
           <AdminKycFilterBar

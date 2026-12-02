@@ -111,7 +111,7 @@ export function PlansScreen({
         description="The plans customers can buy and admins can allocate."
         title={PLANS_PAGE_TITLE}
       />
-      <AdminListCard title="All plans">
+      <AdminListCard hideTitle title="All plans">
         <BillingListTable
           caption="Plans"
           columns={planColumns((plan) => setEditor({ mode: "edit", plan }))}
@@ -212,6 +212,7 @@ export function planColumns(
         </Button>
       ),
       header: "Actions",
+      hideHeader: true,
       mobileLabel: "",
     },
   ];

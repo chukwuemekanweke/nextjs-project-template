@@ -1,8 +1,10 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   Badge,
   Button,
+  DownloadIcon,
   type BadgeTone,
   type TableColumn,
 } from "@template/ui-core";
@@ -105,12 +107,13 @@ export function AuditScreen({
           <ActionWithReason
             availability={exportAction}
             label="Export CSV"
+            leadingIcon={<DownloadIcon />}
             onRequest={
               onAction ? () => onAction({ type: "exportCsv" }) : undefined
             }
           />
         }
-        description="Immutable administrative events, actors, resources and reported outcomes."
+        description="Every administrative action, who did it and why."
         title="Audit history"
       />
       <AdminListCard
@@ -121,12 +124,16 @@ export function AuditScreen({
             state={model}
           />
         }
+        hideTitle
         title="Events"
         toolbar={
           <AdminFilterBar label="Audit filters">
             <AdminSearchFilter
+              className="md:max-w-[320px]"
+              hideLabel
+              label="Search audit history"
               onChange={wired ? (query) => changeFilters({ query }) : undefined}
-              placeholder="Actor, action or resource"
+              placeholder="Search actor, target or reason"
               value={filters.query}
             />
             <AdminRangeFilter
@@ -178,11 +185,13 @@ export function AuditScreen({
 function ActionWithReason({
   availability,
   label,
+  leadingIcon,
   onRequest,
   variant = "secondary",
 }: Readonly<{
   availability: AdminActionAvailability;
   label: string;
+  leadingIcon?: ReactNode;
   onRequest?: () => void;
   variant?: "secondary" | "ghost";
 }>) {
@@ -197,6 +206,7 @@ function ActionWithReason({
     <div className="grid justify-items-end gap-1">
       <Button
         disabled={Boolean(reason) || pending}
+        leadingIcon={leadingIcon}
         loading={pending}
         onClick={onRequest}
         size="sm"
@@ -253,6 +263,7 @@ function auditColumns(
     {
       align: "right",
       header: "Actions",
+      hideHeader: true,
       cell: (row) => (
         <ActionWithReason
           availability={row.detailAction}

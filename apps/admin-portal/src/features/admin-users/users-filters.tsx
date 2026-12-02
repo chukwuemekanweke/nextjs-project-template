@@ -1,10 +1,12 @@
 "use client";
 
-import { Button, FormField, SearchInput, Select } from "@template/ui-core";
+import { Button } from "@template/ui-core";
 import { useId } from "react";
 import {
   ADMIN_FILTERS_UNAVAILABLE,
+  AdminChipSelect,
   AdminFilterBar,
+  AdminListSearch,
   AdminUnavailableHint,
   type AdminOption,
 } from "@/components/admin-patterns";
@@ -32,43 +34,28 @@ const kycOptions: readonly AdminOption[] = ADMIN_KYC_STATUSES.map((status) => ({
   value: status,
 }));
 
-function FilterSelect({
-  describedBy,
-  disabled,
+/** Reference filter chip ("Status: Any"); "any" is the all choice. */
+function FilterChip({
+  disabledReason,
   label,
   onChange,
   options,
   value,
 }: Readonly<{
-  describedBy?: string;
-  disabled: boolean;
+  disabledReason?: string;
   label: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   options: readonly AdminOption[];
   value: string;
 }>) {
-  const id = useId();
   return (
-    <FormField
-      className="min-w-[150px] flex-[1_1_150px]"
-      inputId={id}
+    <AdminChipSelect
+      disabledReason={disabledReason}
       label={label}
-    >
-      <Select
-        aria-describedby={describedBy}
-        disabled={disabled}
-        id={id}
-        onChange={(event) => onChange(event.target.value)}
-        value={value}
-      >
-        <option value="any">Any</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
-    </FormField>
+      onChange={onChange}
+      options={[{ label: "Any", value: "any" }, ...options]}
+      value={value}
+    />
   );
 }
 
@@ -127,77 +114,62 @@ export function AdminUserFilterBar({
     }
   }
 
+  // Inert chips carry their reason (tooltip and description); the line
+  // below repeats it once for sighted users.
+  const reason = inert ? ADMIN_FILTERS_UNAVAILABLE : undefined;
+  const optionsReason = (available: boolean) =>
+    reason ?? (available ? undefined : ADMIN_FILTERS_UNAVAILABLE);
+
   return (
     <div className="grid gap-2">
       <AdminFilterBar label="User filters">
-        <FormField
-          className="flex-[2_1_240px]"
-          inputId={`${id}-q`}
-          label="Search"
-        >
-          <SearchInput
-            aria-describedby={describedBy}
-            className="md:max-w-none"
-            disabled={inert}
-            id={`${id}-q`}
-            onChange={(event) => change("query", event.target.value)}
-            placeholder="Name, email or ID"
-            value={filters.query}
-          />
-        </FormField>
-        <FilterSelect
+        <AdminListSearch
           describedBy={describedBy}
-          disabled={inert || !supportsKyc}
+          label="Search users"
+          onChange={inert ? undefined : (query) => change("query", query)}
+          placeholder="Search name, email or ID"
+          value={filters.query}
+        />
+        <FilterChip
+          disabledReason={optionsReason(true)}
           label="Status"
           onChange={(value) => change("status", parseStatusFilter(value))}
           options={statusOptions}
           value={filters.status}
         />
-        <FilterSelect
-          describedBy={describedBy}
-          disabled={inert}
+        <FilterChip
+          disabledReason={optionsReason(supportsKyc)}
           label="KYC"
           onChange={(value) => change("kyc", parseKycFilter(value))}
           options={kycOptions}
           value={filters.kyc}
         />
-        <FilterSelect
-          describedBy={describedBy}
-          disabled={inert || !roleOptions}
+        <FilterChip
+          disabledReason={optionsReason(Boolean(roleOptions))}
           label="Role"
           onChange={(value) => change("role", value)}
           options={roleOptions ?? []}
           value={filters.role}
         />
-        <FilterSelect
-          describedBy={describedBy}
-          disabled={inert || !planOptions}
+        <FilterChip
+          disabledReason={optionsReason(Boolean(planOptions))}
           label="Plan"
           onChange={(value) => change("plan", value)}
           options={planOptions ?? []}
           value={filters.plan}
         />
-        <FormField
-          className="min-w-[150px] flex-[1_1_150px]"
-          inputId={`${id}-sort`}
+        <AdminChipSelect
+          disabledReason={optionsReason(supportsSort)}
           label="Sort"
-        >
-          <Select
-            aria-describedby={describedBy}
-            disabled={inert || !supportsSort}
-            id={`${id}-sort`}
-            onChange={(event) => changeSort(event.target.value)}
-            value={filters.sort}
-          >
-            {ADMIN_USER_SORTS.map((sort) => (
-              <option key={sort} value={sort}>
-                {adminUserSortLabels[sort]}
-              </option>
-            ))}
-          </Select>
-        </FormField>
+          onChange={changeSort}
+          options={ADMIN_USER_SORTS.map((sort) => ({
+            label: adminUserSortLabels[sort],
+            value: sort,
+          }))}
+          value={filters.sort}
+        />
         {onFiltersChange && hasActiveUserFilters(filters) ? (
-          <Button onClick={clearFilters} variant="ghost">
+          <Button onClick={clearFilters} size="sm" variant="ghost">
             Clear filters
           </Button>
         ) : null}

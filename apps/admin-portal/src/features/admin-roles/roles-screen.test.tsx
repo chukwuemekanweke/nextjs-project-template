@@ -56,7 +56,7 @@ describe("AdminRolesScreen", () => {
     expect(markup).toMatch(
       /<button[^>]*aria-describedby="admin-roles-new-hint"[^>]*disabled=""/,
     );
-    expect(markup).toContain("needs a role-management API");
+    expect(markup).toContain("Creating roles is not available yet.");
   });
 
   it("renders a read-only permission matrix with text states", () => {

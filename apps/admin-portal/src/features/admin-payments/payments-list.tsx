@@ -8,19 +8,21 @@ import {
   Button,
   FormField,
   Input,
-  SearchInput,
   formatMinorUnits,
   type TableColumn,
 } from "@template/ui-core";
 import {
+  AdminDateTime,
   AdminFilterBar,
   AdminForbidden,
   AdminListCard,
+  AdminListSearch,
   AdminRangeFilter,
+  AdminReference,
+  AdminUnavailableHint,
 } from "@/components/admin-patterns";
 import {
   UNAVAILABLE_FILTER_DESCRIPTION,
-  formatUtcDateTime,
   optionsUnavailableText,
   readyOptions,
   type AdminListState,
@@ -150,115 +152,128 @@ export function PaymentsScreen({
         title={PAYMENTS_PAGE_TITLE}
       />
       <AdminListCard
+        hideTitle
         title="Transactions"
         toolbar={
-          <AdminFilterBar label="Payment filters">
-            <FormField
-              className="min-w-[220px] flex-[2_1_260px]"
-              descriptionId={filterReason ? searchHintId : undefined}
-              hint={filterReason}
-              inputId={`${id}-search`}
-              label="Search"
-            >
-              <SearchInput
-                aria-describedby={filterReason ? searchHintId : undefined}
-                disabled={!change}
-                id={`${id}-search`}
+          <div className="grid gap-2">
+            <AdminFilterBar label="Payment filters">
+              <AdminListSearch
+                describedBy={filterReason ? searchHintId : undefined}
+                label="Search payments"
                 maxLength={PAYMENT_SEARCH_MAX_LENGTH}
-                onChange={(event) => change?.({ query: event.target.value })}
+                onChange={change ? (query) => change({ query }) : undefined}
                 placeholder="Merchant or provider reference"
                 value={filters.query}
               />
-            </FormField>
-            <AdminRangeFilter
-              disabled={!change}
-              disabledReason={filterReason}
-              label="Created"
-              onChange={change ? (range) => change({ range }) : undefined}
-              onSelectCustom={
-                change ? () => change({ range: "custom" }) : undefined
-              }
-              value={filters.range}
-            />
-            {filters.range === "custom" ? (
-              <>
-                <FormField inputId={`${id}-from`} label="Start date (UTC)">
-                  <Input
-                    disabled={!change}
-                    id={`${id}-from`}
-                    max={filters.to || undefined}
-                    onChange={(event) => change?.({ from: event.target.value })}
-                    type="date"
-                    value={filters.from}
-                  />
-                </FormField>
-                <FormField inputId={`${id}-to`} label="End date (UTC)">
-                  <Input
-                    disabled={!change}
-                    id={`${id}-to`}
-                    min={filters.from || undefined}
-                    onChange={(event) => change?.({ to: event.target.value })}
-                    type="date"
-                    value={filters.to}
-                  />
-                </FormField>
-              </>
+              <AdminRangeFilter
+                disabled={!change}
+                disabledReason={filterReason}
+                label="Created"
+                onChange={change ? (range) => change({ range }) : undefined}
+                onSelectCustom={
+                  change ? () => change({ range: "custom" }) : undefined
+                }
+                value={filters.range}
+              />
+              {filters.range === "custom" ? (
+                <>
+                  <FormField
+                    className="[&>label]:sr-only"
+                    inputId={`${id}-from`}
+                    label="Start date (UTC)"
+                  >
+                    <Input
+                      disabled={!change}
+                      id={`${id}-from`}
+                      max={filters.to || undefined}
+                      onChange={(event) =>
+                        change?.({ from: event.target.value })
+                      }
+                      type="date"
+                      value={filters.from}
+                    />
+                  </FormField>
+                  <FormField
+                    className="[&>label]:sr-only"
+                    inputId={`${id}-to`}
+                    label="End date (UTC)"
+                  >
+                    <Input
+                      disabled={!change}
+                      id={`${id}-to`}
+                      min={filters.from || undefined}
+                      onChange={(event) => change?.({ to: event.target.value })}
+                      type="date"
+                      value={filters.to}
+                    />
+                  </FormField>
+                </>
+              ) : null}
+              <FilterSelect
+                disabledReason={
+                  filterReason ??
+                  optionsUnavailableText(providerOptions, "Providers")
+                }
+                id={`${id}-provider`}
+                label="Provider"
+                onChange={
+                  change ? (provider) => change({ provider }) : undefined
+                }
+                options={optionsWithSelectedId(
+                  providerOptions,
+                  filters.provider,
+                  "provider",
+                )}
+                value={filters.provider}
+              />
+              <FilterSelect
+                disabledReason={
+                  filterReason ??
+                  optionsUnavailableText(currencyOptions, "Currencies")
+                }
+                id={`${id}-currency`}
+                label="Currency"
+                onChange={
+                  change ? (currency) => change({ currency }) : undefined
+                }
+                options={optionsWithSelectedId(
+                  currencyOptions,
+                  filters.currency,
+                  "currency",
+                )}
+                value={filters.currency}
+              />
+              <FilterSelect
+                disabledReason={filterReason}
+                id={`${id}-intent`}
+                label="Intent"
+                onChange={
+                  change
+                    ? (intent) => change({ intent: parsePaymentIntent(intent) })
+                    : undefined
+                }
+                options={paymentIntentFilterOptions}
+                value={filters.intent}
+              />
+              <FilterSelect
+                disabledReason={filterReason}
+                id={`${id}-status`}
+                label="Status"
+                onChange={
+                  change
+                    ? (status) => change({ status: parsePaymentStatus(status) })
+                    : undefined
+                }
+                options={paymentStatusFilterOptions}
+                value={filters.status}
+              />
+            </AdminFilterBar>
+            {filterReason ? (
+              <AdminUnavailableHint id={searchHintId}>
+                {filterReason}
+              </AdminUnavailableHint>
             ) : null}
-            <FilterSelect
-              disabledReason={
-                filterReason ??
-                optionsUnavailableText(providerOptions, "Providers")
-              }
-              id={`${id}-provider`}
-              label="Provider"
-              onChange={change ? (provider) => change({ provider }) : undefined}
-              options={optionsWithSelectedId(
-                providerOptions,
-                filters.provider,
-                "provider",
-              )}
-              value={filters.provider}
-            />
-            <FilterSelect
-              disabledReason={
-                filterReason ??
-                optionsUnavailableText(currencyOptions, "Currencies")
-              }
-              id={`${id}-currency`}
-              label="Currency"
-              onChange={change ? (currency) => change({ currency }) : undefined}
-              options={optionsWithSelectedId(
-                currencyOptions,
-                filters.currency,
-                "currency",
-              )}
-              value={filters.currency}
-            />
-            <FilterSelect
-              disabledReason={filterReason}
-              id={`${id}-intent`}
-              label="Intent"
-              onChange={
-                change
-                  ? (intent) => change({ intent: parsePaymentIntent(intent) })
-                  : undefined
-              }
-              options={paymentIntentFilterOptions}
-              value={filters.intent}
-            />
-            <FilterSelect
-              disabledReason={filterReason}
-              id={`${id}-status`}
-              label="Status"
-              onChange={
-                change
-                  ? (status) => change({ status: parsePaymentStatus(status) })
-                  : undefined
-              }
-              options={paymentStatusFilterOptions}
-              value={filters.status}
-            />
-          </AdminFilterBar>
+          </div>
         }
       >
         <BillingListTable
@@ -314,11 +329,7 @@ export function paymentColumns(
 ): TableColumn<AdminPaymentRow>[] {
   const columns: TableColumn<AdminPaymentRow>[] = [
     {
-      cell: (row) => (
-        <span className="text-fg font-mono break-all">
-          {row.merchantReference}
-        </span>
-      ),
+      cell: (row) => <AdminReference value={row.merchantReference} />,
       header: "Reference",
     },
     {
@@ -326,7 +337,7 @@ export function paymentColumns(
         row.ownerDisplayName ? (
           <span className="text-fg font-medium">{row.ownerDisplayName}</span>
         ) : row.ownerId ? (
-          <span className="font-mono break-all">{row.ownerId}</span>
+          <AdminReference value={row.ownerId} />
         ) : (
           <NotAvailable />
         ),
@@ -350,13 +361,13 @@ export function paymentColumns(
       header: "Status",
     },
     {
-      cell: (row) => <UtcTime value={row.createdAtUtc} />,
+      cell: (row) => <AdminDateTime short value={row.createdAtUtc} />,
       header: "Created",
     },
     {
       cell: (row) =>
         row.completedAtUtc ? (
-          <UtcTime value={row.completedAtUtc} />
+          <AdminDateTime short value={row.completedAtUtc} />
         ) : (
           <NotAvailable label="Not completed" />
         ),
@@ -375,19 +386,9 @@ export function paymentColumns(
         </Link>
       ),
       header: "Actions",
+      hideHeader: true,
       mobileLabel: "",
     });
   }
   return columns;
-}
-
-function UtcTime({ value }: Readonly<{ value: string }>) {
-  const text = formatUtcDateTime(value);
-  return text ? (
-    <time className="whitespace-nowrap" dateTime={value}>
-      {text}
-    </time>
-  ) : (
-    <NotAvailable />
-  );
 }

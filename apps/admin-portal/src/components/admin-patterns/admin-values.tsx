@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   formatAdminDate,
   formatAdminDateTime,
+  formatAdminShortDateTime,
   formatAdminTime,
 } from "./admin-dates";
 
@@ -33,11 +34,17 @@ export function AdminNotAvailable() {
  */
 export function AdminDateTime({
   dateOnly = false,
+  short = false,
   timeOnly = false,
   value,
   zone = "visible",
 }: Readonly<{
   dateOnly?: boolean;
+  /**
+   * Reference table cell: "25 Nov 10:32" on screen; the full UTC timestamp
+   * is announced and shown on hover.
+   */
+  short?: boolean;
   /** "08:10" within a UTC day the surrounding heading names. */
   timeOnly?: boolean;
   value: string | null | undefined;
@@ -55,6 +62,15 @@ export function AdminDateTime({
   if (!formatted || !value) {
     return <AdminNotAvailable />;
   }
+  if (short && !dateOnly && !timeOnly) {
+    const full = formatAdminDateTime(value);
+    return (
+      <time className="whitespace-nowrap" dateTime={value} title={full}>
+        <span aria-hidden="true">{formatAdminShortDateTime(value)}</span>
+        <span className="sr-only">{full}</span>
+      </time>
+    );
+  }
   return (
     <time dateTime={value}>
       {formatted}
@@ -62,6 +78,30 @@ export function AdminDateTime({
         <span className="sr-only"> UTC</span>
       ) : null}
     </time>
+  );
+}
+
+/**
+ * A provider or system reference in mono. Long values show their start and
+ * end ("vrf_8f21…a9", reference tables); the full value is announced and
+ * shown on hover. Missing values render as `AdminNotAvailable`.
+ */
+export function AdminReference({
+  value,
+}: Readonly<{ value: string | null | undefined }>) {
+  if (!value) return <AdminNotAvailable />;
+  const short =
+    value.length > 14 ? `${value.slice(0, 8)}…${value.slice(-4)}` : value;
+  if (short === value) {
+    return (
+      <span className="font-mono text-[13px] whitespace-nowrap">{value}</span>
+    );
+  }
+  return (
+    <span className="font-mono text-[13px] whitespace-nowrap" title={value}>
+      <span aria-hidden="true">{short}</span>
+      <span className="sr-only">{value}</span>
+    </span>
   );
 }
 

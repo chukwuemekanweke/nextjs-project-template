@@ -273,3 +273,43 @@ export function AdminSearchFilter({
     </FormField>
   );
 }
+
+/**
+ * Reference list-toolbar search (`.search`, at most 320px): the label is
+ * announced but not drawn, like the reference placeholder-only field.
+ * Inert without `onChange`; `describedBy` links the visible reason.
+ */
+export function AdminListSearch({
+  describedBy,
+  label,
+  maxLength,
+  onChange,
+  placeholder,
+  value,
+}: Readonly<{
+  describedBy?: string;
+  label: string;
+  maxLength?: number;
+  onChange?: (value: string) => void;
+  placeholder: string;
+  value: string;
+}>) {
+  const id = useId();
+  return (
+    <div className="min-w-[200px] flex-[1_1_240px] md:max-w-[320px]">
+      <label className="sr-only" htmlFor={id}>
+        {label}
+      </label>
+      <SearchInput
+        aria-describedby={describedBy}
+        className="md:max-w-none"
+        disabled={!onChange}
+        id={id}
+        maxLength={maxLength}
+        onChange={(event) => onChange?.(event.target.value)}
+        placeholder={placeholder}
+        value={value}
+      />
+    </div>
+  );
+}
