@@ -1,19 +1,22 @@
 import {
+  isValidUtcDateRange,
   parseAdminRangePreset,
-  type AdminRangePreset,
+  type AdminReportingRange,
 } from "@/components/admin-patterns";
 import type { BadgeTone } from "@template/ui-core";
+import type {
+  AdminPaymentIntent,
+  AdminPaymentStatus,
+} from "@template/api-client/admin-payments";
 import type { StatusPresentation } from "../admin-billing-shared/billing-model";
 import type { BillingTimelineEvent } from "../admin-billing-shared/billing-sections";
 
 /*
  * Admin payment transactions view model (ADM-PAYMENTS, ADM-PAYMENT-DETAIL).
  *
- * These are local presentation types: there is no admin payments contract
- * in `@template/api-client` (DR-070) and the customer wallet/billing reads
- * are not admin inventories. A future adapter (CAF-FE-014) maps the admin
- * API into these types without inventing values; a field the source does
- * not return stays `null` and renders "Not available", never zero.
+ * These are local presentation types mapped by CAF-FE-012 from the admin
+ * payment reads. A field the source does not return stays `null` and renders
+ * "Not available", never zero.
  */
 
 /** One payment transaction row (reference payments table). */
@@ -25,7 +28,7 @@ export type AdminPaymentRow = Readonly<{
   ownerDisplayName: string | null;
   ownerId: string | null;
   providerName: string;
-  /** Raw intent, for example `SubscriptionPurchase` or `WalletTopUp`. */
+  /** Raw backend intent (`Subscription` or `WalletTopUp`). */
   intent: string;
   /** Whole minor currency units. */
   amount: number | string;
@@ -67,8 +70,16 @@ export type AdminPaymentProviderEvent = Readonly<{
 
 export type AdminPaymentDetail = AdminPaymentRow &
   Readonly<{
-    tenantName: string | null;
+    tenantId: string;
+    initiatedByUserId: string;
+    amountPaid: number | string | null;
     paymentMethodType: string | null;
+    updatedAtUtc: string;
+    failedAtUtc: string | null;
+    expiresAtUtc: string | null;
+    lastStatusCheckAtUtc: string | null;
+    statusReason: string | null;
+    failureReason: string | null;
     fulfillment: AdminPaymentFulfillment;
     /** `null` when the source keeps no status history. */
     statusHistory: readonly BillingTimelineEvent[] | null;
@@ -101,6 +112,7 @@ export function describePaymentStatus(status: string): StatusPresentation {
 /** Filterable status values (raw), labelled as in the table. */
 export const paymentStatusFilterOptions = [
   { label: "Successful", value: "Succeeded" },
+  { label: "Pending initiation", value: "PendingInitiation" },
   { label: "Pending", value: "Initiated" },
   { label: "Failed", value: "Failed" },
   { label: "Underpaid", value: "Underpaid" },
@@ -109,8 +121,7 @@ export const paymentStatusFilterOptions = [
 ] as const;
 
 const PAYMENT_INTENTS: Readonly<Record<string, string>> = {
-  SubscriptionPurchase: "Subscription purchase",
-  SubscriptionRenewal: "Renewal",
+  Subscription: "Subscription",
   WalletTopUp: "Wallet top-up",
 };
 
@@ -122,6 +133,22 @@ export function paymentIntentLabel(intent: string): string {
 export const paymentIntentFilterOptions = Object.entries(PAYMENT_INTENTS).map(
   ([value, label]) => ({ label, value }),
 );
+
+export function parsePaymentIntent(
+  value: string,
+): AdminPaymentFilters["intent"] {
+  return value in PAYMENT_INTENTS
+    ? (value as AdminPaymentFilters["intent"])
+    : "";
+}
+
+export function parsePaymentStatus(
+  value: string,
+): AdminPaymentFilters["status"] {
+  return paymentStatusFilterOptions.some((option) => option.value === value)
+    ? (value as AdminPaymentFilters["status"])
+    : "";
+}
 
 export function paymentMethodLabel(paymentMethodType: string): string {
   if (paymentMethodType === "PaymentLink") return "Hosted checkout";
@@ -201,29 +228,35 @@ export const PAYMENT_SEARCH_MAX_LENGTH = 100;
 /** Search plus the five reference filters; `""` means "Any". */
 export type AdminPaymentFilters = Readonly<{
   query: string;
-  range: AdminRangePreset;
+  range: AdminReportingRange;
+  from: string;
+  to: string;
   provider: string;
   currency: string;
-  intent: string;
-  status: string;
+  intent: AdminPaymentIntent | "";
+  status: AdminPaymentStatus | "";
 }>;
 
 export const DEFAULT_PAYMENT_FILTERS: AdminPaymentFilters = {
   currency: "",
+  from: "",
   intent: "",
   provider: "",
   query: "",
   range: "30d",
   status: "",
+  to: "",
 };
 
 const FILTER_PARAMS = {
-  currency: "currency",
+  currency: "currencyId",
+  from: "from",
   intent: "intent",
-  provider: "provider",
+  provider: "providerId",
   query: "q",
   range: "range",
   status: "status",
+  to: "to",
 } as const satisfies Record<keyof AdminPaymentFilters, string>;
 
 type SearchParamsLike = Readonly<{ get(name: string): string | null }>;
@@ -242,17 +275,26 @@ export function parsePaymentFilters(
 ): AdminPaymentFilters {
   const status = cleanText(params.get(FILTER_PARAMS.status));
   const intent = cleanText(params.get(FILTER_PARAMS.intent));
+  const from = cleanText(params.get(FILTER_PARAMS.from));
+  const to = cleanText(params.get(FILTER_PARAMS.to));
+  const custom = params.get(FILTER_PARAMS.range) === "custom";
+  const validCustom = custom && isValidUtcDateRange({ start: from, end: to });
   return {
-    currency: cleanText(params.get(FILTER_PARAMS.currency)).toUpperCase(),
-    intent: intent in PAYMENT_INTENTS ? intent : "",
-    provider: cleanText(params.get(FILTER_PARAMS.provider)),
+    currency: cleanText(
+      params.get(FILTER_PARAMS.currency) ?? params.get("currency"),
+    ),
+    from: validCustom ? from : "",
+    intent: parsePaymentIntent(intent),
+    provider: cleanText(
+      params.get(FILTER_PARAMS.provider) ?? params.get("provider"),
+    ),
     query: cleanText(params.get(FILTER_PARAMS.query)),
-    range:
-      parseAdminRangePreset(params.get(FILTER_PARAMS.range)) ??
-      DEFAULT_PAYMENT_FILTERS.range,
-    status: paymentStatusFilterOptions.some((option) => option.value === status)
-      ? status
-      : "",
+    range: validCustom
+      ? "custom"
+      : (parseAdminRangePreset(params.get(FILTER_PARAMS.range)) ??
+        DEFAULT_PAYMENT_FILTERS.range),
+    status: parsePaymentStatus(status),
+    to: validCustom ? to : "",
   };
 }
 
@@ -264,6 +306,9 @@ export function paymentFiltersToSearchParams(
   for (const key of Object.keys(
     FILTER_PARAMS,
   ) as (keyof AdminPaymentFilters)[]) {
+    if ((key === "from" || key === "to") && filters.range !== "custom") {
+      continue;
+    }
     const value = cleanText(filters[key]);
     if (value && value !== DEFAULT_PAYMENT_FILTERS[key]) {
       params.set(FILTER_PARAMS[key], value);

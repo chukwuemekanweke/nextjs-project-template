@@ -157,16 +157,13 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-009 — Implement admin KYC monitoring screens](https://trello.com/c/idWAB1hT/10-caf-fe-009-implement-admin-kyc-monitoring-screens)
 - **Affected actions:** `ADM-KYC.read-kyc-summary`, `ADM-KYC.read-kyc-verifications`, `ADM-KYC.filter-kyc-verifications`, `ADM-KYC.paginate-kyc-verifications`, `ADM-KYC-DETAIL.read-kyc-verification`, `ADM-KYC-DETAIL.refresh-kyc-status`.
 
-### <a id="gap-017-008"></a>GAP-017-008: Admin payments list/detail exist; frontend preview-only
+### <a id="gap-017-008"></a>GAP-017-008: Resolved — admin payment transactions are live
 
-- **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** frontend.
-- **Observed:** GET /admin/payments (cursor/limit, filters) and /admin/payments/{id} (payments.read). Preview model paginates by page reset; backend is cursor-based.
-- **Desired:** Adapter (CAF-FE-014) with cursor pagination.
-- **Evidence:** `apps/admin-portal/src/features/admin-payments/payments-model.ts`.
-- **Prerequisite:** None.
-- **Acceptance criteria:** Null fields render 'Not available', never zero.
-- **Tests:** Operation + composition tests.
-- **Sequencing:** After dashboard.
+- **Resolution:** CAF-FE-012 added the handwritten list/detail/provider client, opaque-cursor React Query integration, authenticated BFF routes, and live `/payments` list/detail routes.
+- **Contract:** Server-side search and filters use backend IDs and exact wire enums. Inclusive UTC URL days become the backend half-open timestamp predicate; no totals or numeric cursors are invented.
+- **Safety:** Null fields remain unavailable, decimal minor-unit values are preserved, fulfillment stays independent from payment status, and detail renders no raw provider payloads.
+- **Evidence:** `docs/architecture/admin-payment-transactions.md`, `packages/api-client/src/admin-payments/`, `packages/api-react/src/admin-payments/`, `apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx`.
+- **Tests:** Operation serialization, infinite cursor/cancellation, URL/UTC helpers, mapper/redaction, screen states, navigation and production-boundary tests.
 - **Existing tickets:** [CAF-FE-012 — Build admin payment transactions and detail pages](https://trello.com/c/pcUv381R/14-caf-fe-012-build-admin-payment-transactions-and-detail-pages)
 - **Affected actions:** `ADM-PAYMENT-DETAIL.read-payment`, `ADM-PAYMENTS.read-payments`, `ADM-PAYMENTS.filter-payments`, `ADM-PAYMENTS.paginate-payments`.
 

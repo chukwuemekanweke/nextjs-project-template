@@ -27,6 +27,7 @@ export const adminNavigation: readonly {
     items: [
       { label: "Users", href: "/users" },
       { label: "KYC monitoring", href: "/kyc" },
+      { label: "Payments", href: "/payments" },
     ],
   },
 ];
@@ -45,10 +46,18 @@ const adminBreadcrumbTrails: Readonly<
     { label: "Active users" },
   ],
   "/kyc": [{ label: "Operations" }, { label: "KYC monitoring" }],
+  "/payments": [{ label: "Operations" }, { label: "Payments" }],
   "/users": [{ label: "Operations" }, { label: "Users" }],
 };
 
 export function adminBreadcrumbs(pathname: string): readonly BreadcrumbItem[] {
+  if (pathname.startsWith("/payments/")) {
+    return [
+      { label: "Operations" },
+      { href: "/payments", label: "Payments" },
+      { label: "Payment details" },
+    ];
+  }
   if (pathname.startsWith("/users/")) {
     return [
       { label: "Operations" },

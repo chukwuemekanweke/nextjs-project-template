@@ -24,11 +24,12 @@ describe("admin navigation", () => {
     }
   });
 
-  it("publishes users and KYC but not unsupported operational screens", () => {
+  it("publishes users, KYC, and payments but not unsupported screens", () => {
     const labels = items.map(({ label }) => label);
     expect(labels).toContain("KYC monitoring");
     expect(labels).toContain("Users");
-    for (const label of ["Payments", "Invoices", "Audit history"]) {
+    expect(labels).toContain("Payments");
+    for (const label of ["Invoices", "Audit history"]) {
       expect(labels).not.toContain(label);
     }
   });
@@ -62,7 +63,7 @@ describe("adminBreadcrumbs", () => {
     ]);
   });
 
-  it("labels dashboard, users, KYC, and their detail routes", () => {
+  it("labels dashboard, users, KYC, payments, and detail routes", () => {
     expect(adminBreadcrumbs("/")).toEqual([{ label: "Dashboard" }]);
     expect(adminBreadcrumbs("/users")).toEqual([
       { label: "Operations" },
@@ -83,6 +84,15 @@ describe("adminBreadcrumbs", () => {
       { label: "Operations" },
       { href: "/kyc", label: "KYC monitoring" },
       { label: "Verification details" },
+    ]);
+    expect(adminBreadcrumbs("/payments")).toEqual([
+      { label: "Operations" },
+      { label: "Payments" },
+    ]);
+    expect(adminBreadcrumbs("/payments/payment-1")).toEqual([
+      { label: "Operations" },
+      { href: "/payments", label: "Payments" },
+      { label: "Payment details" },
     ]);
   });
 });

@@ -46,6 +46,7 @@ describe("AdminLayoutShell", () => {
         "/analytics/registrations",
         "/users",
         "/kyc",
+        "/payments",
         "#main-content",
       ]),
     );

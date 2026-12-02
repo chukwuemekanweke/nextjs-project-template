@@ -1,0 +1,39 @@
+# Admin payment transactions
+
+CAF-FE-012 publishes the read-only administrative payment inventory at
+`/payments` and `/payments/[paymentId]`. The browser uses same-origin BFF
+routes; only the server client forwards the authenticated administrator
+session to the backend.
+
+The wire contract was verified against backend revision
+`50834bb68381359faeabb1d2fc5f4b34d474491f`.
+
+## Contract
+
+- `GET /api/v1/admin/payments` is protected by `payments.read`, uses stable
+  descending `(CreatedAtUtc, TransactionId)` ordering, and returns an opaque
+  `nextCursor`. The UI appends pages with `getInfiniteQueryOptions`; it never
+  derives a numeric cursor, total, or client-side filtered result.
+- `GET /api/v1/admin/payments/{id}` returns the current status, bounded webhook
+  history, latest reconciliation timestamp, and an independent fulfillment
+  outcome. Payment success is never treated as proof of fulfillment.
+- `GET /api/v1/payment-providers` supplies authoritative provider IDs and
+  labels. There is no general currency directory endpoint; currency filters
+  use IDs observed in payment responses and retain a selected deep-link ID
+  even when it has not appeared in the loaded page.
+
+The shared inbound URL contract is
+`/payments?range=custom&from=YYYY-MM-DD&to=YYYY-MM-DD&providerId=<id>&currencyId=<id>&intent=<wire-enum>&status=<wire-enum>`.
+Legacy `provider` and `currency` aliases are read for existing links but all
+new links serialize the canonical ID parameter names. Preset and custom dates
+are inclusive UTC calendar dates; the backend receives a half-open timestamp
+range ending at midnight after the selected final day.
+
+## Money and diagnostics
+
+Backend decimal values are authoritative minor currency units. They remain
+`number | string`, are never parsed through binary floating point, and use the
+shared minor-unit formatter. Null monetary values remain unavailable rather
+than becoming zero. Detail rendering allowlists normalized diagnostic codes,
+safe failure summaries, webhook names/statuses, and timestamps; raw provider
+payloads and credentials are never returned by this contract or rendered.

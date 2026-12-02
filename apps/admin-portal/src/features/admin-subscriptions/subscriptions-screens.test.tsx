@@ -590,7 +590,6 @@ describe("production boundary", () => {
 
   it("billing features call no API client, hooks or BFF", () => {
     const featureRoots = [
-      "admin-payments",
       "admin-plans",
       "admin-subscriptions",
       "admin-billing-shared",
