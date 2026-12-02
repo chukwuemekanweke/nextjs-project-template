@@ -7986,5 +7986,46 @@
       "referenceCapture": "reference/6-emails/EmailAdminRoleChangedMobileDark.png",
       "implementationCapture": null
     }
-  ]
+  ],
+  "fidelityCorrection": {
+    "ticket": "FE-UI-021 (Trello)",
+    "verifiedOn": "2026-12-02",
+    "designRevision": "ad9386e",
+    "evidenceRoot": "C:/Work/Chidelu/qa-captures/fe-ui-021 (before/, after/, reference/); outside the repository",
+    "matrix": "admin-portal-fidelity-correction.md",
+    "captureEnvironment": "Vitest browser mode, Playwright Chromium, desktop 1440x900, tablet 834x1112, phone 390x844, light and dark; axe-core wcag2a/aa, wcag21a/aa, wcag22aa",
+    "captures": 149,
+    "axeViolationsAfter": 0,
+    "horizontalOverflowAfter": 0,
+    "screens": [
+      "active-users",
+      "allocate",
+      "audit",
+      "dashboard",
+      "forbidden",
+      "invoice-detail",
+      "invoices",
+      "kyc",
+      "kyc-detail",
+      "mobile-menu",
+      "payment-analytics",
+      "payment-detail",
+      "payments",
+      "plans",
+      "providers",
+      "reference-data",
+      "registrations",
+      "role-edit",
+      "roles",
+      "step-up",
+      "subscription-analytics",
+      "subscription-detail",
+      "subscriptions",
+      "system-health",
+      "user-detail",
+      "users"
+    ],
+    "resolvedDiscrepancies": ["DR-174"],
+    "updatedDiscrepancies": ["DR-084"]
+  }
 }

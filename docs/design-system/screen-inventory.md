@@ -1039,3 +1039,10 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Depends on:** FE-UI-006; admin users API
 - **Note:** Filter, sort and paging are exercised only on synthetic fixtures in tests; nothing is server-backed.
 - **Discrepancies:** [DR-071](./discrepancy-register.md#dr-071), [DR-120](./discrepancy-register.md#dr-120)
+
+## FE-UI-021 fidelity correction
+
+Every `ADM-*` screen was corrected to design revision `ad9386e` without
+changing its route, publication class or data source. Each `ADM-*` entry in
+`screen-inventory.json` carries `fidelityCorrection`; results are in
+[admin-portal-fidelity-correction.md](./admin-portal-fidelity-correction.md).

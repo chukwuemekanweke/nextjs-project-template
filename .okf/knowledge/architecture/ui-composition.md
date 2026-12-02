@@ -125,6 +125,16 @@ status: stable
   operation; a handler alone never enables one. Feature tests are colocated;
   `features/admin-preview-boundaries.test.ts` guards fixture imports and
   unpublished routes across features.
+  Fidelity conventions (Trello FE-UI-021,
+  `docs/design-system/admin-portal-fidelity-correction.md`): list toolbars
+  use an untitled `AdminListCard` (`hideTitle`), the hidden-label
+  `AdminListSearch` and `AdminChipSelect` chips; long ids use
+  `AdminReference`; table dates use `AdminDateTime short`; action columns use
+  `hideHeader`; status histories use `AdminTimeline`; KPI amounts use
+  `compactMoneyMetric` (exact amount stays announced) with
+  `withMetricContext`. `AdminDetailHeader` is a plain page header unless a
+  `leading` avatar makes it a profile card. Charts are dependency-free SVG
+  with axes, a roving-tabindex selection and a hidden data table.
 - Dashboard pages start with `DashboardHeader` on the page background, then
   cards. New work uses `Card` + `CardHeader` + `ListRow`/`KeyValueList`;
   existing pages still use `SectionHeader` + `SettingsRow`. Feature

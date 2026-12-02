@@ -118,6 +118,8 @@ Security (Trello FE-UI-008, roadmap FE-UI-017): `/security` is the only security
 
 The admin forbidden state (`ADM-FORBIDDEN`) is **not** a route: it renders inside the shell on the requested URL when an admitted administrator receives `403` from the backend. Trello FE-UI-012 added the reusable `AdminForbidden` and the presentation-only `AdminStepUpDialog` (no route, no live consumer yet; see [admin-patterns.md](./admin-patterns.md)); `/` is the redesigned overview with every panel unavailable until admin APIs exist (DR-110).
 
+Trello FE-UI-021 corrected design fidelity across every admin route and composition without adding a route or navigation item: the published routes above keep their paths, query keys and URL filters, and preview compositions stay unlinked. Per-screen results are in [admin-portal-fidelity-correction.md](./admin-portal-fidelity-correction.md).
+
 Invoice and receipt print layouts (`PrintInvoice`, `PrintReceipt`, Trello FE-UI-018) are **not** routes: the document sheet prints from its detail route with browser print CSS (the dashboard shell, page header and side cards are hidden). History rows, purchase detail and wallet rows gain no invoice or receipt links until the backend returns real document ids ([DR-160](./discrepancy-register.md#dr-160), [DR-162](./discrepancy-register.md#dr-162)).
 
 ## Existing routes and surfaces without a reference design
