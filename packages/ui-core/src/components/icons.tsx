@@ -33,6 +33,7 @@ import {
   Inbox,
   Info,
   KeyRound,
+  Landmark,
   Laptop,
   Layers,
   LayoutGrid,
@@ -143,6 +144,7 @@ export const KeyIcon = createIcon(KeyRound, "KeyIcon");
 export const LockIcon = createIcon(Lock, "LockIcon");
 export const FingerprintIcon = createIcon(Fingerprint, "FingerprintIcon");
 export const SmartphoneIcon = createIcon(Smartphone, "SmartphoneIcon");
+export const LandmarkIcon = createIcon(Landmark, "LandmarkIcon");
 export const LaptopIcon = createIcon(Laptop, "LaptopIcon");
 export const MonitorIcon = createIcon(Monitor, "MonitorIcon");
 export const GlobeIcon = createIcon(Globe, "GlobeIcon");
