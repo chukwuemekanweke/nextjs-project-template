@@ -68,6 +68,20 @@ describe("DataTable", () => {
       .toHaveTextContent("Actions");
   });
 
+  it("names a focusable scroll region only when asked", async () => {
+    const screen = await render(
+      <DataTable
+        caption="Payments"
+        columns={columns}
+        keyField={(row) => row.id}
+        rows={rows}
+        scrollRegion
+      />,
+    );
+    const region = screen.getByRole("region", { name: "Payments" });
+    await expect.element(region).toHaveAttribute("tabindex", "0");
+  });
+
   it("shows the empty state", async () => {
     const screen = await render(
       <DataTable

@@ -121,6 +121,7 @@ export function AdminListTable<Row>({
   return (
     <DataTable
       caption={caption}
+      scrollRegion
       columns={columns}
       empty={empty}
       error={error}

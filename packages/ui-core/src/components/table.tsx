@@ -73,6 +73,7 @@ export function DataTable<Row>({
   loadingLabel = "Loading records",
   loadingRows = 5,
   mobileLayout = "scroll",
+  scrollRegion = false,
   rows,
   variant = "standalone",
 }: Readonly<{
@@ -90,6 +91,12 @@ export function DataTable<Row>({
   loadingLabel?: string;
   loadingRows?: number;
   mobileLayout?: DataTableMobileLayout;
+  /**
+   * Makes the horizontal scroller a named, keyboard-focusable region
+   * (WCAG 2.1.1) for wide tables that may have no focusable cells. Adds one
+   * tab stop; needs `caption` for its name.
+   */
+  scrollRegion?: boolean;
   rows: readonly Row[];
   variant?: "standalone" | "embedded";
 }>) {
@@ -177,10 +184,15 @@ export function DataTable<Row>({
       {/* `relative`: the scroll region also contains absolutely positioned
           descendants (sr-only text), so they cannot widen the page. */}
       <div
+        aria-label={scrollRegion ? caption : undefined}
         className={cn(
           "relative overflow-x-auto",
+          scrollRegion &&
+            "focus-visible:outline-focus focus-visible:outline-2 focus-visible:-outline-offset-2",
           stack && "max-md:overflow-visible",
         )}
+        role={scrollRegion ? "region" : undefined}
+        tabIndex={scrollRegion ? 0 : undefined}
       >
         <table
           aria-busy={showLoading || undefined}

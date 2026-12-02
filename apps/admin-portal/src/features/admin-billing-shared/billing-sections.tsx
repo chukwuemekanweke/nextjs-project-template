@@ -179,6 +179,7 @@ export function BillingListTable<Row>({
     <>
       <DataTable
         caption={caption}
+        scrollRegion
         columns={columns}
         empty={
           <EmptyState
