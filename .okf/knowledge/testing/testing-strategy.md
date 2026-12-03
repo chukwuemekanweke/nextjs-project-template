@@ -85,8 +85,9 @@ durable boundaries and pure behavior rather than broad browser rendering:
   component could still expose stale state. Feature tests live beside their
   feature (`features/<feature>/*.test.tsx`); shared feature-composition
   helpers keep their own tests, and cross-feature boundary checks (fixture
-  imports, unpublished routes) live in one named test such as
-  `features/admin-preview-boundaries.test.ts`. Controlled screens are
+  imports, route inventory and live/demo isolation) live in one named test
+  such as `features/admin-preview-boundaries.test.ts`, which also renders
+  every demo route and asserts the indicator, disclosures and no `fetch`. Controlled screens are
   exercised in browser tests through a state-owning harness.
 
 Conventions: shared components get component tests and representative

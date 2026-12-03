@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { Badge, Tabs, type TableColumn } from "@template/ui-core";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   AdminForbidden,
   AdminListCard,
@@ -67,7 +67,7 @@ export function ReferenceDataScreen({
   }
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         title="Reference data"
         description="Countries, currencies and languages. Read-only here."
       />

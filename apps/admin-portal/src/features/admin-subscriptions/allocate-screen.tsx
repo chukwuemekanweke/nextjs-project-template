@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type FormEvent } from "react";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   Alert,
   ArrowLeftIcon,
@@ -62,6 +62,7 @@ export function AllocateScreen({
   durationOptions,
   error,
   initialDraft = EMPTY_ALLOCATION_DRAFT,
+  notice,
   onAllocate,
   onUserSearch,
   overlap,
@@ -76,6 +77,8 @@ export function AllocateScreen({
   /** Safe message from the caller's failed request. */
   error?: string | null;
   initialDraft?: AllocationDraft;
+  /** Feedback from the caller (for example a simulated allocation). */
+  notice?: ReactNode;
   onAllocate?: (intent: AllocationIntent) => void;
   /** Looks up users in a tenant; results arrive as `userResults`. */
   onUserSearch?: (tenantId: string, query: string) => void;
@@ -149,10 +152,11 @@ export function AllocateScreen({
           Subscriptions
         </Link>
       ) : null}
-      <DashboardHeader
+      <AdminPageHeader
         description="Grant a plan without a payment. Allocations are complimentary and never count as revenue."
         title={ALLOCATE_PAGE_TITLE}
       />
+      {notice}
       <div className="grid items-start gap-5 md:gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader>

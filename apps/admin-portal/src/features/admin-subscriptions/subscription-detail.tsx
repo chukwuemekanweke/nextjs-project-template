@@ -1,7 +1,11 @@
 "use client";
 
+import {
+  ScopedIntegrationIndicator,
+  ScopedSampleDisclosure,
+} from "@/components/integration-status";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import {
   Card,
   CardContent,
@@ -61,12 +65,15 @@ const NOT_REPORTED: AdminMetric = {
 export function SubscriptionDetailScreen({
   backHref,
   busyAction,
+  notice,
   onAction,
   onRetry,
   ownerHref,
   state,
 }: Readonly<{
   backHref?: string;
+  /** Feedback from the caller (for example a simulated action). */
+  notice?: ReactNode;
   /** Action the caller is processing; its button shows a busy state. */
   busyAction?: SubscriptionAction;
   onAction?: (action: SubscriptionAction) => void;
@@ -133,9 +140,12 @@ export function SubscriptionDetailScreen({
         }
         back={backHref ? { href: backHref, label: "Subscriptions" } : undefined}
         badges={
-          <BillingStatusBadge
-            status={describeSubscriptionStatus(subscription)}
-          />
+          <>
+            <ScopedIntegrationIndicator />
+            <BillingStatusBadge
+              status={describeSubscriptionStatus(subscription)}
+            />
+          </>
         }
         meta={[
           `${ownerTypeLabel(subscription.ownerType)} billing account`,
@@ -150,6 +160,8 @@ export function SubscriptionDetailScreen({
       {actions.length > 0 && !onAction ? (
         <UnavailableActionHint id={hintId} />
       ) : null}
+      <ScopedSampleDisclosure />
+      {notice}
       <AdminKpiGrid>
         <AdminKpiCard
           label="Recurring amount"

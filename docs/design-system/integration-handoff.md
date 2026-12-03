@@ -17,6 +17,13 @@ Baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`.
 
 **Blockers versus enhancements.** GAP-017-002 and GAP-017-003 together block every privileged admin mutation. Two more gaps carry the "blocks the dependent capability" flag because their capability cannot ship without backend work: GAP-017-016 (invoices and receipts, BE-DS-007) and GAP-017-019 (wallet, BE-DS-005). GAP-017-009 is not flagged, but its missing tenant directory blocks the allocation tenant picker. Customer KYC was completed by CAF-FE-006; remaining admin **read** integrations and preferences are enhancements the backend already supports.
 
+**Demo publication (supersedes "stays preview-only / unpublished").** The route coverage work item published every admin destination. Any gap above whose acceptance criteria say that a screen "stays preview-only" or that its "routes and nav stay unpublished" now means this: the route is published on deliberate sample data, it shows the `demo` integration indicator, and it never falls back from a failed API to sample data. Each integration ticket (CAF-FE-013 to 017, 021 to 023, BE-DS-007) closes its gap by:
+
+1. adding a `*-live.tsx` composition;
+2. switching the route import to it;
+3. deleting that route's `*-demo` modules;
+4. updating the inventory in [admin-demo-data-policy.md](./admin-demo-data-policy.md) and in `features/admin-preview-boundaries.test.ts`.
+
 ## Recommended sequencing
 
 1. **GAP-017-001: refresh the OpenAPI reference** (separately authorized `pnpm sync:openapi` against backend `1fcad50` or later). This makes the later contract diffs reviewable.

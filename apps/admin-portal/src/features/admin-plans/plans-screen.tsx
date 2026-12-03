@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   Alert,
   Button,
@@ -67,6 +67,7 @@ type EditorTarget =
 
 export function PlansScreen({
   currencyOptions,
+  notice,
   onRetry,
   onSavePlan,
   saveError,
@@ -75,8 +76,15 @@ export function PlansScreen({
 }: Readonly<{
   /** Currencies a new plan may use, from a backend read. */
   currencyOptions?: AdminOptionsState;
+  /** Feedback from the caller (for example a simulated save). */
+  notice?: ReactNode;
   onRetry?: () => void;
-  onSavePlan?: (intent: PlanIntent) => void;
+  /**
+   * Reports a save intent. Return `true` when the save is already complete
+   * (a local simulation) to close the editor; otherwise the caller reports
+   * the outcome through `savePending`/`saveError` and the state.
+   */
+  onSavePlan?: (intent: PlanIntent) => boolean | void;
   /** Safe message from the caller's failed save. */
   saveError?: string | null;
   savePending?: boolean;
@@ -99,7 +107,7 @@ export function PlansScreen({
 
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={
           <Button
             leadingIcon={<PlusIcon />}
@@ -111,6 +119,7 @@ export function PlansScreen({
         description="The plans customers can buy and admins can allocate."
         title={PLANS_PAGE_TITLE}
       />
+      {notice}
       <AdminListCard hideTitle title="All plans">
         <BillingListTable
           caption="Plans"
@@ -139,7 +148,13 @@ export function PlansScreen({
             error={saveError}
             key={editor.mode === "edit" ? editor.plan.id : "new"}
             onCancel={() => setEditor(null)}
-            onSubmit={onSavePlan}
+            onSubmit={
+              onSavePlan
+                ? (intent) => {
+                    if (onSavePlan(intent) === true) setEditor(null);
+                  }
+                : undefined
+            }
             pending={savePending}
             plan={editor.mode === "edit" ? editor.plan : undefined}
             title={editorTitle}

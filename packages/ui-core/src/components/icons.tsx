@@ -26,6 +26,7 @@ import {
   FileText,
   Filter,
   Fingerprint,
+  FlaskConical,
   Globe,
   History,
   IdCard,
@@ -49,6 +50,7 @@ import {
   PanelLeft,
   Pencil,
   Plug,
+  PlugZap,
   Plus,
   Printer,
   ReceiptText,
@@ -168,6 +170,9 @@ export const RepeatIcon = createIcon(Repeat, "RepeatIcon");
 export const TagIcon = createIcon(Tag, "TagIcon");
 export const PlugIcon = createIcon(Plug, "PlugIcon");
 export const ServerIcon = createIcon(Server, "ServerIcon");
+// Integration status (sample data, partial integration).
+export const FlaskIcon = createIcon(FlaskConical, "FlaskIcon");
+export const PlugZapIcon = createIcon(PlugZap, "PlugZapIcon");
 
 // Status.
 export const CircleCheckIcon = createIcon(CircleCheck, "CircleCheckIcon");

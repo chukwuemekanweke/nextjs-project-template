@@ -1,13 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Home from "../page";
 import { AdminDashboard } from "./admin-dashboard";
-import {
-  productionAdminDashboard,
-  type AdminDashboardData,
-} from "./admin-dashboard-data";
+import type { AdminDashboardData } from "./admin-dashboard-data";
+import { adminDashboardDemoData } from "./admin-dashboard-demo-data";
 import { previewAdminDashboard } from "./admin-dashboard-preview.fixtures";
 
 const render = (data: AdminDashboardData) =>
@@ -19,60 +17,102 @@ function sectionState(markup: string, attribute: string, name: string) {
   )?.[1];
 }
 
-describe("admin dashboard route", () => {
+describe("admin dashboard route (demo data source)", () => {
   const markup = renderToStaticMarkup(<Home />);
 
-  it("renders the operations overview with one h1", () => {
+  it("renders the operations overview with one h1 and the demo indicator", () => {
     expect(markup.match(/<h1/g)).toHaveLength(1);
     expect(markup).toContain("Operations overview");
+    expect(markup).toContain('data-data-source="demo"');
+    expect(markup).toContain(
+      'aria-label="API integration pending — sample data"',
+    );
+    expect(markup).toContain("Sample figures — not live platform activity");
   });
 
-  it("shows every production panel as unavailable, never sample data", () => {
+  it("fills every panel from the intentional sample source", () => {
     for (const label of [
       "Total users",
       "Daily active users",
       "Payment volume",
       "MRR",
     ]) {
-      expect(sectionState(markup, "kpi", label), label).toBe("unavailable");
+      expect(sectionState(markup, "kpi", label), label).toBe("ready");
     }
     for (const title of [
       "New registrations",
       "Payments · successful vs failed",
     ]) {
-      expect(sectionState(markup, "chart", title), title).toBe("unavailable");
+      expect(sectionState(markup, "chart", title), title).toBe("ready");
     }
-    expect(markup).toContain("Analytics are not available yet.");
-    expect(markup).toContain("Some figures are not available yet");
-    for (const sample of [
-      "12,480",
-      "₦",
-      "Bachs",
-      "Credo",
-      "SafeHaven",
-      ">0<",
-    ]) {
-      expect(markup).not.toContain(sample);
-    }
+    expect(markup).toContain("12,480");
+    expect(markup).toContain("DemoPay");
+    expect(markup).not.toContain("Some figures are not available yet");
+    expect(markup).not.toContain("never show sample");
   });
 
-  it("links only to published routes, and only from available panels", () => {
+  it("links to the reference destinations, all of which are published", () => {
     const hrefs = [...markup.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(
       (match) => match[1],
     );
-    expect(hrefs).toEqual(["/analytics/registrations"]);
-    expect(markup).toContain("Open report");
-    expect(markup).not.toContain("Open KYC monitoring");
-    // Subscriptions and providers have no published admin route yet.
-    for (const label of ["Review subscriptions", "Manage providers"]) {
-      expect(markup).not.toContain(label);
+    expect(hrefs).toEqual([
+      "/analytics/registrations",
+      "/kyc",
+      "/subscriptions",
+      "/providers",
+    ]);
+    for (const label of [
+      "Open report",
+      "Open KYC monitoring",
+      "Review subscriptions",
+      "Manage providers",
+    ]) {
+      expect(markup).toContain(label);
+    }
+    for (const href of hrefs) {
+      expect(
+        existsSync(
+          fileURLToPath(new URL(`..${href}/page.tsx`, import.meta.url)),
+        ),
+        href,
+      ).toBe(true);
     }
   });
 
-  it("keeps the UTC period filter disabled with its reason", () => {
-    expect(markup).toMatch(/<select[^>]*disabled=""/);
-    expect(markup).toContain("Last 30 days (UTC)");
-    expect(markup).toContain("Available once admin analytics are connected.");
+  it("states the fixed sample window on an enabled UTC period filter", () => {
+    expect(markup).not.toMatch(/<select[^>]*disabled=""/);
+    expect(markup).toContain("1 Nov – 30 Nov 2026 (UTC)");
+  });
+});
+
+describe("adminDashboardDemoData", () => {
+  it("is deterministic for a period", () => {
+    expect(adminDashboardDemoData("30d")).toEqual(
+      adminDashboardDemoData("30d"),
+    );
+  });
+
+  it("re-derives the figures and window for each reporting period", () => {
+    const week = adminDashboardDemoData("7d");
+    const quarter = adminDashboardDemoData("90d");
+    expect(week.period).toEqual({
+      preset: "7d",
+      range: { end: "2026-11-30", start: "2026-11-24" },
+    });
+    expect(quarter.period.range).toEqual({
+      end: "2026-11-30",
+      start: "2026-09-02",
+    });
+    if (week.registrations.state !== "ready") throw new Error("not ready");
+    expect(week.registrations.categories).toHaveLength(7);
+    expect(week.kpis.paymentVolume).not.toEqual(quarter.kpis.paymentVolume);
+  });
+
+  it("labels chart summaries as sample data", () => {
+    const data = adminDashboardDemoData("30d");
+    for (const chart of [data.registrations, data.payments]) {
+      expect(chart.state === "ready" && chart.summary).toMatch(/^Sample data:/);
+    }
   });
 });
 
@@ -102,10 +142,16 @@ describe("AdminDashboard with preview fixtures (test harness only)", () => {
 
 describe("AdminDashboard panel states", () => {
   it("distinguishes a real zero from unavailable", () => {
+    const unavailable = {
+      reason: "Not available yet.",
+      state: "unavailable",
+    } as const;
     const markup = render({
-      ...productionAdminDashboard,
+      ...previewAdminDashboard,
       kpis: {
-        ...productionAdminDashboard.kpis,
+        dailyActiveUsers: unavailable,
+        paymentVolume: unavailable,
+        recurringRevenue: unavailable,
         totalUsers: { state: "ready", value: "0" },
       },
     });

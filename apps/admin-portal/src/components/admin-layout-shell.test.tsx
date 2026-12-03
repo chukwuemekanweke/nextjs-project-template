@@ -12,6 +12,7 @@ vi.mock("@/config/env", () => ({
   branding: { portals: { admin: "Admin Portal" }, productName: "Template" },
 }));
 
+import { adminNavigation } from "@/config/navigation";
 import { AdminLayoutShell } from "./admin-layout-shell";
 
 const render = () =>
@@ -33,7 +34,7 @@ describe("AdminLayoutShell", () => {
     expect(render()).toBe("<p>Page body</p>");
   });
 
-  it("links only to implemented admin routes", () => {
+  it("links to every canonical admin destination and nothing else", () => {
     const markup = render();
     const hrefs = [...markup.matchAll(/<a[^>]*href="([^"]+)"/g)].map(
       (match) => match[1],
@@ -41,13 +42,10 @@ describe("AdminLayoutShell", () => {
 
     expect(new Set(hrefs)).toEqual(
       new Set([
-        "/",
-        "/analytics/active-users",
-        "/analytics/registrations",
-        "/users",
-        "/kyc",
-        "/payments",
         "#main-content",
+        ...adminNavigation.flatMap((group) =>
+          group.items.map((item) => item.href),
+        ),
       ]),
     );
     expect(markup).not.toContain("Workspace settings");
@@ -90,10 +88,29 @@ describe("AdminLayoutShell", () => {
       ...nav.matchAll(/href="([^"]+)"><svg[^>]*data-icon="(\w+)"/g),
     ].map((match) => [match[1], match[2]] as const);
     const byHref = new Map(icons);
-    expect(byHref.size).toBe(6);
+    expect(byHref.size).toBe(16);
     expect(byHref.get("/analytics/active-users")).toBe("ActivityIcon");
     expect(byHref.get("/kyc")).toBe("IdCardIcon");
+    expect(byHref.get("/analytics/payments")).toBe("BarChartIcon");
+    expect(byHref.get("/invoices")).toBe("ReceiptIcon");
+    expect(byHref.get("/system-health")).toBe("ServerIcon");
     expect(new Set(byHref.values()).size).toBe(byHref.size);
+  });
+
+  it("marks the parent item current on child routes", () => {
+    for (const [pathname, parent] of [
+      ["/invoices/demo-invoice-0001/receipt", "/invoices"],
+      ["/subscriptions/allocate", "/subscriptions"],
+      ["/roles/new", "/roles"],
+      ["/analytics/payments", "/analytics/payments"],
+      ["/payments/11111111-1111-1111-1111-111111111111", "/payments"],
+    ] as const) {
+      state.pathname = pathname;
+      const current = [
+        ...render().matchAll(/<a[^>]*aria-current="page"[^>]*href="([^"]+)"/g),
+      ].map((match) => match[1]);
+      expect(current, pathname).toEqual([parent]);
+    }
   });
 
   it("shows the parent trail above the page on phones", () => {

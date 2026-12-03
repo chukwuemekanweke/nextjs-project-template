@@ -107,6 +107,13 @@ export type BillingDocumentProps = Readonly<{
   /** Document type, for example "Invoice" or "Receipt" (shown uppercase). */
   title: string;
   totals?: readonly BillingDocumentTotal[];
+  /**
+   * Prominent marking for a document that is not a valid financial record
+   * (for example "SAMPLE — NOT A VALID INVOICE OR RECEIPT"). It is part of
+   * the sheet itself, so it is printed even when page chrome is hidden: a
+   * band above the header plus a faint diagonal mark across the sheet.
+   */
+  watermark?: string;
 }>;
 
 const noticeTones: Readonly<Record<BadgeTone, string>> = {
@@ -137,6 +144,7 @@ export function BillingDocument({
   status,
   title,
   totals = [],
+  watermark,
 }: BillingDocumentProps) {
   const titleId = useId();
   const showQuantity = lineItems.some((item) => item.quantity !== undefined);
@@ -147,12 +155,32 @@ export function BillingDocument({
       aria-labelledby={titleId}
       className={cn(
         "theme-light bg-surface text-fg border-border mx-auto w-full max-w-[860px] min-w-0 rounded-2xl border p-5 shadow-lg md:p-12",
+        watermark && "relative isolate overflow-hidden",
         "print:max-w-none! print:rounded-none! print:border-0! print:p-0! print:shadow-none! print:[print-color-adjust:exact]",
         className,
       )}
       data-billing-document=""
       data-print-paper=""
+      data-watermarked={watermark ? "" : undefined}
     >
+      {watermark ? (
+        <>
+          <p
+            className="border-warning bg-warning-bg text-warning text-small mb-6 break-inside-avoid rounded-lg border-2 border-dashed px-4 py-2.5 text-center font-semibold tracking-[0.06em] uppercase"
+            data-document-watermark=""
+            role="note"
+          >
+            {watermark}
+          </p>
+          <span
+            aria-hidden="true"
+            className="text-warning pointer-events-none absolute top-1/2 left-1/2 -z-10 w-[140%] -translate-x-1/2 -translate-y-1/2 -rotate-[24deg] text-center text-[44px] leading-tight font-bold tracking-[0.08em] whitespace-normal uppercase opacity-[0.09] select-none md:text-[64px]"
+            data-document-watermark-mark=""
+          >
+            {watermark}
+          </span>
+        </>
+      ) : null}
       <header className="flex break-inside-avoid flex-wrap items-start justify-between gap-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <span

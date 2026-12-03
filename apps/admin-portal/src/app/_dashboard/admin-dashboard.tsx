@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   ActivityIcon,
   Alert,
@@ -26,9 +26,8 @@ const countFormatter = new Intl.NumberFormat("en-US");
 /**
  * Operations overview (reference `AdminDashboard`, all four variants share
  * this one responsive composition). It renders the state it is given; the
- * route decides the source. Only panels whose route is published get an
- * "Open …" action (registrations report, KYC monitoring); subscriptions and
- * providers have no admin route yet, so their reference actions are omitted.
+ * route decides the source. Ready panels carry the reference actions
+ * (registrations report, KYC monitoring, subscriptions, providers).
  */
 export function AdminDashboard({
   data,
@@ -42,7 +41,7 @@ export function AdminDashboard({
 
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={
           <AdminRangeFilter
             disabled={Boolean(data.period.unavailableReason)}
@@ -58,7 +57,7 @@ export function AdminDashboard({
       {unavailableCount > 0 ? (
         <Alert title="Some figures are not available yet" variant="info">
           Panels marked &ldquo;Not available&rdquo; fill in as each source is
-          connected. They never show sample or estimated figures.
+          connected.
         </Alert>
       ) : null}
       <AdminKpiGrid>
@@ -117,10 +116,20 @@ export function AdminDashboard({
           title="KYC queue"
         />
         <AdminSummaryCard
+          action={
+            <Button asChild size="sm" variant="secondary">
+              <Link href="/subscriptions">Review subscriptions</Link>
+            </Button>
+          }
           data={data.subscriptionsNeedingAttention}
           title="Subscriptions needing attention"
         />
         <AdminSummaryCard
+          action={
+            <Button asChild size="sm" variant="secondary">
+              <Link href="/providers">Manage providers</Link>
+            </Button>
+          }
           data={data.paymentProviders}
           title="Payment providers"
         />

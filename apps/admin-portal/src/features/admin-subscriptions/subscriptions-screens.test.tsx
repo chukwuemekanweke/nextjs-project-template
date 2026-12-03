@@ -581,12 +581,23 @@ describe("production boundary", () => {
     }
   });
 
-  it("adds no route, navigation entry or production import", () => {
-    expect(() => statSync(join(sourceRoot, "app", "subscriptions"))).toThrow();
+  it("publishes subscription routes only through the sample-data composition", () => {
+    const routes = [
+      ["subscriptions", "page.tsx"],
+      ["subscriptions", "[subscriptionId]", "page.tsx"],
+      ["subscriptions", "allocate", "page.tsx"],
+    ];
+    for (const route of routes) {
+      expect(readFileSync(join(sourceRoot, "app", ...route), "utf8")).toMatch(
+        /features\/admin-subscriptions\/subscriptions-demo"/,
+      );
+    }
     expect(
       readFileSync(join(sourceRoot, "config", "navigation.ts"), "utf8"),
-    ).not.toMatch(/"\/subscriptions/);
+    ).toMatch(/"\/subscriptions"/);
+    const published = routes.map((route) => join(sourceRoot, "app", ...route));
     for (const file of productionFiles(join(sourceRoot, "app"))) {
+      if (published.includes(file)) continue;
       expect(readFileSync(file, "utf8"), file).not.toMatch(
         /features\/admin-(subscriptions|billing-shared)/,
       );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useId } from "react";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   Avatar,
   Button,
@@ -99,7 +99,7 @@ export function SubscriptionsScreen({
 
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={
           allocateHref ? (
             <Button asChild leadingIcon={<PlusIcon />}>

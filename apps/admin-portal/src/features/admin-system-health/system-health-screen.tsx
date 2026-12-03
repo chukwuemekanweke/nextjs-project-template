@@ -7,7 +7,7 @@ import {
   CardContent,
   type BadgeTone,
 } from "@template/ui-core";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   AdminForbidden,
   AdminSectionBody,
@@ -52,7 +52,7 @@ export function SystemHealthScreen({
   const canRefresh = Boolean(onRefresh) && refreshAction.state === "available";
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={
           <div className="grid justify-items-end gap-1">
             <Button
@@ -78,7 +78,7 @@ export function SystemHealthScreen({
             ) : null}
           </div>
         }
-        description="Live status of services and integrations."
+        description="Status of services and integrations."
         title="System health"
       />
       <AdminSectionBody label="system health" onRetry={onRetry} section={state}>

@@ -220,3 +220,65 @@ export function invoiceDocumentContent(
     ],
   };
 }
+
+/**
+ * Receipt sheet (reference `PrintReceipt`) for a paid invoice: amount paid,
+ * when and how, and what it was for. Only called for an invoice that has a
+ * receipt number and a recorded payment.
+ */
+export function receiptDocumentContent(
+  invoice: AdminInvoiceDetail,
+): Omit<BillingDocumentProps, "brandName"> {
+  const money = (amount: Money) =>
+    formatMinorUnits(amount, invoice.currencyCode);
+  const payment = invoice.payment;
+  const paidOn = formatUtcDate(payment?.paidAtUtc);
+  const paid = invoice.amountPaid ?? invoice.total;
+  return {
+    facts: [
+      ...(payment?.method
+        ? [{ label: "Payment method", value: payment.method }]
+        : []),
+      ...(payment?.reference
+        ? [{ label: "Payment reference", mono: true, value: payment.reference }]
+        : []),
+      { label: "Invoice", mono: true, value: invoice.invoiceNumber },
+      { label: "Currency", value: invoice.currencyCode },
+    ],
+    footerDetails: invoice.issuerLegalLines,
+    footerNotes: invoice.notes,
+    highlight: {
+      detail: paidOn ? `Paid on ${paidOn}` : undefined,
+      label: "Amount paid",
+      value: money(paid),
+    },
+    issuerName: invoice.issuer.name,
+    lineItems: invoice.lineItems.map((item) => ({
+      amount: money(item.amount),
+      description: item.description,
+      detail: item.detail ?? undefined,
+      id: item.id,
+    })),
+    lineItemsCaption:
+      `Receipt ${invoice.receiptNumber ?? ""} line items`.trim(),
+    number: invoice.receiptNumber ?? invoice.invoiceNumber,
+    numberLabel: "Receipt no.",
+    parties: [
+      party("Received from", invoice.billedTo),
+      party("Issued by", invoice.issuer),
+    ],
+    status: { label: "Paid", tone: "success" },
+    title: "Receipt",
+    totals: [
+      ...(invoice.subtotal === null
+        ? []
+        : [{ label: "Subtotal", value: money(invoice.subtotal) }]),
+      ...invoice.adjustments.map((adjustment) => ({
+        id: adjustment.id,
+        label: adjustment.label,
+        value: money(adjustment.amount),
+      })),
+      { emphasis: "total" as const, label: "Total paid", value: money(paid) },
+    ],
+  };
+}

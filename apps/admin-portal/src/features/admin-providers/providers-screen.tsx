@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Badge,
   Button,
@@ -16,7 +16,7 @@ import {
   type BadgeTone,
   type TableColumn,
 } from "@template/ui-core";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   ADMIN_ACTION_UNAVAILABLE,
   AdminForbidden,
@@ -66,6 +66,7 @@ const actionLabels: Readonly<Record<ProviderActionType, string>> = {
 export function ProvidersScreen({
   filters,
   model,
+  notice,
   onAction,
   onFiltersChange,
   onPageChange,
@@ -73,6 +74,8 @@ export function ProvidersScreen({
 }: Readonly<{
   filters: ProviderFilters;
   model: ProvidersModel;
+  /** Feedback from the caller (for example a simulated operation). */
+  notice?: ReactNode;
   onAction?: (action: ProviderAction) => void;
   onFiltersChange?: (filters: ProviderFilters) => void;
   onPageChange?: (page: number) => void;
@@ -132,10 +135,11 @@ export function ProvidersScreen({
 
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         description="Switch the external services the platform uses. Sensitive configuration is never displayed."
         title="Providers"
       />
+      {notice}
       {onFiltersChange ? (
         <AdminListSearch
           label="Search providers"

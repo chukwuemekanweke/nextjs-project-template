@@ -14,6 +14,7 @@ import {
 } from "./dropdown-menu";
 import { IconButton } from "./icon-button";
 import { CloseIcon } from "./icons";
+import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { Tooltip } from "./tooltip";
 
 function DrawerHarness({
@@ -188,5 +189,40 @@ describe("Tooltip", () => {
     await expect.element(link).toHaveAccessibleName("Billing");
     await userEvent.keyboard("{Escape}");
     await expect.element(page.getByRole("tooltip")).not.toBeInTheDocument();
+  });
+});
+
+describe("Popover", () => {
+  function PopoverHarness() {
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <button aria-label="About this page" type="button">
+            ?
+          </button>
+        </PopoverTrigger>
+        <PopoverContent>Explanation text.</PopoverContent>
+      </Popover>
+    );
+  }
+
+  it("opens from the keyboard, dismisses on Escape and restores focus", async () => {
+    await render(<PopoverHarness />);
+    const trigger = page.getByRole("button", { name: "About this page" });
+    trigger.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .element(page.getByRole("dialog"))
+      .toHaveTextContent("Explanation text.");
+    await expect.element(trigger).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger.element());
+  });
+
+  it("opens on a press (touch or click) without hover", async () => {
+    await render(<PopoverHarness />);
+    await page.getByRole("button", { name: "About this page" }).click();
+    await expect.element(page.getByRole("dialog")).toBeVisible();
   });
 });

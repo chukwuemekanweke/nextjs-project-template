@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   Alert,
   Badge,
@@ -114,15 +114,19 @@ function roleColumns(
 
 /**
  * Roles page body: header, roles table and the read-only permission
- * matrix. "New role" is disabled (role management is not available); role links
- * appear only with `getRoleHref`.
+ * matrix. "New role" opens `newRoleHref` (the read-only role editor) when
+ * given and is otherwise disabled; role links appear only with
+ * `getRoleHref`.
  */
 export function AdminRolesScreen({
   getRoleHref,
   model,
+  newRoleHref,
   onReload,
 }: Readonly<{
   getRoleHref?: (roleId: string) => string;
+  /** Role editor for a new role, once that route exists. */
+  newRoleHref?: string;
   model: AdminRolesModel;
   onReload?: () => void;
 }>) {
@@ -138,20 +142,26 @@ export function AdminRolesScreen({
 
   return (
     <section className="space-y-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={
-          <div className="grid justify-items-end gap-1 max-sm:justify-items-stretch">
-            <Button
-              aria-describedby={NEW_ROLE_HINT_ID}
-              disabled
-              leadingIcon={<PlusIcon />}
-            >
-              New role
+          newRoleHref ? (
+            <Button asChild leadingIcon={<PlusIcon />}>
+              <Link href={newRoleHref}>New role</Link>
             </Button>
-            <AdminUnavailableHint id={NEW_ROLE_HINT_ID}>
-              Creating roles is not available yet.
-            </AdminUnavailableHint>
-          </div>
+          ) : (
+            <div className="grid justify-items-end gap-1 max-sm:justify-items-stretch">
+              <Button
+                aria-describedby={NEW_ROLE_HINT_ID}
+                disabled
+                leadingIcon={<PlusIcon />}
+              >
+                New role
+              </Button>
+              <AdminUnavailableHint id={NEW_ROLE_HINT_ID}>
+                Creating roles is not available yet.
+              </AdminUnavailableHint>
+            </div>
+          )
         }
         description="See what each admin role can do and who holds it."
         title="Roles & permissions"

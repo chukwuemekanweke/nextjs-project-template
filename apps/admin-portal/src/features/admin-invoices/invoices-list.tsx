@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   Avatar,
   Button,
@@ -17,6 +17,8 @@ import {
   AdminListCard,
   AdminRangeFilter,
   AdminReference,
+  type AdminRangePreset,
+  type UtcDateRange,
 } from "@/components/admin-patterns";
 import {
   UNAVAILABLE_FILTER_DESCRIPTION,
@@ -38,11 +40,17 @@ import {
 
 /*
  * Invoices list (reference `AdminInvoices*`, one responsive composition).
- * PREVIEW-ONLY (BE-DS-007, DR-160): no route or navigation item. Export, the
- * status filter and the date range are shown disabled with their reason;
- * rows link to a detail page only through a caller-supplied `detailHref`
- * built from the invoice id.
+ * No backend source exists (BE-DS-007, DR-160); the published route renders
+ * sample documents. Export stays disabled; the status and date filters are
+ * controlled and render disabled with their reason without
+ * `onFiltersChange`. Rows link to a detail page only through a
+ * caller-supplied `detailHref` built from the invoice id.
  */
+
+export type InvoiceListFilters = Readonly<{
+  status: string;
+  range: AdminRangePreset;
+}>;
 
 const STATUS_OPTIONS = [
   { label: "Paid", value: "Paid" },
@@ -52,6 +60,9 @@ const STATUS_OPTIONS = [
 
 export function InvoicesScreen({
   detailHref,
+  filters = { range: "30d", status: "" },
+  filtersRange,
+  onFiltersChange,
   onPageChange,
   onRetry,
   state,
@@ -59,6 +70,10 @@ export function InvoicesScreen({
 }: Readonly<{
   /** Detail URL for a row; omit while the detail route does not exist. */
   detailHref?: (row: AdminInvoiceRow) => string;
+  filters?: InvoiceListFilters;
+  /** UTC days the listed invoices cover, for the date chip. */
+  filtersRange?: UtcDateRange;
+  onFiltersChange?: (filters: InvoiceListFilters) => void;
   onPageChange?: (page: number) => void;
   onRetry?: () => void;
   state: AdminListState<AdminInvoiceRow>;
@@ -76,7 +91,7 @@ export function InvoicesScreen({
 
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={
           <div className="grid justify-items-end gap-1 max-sm:justify-items-stretch">
             <Button
@@ -110,17 +125,30 @@ export function InvoicesScreen({
           <AdminFilterBar label="Invoice filters">
             <FilterSelect
               anyLabel="All"
-              disabledReason={UNAVAILABLE_FILTER_DESCRIPTION}
+              disabledReason={
+                onFiltersChange ? undefined : UNAVAILABLE_FILTER_DESCRIPTION
+              }
               id="invoices-status"
               label="Status"
+              onChange={
+                onFiltersChange
+                  ? (status) => onFiltersChange({ ...filters, status })
+                  : undefined
+              }
               options={STATUS_OPTIONS}
-              value=""
+              value={filters.status}
             />
             <AdminRangeFilter
-              disabled
+              disabled={!onFiltersChange}
               disabledReason={UNAVAILABLE_FILTER_DESCRIPTION}
               label="Date range"
-              value="30d"
+              onChange={
+                onFiltersChange
+                  ? (range) => onFiltersChange({ ...filters, range })
+                  : undefined
+              }
+              range={filtersRange}
+              value={filters.range}
             />
           </AdminFilterBar>
         }
