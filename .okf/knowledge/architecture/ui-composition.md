@@ -124,7 +124,10 @@ status: stable
   pending filter value. Per-record `AdminActionAvailability` gates each
   operation; a handler alone never enables one. Feature tests are colocated;
   `features/admin-preview-boundaries.test.ts` guards fixture imports and
-  unpublished routes across features.
+  the route inventory across features. Every admin destination is now
+  published: routes without an API render `*-demo.tsx` compositions on sample
+  data with an integration-status indicator (see `admin-demo-data`); the
+  "no route" wording above is historical for the Admin Portal.
   Fidelity conventions (Trello FE-UI-021,
   `docs/design-system/admin-portal-fidelity-correction.md`): list toolbars
   use an untitled `AdminListCard` (`hideTitle`), the hidden-label

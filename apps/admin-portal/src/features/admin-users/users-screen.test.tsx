@@ -707,9 +707,21 @@ describe("production boundary", () => {
     }
   });
 
-  it("keeps unpublished role features out of production routes", () => {
+  it("reaches role features only through the sample-data role routes", () => {
+    const roleRoutes = [
+      join(sourceRoot, "app", "roles", "page.tsx"),
+      join(sourceRoot, "app", "roles", "new", "page.tsx"),
+      join(sourceRoot, "app", "roles", "[roleId]", "page.tsx"),
+    ];
+    for (const route of roleRoutes) {
+      expect(readFileSync(route, "utf8"), route).toMatch(
+        /features\/admin-roles\/roles-demo"/,
+      );
+    }
     const outside = productionFiles(sourceRoot).filter(
-      (file) => !ownDirectories.some((directory) => file.startsWith(directory)),
+      (file) =>
+        !ownDirectories.some((directory) => file.startsWith(directory)) &&
+        !roleRoutes.includes(file),
     );
     for (const file of outside) {
       expect(readFileSync(file, "utf8"), file).not.toMatch(
@@ -718,20 +730,24 @@ describe("production boundary", () => {
     }
   });
 
-  it("publishes users and KYC without publishing roles", () => {
+  it("publishes users and KYC live and roles on sample data", () => {
     const appDirectory = join(sourceRoot, "app");
     expect(() => statSync(join(appDirectory, "kyc"))).not.toThrow();
     expect(() => statSync(join(appDirectory, "users"))).not.toThrow();
-    for (const route of ["roles"]) {
-      expect(() => statSync(join(appDirectory, route)), route).toThrow();
-    }
+    expect(() => statSync(join(appDirectory, "roles"))).not.toThrow();
     const navigation = readFileSync(
       join(sourceRoot, "config", "navigation.ts"),
       "utf8",
     );
     expect(navigation).toMatch(/href: "\/kyc/);
     expect(navigation).toMatch(/href: "\/users/);
-    expect(navigation).not.toMatch(/href: "\/roles/);
+    expect(navigation).toMatch(/href: "\/roles/);
+    // The live user screens never read the sample role catalogue.
+    for (const file of productionFiles(
+      join(sourceRoot, "features", "admin-users"),
+    )) {
+      expect(readFileSync(file, "utf8"), file).not.toMatch(/-demo(-data)?"/);
+    }
     for (const directory of ownDirectories.filter((directory) =>
       directory.endsWith("admin-roles"),
     )) {

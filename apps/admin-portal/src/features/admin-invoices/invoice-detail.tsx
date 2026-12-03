@@ -16,6 +16,10 @@ import {
 } from "@template/ui-core";
 import { AdminDetailHeader } from "@/components/admin-patterns";
 import {
+  ScopedIntegrationIndicator,
+  ScopedSampleDisclosure,
+} from "@/components/integration-status";
+import {
   formatUtcDateTime,
   type AdminDetailState,
 } from "../admin-billing-shared/billing-model";
@@ -35,8 +39,9 @@ import {
 /*
  * Invoice detail (reference `AdminInvoiceDetail*`): header, the invoice
  * document, an invoice card with related records and a history timeline.
- * PREVIEW-ONLY (BE-DS-007, DR-160). Resend and PDF download are disabled
- * with their reason; related-record links appear only with ids and
+ * No backend source exists (BE-DS-007, DR-160): the published route renders
+ * watermarked sample documents. Resend and PDF download are disabled with
+ * their reason; related-record links appear only with ids and
  * caller-supplied URL builders. In print only the document remains.
  */
 
@@ -46,8 +51,10 @@ export function InvoiceDetailScreen({
   customerHref,
   onRetry,
   paymentHref,
+  receiptHref,
   state,
   subscriptionHref,
+  watermark,
 }: Readonly<{
   /** Invoices list URL, once the route exists. */
   backHref?: string;
@@ -56,8 +63,12 @@ export function InvoiceDetailScreen({
   customerHref?: (customerId: string) => string;
   onRetry?: () => void;
   paymentHref?: (paymentId: string) => string;
+  /** Receipt page for a paid invoice, once that route exists. */
+  receiptHref?: (invoiceId: string) => string;
   state: AdminDetailState<AdminInvoiceDetail>;
   subscriptionHref?: (subscriptionId: string) => string;
+  /** Printed marking for a document that is not a valid invoice. */
+  watermark?: string;
 }>) {
   if (state.state !== "ready") {
     return (
@@ -91,17 +102,24 @@ export function InvoiceDetailScreen({
             </Button>
           }
           back={backHref ? { href: backHref, label: "Invoices" } : undefined}
-          badges={<BillingStatusBadge status={status} />}
+          badges={
+            <>
+              <ScopedIntegrationIndicator />
+              <BillingStatusBadge status={status} />
+            </>
+          }
           meta={[invoice.customerName, invoice.planLabel]
             .filter(Boolean)
             .join(" · ")}
           title={invoice.invoiceNumber}
         />
+        <ScopedSampleDisclosure className="mt-4" />
       </div>
       <div className="flex flex-wrap items-start gap-5 md:gap-6">
         <div className="min-w-0 flex-[999_1_560px] print:basis-full">
           <BillingDocument
             brandName={brandName}
+            watermark={watermark}
             {...invoiceDocumentContent(invoice)}
           />
         </div>
@@ -152,9 +170,13 @@ export function InvoiceDetailScreen({
                   {
                     label: "Receipt",
                     value: invoice.receiptNumber ? (
-                      <span className="font-mono text-[13px]">
-                        {invoice.receiptNumber}
-                      </span>
+                      linked(
+                        <span className="font-mono text-[13px]">
+                          {invoice.receiptNumber}
+                        </span>,
+                        invoice.id,
+                        receiptHref,
+                      )
                     ) : (
                       <NotAvailable label="No receipt" />
                     ),

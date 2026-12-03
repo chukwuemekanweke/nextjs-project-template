@@ -68,8 +68,11 @@ navigation items, chart dependencies or production data were added.
 - **Money format.** Detail tables and documents keep `formatMinorUnits`
   ("NGN 15,000.00") because it is shared with the User Portal; only KPI tiles
   use the reference symbol form.
-- **Navigation.** The navigation lists only implemented routes, and preview
-  compositions stay unlinked
-  (`features/admin-preview-boundaries.test.ts`).
+- **Navigation.** Superseded by the route coverage work item: all 16
+  reference destinations are published, and the compositions that were
+  preview-only above are now routes on deliberate sample data, each marked by
+  an integration-status indicator. See
+  [admin-demo-data-policy.md](./admin-demo-data-policy.md) and
+  `features/admin-preview-boundaries.test.ts`.
 - **Unverifiable notes.** Reference notes that would state unverified
   behaviour are omitted.

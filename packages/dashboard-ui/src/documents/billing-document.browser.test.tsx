@@ -131,6 +131,32 @@ describe("BillingDocument", () => {
     expect(document.querySelectorAll("tbody tr")).toHaveLength(60);
   });
 
+  it("keeps a watermark visible on screen and in print", async () => {
+    await render(
+      <BillingDocument {...props} watermark="Sample — not a valid document" />,
+    );
+    const band = () =>
+      document.querySelector<HTMLElement>("[data-document-watermark]")!;
+    await expect
+      .element(page.getByRole("note"))
+      .toHaveTextContent("Sample — not a valid document");
+    // The band is part of the sheet, before its header.
+    expect(sheet().firstElementChild).toBe(band());
+    await emulateMedia("print");
+    await expect.poll(() => getComputedStyle(band()).display).not.toBe("none");
+    expect(getComputedStyle(band()).visibility).toBe("visible");
+    const mark = sheet().querySelector<HTMLElement>(
+      "[data-document-watermark-mark]",
+    )!;
+    expect(mark.getAttribute("aria-hidden")).toBe("true");
+    expect(getComputedStyle(mark).display).not.toBe("none");
+  });
+
+  it("renders no watermark unless asked", async () => {
+    await render(<BillingDocument {...props} />);
+    expect(document.querySelector("[data-document-watermark]")).toBeNull();
+  });
+
   it("stacks line items on phones without horizontal overflow", async () => {
     await page.viewport(390, 844);
     await render(<BillingDocument {...props} />);

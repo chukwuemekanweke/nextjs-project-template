@@ -130,6 +130,10 @@ minor units on the wire; format them only with `formatMinorUnits`
 - Public pricing CTAs link to User Portal `/billing/checkout?planId=&billingInterval=`; the
   proxy and validated `returnTo` carry the plan through sign-in/registration.
 
+- Admin Portal `/invoices`, `/invoices/[invoiceId]` and its `/receipt`, plus
+  `/subscriptions`, `/subscriptions/[subscriptionId]`, `/subscriptions/allocate`
+  and `/plans`, are published on watermarked or simulated sample data until
+  their APIs exist (`admin-demo-data`); nothing below is wired to a backend.
 - Invoices and receipts (Trello FE-UI-018) are preview-only: the backend has
   no invoice/receipt entity or operation (DR-160; deferred to BE-DS-007,
   https://trello.com/c/8JZSDXfH). `features/billing-documents`

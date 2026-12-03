@@ -8,7 +8,7 @@ import {
   type BadgeTone,
   type TableColumn,
 } from "@template/ui-core";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   ADMIN_ACTION_UNAVAILABLE,
   ADMIN_FILTERS_UNAVAILABLE,
@@ -102,7 +102,7 @@ export function AuditScreen({
 
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={
           <ActionWithReason
             availability={exportAction}

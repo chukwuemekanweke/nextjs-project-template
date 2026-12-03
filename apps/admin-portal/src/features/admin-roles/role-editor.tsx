@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import {
   Alert,
   ArrowLeftIcon,
@@ -353,7 +353,7 @@ export function AdminRoleEditScreen({
   return (
     <section className="space-y-6">
       {back}
-      <DashboardHeader
+      <AdminPageHeader
         actions={
           <>
             <Button

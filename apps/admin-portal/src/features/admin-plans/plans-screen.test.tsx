@@ -265,12 +265,17 @@ describe("production boundary", () => {
     }
   });
 
-  it("adds no route, navigation entry or production import", () => {
-    expect(() => statSync(join(sourceRoot, "app", "plans"))).toThrow();
+  it("publishes /plans only through the sample-data composition", () => {
+    const page = readFileSync(
+      join(sourceRoot, "app", "plans", "page.tsx"),
+      "utf8",
+    );
+    expect(page).toMatch(/features\/admin-plans\/plans-demo"/);
     expect(
       readFileSync(join(sourceRoot, "config", "navigation.ts"), "utf8"),
-    ).not.toMatch(/"\/plans/);
+    ).toMatch(/"\/plans"/);
     for (const file of productionFiles(join(sourceRoot, "app"))) {
+      if (file.endsWith(join("plans", "page.tsx"))) continue;
       expect(readFileSync(file, "utf8"), file).not.toMatch(
         /features\/admin-plans/,
       );

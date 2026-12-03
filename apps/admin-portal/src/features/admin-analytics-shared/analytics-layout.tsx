@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { DashboardHeader } from "@template/dashboard-ui";
+import { AdminPageHeader } from "@/components/integration-status";
 import { Card, CardContent, Input, cn } from "@template/ui-core";
 import {
   ADMIN_FILTERS_UNAVAILABLE,
@@ -63,7 +63,7 @@ export function AnalyticsScreenStateBoundary<T>({
   }
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader description={description} title={title} />
+      <AdminPageHeader description={description} title={title} />
       <Card>
         <CardContent>
           <AdminSectionBody
@@ -149,7 +149,7 @@ export function AnalyticsScreenLayout({
 }>) {
   return (
     <section className="grid gap-5 md:gap-6">
-      <DashboardHeader
+      <AdminPageHeader
         actions={actions}
         description={description}
         title={title}

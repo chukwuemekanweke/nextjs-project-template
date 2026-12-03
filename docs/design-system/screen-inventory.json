@@ -82,8 +82,8 @@
       "state-flow": 10
     },
     "byStatus": {
-      "Implemented": 40,
-      "Missing": 19,
+      "Implemented": 55,
+      "Missing": 4,
       "Partial": 3,
       "Reference-only": 0
     },
@@ -101,8 +101,8 @@
     },
     "artboards": 68,
     "canonicalReferenceFiles": 337,
-    "screensWithExistingRoute": 28,
-    "screensWithProposedRouteOnly": 29,
+    "screensWithExistingRoute": 51,
+    "screensWithProposedRouteOnly": 6,
     "screensWithUnsupportedCapabilities": 48,
     "exportCopyFiles": 361,
     "editableArtboardFilesAtPinnedCommit": 0,
@@ -188,7 +188,13 @@
         ],
         "existingFunctionality": [
           "Live DAU/WAU/MAU and stickiness metrics, daily trend, URL-backed UTC range/day state, and an independently paged selected-day activity list."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-011",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Existing",
@@ -232,7 +238,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/subscriptions/allocate",
         "proposed": "/subscriptions/allocate",
         "type": "page",
         "authBoundary": "admin (subscriptions.allocate)"
@@ -279,7 +285,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts",
@@ -291,7 +297,13 @@
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): User/Tenant segmented control, tenant select, user lookup (user allocations only), active-plan select, UTC start date, duration from the contract, auto-renew switch, required audited reason, summary and overlap warning; conditional validation; Review opens a confirmation that reports an allocation intent.",
           "Preview-only: no submission without a handler; the period end and eligibility are left to the backend and the overlap warning is a reported state, not an eligibility decision."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-016",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -338,7 +350,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/audit",
         "proposed": "/audit",
         "type": "page",
         "authBoundary": "admin"
@@ -390,7 +402,13 @@
         "files": ["apps/admin-portal/src/features/admin-audit"],
         "existingFunctionality": [
           "Responsive immutable-event preview composition with UTC dates, actor/action/resource/outcome presentation, controlled filters, paging and disabled detail/export intents; no route or production data source."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-022",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -493,7 +511,13 @@
           "UI implemented (Trello FE-UI-012): Operations overview header with a UTC reporting-period select, four KPI tiles, registrations and payments chart frames, KYC queue, subscriptions needing attention and payment providers cards; responsive one-to-four-column grids.",
           "Unsupported, shown honestly: every panel is 'Not available' with its missing API; the period select is disabled; no 'Open …' links (routes do not exist).",
           "Preview-only: typed reference figures in admin-dashboard-preview.fixtures.ts, used by tests only; a test forbids production imports."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-021",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -648,7 +672,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/invoices/[invoiceId], /invoices/[invoiceId]/receipt",
         "proposed": "/invoices/[invoiceId]",
         "type": "page",
         "authBoundary": "admin (invoices.read; invoices.manage for actions)"
@@ -695,7 +719,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-invoices/invoice-detail.tsx",
@@ -707,7 +731,13 @@
         ],
         "existingFunctionality": [
           "Trello FE-UI-018 (design ad9386e): header with status and Print, the shared invoice document sheet, an invoice card (customer, subscription, payment, receipt; links only through ids and caller URL builders) with Resend and Download PDF disabled with their reason, and a history timeline; loading/error/not found/unavailable/forbidden states."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo (watermarked)",
+          "integrationTicket": "BE-DS-007",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -755,7 +785,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/invoices",
         "proposed": "/invoices",
         "type": "page",
         "authBoundary": "admin (invoices.read)"
@@ -802,7 +832,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-invoices/invoices-list.tsx",
@@ -814,7 +844,13 @@
         "existingFunctionality": [
           "Trello FE-UI-018 (design ad9386e): header with disabled Export CSV, four KPI tiles (unavailable until reported), disabled status and date-range filters with their reason, eight-column table with stacked phone rows and pager; loading/error/empty/unavailable/forbidden states. Rendered only by tests from typed fixtures; no route, navigation item or production import.",
           "Rows link only through a detail URL built from the invoice id."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo (watermarked)",
+          "integrationTicket": "BE-DS-007",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -864,7 +900,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/kyc",
         "proposed": "/kyc",
         "type": "page",
         "authBoundary": "admin (kyc.read)"
@@ -911,7 +947,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-kyc/kyc-model.ts",
@@ -921,7 +957,13 @@
         ],
         "existingFunctionality": [
           "Trello FE-UI-013: feature-local AdminKycScreen (four AdminKpiCard count tiles with ready/loading/unavailable/error states, search + status + provider + UTC period filters inert without a handler, verification table with status badges incl. Failed and Unknown, provider reference, UTC times, AdminListPager in the AdminListCard footer (recovers from a page past the results), empty/filtered-empty/loading/error/forbidden). No route, navigation item or production import; rendered only by its app tests from typed preview fixtures (Trello FE-UI-013, design ad9386e)."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-009",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -964,7 +1006,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/kyc/[verificationId]",
         "proposed": "/kyc/[verificationId]",
         "type": "page",
         "authBoundary": "admin (kyc.read)"
@@ -1011,7 +1053,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-kyc/kyc-model.ts",
@@ -1020,7 +1062,13 @@
         ],
         "existingFunctionality": [
           "Trello FE-UI-013: feature-local read-only AdminKycDetailScreen (verification key-values, user card, status timeline, previous attempts, provider-decision notice, unknown-status warning). Refresh status is the only intent (onRefresh), disabled with an explanation without it; no approve, reject or override. No route, navigation item or production import; rendered only by its app tests from typed preview fixtures (Trello FE-UI-013, design ad9386e)."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-009",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -1157,7 +1205,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/analytics/payments",
         "proposed": "/analytics/payments",
         "type": "page",
         "authBoundary": "admin (payments.analytics.read)"
@@ -1209,7 +1257,13 @@
         "files": ["apps/admin-portal/src/features/admin-payment-analytics"],
         "existingFunctionality": [
           "Responsive preview composition with currency-scoped metrics, volume and outcome charts, provider and intent breakdown tables, controlled filters and isolated fixtures; no route or production data source."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-013",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -1315,7 +1369,13 @@
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): header with status badge, transaction key-value card, fulfillment outcome alert, status history timeline and webhooks/reconciliation table; loading/error/not found/unavailable/forbidden states.",
           "Fulfillment is shown only from a reported fulfillment value (unknown when absent), never inferred from payment status; missing history or event logs say so. Read-only: no refund, retry, copy-link or invoice actions."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-012",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Existing",
@@ -1417,7 +1477,13 @@
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): feature-local composition in features/admin-payments: header with Export CSV intent, search plus five filters (UTC created range, provider, currency, intent, status) with URL parse/serialise helpers, eight-column table with stacked phone rows, pager; loading/error/empty/filtered-empty/unavailable/forbidden states.",
           "CAF-FE-012: live payments.read route with canonical URL filters, debounced server search, opaque cursor load-more, provider IDs, observed currency IDs and detail navigation. CSV export stays explicitly unavailable."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-012",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Existing",
@@ -1461,7 +1527,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/plans",
         "proposed": "/plans (edit drawer; optional ?edit={planId})",
         "type": "page",
         "authBoundary": "admin (subscriptions.plans.manage)"
@@ -1508,7 +1574,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-plans/plans-model.ts",
@@ -1520,7 +1586,13 @@
         "existingFunctionality": [
           "Public plan list exists (listSubscriptionPlans); no admin CRUD. It is not used as an admin inventory (active plans only, no status or subscriber counts).",
           "Trello FE-UI-014 (design ad9386e): plans table (plan/code, per-interval prices, currency, status, subscribers with 'Not available' for unreported counts) and right drawer editor (name, immutable code, description, currency, monthly/yearly price, features list, active switch) with pure validation; Save reports a create/update intent and is disabled without a handler. Preview-only (tests and fixtures)."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-014",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Partial",
@@ -1567,7 +1639,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/providers",
         "proposed": "/providers",
         "type": "page",
         "authBoundary": "admin (payments.manage, providers.manage)"
@@ -1624,7 +1696,13 @@
         "existingFunctionality": [
           "Responsive provider directory preview composition with supplied statuses, capabilities and disabled management intents; no sensitive configuration, route or production list source.",
           "Mutations exist (setPaymentProviderActivation, setActiveProvider), but the composition is not wired without a provider read API."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-023",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Partial",
@@ -1673,7 +1751,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/reference-data",
         "proposed": "/reference-data?tab={countries|languages|currencies}",
         "type": "page",
         "authBoundary": "admin"
@@ -1730,7 +1808,13 @@
         "existingFunctionality": [
           "Responsive read-only, typed tabbed preview composition with search, paging and distinct unavailable states; no route or administrative mutations.",
           "getCountries exists for public lookup but is not treated as an authoritative administration source."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "None",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Partial",
@@ -1778,7 +1862,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/analytics/registrations",
         "proposed": "/analytics/registrations",
         "type": "page",
         "authBoundary": "admin (users.analytics.read)"
@@ -1835,7 +1919,13 @@
         ],
         "existingFunctionality": [
           "Responsive preview composition with supplied registration metrics, trend, granularity/range intents, paged user table and isolated fixtures; no route or production data source."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-010",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -1883,7 +1973,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/roles/[roleId], /roles/new",
         "proposed": "/roles/[roleId] and /roles/new",
         "type": "page",
         "authBoundary": "admin (roles.manage)"
@@ -1930,7 +2020,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-roles/roles-model.ts",
@@ -1939,7 +2029,13 @@
         ],
         "existingFunctionality": [
           "Trello FE-UI-013: read-only visual AdminRoleEditScreen (details, grouped permission checklists with counts, summary, members, danger zone) with every control disabled and explained; no form, intents or persistence. No route, navigation item or production import; rendered only by its app tests from typed preview fixtures (Trello FE-UI-013, design ad9386e)."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "None (DR-073)",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -1982,7 +2078,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/roles",
         "proposed": "/roles",
         "type": "page",
         "authBoundary": "admin (roles.read)"
@@ -2029,7 +2125,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-roles/roles-model.ts",
@@ -2041,7 +2137,13 @@
           "No admin route or navigation item: admin navigation lists only Dashboard; authorization is a single configured role claim.",
           "Trello FE-UI-013: feature-local AdminRolesScreen (roles table with System/Custom badges and counts, read-only permission matrix with text Granted/Not granted cells, disabled New role, loading/error/unavailable/forbidden). The 16 × 5 reference catalogue is a test fixture only, not an authoritative permission list, and is never evaluated. No route, navigation item or production import; rendered only by its app tests from typed preview fixtures (Trello FE-UI-013, design ad9386e).",
           "The permission matrix stays a specialised accessible table (row headers per permission, colgroup headings per group), not DataTable, which has no row-header or spanning-group semantics."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "None (DR-073)",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -2302,7 +2404,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/analytics/subscriptions",
         "proposed": "/analytics/subscriptions",
         "type": "page",
         "authBoundary": "admin (subscriptions.analytics.read)"
@@ -2356,7 +2458,13 @@
         ],
         "existingFunctionality": [
           "Responsive preview composition with supplied recurring-revenue, churn, lifecycle, renewal and plan metrics, controlled filters and isolated fixtures; no route or production data source."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-017",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -2397,7 +2505,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/subscriptions/[subscriptionId]",
         "proposed": "/subscriptions/[subscriptionId]",
         "type": "page",
         "authBoundary": "admin (subscriptions.read; subscriptions.manage for actions)"
@@ -2444,7 +2552,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-subscriptions/subscription-detail.tsx",
@@ -2456,7 +2564,13 @@
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): header with lifecycle badge and state-dependent actions (retry fulfillment only when blocked; cancel at period end; cancel now), four stat tiles with 'Not available' for unreported figures, details key-value card, status timeline, renewals and payments table.",
           "Each action opens its own confirmation and reports an intent; nothing claims a cancellation or retry happened; actions are disabled with a reason without a handler. No step-up until a contract exists (DR-112); no invoice links (FE-UI-018)."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-015",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -2501,7 +2615,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/subscriptions",
         "proposed": "/subscriptions",
         "type": "page",
         "authBoundary": "admin (subscriptions.read)"
@@ -2548,7 +2662,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-subscriptions/subscriptions-model.ts",
@@ -2560,7 +2674,13 @@
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): search plus four filters (status, plan, owner type, renewal) with URL helpers, owner-type chips, eight-column table with stacked phone rows, pager; owner and tenant shown only as returned (never inferred); loading/error/empty/filtered-empty/unavailable/forbidden states.",
           "Preview-only: no route, navigation item or production import; Allocate and View links render only when the caller supplies routes."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "CAF-FE-015",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -2601,7 +2721,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/system-health",
         "proposed": "/system-health",
         "type": "page",
         "authBoundary": "admin"
@@ -2653,7 +2773,13 @@
         "files": ["apps/admin-portal/src/features/admin-system-health"],
         "existingFunctionality": [
           "Responsive system/dependency health preview composition with supplied operational states, latency, uptime, timestamps and a disabled refresh intent; unknown is never presented as healthy and no route is published."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "demo",
+          "dataSource": "Demo",
+          "integrationTicket": "None",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -2697,7 +2823,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/users/[userId]",
         "proposed": "/users/[userId]",
         "type": "page",
         "authBoundary": "admin (users.read; users.manage for actions)"
@@ -2744,7 +2870,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-users/users-model.ts",
@@ -2756,7 +2882,13 @@
         ],
         "existingFunctionality": [
           "Trello FE-UI-013: feature-local AdminUserDetailScreen (identity header with status/email badges and actions, account key-values, role chips with remove and an assign control, KYC and subscription summaries, active sessions, security activity, per-section loading/error/unavailable/empty, not found, forbidden). Lock/unlock, sign out all and role changes open AdminStepUpDialog; revoking one session opens ConfirmDialog; opening a confirmation captures the intent with its explicit target (userId plus role or session id); the confirmation closes with a notice if the displayed user, account status, role or session no longer matches, and the intent is re-checked before submitting; one request at a time; failures keep the dialog open with safe copy from describeAdminActionFailure for a retry; success closes it without showing success or changing the record. Without a handler every action is disabled with an explanation. No route, navigation item or production import; rendered only by its app tests from typed preview fixtures (Trello FE-UI-013, design ad9386e)."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-008",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -2807,7 +2939,7 @@
       "kind": "page",
       "targetApplication": "admin-portal",
       "route": {
-        "existing": null,
+        "existing": "/users",
         "proposed": "/users",
         "type": "page",
         "authBoundary": "admin (users.read)"
@@ -2854,7 +2986,7 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-users/users-model.ts",
@@ -2865,7 +2997,13 @@
         "existingFunctionality": [
           "No admin route or navigation item: admin navigation lists only Dashboard (DR-071 resolved in FE-UI-004).",
           "Trello FE-UI-013: feature-local AdminUsersScreen (header, search + Status/KYC/Role/Plan filter menus + sort, users table with status/KYC/plan/role badges stacking on phones, AdminListPager in the AdminListCard footer (recovers from a page past the results) or range text, loading/error/forbidden/empty/filtered-empty). Filters, sort and paging are controlled callbacks, inert and explained without them; role/plan options are backend-supplied; detail links only for an implemented route. No route, navigation item or production import; rendered only by its app tests from typed preview fixtures (Trello FE-UI-013, design ad9386e)."
-        ]
+        ],
+        "publication": {
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-008",
+          "policy": "docs/design-system/admin-demo-data-policy.md"
+        }
       },
       "backend": {
         "support": "Missing",
@@ -7357,5 +7495,5 @@
       }
     }
   ],
-  "updatedOn": "2026-12-02"
+  "updatedOn": "2026-12-03"
 }

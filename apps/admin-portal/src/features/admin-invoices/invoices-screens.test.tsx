@@ -210,9 +210,12 @@ describe("InvoiceDetailScreen", () => {
   });
 });
 
-it("adds no Invoices navigation item while the screens are preview-only", () => {
-  const hrefs = adminNavigation.flatMap((group) =>
-    group.items.map((item) => item.href),
+it("publishes Invoices in navigation, under Operations", () => {
+  const operations = adminNavigation.find(
+    (group) => group.label === "Operations",
   );
-  expect(hrefs).not.toContain("/invoices");
+  expect(operations?.items).toContainEqual({
+    href: "/invoices",
+    label: "Invoices",
+  });
 });
