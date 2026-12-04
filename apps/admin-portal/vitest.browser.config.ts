@@ -24,7 +24,7 @@ export default defineConfig({
       "@template/ui-core > lucide-react",
       "@template/ui-core > radix-ui",
       "@template/ui-core > tailwind-merge",
-      "qrcode.react",
+      "@template/auth-ui > qrcode.react",
       "react",
       "react-dom",
       "react/jsx-dev-runtime",

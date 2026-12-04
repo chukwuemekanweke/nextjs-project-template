@@ -9,58 +9,64 @@ import {
 import {
   Alert,
   Button,
-  Checkbox,
   CopyIcon,
   Dialog,
-  DownloadIcon,
-  LoadingStatus,
   Panel,
   Skeleton,
+  LoadingStatus,
 } from "@template/ui-core";
 import { QRCodeSVG } from "qrcode.react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { RecoveryCodesPanel } from "./recovery-codes-panel";
 import {
-  canFinishEnrollment,
+  canFinishSetup,
   enrollmentSchema,
-  enrollmentStepLabel,
   groupSetupKey,
-  isEnrollmentDismissible,
-  recoveryCodesFileContents,
-  type EnrollmentDialogState,
+  isSetupDismissible,
+  setupStepLabel,
   type EnrollmentValues,
-} from "./two-factor-enrollment";
+  type SetupDialogState,
+} from "./two-factor-setup";
 
-export type EnrollmentDialogProps = Readonly<{
+export type SetupDialogProps = Readonly<{
+  /** Step 1 body: why the application asks for an authenticator. */
+  intro: ReactNode;
   onBack: () => void;
   onDismiss: () => void;
   onFinish: () => void;
   onSavedChange: (saved: boolean) => void;
   onStart: () => void;
-  /** Resolves to a safe error message, or `undefined` once enrolled. */
   onVerify: (values: EnrollmentValues) => Promise<string | undefined>;
   setup: Readonly<{
     data?: TwoFactorSetupResponse;
     error?: string;
     pending: boolean;
   }>;
-  state: EnrollmentDialogState;
+  /** Download name for the recovery codes. */
+  recoveryCodesFileName?: string;
+  state: SetupDialogState;
+  /** Title for the setup steps; the codes step is always the same. */
+  title?: string;
   verifying: boolean;
 }>;
 
 /**
- * Authenticator setup for the signed-in administrator, in the User Portal's
- * three steps: explain, scan and verify a code, save the one-time recovery
- * codes. Presentation only; the screen owns the backend calls.
+ * Three-step authenticator setup (reference `UserTwoFactorSetup`):
+ * 1 explain, 2 scan and verify a code, 3 save the one-time recovery codes.
+ * Regenerated codes reuse step 3 on its own. Presentation only: the caller
+ * owns the backend calls, error copy and the intro text, and `onVerify`
+ * resolves to a safe error message or `undefined` once verified.
  */
-export function TwoFactorEnrollmentDialog(props: EnrollmentDialogProps) {
+export function TwoFactorSetupDialog(props: SetupDialogProps) {
   const { state } = props;
   const formId = useId();
+  const dismissible = isSetupDismissible(state) && !props.verifying;
 
   return (
     <Dialog
-      description={enrollmentStepLabel(state)}
-      dismissible={isEnrollmentDismissible(state) && !props.verifying}
-      footer={<EnrollmentFooter {...props} formId={formId} />}
+      description={setupStepLabel(state)}
+      dismissible={dismissible}
+      footer={<SetupFooter {...props} formId={formId} />}
       onOpenChange={(open) => {
         if (!open) props.onDismiss();
       }}
@@ -68,45 +74,37 @@ export function TwoFactorEnrollmentDialog(props: EnrollmentDialogProps) {
       title={
         state.step === "codes"
           ? "Save your recovery codes"
-          : "Set up an authenticator app"
+          : (props.title ?? "Set up two-factor authentication")
       }
     >
-      <EnrollmentBody {...props} formId={formId} />
+      <SetupDialogBody {...props} formId={formId} />
     </Dialog>
   );
 }
 
-function EnrollmentBody({
+/** Dialog body for the current step (exported for static tests). */
+export function SetupDialogBody({
   formId,
+  intro,
   onSavedChange,
   onVerify,
+  recoveryCodesFileName,
   setup,
   state,
   verifying,
-}: EnrollmentDialogProps & Readonly<{ formId: string }>) {
+}: SetupDialogProps & Readonly<{ formId: string }>) {
   if (state.step === "intro") {
-    return (
-      <div className="text-fg-muted flex flex-col gap-3">
-        <p>
-          Privileged admin changes, such as locking a user or editing a plan,
-          ask for a fresh code from an authenticator app. Signing in will also
-          ask for one.
-        </p>
-        <p>
-          Install an authenticator app such as Google Authenticator, Microsoft
-          Authenticator, 1Password or Authy, then continue to link it to your
-          account.
-        </p>
-      </div>
-    );
+    return <div className="text-fg-muted flex flex-col gap-3">{intro}</div>;
   }
 
   if (state.step === "codes") {
     return (
-      <RecoveryCodes
+      <RecoveryCodesPanel
         codes={state.codes}
+        fileName={recoveryCodesFileName}
         onSavedChange={onSavedChange}
         saved={state.saved}
+        source={state.source}
       />
     );
   }
@@ -122,17 +120,21 @@ function EnrollmentBody({
           <div className="flex flex-1 flex-col gap-2.5">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-9 w-28" />
           </div>
         </div>
       </div>
     );
   }
 
-  if (setup.error) return <Alert variant="error">{setup.error}</Alert>;
+  if (setup.error) {
+    return <Alert variant="error">{setup.error}</Alert>;
+  }
+
   if (!setup.data) return null;
 
   return (
-    <ScanAndVerify
+    <EnrollmentStep
       authenticatorUri={setup.data.authenticatorUri}
       formId={formId}
       onVerify={onVerify}
@@ -142,7 +144,7 @@ function EnrollmentBody({
   );
 }
 
-function EnrollmentFooter({
+function SetupFooter({
   formId,
   onBack,
   onDismiss,
@@ -151,7 +153,7 @@ function EnrollmentFooter({
   setup,
   state,
   verifying,
-}: EnrollmentDialogProps & Readonly<{ formId: string }>) {
+}: SetupDialogProps & Readonly<{ formId: string }>) {
   if (state.step === "intro") {
     return (
       <>
@@ -185,7 +187,7 @@ function EnrollmentFooter({
   }
   if (state.step === "codes") {
     return (
-      <Button disabled={!canFinishEnrollment(state)} onClick={onFinish}>
+      <Button disabled={!canFinishSetup(state)} onClick={onFinish}>
         Finish
       </Button>
     );
@@ -193,7 +195,7 @@ function EnrollmentFooter({
   return null;
 }
 
-function ScanAndVerify({
+function EnrollmentStep({
   authenticatorUri,
   formId,
   onVerify,
@@ -208,21 +210,21 @@ function ScanAndVerify({
 }>) {
   const [error, setError] = useState<string>();
   const [copied, setCopied] = useState(false);
-  const submitting = useRef(false);
+  const submissionActive = useRef(false);
   const form = useValidatedForm(enrollmentSchema, {
     defaultValues: { code: "" },
   });
 
   async function submit(values: EnrollmentValues) {
-    if (submitting.current) return;
-    submitting.current = true;
+    if (submissionActive.current) return;
+    submissionActive.current = true;
     setError(undefined);
     try {
       const problem = await onVerify(values);
       if (problem) setError(problem);
       form.reset();
     } finally {
-      submitting.current = false;
+      submissionActive.current = false;
     }
   }
 
@@ -287,79 +289,4 @@ function ScanAndVerify({
       </ValidatedForm>
     </div>
   );
-}
-
-function RecoveryCodes({
-  codes,
-  onSavedChange,
-  saved,
-}: Readonly<{
-  codes: readonly string[];
-  onSavedChange: (saved: boolean) => void;
-  saved: boolean;
-}>) {
-  const [copied, setCopied] = useState(false);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <Alert variant="warning">
-        Store these somewhere safe. Each code signs you in once if you lose your
-        authenticator. You won&apos;t see them again.
-      </Alert>
-      <ul
-        aria-label="Recovery codes"
-        className="bg-surface-2 border-border grid grid-cols-2 gap-x-6 gap-y-2.5 rounded-lg border p-4 font-mono text-[0.8125rem]"
-      >
-        {codes.map((code) => (
-          <li className="text-fg tracking-wide" key={code}>
-            {code}
-          </li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          leadingIcon={<DownloadIcon />}
-          onClick={() => downloadRecoveryCodes(codes)}
-          size="sm"
-          variant="secondary"
-        >
-          Download
-        </Button>
-        <Button
-          leadingIcon={<CopyIcon />}
-          onClick={() => {
-            void navigator.clipboard
-              .writeText(codes.join("\n"))
-              .then(() => setCopied(true));
-          }}
-          size="sm"
-          variant="secondary"
-        >
-          {copied ? "Copied" : "Copy all"}
-        </Button>
-        <span aria-live="polite" className="sr-only">
-          {copied ? "Recovery codes copied to the clipboard" : ""}
-        </span>
-      </div>
-      <Checkbox
-        checked={saved}
-        label="I have saved my recovery codes"
-        onChange={(event) => onSavedChange(event.target.checked)}
-      />
-    </div>
-  );
-}
-
-function downloadRecoveryCodes(codes: readonly string[]): void {
-  const file = new Blob([recoveryCodesFileContents(codes)], {
-    type: "text/plain;charset=utf-8",
-  });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.download = "admin-two-factor-recovery-codes.txt";
-  link.href = url;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }

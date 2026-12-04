@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   transpilePackages: [
     "@template/api-client",
+    "@template/auth-ui",
     "@template/dashboard-ui",
     "@template/forms",
     "@template/ui-core",

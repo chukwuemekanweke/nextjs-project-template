@@ -15,8 +15,8 @@ generated: { at: "2026-09-24T00:00:00Z", by: human }
 status: stable
 ---
 
-`apps/*` may compose `api-react`, `api-client`, `forms`, UI packages, and
-`config`. `api-react` depends on `api-client`; `forms` depends on `api-client`
+`apps/*` may compose `api-react`, `api-client`, `forms`, `auth-ui`, UI
+packages, and `config`. `api-react` depends on `api-client`; `forms` depends on `api-client`
 only for normalized errors and on `ui-core` for controls; `dashboard-ui`
 and `public-ui` depend on `ui-core` for icons, presentation primitives and the
 shared theme controls (never the reverse); `next-themes`, `radix-ui`,
@@ -36,6 +36,10 @@ React or TanStack Query dependency.
   `packages/forms`.
 - `ui-core` is general UI; `dashboard-ui` is dashboard-shell UI; `public-ui` is
   marketing UI. None owns application navigation or business workflows.
+- `auth-ui` holds presentational authentication UI shared by the User and
+  Admin portals (authenticator setup steps, setup dialog, recovery-codes
+  panel). It depends on `ui-core`, `forms`, `api-client` contract types and
+  `qrcode.react`; apps supply copy, error mapping and backend calls.
 - `config` owns reusable validation/building blocks, while each app reads and
   extends its own environment.
 - Consumers import declared package exports, never `packages/*/src` internals.

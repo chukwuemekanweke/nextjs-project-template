@@ -23,15 +23,17 @@ import {
 import { useCallback, useReducer, useState } from "react";
 import { AdminPageHeader } from "@/components/integration-status";
 import {
-  CLOSED_ENROLLMENT,
-  canFinishEnrollment,
-  enrollmentDialogReducer,
+  CLOSED_SETUP_DIALOG,
+  TwoFactorSetupDialog,
+  canFinishSetup,
+  isSetupDismissible,
+  setupDialogReducer,
+  type EnrollmentValues,
+} from "@template/auth-ui";
+import {
   enrollmentFailureMessage,
   enrollmentStatusError,
-  isEnrollmentDismissible,
-  type EnrollmentValues,
 } from "./two-factor-enrollment";
-import { TwoFactorEnrollmentDialog } from "./two-factor-enrollment-dialog";
 
 export const SECURITY_PAGE_TITLE = "Account security";
 
@@ -50,8 +52,8 @@ export function SecurityLive() {
   const setup = useSetupTwoFactor();
   const verify = useVerifyTwoFactorEnrollment();
   const [dialog, dispatch] = useReducer(
-    enrollmentDialogReducer,
-    CLOSED_ENROLLMENT,
+    setupDialogReducer,
+    CLOSED_SETUP_DIALOG,
   );
   const [setupError, setSetupError] = useState<string>();
   const [notice, setNotice] = useState<string>();
@@ -87,7 +89,11 @@ export function SecurityLive() {
       // Drop the setup secret as soon as enrollment is verified.
       setup.reset();
       verify.reset();
-      dispatch({ codes: result.recoveryCodes, type: "enrolled" });
+      dispatch({
+        codes: result.recoveryCodes,
+        source: "enrollment",
+        type: "codes",
+      });
       return undefined;
     } catch (error) {
       return enrollmentFailureMessage(error);
@@ -95,7 +101,7 @@ export function SecurityLive() {
   }
 
   function finish() {
-    if (!canFinishEnrollment(dialog)) return;
+    if (!canFinishSetup(dialog)) return;
     clearSensitiveState();
     setNotice(
       "Your authenticator is set up. Use it to confirm privileged changes.",
@@ -104,7 +110,7 @@ export function SecurityLive() {
   }
 
   function dismiss() {
-    if (!isEnrollmentDismissible(dialog) || verify.isPending) return;
+    if (!isSetupDismissible(dialog) || verify.isPending) return;
     clearSensitiveState();
     dispatch({ type: "dismiss" });
   }
@@ -143,7 +149,21 @@ export function SecurityLive() {
           <TwoFactorStatusRows onEnroll={openEnrollment} status={status.data} />
         )}
       </Card>
-      <TwoFactorEnrollmentDialog
+      <TwoFactorSetupDialog
+        intro={
+          <>
+            <p>
+              Privileged admin changes, such as locking a user or editing a
+              plan, ask for a fresh code from an authenticator app. Signing in
+              will also ask for one.
+            </p>
+            <p>
+              Install an authenticator app such as Google Authenticator,
+              Microsoft Authenticator, 1Password or Authy, then continue to link
+              it to your account.
+            </p>
+          </>
+        }
         onBack={() => {
           clearSensitiveState();
           dispatch({ type: "back" });
@@ -158,7 +178,9 @@ export function SecurityLive() {
           error: setupError,
           pending: setup.isPending,
         }}
+        recoveryCodesFileName="admin-two-factor-recovery-codes.txt"
         state={dialog}
+        title="Set up an authenticator app"
         verifying={verify.isPending}
       />
     </section>

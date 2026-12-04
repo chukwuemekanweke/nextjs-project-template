@@ -29,11 +29,13 @@ import {
   canFinishSetup,
   isSetupDismissible,
   setupDialogReducer,
+  type EnrollmentValues,
+} from "@template/auth-ui";
+import {
   submitTwoFactorProof,
   twoFactorManagementError,
   twoFactorStatusError,
   verifyEnrollment,
-  type EnrollmentValues,
   type ProofAction,
   type ProofValues,
 } from "./two-factor-flow";

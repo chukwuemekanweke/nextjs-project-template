@@ -11,7 +11,7 @@ import { useState } from "react";
 import {
   recoveryCodesFileContents,
   type RecoveryCodeSource,
-} from "./two-factor-flow";
+} from "./two-factor-setup";
 
 /**
  * One-time recovery codes (reference `UserTwoFactorSetup` step 3). Codes are
@@ -21,11 +21,14 @@ import {
  */
 export function RecoveryCodesPanel({
   codes,
+  fileName = "two-factor-recovery-codes.txt",
   onSavedChange,
   saved,
   source,
 }: Readonly<{
   codes: readonly string[];
+  /** Name of the presentation-only download. */
+  fileName?: string;
   onSavedChange: (saved: boolean) => void;
   saved: boolean;
   source: RecoveryCodeSource;
@@ -56,7 +59,7 @@ export function RecoveryCodesPanel({
       <div className="flex flex-wrap gap-2">
         <Button
           leadingIcon={<DownloadIcon />}
-          onClick={() => downloadRecoveryCodes(codes)}
+          onClick={() => downloadRecoveryCodes(codes, fileName)}
           size="sm"
           variant="secondary"
         >
@@ -87,13 +90,16 @@ export function RecoveryCodesPanel({
   );
 }
 
-function downloadRecoveryCodes(codes: readonly string[]): void {
+function downloadRecoveryCodes(
+  codes: readonly string[],
+  fileName: string,
+): void {
   const file = new Blob([recoveryCodesFileContents(codes)], {
     type: "text/plain;charset=utf-8",
   });
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
-  link.download = "two-factor-recovery-codes.txt";
+  link.download = fileName;
   link.href = url;
   document.body.append(link);
   link.click();

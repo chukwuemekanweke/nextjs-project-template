@@ -29,6 +29,7 @@ code_refs:
     apps/admin-portal/src/components/admin-patterns/step-up-*.ts*,
     apps/admin-portal/src/components/admin-patterns/admin-action-failure.ts,
     packages/api-client/src/browser/**,
+    packages/auth-ui/**,
     apps/user-portal/src/lib/auth-feedback.ts,
     apps/user-portal/src/components/user-auth-layout.tsx,
     apps/admin-portal/src/lib/sign-in-feedback.ts,
@@ -168,9 +169,10 @@ Administrators enroll their own authenticator on the Admin Portal
 `/security` page (sidebar foot "Account security"), which needs only an
 admitted session, so there is no MFA-before-enrollment loop. It reuses the
 backend two-factor status/setup/verify endpoints through narrow `no-store`
-BFF routes under `app/api/v1/authentication/security/two-factor/**` and the
-existing api-react hooks (`gcTime: 0`); the setup key and recovery codes are
-component state only. Disable and recovery-code regeneration are deliberately
+BFF routes under `app/api/v1/authentication/security/two-factor/**`, the
+existing api-react hooks (`gcTime: 0`) and the same setup dialog as the User
+Portal (`@template/auth-ui`, each portal passing its own intro copy and
+error messages); the setup key and recovery codes are component state only. Disable and recovery-code regeneration are deliberately
 not offered to admins. `mfa_enrollment_required` in the step-up dialog links
 there; `account_locked` from step-up verification is the administrator's
 lockout, not a permission failure.
