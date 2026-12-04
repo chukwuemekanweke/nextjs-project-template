@@ -155,6 +155,28 @@ describe("describeAdminActionFailure", () => {
     }
   });
 
+  it("maps backend step-up MFA codes before the HTTP category", () => {
+    const expected: [string, string][] = [
+      ["mfa_verification_failed", "stepUpCode"],
+      ["mfa_proof_consumed", "stepUpProof"],
+      ["mfa_proof_expired", "stepUpProof"],
+      ["mfa_operation_mismatch", "stepUpProof"],
+      ["mfa_enrollment_required", "stepUpEnrollment"],
+      ["mfa_verification_rate_limited", "stepUpRateLimited"],
+    ];
+    for (const [code, category] of expected) {
+      const failure = describeAdminActionFailure(
+        new ApiError({ code, kind: "forbidden", safeMessage: "secret" }),
+      );
+      expect(failure.category, code).toBe(category);
+      expect(failure.message).not.toContain("secret");
+    }
+    // A 403 without an MFA code is still a role/permission failure.
+    expect(describeAdminActionFailure(apiError("forbidden")).category).toBe(
+      "permission",
+    );
+  });
+
   it("never exposes raw error text", () => {
     const failure = describeAdminActionFailure(new Error("stack trace"));
     expect(failure.category).toBe("unexpected");

@@ -2,16 +2,24 @@ import { isApiError } from "@template/api-client";
 
 /*
  * Safe feedback for a failed privileged admin action (lock a user, cancel a
- * subscription, …). Categories come from the normalized `ApiError.kind`;
- * raw backend messages, codes and exceptions are never shown. No admin
- * action API or step-up contract exists yet (DR-072): when one defines
- * specific error codes (for example an expired step-up), map them here
- * rather than guessing them in features.
+ * subscription, …). Categories come from the normalized `ApiError.kind`,
+ * refined by the backend's stable step-up MFA codes
+ * (`AuthenticationErrorCodes`); raw backend messages and exceptions are
+ * never shown. A step-up failure is not a permission failure: a 403 with an
+ * MFA code means "verify again", not "your role can't do this".
  */
 
 export type AdminActionFailureCategory =
   /** 401: the session or the fresh authenticator check was not accepted. */
   | "authentication"
+  /** The authenticator code was wrong or already used. */
+  | "stepUpCode"
+  /** The single-use proof expired, was consumed or did not match. */
+  | "stepUpProof"
+  /** The administrator has not enrolled an authenticator yet. */
+  | "stepUpEnrollment"
+  /** Too many authenticator attempts. */
+  | "stepUpRateLimited"
   /** 403: the administrator's role does not allow the action. */
   | "permission"
   /** 409/423 or 404: the record changed or no longer allows the action. */
@@ -30,6 +38,14 @@ export type AdminActionFailure = Readonly<{
 const FAILURE_MESSAGES: Readonly<Record<AdminActionFailureCategory, string>> = {
   authentication:
     "Your session or authenticator check was not accepted. Check the code and try again, or sign in again.",
+  stepUpCode:
+    "That authenticator code wasn't accepted. Enter a new code from your authenticator app.",
+  stepUpEnrollment:
+    "Set up an authenticator app for your account before making this change.",
+  stepUpProof:
+    "Your authenticator check expired or was already used. Enter a new code and confirm again.",
+  stepUpRateLimited:
+    "Too many authenticator attempts. Wait a moment, then try again.",
   conflict:
     "This record changed and no longer allows the action. Reload it to see its current state.",
   invalid: "The request was not accepted. Check the details and try again.",
@@ -40,9 +56,29 @@ const FAILURE_MESSAGES: Readonly<Record<AdminActionFailureCategory, string>> = {
     "The action couldn't be completed. Check the record's current state, then try again.",
 };
 
+const STEP_UP_CODES: Readonly<Record<string, AdminActionFailureCategory>> = {
+  mfa_enrollment_required: "stepUpEnrollment",
+  mfa_operation_mismatch: "stepUpProof",
+  mfa_proof_consumed: "stepUpProof",
+  mfa_proof_expired: "stepUpProof",
+  mfa_proof_invalid: "stepUpProof",
+  mfa_verification_failed: "stepUpCode",
+  mfa_verification_rate_limited: "stepUpRateLimited",
+  mfa_verification_required: "stepUpCode",
+};
+
+/** True when a failure needs a new authenticator code (not a new reason). */
+export function isStepUpFailure(category: AdminActionFailureCategory) {
+  return category.startsWith("stepUp");
+}
+
 function categoryFor(error: unknown): AdminActionFailureCategory {
   if (!isApiError(error)) {
     return "unexpected";
+  }
+  const stepUp = error.code ? STEP_UP_CODES[error.code] : undefined;
+  if (stepUp) {
+    return stepUp;
   }
   switch (error.kind) {
     case "unauthorized":

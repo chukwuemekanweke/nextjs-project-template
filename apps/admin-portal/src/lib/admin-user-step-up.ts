@@ -4,9 +4,9 @@ import type {
   AdminSecurityMutationRequest,
   StepUpIntendedRequest,
 } from "@template/api-client/admin-users";
-import { createAppServerApiClient } from "./server-api";
+import { withAdminStepUp } from "./admin-step-up";
 
-export const STEP_UP_AUTHORIZATION_HEADER = "X-Step-Up-Authorization";
+export { STEP_UP_AUTHORIZATION_HEADER } from "./admin-step-up";
 
 export type AdminUserActionInput = Readonly<{
   code: string;
@@ -23,6 +23,7 @@ export async function parseAdminUserAction(request: Request) {
   return { code, reason } satisfies AdminUserActionInput;
 }
 
+/** User security actions on the shared `withAdminStepUp` flow. */
 export async function withAdminUserStepUp<T>(options: {
   code: string;
   operation: string;
@@ -33,15 +34,10 @@ export async function withAdminUserStepUp<T>(options: {
   ) => Promise<T>;
   reason: string;
 }) {
-  const client = await createAppServerApiClient();
-  const proof = await client.adminUsers.verifyStepUp({
+  return withAdminStepUp({
     code: options.code,
     intendedRequest: options.intendedRequest,
     operation: options.operation,
-    verificationMethod: "authenticator",
+    perform: (headers) => options.perform({ reason: options.reason }, headers),
   });
-  return options.perform(
-    { reason: options.reason },
-    { [STEP_UP_AUTHORIZATION_HEADER]: proof.authorizationToken },
-  );
 }

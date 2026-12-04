@@ -50,6 +50,18 @@ async function enterCode(code: string) {
   await userEvent.keyboard(code);
 }
 
+/** Every privileged action records an audit reason (step-up dialog). */
+async function enterReason(reason: string) {
+  const input = document.querySelector<HTMLInputElement>(
+    "[role='dialog'] input[type='text']",
+  );
+  if (!input) {
+    throw new Error("Reason input not found");
+  }
+  await userEvent.click(input);
+  await userEvent.keyboard(reason);
+}
+
 describe("user detail privileged actions", () => {
   it("revokes exactly the session that was confirmed", async () => {
     const onAction = vi.fn(() => Promise.resolve());
@@ -63,8 +75,11 @@ describe("user detail privileged actions", () => {
     await screen
       .getByRole("button", { name: "Revoke Safari on iPhone" })
       .click();
-    const dialog = screen.getByRole("dialog", { name: "Revoke this session?" });
+    const dialog = screen.getByRole("dialog", { name: "Confirm it's you" });
+    await expect.element(dialog).toHaveTextContent("Revoke this session?");
     await expect.element(dialog).toHaveTextContent("Safari on iPhone");
+    await enterReason("Lost device");
+    await enterCode("123456");
     await dialog.getByRole("button", { name: "Revoke session" }).click();
 
     expect(onAction).toHaveBeenCalledTimes(1);
@@ -75,6 +90,7 @@ describe("user detail privileged actions", () => {
         type: "revokeSession",
         userId: fixtureUserDetail.id,
       },
+      stepUp: { code: "123456", reason: "Lost device" },
     });
     await expect.element(dialog).not.toBeInTheDocument();
   });
@@ -177,6 +193,7 @@ describe("user detail privileged actions", () => {
       />,
     );
     await screen.getByRole("button", { name: "Sign out all sessions" }).click();
+    await enterReason("Compromised account");
     await enterCode("123456");
     const confirm = screen
       .getByRole("dialog")
@@ -188,7 +205,7 @@ describe("user detail privileged actions", () => {
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenCalledWith({
       intent: { type: "signOutAll", userId: fixtureUserDetail.id },
-      stepUp: { code: "123456" },
+      stepUp: { code: "123456", reason: "Compromised account" },
     });
     await expect
       .element(
@@ -222,6 +239,8 @@ describe("user detail privileged actions", () => {
       .getByRole("button", { name: "Revoke Safari on iPhone" })
       .click();
     const dialog = screen.getByRole("dialog");
+    await enterReason("Lost device");
+    await enterCode("111111");
     await dialog.getByRole("button", { name: "Revoke session" }).click();
 
     await expect
@@ -231,6 +250,9 @@ describe("user detail privileged actions", () => {
       );
     await expect.element(dialog).not.toHaveTextContent("Raw backend detail");
 
+    // A failure clears the code (a step-up code is single-use); the reason
+    // stays, and the retry needs a fresh code.
+    await enterCode("222222");
     await dialog.getByRole("button", { name: "Revoke session" }).click();
     expect(onAction).toHaveBeenCalledTimes(2);
     expect(onAction.mock.calls[1]?.[0].intent).toMatchObject({
@@ -251,6 +273,7 @@ describe("user detail privileged actions", () => {
       />,
     );
     await screen.getByRole("button", { name: "Lock account" }).click();
+    await enterReason("Fraud review");
     await enterCode("654321");
     await screen
       .getByRole("dialog")
