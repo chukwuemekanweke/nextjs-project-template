@@ -16,6 +16,10 @@ import {
   createAdminPaymentsClient,
   type AdminPaymentsClient,
 } from "./admin-payments";
+import {
+  createAdminPaymentAnalyticsClient,
+  type AdminPaymentAnalyticsClient,
+} from "./admin-payment-analytics";
 import { createFetchApiTransport } from "./transport/fetch-api-transport";
 import type { ApiClientConfiguration, ApiTransport } from "./client/types";
 import { createKycClient, type KycClient } from "./kyc";
@@ -33,6 +37,7 @@ import {
 
 export interface ApiClient extends ApiTransport {
   readonly adminPayments: AdminPaymentsClient;
+  readonly adminPaymentAnalytics: AdminPaymentAnalyticsClient;
   readonly adminActiveUserAnalytics: AdminActiveUserAnalyticsClient;
   readonly adminRegistrationAnalytics: AdminRegistrationAnalyticsClient;
   readonly adminKyc: AdminKycClient;
@@ -58,6 +63,7 @@ export function createApiClientWithTransport(
 ): ApiClient {
   return Object.assign(transport, {
     adminPayments: createAdminPaymentsClient(transport),
+    adminPaymentAnalytics: createAdminPaymentAnalyticsClient(transport),
     adminActiveUserAnalytics: createAdminActiveUserAnalyticsClient(transport),
     adminRegistrationAnalytics:
       createAdminRegistrationAnalyticsClient(transport),

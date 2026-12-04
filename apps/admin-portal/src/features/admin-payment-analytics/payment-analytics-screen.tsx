@@ -12,32 +12,42 @@ import {
 import {
   AdminDonutChart,
   AdminListCard,
-  AdminRangeFilter,
+  AdminSectionBody,
   adminOptionsUnavailableText,
   formatCompactMinorUnits,
   readyAdminOptions,
+  type AdminChartSelection,
   type AdminOption,
   type AdminOptionsState,
-  type AdminRangePreset,
 } from "@/components/admin-patterns";
 import {
+  AnalyticsReportingPeriodFields,
   AnalyticsScreenLayout,
   AnalyticsScreenStateBoundary,
   AnalyticsSelect,
+  type AnalyticsChart,
   type AnalyticsScreenState,
 } from "../admin-analytics-shared/analytics-layout";
 import { ReportedCurrencyNotice } from "../admin-analytics-shared/reported-currency-notice";
+import {
+  paymentIntentFilterOptions,
+  parsePaymentIntent,
+  parsePaymentStatus,
+  paymentStatusFilterOptions,
+} from "../admin-payments/payments-model";
 import {
   parsePaymentInterval,
   type PaymentAnalyticsFilters,
   type PaymentAnalyticsModel,
   type PaymentBreakdownRow,
+  type PaymentBreakdownState,
 } from "./payment-analytics-model";
 
 const intervalOptions: readonly AdminOption[] = [
   { label: "Day", value: "day" },
   { label: "Week", value: "week" },
   { label: "Month", value: "month" },
+  { label: "Year", value: "year" },
 ];
 
 const DESCRIPTION =
@@ -46,15 +56,16 @@ const FILTERS_UNAVAILABLE = "Payment analytics filters are not available yet.";
 
 /**
  * Payment analytics (reference `AdminPaymentAnalytics`). Screen-level
- * loading, error, unavailable and forbidden states come from `state`;
- * currency and provider options come from their own reads. Preview-only
- * until CAF-FE-013 maps the admin aggregate read into this model.
+ * loading, error and forbidden states come from `state`; each chart and
+ * breakdown carries its own read state. Currency and provider options come
+ * from their own reads. Amounts are always shown in the reported currency.
  */
 export function PaymentAnalyticsScreen({
   currencyOptions,
   filters,
   onFiltersChange,
   onRetry,
+  onSelectPeriod,
   providerOptions,
   state,
   transactionsHref,
@@ -63,6 +74,8 @@ export function PaymentAnalyticsScreen({
   filters: PaymentAnalyticsFilters;
   onFiltersChange?: (filters: PaymentAnalyticsFilters) => void;
   onRetry?: () => void;
+  /** Opens the transactions of a timeline period (its link). */
+  onSelectPeriod?: (href: string) => void;
   providerOptions?: AdminOptionsState;
   state: AnalyticsScreenState<PaymentAnalyticsModel>;
   /** The payment transactions list (reference "View transactions"). */
@@ -82,8 +95,10 @@ export function PaymentAnalyticsScreen({
           filters={filters}
           model={model}
           onFiltersChange={onFiltersChange}
+          onRetry={onRetry}
+          onSelectPeriod={onSelectPeriod}
           providerOptions={providerOptions}
-          transactionsHref={transactionsHref}
+          transactionsHref={model.transactionsHref ?? transactionsHref}
         />
       )}
     </AnalyticsScreenStateBoundary>
@@ -95,6 +110,8 @@ function PaymentAnalyticsContent({
   filters,
   model,
   onFiltersChange,
+  onRetry,
+  onSelectPeriod,
   providerOptions,
   transactionsHref,
 }: Readonly<{
@@ -102,74 +119,133 @@ function PaymentAnalyticsContent({
   filters: PaymentAnalyticsFilters;
   model: PaymentAnalyticsModel;
   onFiltersChange?: (filters: PaymentAnalyticsFilters) => void;
+  onRetry?: () => void;
+  onSelectPeriod?: (href: string) => void;
   providerOptions?: AdminOptionsState;
   transactionsHref?: string;
 }>) {
   const wired = Boolean(onFiltersChange);
   const currency = model.reportedCurrencyCode;
-
-  function changeRange(range: AdminRangePreset) {
-    onFiltersChange?.({ ...filters, range });
-  }
-
-  function changeInterval(value: string) {
-    const interval = parsePaymentInterval(value);
-    if (interval) {
-      onFiltersChange?.({ ...filters, interval });
-    }
-  }
+  const change = (patch: Partial<PaymentAnalyticsFilters>) =>
+    onFiltersChange?.({ ...filters, ...patch });
 
   // Figures are formatted in the currency they were reported in, never in
   // a newly selected filter value that has not loaded yet.
   const formatAmount = (value: number) => formatMinorUnits(value, currency);
+  const requestedCurrencyCode =
+    readyAdminOptions(currencyOptions).find(
+      (option) => option.value === filters.currency,
+    )?.label ?? "";
+  const periodSelection: AdminChartSelection | undefined =
+    model.periods && model.periods.length > 0
+      ? {
+          disabledReason: "Transactions for a period can't be opened here.",
+          hint: "Select a period to see its transactions",
+          label: "Reporting period",
+          onSelect: onSelectPeriod
+            ? (category) => {
+                const period = model.periods?.find(
+                  (item) => item.label === category,
+                );
+                if (period) onSelectPeriod(period.href);
+              }
+            : undefined,
+          selected: null,
+        }
+      : undefined;
+
+  const charts: AnalyticsChart[] = [
+    {
+      data: model.volumeTrend,
+      description: currency
+        ? `Amounts in ${currency} · All dates in UTC`
+        : "All dates in UTC",
+      formatAxisValue: currency
+        ? (value) => formatCompactMinorUnits(value, currency)
+        : undefined,
+      formatValue: currency ? formatAmount : undefined,
+      id: "volume",
+      kind: "bars",
+      selection: periodSelection,
+      title: "Volume over time",
+    },
+  ];
+  if (model.countTrend) {
+    charts.push({
+      data: model.countTrend,
+      description: currency
+        ? `Payments in ${currency} · All dates in UTC`
+        : "All dates in UTC",
+      id: "count",
+      kind: "line",
+      selection: periodSelection,
+      title: "Transactions over time",
+    });
+  }
 
   return (
     <AnalyticsScreenLayout
-      charts={[
-        {
-          data: model.volumeTrend,
-          description: `Amounts in ${currency} · All dates in UTC`,
-          formatAxisValue: (value) => formatCompactMinorUnits(value, currency),
-          formatValue: formatAmount,
-          id: "volume",
-          kind: "bars",
-          title: "Volume over time",
-        },
-      ]}
+      charts={charts}
       description={DESCRIPTION}
       filterNotice={
-        <ReportedCurrencyNotice
-          reportedCurrencyCode={currency}
-          requestedCurrencyCode={filters.currency}
-        />
+        <>
+          {currency ? (
+            <ReportedCurrencyNotice
+              reportedCurrencyCode={currency}
+              requestedCurrencyCode={requestedCurrencyCode}
+            />
+          ) : null}
+          {model.otherCurrencyCodes && model.otherCurrencyCodes.length > 0 ? (
+            <p className="text-small text-fg-muted">
+              {`Also reported in ${model.otherCurrencyCodes.join(", ")}. Choose a currency to see its amounts; amounts are never combined across currencies.`}
+            </p>
+          ) : null}
+          {model.refreshing ? (
+            <p className="text-small text-fg-muted" role="status">
+              Updating figures for the selected filters…
+            </p>
+          ) : null}
+        </>
       }
       filters={
         <>
-          <AdminRangeFilter
-            disabledReason={FILTERS_UNAVAILABLE}
-            onChange={wired ? changeRange : undefined}
-            range={model.reportingRange}
-            value={filters.range}
+          <AnalyticsReportingPeriodFields
+            disabledReason={wired ? undefined : FILTERS_UNAVAILABLE}
+            onChange={
+              wired
+                ? (period) =>
+                    change({
+                      customRange: period.customRange,
+                      range: period.range,
+                    })
+                : undefined
+            }
+            reportedRange={model.reportingRange}
+            value={{ customRange: filters.customRange, range: filters.range }}
           />
           <AnalyticsSelect
             disabledReason={wired ? undefined : FILTERS_UNAVAILABLE}
             label="Interval"
-            onChange={wired ? changeInterval : undefined}
+            onChange={
+              wired
+                ? (value) => {
+                    const interval = parsePaymentInterval(value);
+                    if (interval) change({ interval });
+                  }
+                : undefined
+            }
             options={intervalOptions}
             value={filters.interval}
           />
           <AnalyticsSelect
+            allLabel="All"
             disabledReason={
               wired
                 ? adminOptionsUnavailableText(currencyOptions, "Currencies")
                 : FILTERS_UNAVAILABLE
             }
             label="Currency"
-            onChange={
-              wired
-                ? (next) => onFiltersChange?.({ ...filters, currency: next })
-                : undefined
-            }
+            onChange={wired ? (next) => change({ currency: next }) : undefined}
             options={readyAdminOptions(currencyOptions)}
             value={filters.currency}
           />
@@ -181,13 +257,33 @@ function PaymentAnalyticsContent({
                 : FILTERS_UNAVAILABLE
             }
             label="Provider"
-            onChange={
-              wired
-                ? (next) => onFiltersChange?.({ ...filters, provider: next })
-                : undefined
-            }
+            onChange={wired ? (next) => change({ provider: next }) : undefined}
             options={readyAdminOptions(providerOptions)}
             value={filters.provider}
+          />
+          <AnalyticsSelect
+            allLabel="All"
+            disabledReason={wired ? undefined : FILTERS_UNAVAILABLE}
+            label="Intent"
+            onChange={
+              wired
+                ? (next) => change({ intent: parsePaymentIntent(next) })
+                : undefined
+            }
+            options={paymentIntentFilterOptions}
+            value={filters.intent}
+          />
+          <AnalyticsSelect
+            allLabel="All"
+            disabledReason={wired ? undefined : FILTERS_UNAVAILABLE}
+            label="Status"
+            onChange={
+              wired
+                ? (next) => change({ status: parsePaymentStatus(next) })
+                : undefined
+            }
+            options={paymentStatusFilterOptions}
+            value={filters.status}
           />
         </>
       }
@@ -199,6 +295,9 @@ function PaymentAnalyticsContent({
         <AdminDonutChart
           centerLabel="payments"
           data={model.statusBreakdown}
+          description="Select a status to see its transactions"
+          emptyMessage="No payments in this period."
+          onRetry={onRetry}
           title="By status"
         />
         <Breakdown
@@ -213,13 +312,15 @@ function PaymentAnalyticsContent({
             ) : undefined
           }
           nameHeader="Provider"
-          rows={model.providers}
+          onRetry={onRetry}
+          state={model.providers}
           title="By provider"
         />
       </div>
       <Breakdown
         nameHeader="Intent"
-        rows={model.intents}
+        onRetry={onRetry}
+        state={model.intents}
         title="By payment intent"
       />
     </AnalyticsScreenLayout>
@@ -229,17 +330,19 @@ function PaymentAnalyticsContent({
 function Breakdown({
   actions,
   nameHeader,
-  rows,
+  onRetry,
+  state,
   title,
 }: Readonly<{
   actions?: ReactNode;
   nameHeader: string;
-  rows: readonly PaymentBreakdownRow[] | null;
+  onRetry?: () => void;
+  state: PaymentBreakdownState;
   title: string;
 }>) {
   return (
     <AdminListCard actions={actions} title={title}>
-      {rows ? (
+      {state.state === "ready" ? (
         // Stacked on phones (reference `.tp.m .tbl`): rows re-flow instead
         // of scrolling, so no unlabelled horizontal scroll region (DR-174).
         <DataTable
@@ -248,15 +351,23 @@ function Breakdown({
           empty={<EmptyState title="No breakdown data" />}
           keyField={(row) => row.id}
           mobileLayout="stack"
-          rows={rows}
+          rows={state.rows}
           variant="embedded"
         />
-      ) : (
+      ) : state.state === "unavailable" ? (
         <CardContent>
           <p className="text-fg font-medium">Not available</p>
-          <p className="text-small text-fg-muted">
-            This breakdown isn&apos;t reported yet.
-          </p>
+          <p className="text-small text-fg-muted">{state.reason}</p>
+        </CardContent>
+      ) : (
+        <CardContent>
+          <AdminSectionBody
+            label={title.toLowerCase()}
+            onRetry={onRetry}
+            section={state}
+          >
+            {() => null}
+          </AdminSectionBody>
         </CardContent>
       )}
     </AdminListCard>
@@ -269,7 +380,18 @@ function breakdownColumns(
   return [
     {
       header: nameHeader,
-      cell: (row) => <span className="text-fg font-medium">{row.label}</span>,
+      cell: (row) =>
+        row.href ? (
+          <Link
+            className="text-brand-ink font-medium break-words hover:underline focus-visible:underline"
+            href={row.href}
+          >
+            {row.label}
+            <span className="sr-only"> — view transactions</span>
+          </Link>
+        ) : (
+          <span className="text-fg font-medium break-words">{row.label}</span>
+        ),
     },
     {
       header: "Count",
@@ -280,12 +402,16 @@ function breakdownColumns(
           : row.count.toLocaleString("en-GB"),
     },
     {
-      header: "Volume",
+      header: "Successful volume",
       align: "right",
       cell: (row) =>
-        row.amountMinor === null
-          ? "Not available"
-          : formatMinorUnits(row.amountMinor, row.currencyCode),
+        row.amountMinor === null ? (
+          "Not available"
+        ) : (
+          <span className="whitespace-nowrap">
+            {formatMinorUnits(row.amountMinor, row.currencyCode)}
+          </span>
+        ),
     },
     {
       header: "Success rate",

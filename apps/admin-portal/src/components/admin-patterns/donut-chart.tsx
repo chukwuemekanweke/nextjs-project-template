@@ -10,6 +10,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@template/ui-core";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /*
@@ -24,6 +25,10 @@ export type AdminDonutSegment = Readonly<{
   label: string;
   value: number;
   series: ChartSeries;
+  /** Drill-down to the records behind the segment (legend link). */
+  href?: string;
+  /** Accessible destination, for example "failed payment transactions". */
+  hrefLabel?: string;
 }>;
 
 export type AdminDonutData =
@@ -191,9 +196,21 @@ export function AdminDonutChart({
                   className="size-2.5 shrink-0 rounded-[3px]"
                   style={{ backgroundColor: chartSeriesColor(segment.series) }}
                 />
-                <span>
-                  {segment.label} · {formatValue(segment.value)}
-                </span>
+                {segment.href ? (
+                  <Link
+                    className="text-brand-ink hover:underline focus-visible:underline"
+                    href={segment.href}
+                  >
+                    {segment.label} · {formatValue(segment.value)}
+                    <span className="sr-only">
+                      {` — view ${segment.hrefLabel ?? "records"}`}
+                    </span>
+                  </Link>
+                ) : (
+                  <span>
+                    {segment.label} · {formatValue(segment.value)}
+                  </span>
+                )}
                 <span className="text-fg-subtle ml-auto tabular-nums">
                   {percent.format(Math.max(0, segment.value) / total)}
                 </span>

@@ -29,24 +29,27 @@ const failed = [
 
 export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
   reportedCurrencyCode: "NGN",
-  intents: [
-    {
-      amountMinor: 8_400_000,
-      count: 32,
-      currencyCode: "NGN",
-      id: "subscriptions",
-      label: "Subscription purchase",
-      successRate: "93.8%",
-    },
-    {
-      amountMinor: 2_100_000,
-      count: 14,
-      currencyCode: "NGN",
-      id: "wallet-top-up",
-      label: "Wallet top-up",
-      successRate: "92.9%",
-    },
-  ],
+  intents: {
+    state: "ready",
+    rows: [
+      {
+        amountMinor: 8_400_000,
+        count: 32,
+        currencyCode: "NGN",
+        id: "subscriptions",
+        label: "Subscription purchase",
+        successRate: "93.8%",
+      },
+      {
+        amountMinor: 2_100_000,
+        count: 14,
+        currencyCode: "NGN",
+        id: "wallet-top-up",
+        label: "Wallet top-up",
+        successRate: "92.9%",
+      },
+    ],
+  },
   metrics: [
     { id: "transactions", label: "Transactions", metric: countMetric(48) },
     {
@@ -85,24 +88,27 @@ export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
       metric: compactMoneyMetric(261_250, "NGN"),
     },
   ],
-  providers: [
-    {
-      amountMinor: 7_900_000,
-      count: 29,
-      currencyCode: "NGN",
-      id: "fixture-pay",
-      label: "FixturePay",
-      successRate: "93.1%",
-    },
-    {
-      amountMinor: 4_640_000,
-      count: 19,
-      currencyCode: "NGN",
-      id: "sample-gateway",
-      label: "Sample Gateway",
-      successRate: "89.5%",
-    },
-  ],
+  providers: {
+    state: "ready",
+    rows: [
+      {
+        amountMinor: 7_900_000,
+        count: 29,
+        currencyCode: "NGN",
+        id: "fixture-pay",
+        label: "FixturePay",
+        successRate: "93.1%",
+      },
+      {
+        amountMinor: 4_640_000,
+        count: 19,
+        currencyCode: "NGN",
+        id: "sample-gateway",
+        label: "Sample Gateway",
+        successRate: "89.5%",
+      },
+    ],
+  },
   reportingRange: { end: "2026-11-25", start: "2026-10-27" },
   statusBreakdown: {
     segments: [

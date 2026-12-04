@@ -8,10 +8,13 @@ import { paymentAnalyticsPreview } from "./payment-analytics-preview.fixtures";
 import { PaymentAnalyticsScreen } from "./payment-analytics-screen";
 
 const initialFilters: PaymentAnalyticsFilters = {
-  currency: "NGN",
+  currency: "",
+  customRange: { end: "2026-11-25", start: "2026-10-27" },
+  intent: "",
   interval: "day",
   provider: "",
   range: "30d",
+  status: "",
 };
 
 const currencyOptions: AdminOptionsState = {

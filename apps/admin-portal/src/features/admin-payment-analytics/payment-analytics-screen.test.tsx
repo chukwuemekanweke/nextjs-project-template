@@ -5,10 +5,13 @@ import { paymentAnalyticsPreview } from "./payment-analytics-preview.fixtures";
 import { PaymentAnalyticsScreen } from "./payment-analytics-screen";
 
 const filters: PaymentAnalyticsFilters = {
-  currency: "NGN",
+  currency: "",
+  customRange: { end: "2026-11-25", start: "2026-10-27" },
+  intent: "",
   interval: "day",
   provider: "",
   range: "30d",
+  status: "",
 };
 
 describe("PaymentAnalyticsScreen", () => {
@@ -67,12 +70,16 @@ describe("PaymentAnalyticsScreen", () => {
       <PaymentAnalyticsScreen
         filters={filters}
         state={{
-          data: { ...paymentAnalyticsPreview, intents: [], providers: null },
+          data: {
+            ...paymentAnalyticsPreview,
+            intents: { rows: [], state: "ready" },
+            providers: { reason: "Not reported yet.", state: "unavailable" },
+          },
           state: "ready",
         }}
       />,
     );
-    expect(markup).toContain("This breakdown isn&#x27;t reported yet.");
+    expect(markup).toContain("Not reported yet.");
     expect(markup).toContain("No breakdown data");
   });
 

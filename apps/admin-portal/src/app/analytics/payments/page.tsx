@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { PaymentAnalyticsDemo } from "@/features/admin-payment-analytics/payment-analytics-demo";
+import { Suspense } from "react";
+import { PaymentAnalyticsLive } from "@/features/admin-payment-analytics/payment-analytics-live";
 
 export const metadata: Metadata = { title: "Payment analytics" };
 
-// Integration status: demo (sample data until CAF-FE-013).
+// Integration status: live (CAF-FE-013, admin payment analytics reads).
 export default function PaymentAnalyticsPage() {
-  return <PaymentAnalyticsDemo />;
+  return (
+    <Suspense fallback={null}>
+      <PaymentAnalyticsLive />
+    </Suspense>
+  );
 }

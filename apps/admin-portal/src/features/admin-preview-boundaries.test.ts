@@ -51,7 +51,7 @@ const inventory: readonly RouteRecord[] = [
   { route: "/", sensitive: true, status: "demo" },
   { route: "/analytics/registrations", status: "live" },
   { route: "/analytics/active-users", status: "live" },
-  { route: "/analytics/payments", sensitive: true, status: "demo" },
+  { route: "/analytics/payments", status: "live" },
   { route: "/analytics/subscriptions", sensitive: true, status: "demo" },
   { route: "/users", status: "live" },
   { route: "/users/[userId]", status: "live" },
@@ -194,7 +194,7 @@ describe("data source selection", () => {
 
   it("renders a DemoDataScope from every demo composition", () => {
     const compositions = demoModules.filter((path) => /-demo\.tsx$/.test(path));
-    expect(compositions.length).toBeGreaterThanOrEqual(11);
+    expect(compositions.length).toBeGreaterThanOrEqual(9);
     for (const file of compositions) {
       expect(readFileSync(file, "utf8"), file).toMatch(/<DemoDataScope\b/);
     }

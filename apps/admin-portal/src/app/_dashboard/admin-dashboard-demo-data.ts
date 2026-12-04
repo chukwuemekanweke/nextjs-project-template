@@ -15,7 +15,7 @@ import { DEMO_CURRENCY } from "@/features/admin-demo-shared/demo-seed";
 import {
   paymentAnalyticsDemoModel,
   paymentDemoCountTrend,
-} from "@/features/admin-payment-analytics/payment-analytics-demo-data";
+} from "./admin-dashboard-demo-payments";
 import { providersDemoStatusSummary } from "@/features/admin-providers/providers-demo-data";
 import {
   subscriptionAnalyticsDemoModel,
