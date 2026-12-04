@@ -221,6 +221,29 @@ describe("createRefreshCoordinatedFetch", () => {
     expect(onSessionExpired).toHaveBeenCalledOnce();
   });
 
+  it("refreshes the session but never resends a request that must not be replayed", async () => {
+    const unauthorized = new Response(null, { status: 401 });
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValue(unauthorized);
+    const refreshSession = vi.fn().mockResolvedValue(true);
+    const onSessionExpired = vi.fn();
+    const coordinatedFetch = createRefreshCoordinatedFetch({
+      fetch,
+      onSessionExpired,
+      refreshSession,
+      shouldRefreshRequest: () => true,
+      shouldRetryRequest: () => false,
+    });
+
+    await expect(coordinatedFetch(protectedRequest)).resolves.toBe(
+      unauthorized,
+    );
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(refreshSession).toHaveBeenCalledOnce();
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
   it("passes through requests that are not eligible for refresh", async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

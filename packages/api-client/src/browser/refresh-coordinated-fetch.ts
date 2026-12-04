@@ -7,6 +7,17 @@ export interface RefreshCoordinatedFetchOptions {
     input: RequestInfo | URL,
     init: RequestInit | undefined,
   ) => boolean;
+  /**
+   * Whether a refreshed session may resend the request. Return `false` for
+   * requests that must never be replayed automatically (for example a
+   * privileged mutation carrying a single-use authenticator code): the
+   * session is still refreshed, and the original 401 is returned so the
+   * caller can start a new, explicit attempt.
+   */
+  shouldRetryRequest?: (
+    input: RequestInfo | URL,
+    init: RequestInit | undefined,
+  ) => boolean;
 }
 
 export function createRefreshCoordinatedFetch({
@@ -15,6 +26,7 @@ export function createRefreshCoordinatedFetch({
   refreshSession,
   shouldRefreshResponse = () => true,
   shouldRefreshRequest: shouldRefresh,
+  shouldRetryRequest = () => true,
 }: RefreshCoordinatedFetchOptions): typeof globalThis.fetch {
   let activeRefresh: Promise<boolean> | undefined;
   let activeExpiration: Promise<void> | undefined;
@@ -89,6 +101,10 @@ export function createRefreshCoordinatedFetch({
         await expireOnce();
         return response;
       }
+    }
+
+    if (!shouldRetryRequest(input, init)) {
+      return response;
     }
 
     const retryResponse = await suppliedFetch(retryInput, init);
