@@ -274,11 +274,11 @@ contracts. The matching `@template/api-react` modules hold the hooks.
   has no subscriber counts, subscription search, reactivation, refund, admin
   lifetime totals or saved payment method. The UI shows these as "Not
   available" or omits them; it never estimates them.
-- **Admin MFA sign-in.** Step-up needs an MFA-enrolled administrator. The Admin
-  Portal sign-in cannot yet continue a two-factor challenge (CAF-FE-019,
-  GAP-017-003). Until it can, an administrator without an enrolled
-  authenticator fails step-up verification, and the dialog shows the safe
-  verification-failure copy.
+- **Admin MFA.** Step-up needs an MFA-enrolled administrator. Admin sign-in
+  completes the two-factor challenge (CAF-FE-019), so such an administrator
+  can sign in and pass step-up. An administrator without an enrolled
+  authenticator fails step-up with `mfa_enrollment_required`; the dialog
+  links to the Admin Portal `/security` page, where they enroll one.
 - **Still demo.** `/subscriptions/allocate` (CAF-FE-016, which needs a tenant
   directory) and the invoice routes (BE-DS-007).
 

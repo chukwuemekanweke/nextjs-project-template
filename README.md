@@ -182,13 +182,14 @@ packages/
   api-client/         Handwritten contracts, domain clients, and API transport
   api-react/          Reusable TanStack Query options, keys, and hooks
   forms/              Reusable React Hook Form and Zod composition
+  auth-ui/            Shared authenticator setup UI for the dashboard portals
   eslint-config/      Shared Next.js ESLint flat configuration
   public-ui/          Typed marketing sections on the shared design system
   ui-core/            Shared TailAdmin-derived UI primitives
   typescript-config/  Shared strict TypeScript configuration
 ```
 
-All applications use the `@/*` alias for their local `src/*` directory. `packages/api-client` contains handwritten wire contracts, reusable domain clients, transport, and normalized errors. `packages/api-react` adds reusable TanStack Query policy without moving URLs or HTTP behaviour into React. `packages/forms` composes React Hook Form, Zod, accessible fields, pending submission handling, and explicit backend field-error mapping while leaving schemas and workflows in applications. The checked-in OpenAPI JSON is a reference for maintaining supported operations; CI tests implemented application behavior rather than requiring coverage of the complete backend contract.
+All applications use the `@/*` alias for their local `src/*` directory. `packages/api-client` contains handwritten wire contracts, reusable domain clients, transport, and normalized errors. `packages/api-react` adds reusable TanStack Query policy without moving URLs or HTTP behaviour into React. `packages/forms` composes React Hook Form, Zod, accessible fields, pending submission handling, and explicit backend field-error mapping while leaving schemas and workflows in applications. `packages/auth-ui` holds the authenticator setup dialog both dashboard portals share; each portal supplies its own copy, error messages and backend calls. The checked-in OpenAPI JSON is a reference for maintaining supported operations; CI tests implemented application behavior rather than requiring coverage of the complete backend contract.
 
 ## Public Portal
 

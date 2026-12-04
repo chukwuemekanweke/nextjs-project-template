@@ -1,4 +1,5 @@
 import { apiRouteError } from "@/lib/api-route-error";
+import { invalidRequestResponse, isGuid } from "@/lib/admin-step-up";
 import {
   parseAdminUserAction,
   withAdminUserStepUp,
@@ -11,10 +12,11 @@ async function mutate(
   assign: boolean,
 ) {
   try {
-    const input = await parseAdminUserAction(request);
-    if (!input)
-      return Response.json({ title: "Invalid request" }, { status: 400 });
     const { roleName, userId } = await params;
+    if (!isGuid(userId) || !roleName.trim() || roleName.length > 256)
+      return invalidRequestResponse();
+    const input = await parseAdminUserAction(request);
+    if (!input) return invalidRequestResponse();
     const method = assign ? "PUT" : "DELETE";
     const path = `/api/v1/admin/users/${userId}/roles/${encodeURIComponent(roleName)}`;
     const client = await createAppServerApiClient();

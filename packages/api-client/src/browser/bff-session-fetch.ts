@@ -13,6 +13,10 @@ export interface BffSessionFetchOptions {
   sessionPath: string;
   signInPath: string;
   shouldRefreshResponse?: (response: Response) => Promise<boolean> | boolean;
+  shouldRetryRequest?: (
+    input: RequestInfo | URL,
+    init: RequestInit | undefined,
+  ) => boolean;
 }
 
 export function createBffSessionFetch({
@@ -23,6 +27,7 @@ export function createBffSessionFetch({
   sessionPath,
   signInPath,
   shouldRefreshResponse,
+  shouldRetryRequest,
 }: BffSessionFetchOptions): typeof globalThis.fetch {
   const refreshPath = `${sessionPath}/refresh`;
 
@@ -66,6 +71,7 @@ export function createBffSessionFetch({
     refreshSession,
     shouldRefreshResponse,
     shouldRefreshRequest: shouldRefresh,
+    shouldRetryRequest,
   });
 }
 

@@ -1619,11 +1619,7 @@
           "PUT /api/v1/admin/subscription-plans/{id}",
           "PUT /api/v1/admin/subscription-plans/{id}/activation"
         ],
-        "missingCapabilities": [
-          "Subscriber counts",
-          "Currency directory",
-          "Admin MFA sign-in for step-up (CAF-FE-019)"
-        ]
+        "missingCapabilities": ["Subscriber counts", "Currency directory"]
       },
       "uiGaps": [
         "Table + right drawer editor (name, immutable code, description, monthly/yearly price, features list, active switch)."
@@ -2608,8 +2604,7 @@
         "missingCapabilities": [
           "Reactivation",
           "Lifetime paid totals",
-          "Saved payment method",
-          "Admin MFA sign-in for step-up (CAF-FE-019)"
+          "Saved payment method"
         ]
       },
       "uiGaps": ["Actions, stat tiles, kv, timeline, renewals table."],

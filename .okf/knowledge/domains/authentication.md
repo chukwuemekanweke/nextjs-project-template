@@ -20,6 +20,16 @@ code_refs:
     apps/admin-portal/src/app/api/v1/admin/users/**,
     apps/admin-portal/src/lib/admin-user-step-up.ts,
     apps/admin-portal/src/lib/admin-step-up.ts,
+    apps/admin-portal/src/lib/two-factor-*.ts,
+    apps/admin-portal/src/app/api/auth/session/**,
+    apps/admin-portal/src/app/api/v1/authentication/**,
+    apps/admin-portal/src/app/security/**,
+    apps/admin-portal/src/features/admin-security/**,
+    apps/admin-portal/src/lib/session-fetch.ts,
+    apps/admin-portal/src/components/admin-patterns/step-up-*.ts*,
+    apps/admin-portal/src/components/admin-patterns/admin-action-failure.ts,
+    packages/api-client/src/browser/**,
+    packages/auth-ui/**,
     apps/user-portal/src/lib/auth-feedback.ts,
     apps/user-portal/src/components/user-auth-layout.tsx,
     apps/admin-portal/src/lib/sign-in-feedback.ts,
@@ -150,9 +160,35 @@ single-use `X-Step-Up-Authorization` proof to exactly one backend request.
 Codes and proofs never enter URLs, logs, caches, or browser-readable
 responses; api-react mutations set `retry: false`, and a retry is a new
 confirmation with a new code. `describeAdminActionFailure` maps the backend
-MFA error codes (`mfa_*`) to "verify again" copy, distinct from a permission 403. Admin sign-in MFA continuation and enrollment are not implemented in the
-Admin Portal. This is distinct from User Portal sign-in MFA and recovery
-flows.
+MFA error codes (`mfa_*`) to "verify again" copy, distinct from a permission 403. Admin sign-in continues a `two_factor_required` outcome like the User Portal:
+the opaque challenge lives only in the HttpOnly
+`__Host-admin-two-factor-challenge` cookie, `/sign-in` asks for an
+authenticator or recovery code, and `/api/auth/session/two-factor` completes
+it and applies admin role admission before any session cookie is set.
+Administrators enroll their own authenticator on the Admin Portal
+`/security` page (sidebar foot "Account security"), which needs only an
+admitted session, so there is no MFA-before-enrollment loop. It reuses the
+backend two-factor status/setup/verify endpoints through narrow `no-store`
+BFF routes under `app/api/v1/authentication/security/two-factor/**`, the
+existing api-react hooks (`gcTime: 0`) and the same setup dialog as the User
+Portal (`@template/auth-ui`, each portal passing its own intro copy and
+error messages); the setup key and recovery codes are component state only. Disable and recovery-code regeneration are deliberately
+not offered to admins. `mfa_enrollment_required` in the step-up dialog links
+there; `account_locked` from step-up verification is the administrator's
+lockout, not a permission failure.
+
+The admin session fetch refreshes only on a 401 without a stable `code` (a
+coded 401 such as `mfa_verification_failed` is a domain answer) and never
+resends a non-GET `/api/v1/admin/**` request after a refresh
+(`shouldRetryRequest`): a privileged write is retried only by a new,
+explicit confirmation with a new code. New privileged admin features follow
+the same pattern: find the backend `[RequireStepUpMfa]` operation name,
+collect code (and reason when the contract has one) in `AdminStepUpDialog`,
+post to a feature BFF route that validates an allowlisted body and calls
+`withAdminStepUp` with that operation and the exact intended
+method/path/query/body, map failures with `describeAdminActionFailure`, set
+`retry: false` and invalidate queries only after confirmed success. This is
+distinct from User Portal sign-in MFA and recovery flows.
 
 Authentication screens (Trello FE-UI-006) compose the shared `AuthLayout`.
 Registration shows Email → Your details (profile and password in one form,
@@ -163,8 +199,8 @@ app-local mappings (`src/lib/auth-feedback.ts`, admin
 `src/lib/sign-in-feedback.ts`) keyed on HTTP status or stable error codes;
 passkey cancellation stays silent. Never show attempt counts, lockout
 durations, "no account for this email", "keep me signed in", Google identity
-or email (the backend returns none), a terms checkbox, or admin passkey/MFA
-affordances. `SignInForm` renders "Forgot password?" only when given
+or email (the backend returns none), a terms checkbox, or admin passkey
+affordances on the sign-in screen. `SignInForm` renders "Forgot password?" only when given
 `forgotPasswordHref`; the sign-in page passes `/forgot-password`.
 
 Forgotten-password recovery (Trello FE-UI-020) is one public route,

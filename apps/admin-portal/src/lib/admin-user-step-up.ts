@@ -4,7 +4,11 @@ import type {
   AdminSecurityMutationRequest,
   StepUpIntendedRequest,
 } from "@template/api-client/admin-users";
-import { withAdminStepUp } from "./admin-step-up";
+import {
+  readAuditReason,
+  readJsonObject,
+  withAdminStepUp,
+} from "./admin-step-up";
 
 export { STEP_UP_AUTHORIZATION_HEADER } from "./admin-step-up";
 
@@ -13,14 +17,20 @@ export type AdminUserActionInput = Readonly<{
   reason: string;
 }>;
 
-export async function parseAdminUserAction(request: Request) {
-  const input = (await request.json()) as Partial<AdminUserActionInput>;
-  const code = input.code?.replace(/\D/g, "") ?? "";
-  const reason = input.reason?.trim() ?? "";
-  if (code.length !== 6 || !reason || reason.length > 500) {
-    return null;
-  }
-  return { code, reason } satisfies AdminUserActionInput;
+/**
+ * `{ code, reason }` from a user-action body, or `null` (malformed JSON, a
+ * code that is not six digits, or a missing or over-long reason). Nothing
+ * is verified for a `null` result.
+ */
+export async function parseAdminUserAction(
+  request: Request,
+): Promise<AdminUserActionInput | null> {
+  const input = await readJsonObject(request);
+  if (!input || typeof input.code !== "string") return null;
+  const code = input.code.replace(/\D/g, "");
+  const reason = readAuditReason(input.reason, 500);
+  if (code.length !== 6 || !reason) return null;
+  return { code, reason };
 }
 
 /** User security actions on the shared `withAdminStepUp` flow. */

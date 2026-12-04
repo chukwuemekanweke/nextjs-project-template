@@ -14,6 +14,7 @@
   "dependencies": {
     "@template/api-client": "workspace:*",
     "@template/api-react": "workspace:*",
+    "@template/auth-ui": "workspace:*",
     "@template/config": "workspace:*",
     "@template/dashboard-ui": "workspace:*",
     "@template/forms": "workspace:*",

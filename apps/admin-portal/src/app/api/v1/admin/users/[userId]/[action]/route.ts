@@ -1,4 +1,5 @@
 import { apiRouteError } from "@/lib/api-route-error";
+import { invalidRequestResponse, isGuid } from "@/lib/admin-step-up";
 import {
   parseAdminUserAction,
   withAdminUserStepUp,
@@ -10,12 +11,12 @@ export async function POST(
   { params }: { params: Promise<{ action: string; userId: string }> },
 ) {
   try {
-    const input = await parseAdminUserAction(request);
-    if (!input)
-      return Response.json({ title: "Invalid request" }, { status: 400 });
     const { action, userId } = await params;
     if (action !== "lock" && action !== "unlock")
       return new Response(null, { status: 404 });
+    if (!isGuid(userId)) return invalidRequestResponse();
+    const input = await parseAdminUserAction(request);
+    if (!input) return invalidRequestResponse();
     const path = `/api/v1/admin/users/${userId}/${action}`;
     const client = await createAppServerApiClient();
     const result = await withAdminUserStepUp({
