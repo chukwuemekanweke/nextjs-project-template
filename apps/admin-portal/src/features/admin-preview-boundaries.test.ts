@@ -80,13 +80,8 @@ const inventory: readonly RouteRecord[] = [
     sensitive: true,
     status: "demo",
   },
-  { route: "/subscriptions", sensitive: true, status: "demo" },
-  {
-    params: { subscriptionId: "demo-subscription-001" },
-    route: "/subscriptions/[subscriptionId]",
-    sensitive: true,
-    status: "demo",
-  },
+  { route: "/subscriptions", status: "live" },
+  { route: "/subscriptions/[subscriptionId]", status: "live" },
   { route: "/subscriptions/allocate", sensitive: true, status: "demo" },
   { route: "/plans", status: "live" },
   { route: "/providers", sensitive: true, status: "demo" },
@@ -127,7 +122,10 @@ const demoModules = productionFiles.filter(
 /** Live feature modules and server code that must never read sample data. */
 const liveModules = productionFiles.filter(
   (path) =>
-    /features[\\/]admin-(users|kyc|payments|registration-analytics|active-user-analytics)[\\/]/.test(
+    /features[\\/]admin-(users|kyc|payments|payment-analytics|plans|registration-analytics|active-user-analytics)[\\/]/.test(
+      path,
+    ) ||
+    /features[\\/]admin-subscriptions[\\/]subscription(s-live|s-mappers|s-list|s-model|-detail)\.tsx?$/.test(
       path,
     ) ||
     path.startsWith(join(app, "api")) ||
@@ -239,11 +237,6 @@ describe("rendered integration status", () => {
       "/invoices/[invoiceId]/receipt",
       { invoiceId: "demo-invoice-9999" },
       "Receipt",
-    ],
-    [
-      "/subscriptions/[subscriptionId]",
-      { subscriptionId: "11111111-1111-1111-1111-111111111111" },
-      "Subscription",
     ],
   ] as const)(
     "%s shows not found for an unknown id without calling an API",

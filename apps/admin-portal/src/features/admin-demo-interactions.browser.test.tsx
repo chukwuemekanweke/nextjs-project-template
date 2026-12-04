@@ -9,11 +9,7 @@ import {
 } from "@/components/integration-status";
 import { AuditDemo } from "./admin-audit/audit-demo";
 import { ProvidersDemo } from "./admin-providers/providers-demo";
-import {
-  AllocateDemo,
-  SubscriptionDetailDemo,
-  SubscriptionsDemo,
-} from "./admin-subscriptions/subscriptions-demo";
+import { AllocateDemo } from "./admin-subscriptions/allocate-demo";
 
 /*
  * Published demo compositions in a real browser: the integration indicator
@@ -109,30 +105,6 @@ describe("IntegrationStatusIndicator", () => {
 });
 
 describe("demo interactions", () => {
-  it("filters and pages sample subscriptions locally", async () => {
-    const screen = await render(<SubscriptionsDemo />);
-    await screen.getByRole("button", { name: /next/i }).first().click();
-    await expect.poll(() => url.get()).toBe("page=2");
-    await screen.getByLabelText("Status").selectOptions("PastDue");
-    await expect.poll(() => url.get()).toContain("status=PastDue");
-    await expect.element(screen.getByText("Past due").first()).toBeVisible();
-  });
-
-  it("simulates a subscription action and says nothing real changed", async () => {
-    const screen = await render(
-      <SubscriptionDetailDemo subscriptionId="demo-subscription-001" />,
-    );
-    await screen.getByRole("button", { name: "Cancel at period end" }).click();
-    await screen
-      .getByRole("dialog")
-      .getByRole("button", { name: "Request cancellation at period end" })
-      .click();
-    await expect.element(screen.getByText("Demonstration only")).toBeVisible();
-    await expect
-      .element(screen.getByText(/No real subscription was changed/))
-      .toBeVisible();
-  });
-
   it("switches the active sample provider only after confirmation", async () => {
     const screen = await render(<ProvidersDemo />);
     await screen

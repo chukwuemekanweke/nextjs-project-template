@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AllocateDemo } from "@/features/admin-subscriptions/subscriptions-demo";
+import { AllocateDemo } from "@/features/admin-subscriptions/allocate-demo";
 
 export const metadata: Metadata = { title: "Allocate subscription" };
 

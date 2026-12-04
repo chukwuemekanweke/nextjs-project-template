@@ -34,7 +34,7 @@ import {
   NotAvailable,
 } from "../admin-billing-shared/billing-sections";
 import {
-  SUBSCRIPTION_SEARCH_MAX_LENGTH,
+  SUBSCRIPTION_SEARCH_UNAVAILABLE,
   autoRenewLabel,
   describeSubscriptionStatus,
   hasActiveSubscriptionFilters,
@@ -48,9 +48,10 @@ import {
 
 /*
  * Subscriptions list (reference `AdminSubscriptions*`). Presentation only:
- * the future page owns URL filter state and the admin read. Links to the
- * detail and allocation screens render only when the caller supplies their
- * URLs (no routes exist yet).
+ * the page owns URL filter state and the cursor-paged admin read ("Load
+ * more" continues from the backend cursor; nothing is filtered locally).
+ * The reference search box stays visible but disabled: the admin API has no
+ * text search.
  */
 
 export const SUBSCRIPTIONS_PAGE_TITLE = "Subscriptions";
@@ -59,7 +60,11 @@ export function SubscriptionsScreen({
   allocateHref,
   detailHref,
   filters,
+  hasNextPage = false,
+  loadingMore = false,
+  loadMoreError,
   onFiltersChange,
+  onLoadMore,
   onPageChange,
   onRetry,
   planOptions,
@@ -69,7 +74,12 @@ export function SubscriptionsScreen({
   allocateHref?: string;
   detailHref?: (row: AdminSubscriptionRow) => string;
   filters: AdminSubscriptionFilters;
+  hasNextPage?: boolean;
+  loadingMore?: boolean;
+  loadMoreError?: string;
   onFiltersChange?: (filters: AdminSubscriptionFilters) => void;
+  /** Loads the next cursor page; replaces page numbers when supplied. */
+  onLoadMore?: () => void;
   onPageChange?: (page: number) => void;
   onRetry?: () => void;
   /** Plans to filter by, from an admin plans read (inactive included). */
@@ -117,18 +127,26 @@ export function SubscriptionsScreen({
           <div className="grid gap-2">
             <AdminFilterBar label="Subscription filters">
               <AdminListSearch
-                describedBy={filterReason ? searchHintId : undefined}
+                describedBy={searchHintId}
                 label="Search subscriptions"
-                maxLength={SUBSCRIPTION_SEARCH_MAX_LENGTH}
-                onChange={change ? (query) => change({ query }) : undefined}
                 placeholder="Search owner, email or ID"
-                value={filters.query}
+                value=""
               />
               <FilterSelect
                 disabledReason={filterReason}
                 id={`${id}-status`}
                 label="Status"
-                onChange={change ? (status) => change({ status }) : undefined}
+                onChange={
+                  change
+                    ? (value) =>
+                        change({
+                          status:
+                            subscriptionStatusFilterOptions.find(
+                              (option) => option.value === value,
+                            )?.value ?? "",
+                        })
+                    : undefined
+                }
                 options={subscriptionStatusFilterOptions}
                 value={filters.status}
               />
@@ -174,22 +192,16 @@ export function SubscriptionsScreen({
                 value={filters.renewal}
               />
             </AdminFilterBar>
-            {filterReason ? (
-              <AdminUnavailableHint id={searchHintId}>
-                {filterReason}
-              </AdminUnavailableHint>
-            ) : null}
+            <AdminUnavailableHint id={searchHintId}>
+              {filterReason ?? SUBSCRIPTION_SEARCH_UNAVAILABLE}
+            </AdminUnavailableHint>
           </div>
         }
       >
         <BillingListTable
           caption="Subscriptions"
           columns={subscriptionColumns(detailHref)}
-          emptyDescription={
-            filtered
-              ? "Try a different search or clear some filters."
-              : undefined
-          }
+          emptyDescription={filtered ? "Try clearing some filters." : undefined}
           emptyTitle={
             filtered
               ? "No subscriptions match these filters"
@@ -199,8 +211,31 @@ export function SubscriptionsScreen({
           loadingLabel="Loading subscriptions"
           onPageChange={onPageChange}
           onRetry={onRetry}
+          paged={!onLoadMore}
           state={state}
         />
+        {onLoadMore && state.state === "ready" && state.rows.length > 0 ? (
+          <div className="border-border grid justify-items-center gap-2 border-t p-4">
+            {loadMoreError ? (
+              <p className="text-small text-danger" role="alert">
+                {loadMoreError}
+              </p>
+            ) : null}
+            <Button
+              disabled={(!hasNextPage && !loadMoreError) || loadingMore}
+              loading={loadingMore}
+              onClick={onLoadMore}
+              type="button"
+              variant="secondary"
+            >
+              {loadMoreError
+                ? "Retry loading more"
+                : hasNextPage
+                  ? "Load more subscriptions"
+                  : "All subscriptions loaded"}
+            </Button>
+          </div>
+        ) : null}
       </AdminListCard>
     </section>
   );

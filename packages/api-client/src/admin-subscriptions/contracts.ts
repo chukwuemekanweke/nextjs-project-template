@@ -1,0 +1,273 @@
+import type { AdminSubscriptionPlanResponse } from "../admin-subscription-plans/contracts";
+
+/**
+ * Wire contracts for admin subscription management
+ * (`api/v1/admin/subscriptions`, backend `AdminSubscriptionsController`).
+ *
+ * Reads need `subscriptions.read`. Lifecycle actions need
+ * `subscriptions.manage` and a single-use step-up proof bound to the exact
+ * request. Money is whole minor units (`decimal` on the wire) and is never
+ * converted here. Enumerated strings stay `string` because the backend may
+ * add values; the literal lists document the known ones. Allocation
+ * (`POST allocations`) belongs to CAF-FE-016 and is not part of this module.
+ */
+
+export const adminSubscriptionStatuses = [
+  "Pending",
+  "Scheduled",
+  "Active",
+  "Cancelled",
+  "Expired",
+] as const;
+export type AdminSubscriptionStatus =
+  (typeof adminSubscriptionStatuses)[number];
+
+export const adminBillingAccountOwnerTypes = ["Tenant", "Stakeholder"] as const;
+export type AdminBillingAccountOwnerType =
+  (typeof adminBillingAccountOwnerTypes)[number];
+
+export const adminAllocationSources = [
+  "AdminAllocation",
+  "Promotion",
+  "Migration",
+  "Trial",
+] as const;
+export type AdminAllocationSource = (typeof adminAllocationSources)[number];
+
+/** Minor units as the backend serializes `decimal`. */
+export type MinorUnits = number | string;
+
+export type AdminSubscriptionSummary = {
+  subscriptionId: string;
+  tenantId: string;
+  tenantName: string;
+  billingAccountId: string;
+  billingAccountOwnerType: string;
+  stakeholderId?: string | null;
+  billingAccountDisplayName: string;
+  planId: string;
+  planCode: string;
+  planName: string;
+  status: string;
+  currentPeriodStartUtc?: string | null;
+  currentPeriodEndUtc?: string | null;
+  entitlementStartUtc?: string | null;
+  entitlementEndUtc?: string | null;
+  nextBillingAtUtc?: string | null;
+  autoRenew: boolean;
+  cancelAtPeriodEnd: boolean;
+  createdAtUtc: string;
+  /** `Purchase`, `Allocation` or `Unknown`. */
+  origin: string;
+  allocationSource?: string | null;
+};
+
+export type ListAdminSubscriptionsQuery = {
+  tenantId?: string;
+  billingAccountId?: string;
+  billingAccountOwnerType?: AdminBillingAccountOwnerType;
+  stakeholderId?: string;
+  planId?: string;
+  status?: AdminSubscriptionStatus;
+  allocationSource?: AdminAllocationSource;
+  autoRenew?: boolean;
+  cancelAtPeriodEnd?: boolean;
+  /** ISO 8601 timestamps (`DateTimeOffset`). */
+  createdFromUtc?: string;
+  createdToUtc?: string;
+  currentPeriodFromUtc?: string;
+  currentPeriodToUtc?: string;
+  cursor?: string;
+  /** 1–100; the backend defaults to 20. */
+  limit?: number;
+};
+
+export type ListAdminSubscriptionsResponse = {
+  items: Array<AdminSubscriptionSummary>;
+  nextCursor?: string | null;
+};
+
+export type AdminSubscriptionPathParams = { subscriptionId: string };
+export type AdminSubscriptionDetailQuery = {
+  /** 1–200; the backend defaults to 50. */
+  historyLimit?: number;
+};
+
+export type AdminSubscriptionPurchase = {
+  purchaseId: string;
+  paymentTransactionId: string;
+  expectedAmount: MinorUnits;
+  expectedCurrencyId: string;
+  initiatedByStakeholderId: string;
+  createdAtUtc: string;
+  fulfilledAtUtc?: string | null;
+  fulfillmentBlockedAtUtc?: string | null;
+  fulfillmentBlockedReason?: string | null;
+};
+
+export type AdminSubscriptionPeriod = {
+  periodId: string;
+  periodStartUtc: string;
+  periodEndUtc: string;
+  planCode: string;
+  nominalPrice: MinorUnits;
+  currencyId: string;
+  billingInterval: string;
+  /** `PaidPurchase`, `AdministrativeAllocation` or `PaidRenewal`. */
+  activationSource: string;
+  paymentTransactionId?: string | null;
+  operationId: string;
+};
+
+export type AdminSubscriptionPayment = {
+  paymentTransactionId: string;
+  merchantReference: string;
+  amount: MinorUnits;
+  currencyId: string;
+  currencyCode: string;
+  paymentStatus: string;
+  renewalId?: string | null;
+  createdAtUtc: string;
+  completedAtUtc?: string | null;
+  failedAtUtc?: string | null;
+};
+
+export type AdminSubscriptionRenewalAttempt = {
+  attemptId: string;
+  attemptNumber: number;
+  paymentTransactionId?: string | null;
+  status: string;
+  failureCode?: string | null;
+  failureReason?: string | null;
+  createdAtUtc: string;
+  completedAtUtc?: string | null;
+};
+
+export type AdminSubscriptionRenewal = {
+  renewalId: string;
+  targetPeriodStartUtc: string;
+  targetPeriodEndUtc: string;
+  expectedPrice: MinorUnits;
+  currencyId: string;
+  status: string;
+  createdAtUtc: string;
+  completedAtUtc?: string | null;
+  nextRetryAtUtc?: string | null;
+  attempts: Array<AdminSubscriptionRenewalAttempt>;
+};
+
+export type AdminSubscriptionStatusHistoryEntry = {
+  historyId: string;
+  previousStatus?: string | null;
+  newStatus: string;
+  reason: string;
+  details?: string | null;
+  actorId?: string | null;
+  operationId: string;
+  paymentTransactionId?: string | null;
+  occurredAtUtc: string;
+};
+
+export type AdminSubscriptionAllocation = {
+  allocationId: string;
+  allocationSource: string;
+  reason: string;
+  allocatedByActorId: string;
+  operationId: string;
+  planId: string;
+  planCode: string;
+  nominalPrice: MinorUnits;
+  currencyId: string;
+  billingInterval: string;
+  startAtUtc: string;
+  endAtUtc: string;
+  createdAtUtc: string;
+};
+
+/** History collections are bounded by `historyLimit`, newest first. */
+export type AdminSubscriptionDetailResponse = {
+  subscription: AdminSubscriptionSummary;
+  cancellationRequestedAtUtc?: string | null;
+  cancellationReason?: string | null;
+  cancelledAtUtc?: string | null;
+  endedAtUtc?: string | null;
+  lastSuccessfulPaymentTransactionId?: string | null;
+  stakeholder?: {
+    stakeholderId: string;
+    firstName: string;
+    lastName: string;
+  } | null;
+  plan: AdminSubscriptionPlanResponse;
+  purchase?: AdminSubscriptionPurchase | null;
+  periods: Array<AdminSubscriptionPeriod>;
+  payments: Array<AdminSubscriptionPayment>;
+  renewals: Array<AdminSubscriptionRenewal>;
+  statusHistory: Array<AdminSubscriptionStatusHistoryEntry>;
+  allocations: Array<AdminSubscriptionAllocation>;
+  historyLimit: number;
+};
+
+/** Cancellation requests; `tenantId` must be the subscription's tenant. */
+export type AdminSubscriptionCancellationRequest = {
+  tenantId: string;
+  /** Required, at most 1000 characters. */
+  reason: string;
+};
+
+export type AdminSubscriptionLifecycleResponse = {
+  subscriptionId: string;
+  status: string;
+  autoRenew: boolean;
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEndUtc?: string | null;
+  entitlementEndUtc?: string | null;
+  cancellationRequestedAtUtc?: string | null;
+  cancelledAtUtc?: string | null;
+  endedAtUtc?: string | null;
+  cancellationReason?: string | null;
+};
+
+export type RetryPurchaseFulfillmentRequest = {
+  tenantId: string;
+  /** Optional, at most 1000 characters. */
+  reason?: string;
+};
+
+/**
+ * `202 Accepted`: the retry was requested, not completed. `status` is the
+ * backend enum (serialized as its number).
+ */
+export type RetryPurchaseFulfillmentResponse = {
+  status: number | string;
+  purchaseId?: string | null;
+  paymentTransactionId?: string | null;
+  error?: string | null;
+};
+
+export const adminSubscriptionReasonMaxLength = 1000;
+
+export const adminSubscriptionStepUpOperations = {
+  cancelImmediately: "admin.subscriptions.cancel-immediately",
+  cancelAtPeriodEnd: "admin.subscriptions.cancel-at-period-end",
+  retryPurchaseFulfillment: "admin.subscriptions.retry-purchase-fulfillment",
+} as const;
+
+export const adminSubscriptionsOperations = {
+  list: { method: "GET", path: "/api/v1/admin/subscriptions" },
+  detail: {
+    method: "GET",
+    path: "/api/v1/admin/subscriptions/{subscriptionId}",
+  },
+  cancelImmediately: {
+    method: "POST",
+    path: "/api/v1/admin/subscriptions/{subscriptionId}/immediate-cancellation",
+  },
+  cancelAtPeriodEnd: {
+    method: "POST",
+    path: "/api/v1/admin/subscriptions/{subscriptionId}/cancellation-at-period-end",
+  },
+  retryPurchaseFulfillment: {
+    method: "POST",
+    path: "/api/v1/admin/subscriptions/{subscriptionId}/purchase-fulfillment-retries",
+  },
+} as const;

@@ -9,7 +9,7 @@ import type {
 
 /*
  * PREVIEW ONLY. Deterministic fixtures for the admin subscriptions list,
- * detail and allocation screens, used by tests (there is no route).
+ * detail and allocation screens, used by tests and QA captures.
  * Production modules must never import this file or fall back to it;
  * `subscriptions-screens.test.tsx` enforces it.
  */
@@ -32,6 +32,7 @@ export function fixtureSubscriptionRow(
     ownerType: "Stakeholder",
     planCode: "FIXTURE_STANDARD",
     planName: "Fixture Standard",
+    tenantId: "7d0f1c2b-3a4e-4f5a-8b6c-9d0e1f2a3b4c",
     tenantName: "Fixture Tenant",
     ...overrides,
   };
@@ -41,7 +42,7 @@ export const fixtureSubscriptionRows: readonly AdminSubscriptionRow[] = [
   fixtureSubscriptionRow(1),
   fixtureSubscriptionRow(2, { cancelAtPeriodEnd: true }),
   fixtureSubscriptionRow(3, {
-    lifecycleStatus: "PastDue",
+    lifecycleStatus: "Scheduled",
     ownerDisplayName: "Fixture Tenant Org",
     ownerSecondary: null,
     ownerType: "Tenant",

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./admin-subscriptions": "./src/admin-subscriptions/index.ts",
     "./admin-subscription-plans": "./src/admin-subscription-plans/index.ts",
     "./admin-payment-analytics": "./src/admin-payment-analytics/index.ts",
     "./admin-payments": "./src/admin-payments/index.ts",
