@@ -8,7 +8,6 @@ import {
   integrationStatusCopy,
 } from "@/components/integration-status";
 import { AuditDemo } from "./admin-audit/audit-demo";
-import { PlansDemo } from "./admin-plans/plans-demo";
 import { ProvidersDemo } from "./admin-providers/providers-demo";
 import {
   AllocateDemo,
@@ -158,11 +157,7 @@ describe("demo interactions", () => {
       .toBeVisible();
   });
 
-  it("publishes the plans and allocation demos with their disclosures", async () => {
-    const plans = await render(<PlansDemo />);
-    await expect.element(plans.getByText("Basic").first()).toBeVisible();
-    plans.unmount();
-
+  it("publishes the allocation demo with its disclosure", async () => {
     const allocate = await render(<AllocateDemo />);
     await expect
       .element(

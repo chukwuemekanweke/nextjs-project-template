@@ -1,20 +1,22 @@
-import type { SubscriptionPlanPriceResponse } from "@template/api-client/subscriptions";
 import {
-  currencyMinorUnitDigits,
-  formatMinorUnits,
-  minorUnitsToDecimalString,
-} from "@template/ui-core";
+  adminSubscriptionPlanLimits as limits,
+  type AdminSubscriptionPlanPrice,
+  type CreateAdminSubscriptionPlanRequest,
+  type UpdateAdminSubscriptionPlanRequest,
+} from "@template/api-client/admin-subscription-plans";
+import { minorUnitsToMoneyInput, parseMoneyInput } from "@template/forms";
+import { formatMinorUnits } from "@template/ui-core";
+import { z } from "zod";
 import type { StatusPresentation } from "../admin-billing-shared/billing-model";
 
 /*
- * Admin plan management view model (ADM-PLANS: table + editor drawer).
+ * Admin plan management view model (ADM-PLANS: table + editor drawer),
+ * backed by `api/v1/admin/subscription-plans` (CAF-FE-014).
  *
- * Local presentation types: there is no admin plans API (DR-070). The public
- * `listSubscriptionPlans` read returns active plans only, without status or
- * subscriber counts, so it is not an admin inventory and is not used here.
- * A future adapter (CAF-FE-015) maps the admin plans API into `AdminPlan`.
- * Saving only reports an intent; this module never decides that a save
- * succeeded.
+ * Prices are whole minor units of the plan's single currency. Typed
+ * amounts are parsed exactly with `parseMoneyInput` (no floating point, no
+ * rounding); zero is a valid price. Client validation mirrors the backend's
+ * limits for early feedback; the backend stays authoritative.
  */
 
 export type AdminPlan = Readonly<{
@@ -23,9 +25,10 @@ export type AdminPlan = Readonly<{
   code: string;
   name: string;
   description: string | null;
+  currencyId: string;
   currencyCode: string;
   /** One price per offered interval, in whole minor units. */
-  prices: readonly SubscriptionPlanPriceResponse[];
+  prices: readonly AdminSubscriptionPlanPrice[];
   features: readonly string[];
   isActive: boolean;
   /** `null` when the source does not report a count (never shown as 0). */
@@ -34,6 +37,13 @@ export type AdminPlan = Readonly<{
 
 export const PLAN_INTERVALS = ["Monthly", "Yearly"] as const;
 export type PlanInterval = (typeof PLAN_INTERVALS)[number];
+
+export const PLAN_NAME_MAX_LENGTH = limits.nameMaxLength;
+export const PLAN_CODE_MAX_LENGTH = limits.codeMaxLength;
+export const PLAN_DESCRIPTION_MAX_LENGTH = limits.descriptionMaxLength;
+export const PLAN_FEATURE_MAX_LENGTH = limits.featureMaxLength;
+export const PLAN_FEATURES_MAX = limits.maxFeatures;
+export const PLAN_REASON_MAX_LENGTH = limits.reasonMaxLength;
 
 export function describePlanStatus(isActive: boolean): StatusPresentation {
   return isActive
@@ -53,191 +63,296 @@ export function planPriceLines(plan: AdminPlan): string[] {
   );
 }
 
-/* ------------------------------------------------------------------------ */
-/* Editor draft and validation                                               */
-/* ------------------------------------------------------------------------ */
+/** Intervals the plan offers today; an update must keep every one of them. */
+export function offeredIntervals(plan: AdminPlan): PlanInterval[] {
+  return PLAN_INTERVALS.filter((interval) =>
+    plan.prices.some((price) => price.billingInterval === interval),
+  );
+}
 
-export const PLAN_NAME_MAX_LENGTH = 80;
-export const PLAN_DESCRIPTION_MAX_LENGTH = 300;
-export const PLAN_FEATURE_MAX_LENGTH = 120;
-export const PLAN_FEATURES_MAX = 20;
-export const PLAN_CODE_PATTERN = /^[A-Z][A-Z0-9_]{1,31}$/;
+/* ------------------------------------------------------------------------ */
+/* Editor form                                                               */
+/* ------------------------------------------------------------------------ */
 
 export type PlanEditorMode = "create" | "edit";
 
-/** Editable values; prices are decimal strings in major units as typed. */
-export type PlanDraft = Readonly<{
+export type PlanFormValues = {
   name: string;
   code: string;
   description: string;
-  currencyCode: string;
-  prices: Readonly<Record<PlanInterval, string>>;
-  features: readonly string[];
+  currencyId: string;
+  /** Major-unit text as typed; empty means the interval is not offered. */
+  monthlyPrice: string;
+  yearlyPrice: string;
+  features: { value: string }[];
+  /** Only sent on creation; activation is its own action afterwards. */
   isActive: boolean;
+};
+
+export const PRICE_FIELD = {
+  Monthly: "monthlyPrice",
+  Yearly: "yearlyPrice",
+} as const satisfies Record<PlanInterval, keyof PlanFormValues>;
+
+export type PlanFormContext = Readonly<{
+  mode: PlanEditorMode;
+  /** Currency code for a currency id (from the plans' own currencies). */
+  currencyCodeFor: (currencyId: string) => string | undefined;
+  /** Edit mode: intervals the plan already offers. */
+  requiredIntervals?: readonly PlanInterval[];
 }>;
 
-export type PlanDraftErrors = Partial<
-  Record<
-    "name" | "code" | "description" | "currencyCode" | "prices" | "features",
-    string
-  > &
-    Record<`price${PlanInterval}`, string>
->;
+const PRICE_MESSAGES: Record<string, (digits?: number) => string> = {
+  grouping: () => "Group thousands in threes, for example 15,000.",
+  invalidFormat: () => "Enter an amount such as 15000 or 15,000.50.",
+  negative: () => "Prices can't be negative.",
+  precision: (digits) =>
+    digits === 0
+      ? "Enter a whole amount."
+      : `Enter an amount with up to ${digits} decimal places.`,
+  tooLarge: () => "That amount is too large.",
+  unsupportedCurrency: () =>
+    "This currency's precision is unknown, so prices can't be entered.",
+};
 
-export function emptyPlanDraft(currencyCode = ""): PlanDraft {
-  return {
-    code: "",
-    currencyCode,
-    description: "",
-    features: [""],
-    isActive: true,
-    name: "",
-    prices: { Monthly: "", Yearly: "" },
-  };
+export function planFormSchema(context: PlanFormContext) {
+  return z
+    .object({
+      code: z.string(),
+      currencyId: z.string(),
+      description: z
+        .string()
+        .max(
+          PLAN_DESCRIPTION_MAX_LENGTH,
+          `Use ${PLAN_DESCRIPTION_MAX_LENGTH} characters or fewer.`,
+        ),
+      features: z
+        .array(
+          z.object({
+            value: z
+              .string()
+              .trim()
+              .min(1, "Fill in or remove this feature.")
+              .max(
+                PLAN_FEATURE_MAX_LENGTH,
+                `Keep each feature to ${PLAN_FEATURE_MAX_LENGTH} characters or fewer.`,
+              ),
+          }),
+        )
+        .max(PLAN_FEATURES_MAX, `Use ${PLAN_FEATURES_MAX} features or fewer.`),
+      isActive: z.boolean(),
+      monthlyPrice: z.string(),
+      name: z
+        .string()
+        .trim()
+        .min(1, "Enter a plan name.")
+        .max(
+          PLAN_NAME_MAX_LENGTH,
+          `Use ${PLAN_NAME_MAX_LENGTH} characters or fewer.`,
+        ),
+      yearlyPrice: z.string(),
+    })
+    .superRefine((values, ctx) => {
+      if (context.mode === "create") {
+        const code = values.code.trim();
+        if (!code) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Enter a plan code.",
+            path: ["code"],
+          });
+        } else if (code.length > PLAN_CODE_MAX_LENGTH) {
+          ctx.addIssue({
+            code: "custom",
+            message: `Use ${PLAN_CODE_MAX_LENGTH} characters or fewer.`,
+            path: ["code"],
+          });
+        } else if (!limits.codePattern.test(code)) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Use letters, digits, hyphens or underscores only.",
+            path: ["code"],
+          });
+        }
+      }
+      const currencyCode = context.currencyCodeFor(values.currencyId);
+      if (!currencyCode) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Choose a currency.",
+          path: ["currencyId"],
+        });
+        return;
+      }
+      let offered = 0;
+      for (const interval of PLAN_INTERVALS) {
+        const field = PRICE_FIELD[interval];
+        const text = values[field].trim();
+        if (!text) {
+          if (context.requiredIntervals?.includes(interval)) {
+            ctx.addIssue({
+              code: "custom",
+              message: `This plan already offers ${interval.toLowerCase()} billing, so it needs a price.`,
+              path: [field],
+            });
+          }
+          continue;
+        }
+        offered += 1;
+        const parsed = parseMoneyInput(text, currencyCode);
+        if (!parsed.ok) {
+          ctx.addIssue({
+            code: "custom",
+            message: (
+              PRICE_MESSAGES[parsed.reason] ?? PRICE_MESSAGES.invalidFormat!
+            )(parsed.minorUnitDigits),
+            path: [field],
+          });
+        }
+      }
+      if (offered === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Enter at least one price.",
+          path: [PRICE_FIELD.Monthly],
+        });
+      }
+    });
 }
 
-/** Draft for an existing plan; minor units become exact decimal strings. */
-export function planDraftFromPlan(plan: AdminPlan): PlanDraft {
-  const digits = currencyMinorUnitDigits(plan.currencyCode);
-  const decimal = (interval: PlanInterval) => {
-    const price = plan.prices.find((p) => p.billingInterval === interval);
-    if (!price || digits === undefined) return "";
-    return minorUnitsToDecimalString(price.price, digits) ?? "";
+/** Form values for an existing plan (exact editable amounts) or a new one. */
+export function planFormDefaults(
+  plan: AdminPlan | undefined,
+  defaultCurrencyId = "",
+): PlanFormValues {
+  if (!plan) {
+    return {
+      code: "",
+      currencyId: defaultCurrencyId,
+      description: "",
+      features: [],
+      isActive: true,
+      monthlyPrice: "",
+      name: "",
+      yearlyPrice: "",
+    };
+  }
+  const price = (interval: PlanInterval) => {
+    const match = plan.prices.find((p) => p.billingInterval === interval);
+    return match
+      ? (minorUnitsToMoneyInput(match.price, plan.currencyCode) ?? "")
+      : "";
   };
   return {
     code: plan.code,
-    currencyCode: plan.currencyCode,
+    currencyId: plan.currencyId,
     description: plan.description ?? "",
-    features: plan.features.length > 0 ? [...plan.features] : [""],
+    features: plan.features.map((value) => ({ value })),
     isActive: plan.isActive,
+    monthlyPrice: price("Monthly"),
     name: plan.name,
-    prices: { Monthly: decimal("Monthly"), Yearly: decimal("Yearly") },
+    yearlyPrice: price("Yearly"),
   };
 }
 
-function decimalPattern(digits: number): RegExp {
-  return digits === 0
-    ? /^\d{1,12}$/
-    : new RegExp(`^\\d{1,12}(\\.\\d{1,${digits}})?$`);
-}
+export type PlanIntent =
+  | Readonly<{ type: "create"; request: CreateAdminSubscriptionPlanRequest }>
+  | Readonly<{
+      type: "update";
+      planId: string;
+      request: UpdateAdminSubscriptionPlanRequest;
+    }>;
 
-/** Validation for the preview editor. Field-level, never throws. */
-export function validatePlanDraft(
-  draft: PlanDraft,
-  context: Readonly<{ mode: PlanEditorMode; originalCode?: string }>,
-): PlanDraftErrors {
-  const errors: { -readonly [K in keyof PlanDraftErrors]: string } = {};
-  const name = draft.name.trim();
-  if (!name) errors.name = "Enter a plan name.";
-  else if (name.length > PLAN_NAME_MAX_LENGTH)
-    errors.name = `Use ${PLAN_NAME_MAX_LENGTH} characters or fewer.`;
-
-  const code = draft.code.trim();
+/**
+ * The request for validated values. Only parsed minor units are sent; an
+ * empty description or feature list is omitted (the backend clears it).
+ */
+export function planIntentFromValues(
+  values: PlanFormValues,
+  context: PlanFormContext & Readonly<{ planId?: string }>,
+): PlanIntent | null {
+  const currencyCode = context.currencyCodeFor(values.currencyId);
+  if (!currencyCode) return null;
+  const prices: CreateAdminSubscriptionPlanRequest["prices"] = [];
+  for (const interval of PLAN_INTERVALS) {
+    const text = values[PRICE_FIELD[interval]].trim();
+    if (!text) continue;
+    const parsed = parseMoneyInput(text, currencyCode);
+    if (!parsed.ok) return null;
+    prices.push({
+      billingInterval: interval,
+      price: Number(parsed.minorUnits),
+    });
+  }
+  const description = values.description.trim();
+  const features = values.features.map((feature) => feature.value.trim());
+  const content = {
+    name: values.name.trim(),
+    prices,
+    ...(description ? { description } : {}),
+    ...(features.length > 0 ? { features } : {}),
+  };
   if (context.mode === "edit") {
-    if (code !== context.originalCode)
-      errors.code = "Codes can't change after creation.";
-  } else if (!code) {
-    errors.code = "Enter a plan code.";
-  } else if (!PLAN_CODE_PATTERN.test(code)) {
-    errors.code =
-      "Use 2–32 capital letters, digits or underscores, starting with a letter.";
+    if (!context.planId) return null;
+    return { planId: context.planId, request: content, type: "update" };
   }
-
-  if (draft.description.trim().length > PLAN_DESCRIPTION_MAX_LENGTH) {
-    errors.description = `Use ${PLAN_DESCRIPTION_MAX_LENGTH} characters or fewer.`;
-  }
-
-  const digits = draft.currencyCode
-    ? currencyMinorUnitDigits(draft.currencyCode)
-    : undefined;
-  if (digits === undefined) {
-    errors.currencyCode = "Choose a currency.";
-  } else {
-    const pattern = decimalPattern(digits);
-    let anyPrice = false;
-    for (const interval of PLAN_INTERVALS) {
-      const value = draft.prices[interval].trim().replaceAll(",", "");
-      if (!value) continue;
-      anyPrice = true;
-      if (!pattern.test(value)) {
-        errors[`price${interval}`] =
-          digits === 0
-            ? "Enter a whole amount."
-            : `Enter an amount with up to ${digits} decimal places.`;
-      } else if (/^0*(\.0*)?$/.test(value)) {
-        errors[`price${interval}`] = "Enter an amount greater than zero.";
-      }
-    }
-    if (!anyPrice) errors.prices = "Enter at least one price.";
-  }
-
-  const features = draft.features.map((feature) => feature.trim());
-  if (features.some((feature) => !feature)) {
-    errors.features = "Fill in or remove empty features.";
-  } else if (
-    features.some((feature) => feature.length > PLAN_FEATURE_MAX_LENGTH)
-  ) {
-    errors.features = `Keep each feature to ${PLAN_FEATURE_MAX_LENGTH} characters or fewer.`;
-  } else if (features.length > PLAN_FEATURES_MAX) {
-    errors.features = `Use ${PLAN_FEATURES_MAX} features or fewer.`;
-  }
-  return errors;
+  return {
+    request: {
+      ...content,
+      code: values.code.trim(),
+      currencyId: values.currencyId,
+      isActive: values.isActive,
+    },
+    type: "create",
+  };
 }
 
-/** Normalised values reported with a save intent. */
-export type PlanSubmission = Readonly<{
-  name: string;
-  code: string;
-  description: string | null;
-  currencyCode: string;
-  /** Major-unit decimal strings, exactly as entered (commas removed). */
-  prices: readonly Readonly<{
-    billingInterval: PlanInterval;
-    amount: string;
-  }>[];
-  features: readonly string[];
+/**
+ * Backend field names (as normalized by `applyBackendValidation`) for the
+ * request that was sent, so `Prices[1].Price` lands on the right input.
+ */
+export function planBackendAliases(
+  intent: PlanIntent,
+): Record<string, keyof PlanFormValues | `features.${number}.value`> {
+  const aliases: Record<
+    string,
+    keyof PlanFormValues | `features.${number}.value`
+  > = {};
+  intent.request.prices.forEach((price, index) => {
+    const field = PRICE_FIELD[price.billingInterval];
+    aliases[`Prices[${index}]`] = field;
+    aliases[`Prices[${index}].Price`] = field;
+    aliases[`Prices[${index}].BillingInterval`] = field;
+  });
+  intent.request.features?.forEach((_feature, index) => {
+    aliases[`Features[${index}]`] = `features.${index}.value`;
+  });
+  return aliases;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Activation                                                                */
+/* ------------------------------------------------------------------------ */
+
+export type PlanActivationIntent = Readonly<{
+  plan: AdminPlan;
   isActive: boolean;
 }>;
 
-export type PlanIntent =
-  | Readonly<{ type: "create"; plan: PlanSubmission }>
-  | Readonly<{ type: "update"; planId: string; plan: PlanSubmission }>;
-
-export type PlanSubmitDecision =
-  | Readonly<{ kind: "blocked" }>
-  | Readonly<{ kind: "invalid"; errors: PlanDraftErrors }>
-  | Readonly<{ kind: "submit"; intent: PlanIntent }>;
-
-export function decidePlanSubmit(
-  draft: PlanDraft,
-  context: Readonly<{
-    mode: PlanEditorMode;
-    planId?: string;
-    originalCode?: string;
-    pending: boolean;
-  }>,
-): PlanSubmitDecision {
-  if (context.pending) return { kind: "blocked" };
-  const errors = validatePlanDraft(draft, context);
-  if (Object.keys(errors).length > 0) return { errors, kind: "invalid" };
-  const plan: PlanSubmission = {
-    code: draft.code.trim(),
-    currencyCode: draft.currencyCode,
-    description: draft.description.trim() || null,
-    features: draft.features.map((feature) => feature.trim()),
-    isActive: draft.isActive,
-    name: draft.name.trim(),
-    prices: PLAN_INTERVALS.flatMap((billingInterval) => {
-      const amount = draft.prices[billingInterval].trim().replaceAll(",", "");
-      return amount ? [{ amount, billingInterval }] : [];
-    }),
-  };
-  if (context.mode === "edit") {
-    if (!context.planId) return { kind: "blocked" };
-    return {
-      intent: { plan, planId: context.planId, type: "update" },
-      kind: "submit",
-    };
-  }
-  return { intent: { plan, type: "create" }, kind: "submit" };
+export function planActivationCopy({ isActive, plan }: PlanActivationIntent) {
+  return isActive
+    ? {
+        confirmLabel: "Activate plan",
+        description:
+          "Customers will be able to buy this plan again and admins can allocate it.",
+        title: `Activate ${plan.name}`,
+        tone: "primary" as const,
+      }
+    : {
+        confirmLabel: "Deactivate plan",
+        description:
+          "New purchases and allocations stop. Existing subscriptions and their history are kept; plans are never deleted.",
+        title: `Deactivate ${plan.name}`,
+        tone: "danger" as const,
+      };
 }

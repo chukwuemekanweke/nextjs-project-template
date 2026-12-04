@@ -13,6 +13,7 @@ describe("package boundaries", () => {
       "./admin-payment-analytics",
       "./admin-payments",
       "./admin-registration-analytics",
+      "./admin-subscription-plans",
       "./admin-users",
       "./authentication",
       "./browser",

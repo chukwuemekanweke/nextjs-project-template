@@ -5,123 +5,246 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
-  decidePlanSubmit,
-  emptyPlanDraft,
-  planDraftFromPlan,
+  mapAdminPlan,
+  NO_PLAN_CURRENCY_REASON,
+  planCurrencyOptions,
+  planListState,
+} from "./plans-live";
+import {
+  planActivationCopy,
+  planBackendAliases,
+  planFormDefaults,
+  planFormSchema,
+  planIntentFromValues,
   planPriceLines,
-  validatePlanDraft,
-  type PlanDraft,
+  type PlanFormContext,
+  type PlanFormValues,
 } from "./plans-model";
 import { PlanEditor, PlansScreen } from "./plans-screen";
 import { fixturePlan, fixturePlanList } from "./plans-preview.fixtures";
+import { ApiError } from "@template/api-client";
 
 /*
- * Preview harness for ADM-PLANS (no route, DR-070). The drawer is portalled,
- * so its content (`PlanEditor`) is rendered directly; drawer focus and
- * Escape behaviour are covered by ui-core browser tests.
+ * Plans view model, mapping and static rendering. The drawer is portalled,
+ * so its content (`PlanEditor`) is rendered directly; the save and
+ * activation flows are covered by `plans-screen.browser.test.tsx`.
  */
 
 const render = (node: ReactNode) => renderToStaticMarkup(node);
 const noop = () => undefined;
+const save = () => Promise.resolve();
+const NGN = "11111111-1111-4111-8111-111111111111";
+const JPY = "22222222-2222-4222-8222-222222222222";
 const currencies = {
-  options: [{ label: "NGN", value: "NGN" }],
+  options: [{ label: "NGN", value: NGN }],
   state: "ready",
 } as const;
+const codes: Record<string, string> = { [JPY]: "JPY", [NGN]: "NGN" };
+const createContext: PlanFormContext = {
+  currencyCodeFor: (id) => codes[id],
+  mode: "create",
+};
 
-function validDraft(overrides: Partial<PlanDraft> = {}): PlanDraft {
+function values(overrides: Partial<PlanFormValues> = {}): PlanFormValues {
   return {
-    ...emptyPlanDraft("NGN"),
-    code: "FIXTURE_NEW",
-    features: ["Feature"],
-    name: "Fixture",
-    prices: { Monthly: "15,000.00", Yearly: "" },
+    ...planFormDefaults(undefined, NGN),
+    code: "PRO-2026",
+    features: [{ value: " Unlimited projects " }],
+    monthlyPrice: "15,000.50",
+    name: " Pro ",
     ...overrides,
   };
 }
 
-describe("plan editor validation", () => {
-  it("accepts a valid new plan and reports a create intent", () => {
-    const decision = decidePlanSubmit(validDraft(), {
-      mode: "create",
-      pending: false,
-    });
-    expect(decision).toEqual({
-      intent: {
-        plan: {
-          code: "FIXTURE_NEW",
-          currencyCode: "NGN",
-          description: null,
-          features: ["Feature"],
-          isActive: true,
-          name: "Fixture",
-          prices: [{ amount: "15000.00", billingInterval: "Monthly" }],
-        },
-        type: "create",
+const issues = (context: PlanFormContext, input: PlanFormValues) => {
+  const result = planFormSchema(context).safeParse(input);
+  return result.success
+    ? {}
+    : Object.fromEntries(
+        result.error.issues.map((issue) => [
+          issue.path.join("."),
+          issue.message,
+        ]),
+      );
+};
+
+describe("plan form", () => {
+  it("builds an exact minor-unit create request from valid values", () => {
+    expect(issues(createContext, values())).toEqual({});
+    expect(planIntentFromValues(values(), createContext)).toEqual({
+      request: {
+        code: "PRO-2026",
+        currencyId: NGN,
+        features: ["Unlimited projects"],
+        isActive: true,
+        name: "Pro",
+        prices: [{ billingInterval: "Monthly", price: 1_500_050 }],
       },
-      kind: "submit",
+      type: "create",
     });
   });
 
-  it("requires name, code, currency and at least one price", () => {
-    expect(validatePlanDraft(emptyPlanDraft(), { mode: "create" })).toEqual({
-      code: "Enter a plan code.",
-      currencyCode: "Choose a currency.",
-      features: "Fill in or remove empty features.",
+  it("accepts zero and respects each currency's precision", () => {
+    expect(issues(createContext, values({ monthlyPrice: "0" }))).toEqual({});
+    expect(
+      planIntentFromValues(values({ monthlyPrice: "0" }), createContext)
+        ?.request.prices,
+    ).toEqual([{ billingInterval: "Monthly", price: 0 }]);
+    expect(
+      issues(createContext, values({ currencyId: JPY, monthlyPrice: "10.5" })),
+    ).toEqual({ monthlyPrice: "Enter a whole amount." });
+    expect(
+      issues(createContext, values({ monthlyPrice: "1.005" })),
+    ).toMatchObject({
+      monthlyPrice: "Enter an amount with up to 2 decimal places.",
+    });
+  });
+
+  it("validates the backend's code, name, price and feature rules", () => {
+    expect(
+      issues(
+        createContext,
+        values({
+          code: "PRO PLAN",
+          features: [{ value: "  " }],
+          monthlyPrice: "-5",
+          name: "",
+        }),
+      ),
+    ).toEqual({
+      code: "Use letters, digits, hyphens or underscores only.",
+      "features.0.value": "Fill in or remove this feature.",
+      monthlyPrice: "Prices can't be negative.",
       name: "Enter a plan name.",
     });
     expect(
-      validatePlanDraft(validDraft({ prices: { Monthly: "", Yearly: "" } }), {
-        mode: "create",
-      }).prices,
-    ).toBe("Enter at least one price.");
+      issues(createContext, values({ code: "x".repeat(51) })),
+    ).toMatchObject({ code: "Use 50 characters or fewer." });
+    expect(
+      issues(createContext, values({ currencyId: "", monthlyPrice: "" })),
+    ).toEqual({ currencyId: "Choose a currency." });
+    expect(issues(createContext, values({ monthlyPrice: "" }))).toEqual({
+      monthlyPrice: "Enter at least one price.",
+    });
   });
 
-  it("rejects malformed codes, prices and too many decimals", () => {
-    const errors = validatePlanDraft(
-      validDraft({
-        code: "bad code",
-        prices: { Monthly: "10.123", Yearly: "0" },
-      }),
-      { mode: "create" },
-    );
-    expect(errors.code).toMatch(/capital letters/);
-    expect(errors.priceMonthly).toBe(
-      "Enter an amount with up to 2 decimal places.",
-    );
-    expect(errors.priceYearly).toBe("Enter an amount greater than zero.");
-  });
-
-  it("keeps the code immutable when editing", () => {
+  it("keeps every interval an existing plan offers and omits immutable fields", () => {
     const plan = fixturePlan(2);
-    const draft = { ...planDraftFromPlan(plan), code: "CHANGED" };
-    expect(
-      validatePlanDraft(draft, { mode: "edit", originalCode: plan.code }).code,
-    ).toBe("Codes can't change after creation.");
-    const decision = decidePlanSubmit(planDraftFromPlan(plan), {
+    const context: PlanFormContext = {
+      currencyCodeFor: (id) => (id === plan.currencyId ? "NGN" : undefined),
       mode: "edit",
-      originalCode: plan.code,
-      pending: false,
-      planId: plan.id,
+      requiredIntervals: ["Monthly", "Yearly"],
+    };
+    const defaults = planFormDefaults(plan);
+    expect(defaults).toMatchObject({
+      code: "FIXTURE_2",
+      monthlyPrice: "10000.00",
+      yearlyPrice: "100000.00",
     });
-    expect(decision.kind === "submit" && decision.intent.type).toBe("update");
+    expect(issues(context, { ...defaults, yearlyPrice: "" })).toEqual({
+      yearlyPrice:
+        "This plan already offers yearly billing, so it needs a price.",
+    });
+    expect(
+      planIntentFromValues(
+        { ...defaults, description: "", features: [] },
+        { ...context, planId: plan.id },
+      ),
+    ).toEqual({
+      planId: plan.id,
+      request: {
+        name: plan.name,
+        prices: [
+          { billingInterval: "Monthly", price: 1_000_000 },
+          { billingInterval: "Yearly", price: 10_000_000 },
+        ],
+      },
+      type: "update",
+    });
   });
 
-  it("converts stored minor units to exact decimals and blocks while pending", () => {
-    expect(planDraftFromPlan(fixturePlan(3)).prices).toEqual({
-      Monthly: "15000.00",
-      Yearly: "150000.00",
+  it("maps indexed backend fields to the inputs that were sent", () => {
+    const intent = planIntentFromValues(
+      values({ monthlyPrice: "", yearlyPrice: "100" }),
+      createContext,
+    );
+    if (!intent) throw new Error("expected an intent");
+    expect(planBackendAliases(intent)).toMatchObject({
+      "Features[0]": "features.0.value",
+      "Prices[0].Price": "yearlyPrice",
     });
+  });
+
+  it("explains what deactivation keeps", () => {
     expect(
-      decidePlanSubmit(validDraft(), { mode: "create", pending: true }),
-    ).toEqual({
-      kind: "blocked",
+      planActivationCopy({ isActive: false, plan: fixturePlan(1) }),
+    ).toMatchObject({
+      description: expect.stringContaining("Existing subscriptions"),
+      tone: "danger",
     });
   });
 });
 
+describe("plan mapping", () => {
+  const response = {
+    code: "PRO",
+    createdAtUtc: "2026-11-01T00:00:00Z",
+    currencyCode: "NGN",
+    currencyId: NGN,
+    description: null,
+    features: null,
+    id: "p1",
+    isActive: false,
+    name: "Pro",
+    prices: [{ billingInterval: "Monthly", price: "250000" }],
+  };
+
+  it("never invents subscriber counts", () => {
+    expect(mapAdminPlan(response)).toMatchObject({
+      features: [],
+      subscriberCount: null,
+    });
+  });
+
+  it("derives currency choices only from existing plans", () => {
+    expect(planCurrencyOptions([])).toEqual({
+      reason: NO_PLAN_CURRENCY_REASON,
+      state: "unavailable",
+    });
+    expect(
+      planCurrencyOptions([mapAdminPlan(response), mapAdminPlan(response)]),
+    ).toEqual({ options: [{ label: "NGN", value: NGN }], state: "ready" });
+  });
+
+  it("names the read permission on 403 and never falls back to samples", () => {
+    expect(
+      planListState({
+        error: new ApiError({
+          kind: "forbidden",
+          safeMessage: "Forbidden",
+          status: 403,
+        }),
+        isPending: false,
+      }),
+    ).toEqual({ permission: "subscriptions.read", state: "forbidden" });
+    expect(
+      planListState({
+        error: new ApiError({ kind: "server", safeMessage: "Down." }),
+        isPending: false,
+      }),
+    ).toEqual({ message: "Down.", state: "error" });
+  });
+});
+
 describe("PlansScreen", () => {
-  it("renders the reference columns, statuses and prices", () => {
-    const markup = render(<PlansScreen state={fixturePlanList()} />);
+  it("renders the reference columns, statuses, prices and row actions", () => {
+    const markup = render(
+      <PlansScreen
+        onSavePlan={save}
+        onSetActivation={save}
+        state={fixturePlanList()}
+      />,
+    );
     expect(markup).toMatch(/<h1[^>]*>Plans<\/h1>/);
     for (const header of [
       "Plan",
@@ -137,21 +260,19 @@ describe("PlansScreen", () => {
     expect(markup).toMatch(/NGN\s50,000\.00 \/ year/);
     expect(markup).toContain(">Inactive</span>");
     expect(markup).toContain(">Not available<");
-    expect(markup).toContain(">0<");
     expect(markup).toContain(
       'Edit<span class="sr-only"> Fixture Plan 1</span>',
+    );
+    expect(markup).toContain(
+      'Deactivate<span class="sr-only"> Fixture Plan 1</span>',
+    );
+    expect(markup).toContain(
+      'Activate<span class="sr-only"> Fixture Legacy</span>',
     );
     expect(markup).not.toContain('aria-label="Plans pages"');
   });
 
-  it("renders unavailable, empty, loading, error and forbidden states", () => {
-    const unavailable = render(
-      <PlansScreen
-        state={{ reason: "Needs the admin plans API.", state: "unavailable" }}
-      />,
-    );
-    expect(unavailable).toContain("Needs the admin plans API.");
-    expect(unavailable).not.toContain("No plans yet");
+  it("renders empty, loading, error and forbidden states", () => {
     expect(render(<PlansScreen state={fixturePlanList([])} />)).toContain(
       "No plans yet",
     );
@@ -161,9 +282,25 @@ describe("PlansScreen", () => {
     expect(
       render(<PlansScreen onRetry={noop} state={{ state: "error" }} />),
     ).toContain('role="alert"');
-    expect(render(<PlansScreen state={{ state: "forbidden" }} />)).toContain(
-      "Error 403",
+    expect(
+      render(
+        <PlansScreen
+          state={{ permission: "subscriptions.read", state: "forbidden" }}
+        />,
+      ),
+    ).toContain("Error 403");
+  });
+
+  it("explains why a plan can't be created", () => {
+    const markup = render(
+      <PlansScreen
+        createUnavailableReason={NO_PLAN_CURRENCY_REASON}
+        onSavePlan={save}
+        state={fixturePlanList([])}
+      />,
     );
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*New plan/s);
+    expect(markup).toContain("A currency directory is not available.");
   });
 
   it("does not render the reference price-change claim", () => {
@@ -173,24 +310,26 @@ describe("PlansScreen", () => {
 });
 
 describe("PlanEditor", () => {
-  it("shows the plan's values with an immutable code", () => {
-    const plan = fixturePlan(2);
+  // Registered values are applied after mount; `plans-screen.browser.test`
+  // covers the populated fields.
+  it("marks the code and currency immutable when editing", () => {
     const markup = render(
       <PlanEditor
         onCancel={noop}
-        onSubmit={noop}
-        plan={plan}
+        onSubmit={save}
+        plan={fixturePlan(2)}
         title="Edit Fixture Plan 2"
       />,
     );
     expect(markup).toContain('data-plan-editor="edit"');
     expect(markup).toMatch(/<h2[^>]*>Edit Fixture Plan 2<\/h2>/);
-    expect(markup).toMatch(/<input[^>]*readOnly=""[^>]*value="FIXTURE_2"/);
+    expect(markup).toContain('readOnly=""');
     expect(markup).toContain("Codes can&#x27;t change after creation.");
-    expect(markup).toContain('value="10000.00"');
+    expect(markup).toContain("A plan&#x27;s currency can&#x27;t change.");
     expect(markup).toContain('aria-label="Feature 1"');
     expect(markup).toContain('aria-label="Remove feature 2"');
-    expect(markup).toMatch(/role="switch"[^>]*aria-checked="true"/);
+    // Activation is its own step-up action, not part of the edit.
+    expect(markup).not.toContain('role="switch"');
     expect(markup).toContain('aria-label="Close plan editor"');
   });
 
@@ -201,36 +340,21 @@ describe("PlanEditor", () => {
     expect(markup).toContain("This action is not available yet.");
   });
 
-  it("disables the currency choice when currencies have no source", () => {
-    const markup = render(
-      <PlanEditor onCancel={noop} onSubmit={noop} title="New plan" />,
-    );
-    expect(markup).toContain("Currencies are not available yet.");
+  it("offers currencies and activation on create", () => {
+    expect(
+      render(<PlanEditor onCancel={noop} onSubmit={save} title="New plan" />),
+    ).toContain("Currencies are not available yet.");
     const ready = render(
       <PlanEditor
         currencyOptions={currencies}
         onCancel={noop}
-        onSubmit={noop}
+        onSubmit={save}
         title="New plan"
       />,
     );
-    expect(ready).toMatch(/<option value="NGN" selected="">/);
-  });
-
-  it("shows a caller's save error and never a success state", () => {
-    const markup = render(
-      <PlanEditor
-        error="The plan could not be saved."
-        onCancel={noop}
-        onSubmit={noop}
-        pending
-        plan={fixturePlan(1)}
-        title="Edit"
-      />,
-    );
-    expect(markup).toContain("The plan could not be saved.");
-    expect(markup).toContain('aria-busy="true"');
-    expect(markup).not.toMatch(/saved successfully|Plan saved/i);
+    expect(ready).toContain(`<option value="${NGN}">NGN</option>`);
+    expect(ready).toMatch(/role="switch"[^>]*aria-checked="true"/);
+    expect(ready).not.toMatch(/saved|created/i);
   });
 
   it("formats price lines per interval", () => {
@@ -259,18 +383,23 @@ describe("production boundary", () => {
     for (const file of productionFiles(
       join(sourceRoot, "features", "admin-plans"),
     )) {
-      expect(readFileSync(file, "utf8"), file).not.toMatch(
-        /listSubscriptionPlans\(|useSubscriptionPlans|@template\/api-react/,
+      const source = readFileSync(file, "utf8");
+      expect(source, file).not.toMatch(
+        /listSubscriptionPlans\(|useSubscriptionPlans\(|api-client\/subscriptions"/,
+      );
+      // Features use the API packages, never transport or backend URLs.
+      expect(source, file).not.toMatch(
+        /(?<![A-Za-z])fetch\(|\/api\/v1|server-api/,
       );
     }
   });
 
-  it("publishes /plans only through the sample-data composition", () => {
+  it("publishes /plans through the live composition only", () => {
     const page = readFileSync(
       join(sourceRoot, "app", "plans", "page.tsx"),
       "utf8",
     );
-    expect(page).toMatch(/features\/admin-plans\/plans-demo"/);
+    expect(page).toMatch(/features\/admin-plans\/plans-live"/);
     expect(
       readFileSync(join(sourceRoot, "config", "navigation.ts"), "utf8"),
     ).toMatch(/"\/plans"/);

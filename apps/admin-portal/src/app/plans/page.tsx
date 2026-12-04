@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { PlansDemo } from "@/features/admin-plans/plans-demo";
+import { PlansLive } from "@/features/admin-plans/plans-live";
 
 export const metadata: Metadata = { title: "Plans" };
 
-// Integration status: demo (sample data until CAF-FE-014).
+// Integration status: live (CAF-FE-014, admin subscription plan management).
 export default function PlansPage() {
-  return <PlansDemo />;
+  return <PlansLive />;
 }

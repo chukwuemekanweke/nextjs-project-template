@@ -605,11 +605,8 @@ describe("production boundary", () => {
   });
 
   it("billing features call no API client, hooks or BFF", () => {
-    const featureRoots = [
-      "admin-plans",
-      "admin-subscriptions",
-      "admin-billing-shared",
-    ];
+    // Plans are live (CAF-FE-014) and tested in `admin-plans`.
+    const featureRoots = ["admin-subscriptions", "admin-billing-shared"];
     for (const root of featureRoots) {
       for (const file of productionFiles(join(sourceRoot, "features", root))) {
         const source = readFileSync(file, "utf8");

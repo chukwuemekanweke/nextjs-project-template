@@ -3,7 +3,7 @@ import type { AdminPlan } from "./plans-model";
 
 /*
  * PREVIEW ONLY. Deterministic plan fixtures for the plans table and editor,
- * used by tests (there is no route). Production modules must never import
+ * used by tests and QA captures. Production modules must never import
  * this file or fall back to it; `plans-screen.test.tsx` enforces it.
  */
 
@@ -15,6 +15,7 @@ export function fixturePlan(
   return {
     code: `FIXTURE_${index}`,
     currencyCode: "NGN",
+    currencyId: "11111111-1111-4111-8111-111111111111",
     description: `FIXTURE plan ${index} description.`,
     features: [`Fixture feature ${index}A`, `Fixture feature ${index}B`],
     id: `plan-fixture-${index}`,
