@@ -34,17 +34,17 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 ## Coverage
 
-| Measure                                                         | Count                                                                                                 |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Inventory screens mapped                                        | **62 / 62**                                                                                           |
-| Actions                                                         | **225** (217 on screens + 8 shared; 15 use `sharedActionRef`)                                         |
-| Actions by classification                                       | live 72 · mock-preview-only 80 · local-static 36 · unavailable 34 · partial 2 · unverified 1          |
-| Actions by backend capability                                   | verified-existing 73 · verified-existing-not-integrated 72 · not-required 44 · missing 28 · partial 8 |
-| Screens by overall classification                               | live 21 · mock-preview-only 28 · local-static 10 · partial 3                                          |
-| Backend endpoints at `1fcad50`                                  | 100 (95 non-webhook + 5 provider webhooks)                                                            |
-| Non-webhook backend endpoints referenced by at least one action | **95 / 95**                                                                                           |
-| Frontend `api-client` operations                                | 48; all 48 match a backend method and path                                                            |
-| Gaps                                                            | 27: blocker 2 · high 5 · medium 11 · low 9                                                            |
+| Measure                                                         | Count                                                                                                                 |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Inventory screens mapped                                        | **62 / 62**                                                                                                           |
+| Actions                                                         | **225** (217 on screens + 8 shared; 15 use `sharedActionRef`)                                                         |
+| Actions by classification                                       | live 96 · mock-preview-only 50 · local-static 37 · unavailable 33 · partial 8 · unverified 1                          |
+| Actions by backend capability                                   | verified-existing 80 · integrated 20 · verified-existing-not-integrated 45 · not-required 45 · missing 28 · partial 7 |
+| Screens by overall classification                               | live 27 · mock-preview-only 20 · local-static 10 · partial 5                                                          |
+| Backend endpoints at `1fcad50`                                  | 100 (95 non-webhook + 5 provider webhooks)                                                                            |
+| Non-webhook backend endpoints referenced by at least one action | **95 / 95**                                                                                                           |
+| Frontend `api-client` operations                                | 48; all 48 match a backend method and path                                                                            |
+| Gaps                                                            | 27: blocker 2 · high 5 · medium 11 · low 9                                                                            |
 
 ## Drift summary
 
@@ -84,12 +84,17 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 ## Admin and public (B6)
 
-- **Admin.** Backend endpoints now exist for the dashboard (BE-DS-002), users, roles assignment, sessions, KYC (read-only), payments, plans, subscriptions and allocation, analytics, audit and export, and payment providers. Every admin screen except sign-in is still a preview composition, and the screen inventory still marks most of them backend "Missing". Pagination differs by endpoint:
+- **Admin.** Backend endpoints now exist for the dashboard (BE-DS-002), users, roles assignment, sessions, KYC (read-only), payments, plans, subscriptions and allocation, analytics, audit and export, and payment providers. Users, KYC, payments, registration, active-user and payment analytics, plans and subscriptions are live; the remaining routes publish demo compositions (see [`admin-demo-data-policy.md`](./admin-demo-data-policy.md)). Pagination differs by endpoint:
   - Offset (`page`/`pageSize`): users, audit.
-  - Cursor (`cursor`/`limit`): KYC, payments.
+  - Cursor (`cursor`/`limit`): KYC, payments, subscriptions.
   - Analytics take `DateOnly` `from`/`to` and an `interval` (default `Day`).
   - Reads need permission only. Mutations need permission plus step-up and a non-empty reason.
   - There is no role/permission CRUD, by backend design (CAF-FE-008 stays). There is no tenant directory, admin health API or currencies endpoint.
+- **Admin billing (CAF-FE-013/014/015, backend `a4d3274a732e2f2604ae5cb498a7e32954670c0c`).**
+  - Payment analytics: five reports under `payments.analytics.read`, one allowlisted BFF route, inclusive UTC `DateOnly` `From`/`To` (maximum 366 days). Amounts stay in minor units of one currency and are never combined.
+  - Plans: list (`subscriptions.read`), create, update and activation (`subscriptions.plans.manage`; step-up `CreateSubscriptionPlan`, `UpdateSubscriptionPlan`, `SetSubscriptionPlanActivation`). Prices are whole minor units per interval. No currency directory or subscriber counts exist.
+  - Subscriptions: list and detail (`subscriptions.read`), immediate cancellation, cancellation at period end and purchase fulfillment retry (`subscriptions.manage`; step-up `CancelSubscriptionImmediately`, `CancelSubscriptionAtPeriodEnd`, `RetrySubscriptionPurchaseFulfillment`). Filters are status, plan, owner type and renewal; there is no search or reactivation. A retry returns `202` and is shown as requested.
+  - Every write goes through the shared `withAdminStepUp` BFF helper; the authenticator code travels in `X-Admin-Step-Up-Code` and the single-use proof never reaches the browser. Writes are `partial`: step-up needs an MFA-enrolled admin, and Admin Portal sign-in cannot yet continue a two-factor challenge ([GAP-017-003](./integration-handoff.md#gap-017-003), CAF-FE-019).
 - **Public.** Only `/pricing` calls the API, from a Server Component (`revalidate: 60`). Every CTA is navigation, not an API call. The contact form uses mailto because there is no endpoint.
 
 ## Email (B7)
@@ -110,10 +115,10 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | `ADM-KYC`                    | admin-portal  | /kyc (proposed)                              | mock-preview-only |       5 | mock-preview-only 5                                | 007                |
 | `ADM-KYC-DETAIL`             | admin-portal  | /kyc/[verificationId] (proposed)             | mock-preview-only |       2 | mock-preview-only 1, unavailable 1                 | 007                |
 | `ADM-NAV-MOBILE`             | admin-portal  | layout                                       | local-static      |       2 | local-static 1, live 1                             | —                  |
-| `ADM-PAYMENT-ANALYTICS`      | admin-portal  | /analytics/payments (proposed)               | mock-preview-only |       6 | mock-preview-only 6                                | 010                |
+| `ADM-PAYMENT-ANALYTICS`      | admin-portal  | /analytics/payments                          | live              |       6 | live 6                                             | —                  |
 | `ADM-PAYMENT-DETAIL`         | admin-portal  | /payments/[paymentId]                        | live              |       1 | live 1                                             | —                  |
 | `ADM-PAYMENTS`               | admin-portal  | /payments                                    | live              |       4 | live 4                                             | —                  |
-| `ADM-PLANS`                  | admin-portal  | /plans (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                                | 002, 003, 009      |
+| `ADM-PLANS`                  | admin-portal  | /plans                                       | partial           |       4 | partial 3, live 1                                  | 003                |
 | `ADM-PROVIDERS`              | admin-portal  | /providers (proposed)                        | mock-preview-only |       5 | mock-preview-only 3, unavailable 2                 | 001, 002, 012      |
 | `ADM-REFERENCE-DATA`         | admin-portal  | /reference-data (proposed)                   | mock-preview-only |       4 | mock-preview-only 2, unavailable 2                 | 013                |
 | `ADM-REGISTRATIONS`          | admin-portal  | /analytics/registrations                     | live              |       3 | live 3                                             | 010                |
@@ -122,8 +127,8 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | `ADM-SIGN-IN`                | admin-portal  | /sign-in                                     | live              |       4 | live 2, partial 1, unverified 1                    | 003, 004, 022      |
 | `ADM-STEP-UP`                | admin-portal  | dialog (proposed)                            | mock-preview-only |       2 | unavailable 1, local-static 1                      | 002, 003           |
 | `ADM-SUBSCRIPTION-ANALYTICS` | admin-portal  | /analytics/subscriptions (proposed)          | mock-preview-only |       6 | mock-preview-only 6                                | 010                |
-| `ADM-SUBSCRIPTION-DETAIL`    | admin-portal  | /subscriptions/[subscriptionId] (proposed)   | mock-preview-only |       4 | mock-preview-only 4                                | 002, 003, 009      |
-| `ADM-SUBSCRIPTIONS`          | admin-portal  | /subscriptions (proposed)                    | mock-preview-only |       5 | mock-preview-only 5                                | 009                |
+| `ADM-SUBSCRIPTION-DETAIL`    | admin-portal  | /subscriptions/[subscriptionId]              | partial           |       4 | partial 3, live 1                                  | 003                |
+| `ADM-SUBSCRIPTIONS`          | admin-portal  | /subscriptions                               | live              |       5 | live 4, local-static 1                             | —                  |
 | `ADM-SYSTEM-HEALTH`          | admin-portal  | /system-health (proposed)                    | mock-preview-only |       2 | mock-preview-only 2                                | 015                |
 | `ADM-USER-DETAIL`            | admin-portal  | /users/[userId] (proposed)                   | mock-preview-only |       8 | mock-preview-only 8                                | 002, 003, 006, 014 |
 | `ADM-USERS`                  | admin-portal  | /users (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                                | 006                |

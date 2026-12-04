@@ -56,7 +56,6 @@ cannot render without one.
      same deterministic period.
    - A subscription's detail, its invoices and its receipts describe the same
      records.
-   - Subscriber counts on plans match the subscription analytics.
 5. **Never link demo pages to live detail.**
    - A sample identifier is never passed to a live detail route or endpoint:
      `/users/[userId]`, `/payments/[paymentId]` or `/kyc/[verificationId]`.
@@ -97,7 +96,7 @@ When an integration ticket lands:
 | `/`                               | `AdminDashboard`             | Published          | Demo (`admin-dashboard-demo-data.ts`)        | demo               | CAF-FE-021                         |
 | `/analytics/registrations`        | `AdminRegistrations`         | Published          | Live API                                     | live               | CAF-FE-010 (done)                  |
 | `/analytics/active-users`         | `AdminActiveUsers`           | Published          | Live API                                     | live               | CAF-FE-011 (done)                  |
-| `/analytics/payments`             | `AdminPaymentAnalytics`      | Published          | Demo (`payment-analytics-demo-data.ts`)      | demo               | CAF-FE-013                         |
+| `/analytics/payments`             | `AdminPaymentAnalytics`      | Published          | Live API                                     | live               | CAF-FE-013 (done)                  |
 | `/analytics/subscriptions`        | `AdminSubscriptionAnalytics` | Published          | Demo (`subscription-analytics-demo-data.ts`) | demo               | CAF-FE-017                         |
 | `/users`                          | `AdminUsers`                 | Published          | Live API                                     | live               | CAF-FE-008 (done)                  |
 | `/users/[userId]`                 | `AdminUserDetail`            | Published          | Live API                                     | live               | CAF-FE-008 (done)                  |
@@ -111,10 +110,10 @@ When an integration ticket lands:
 | `/invoices`                       | `AdminInvoices`              | Published          | Demo (`invoices-demo-data.ts`)               | demo               | BE-DS-007 (no invoice API, DR-160) |
 | `/invoices/[invoiceId]`           | `AdminInvoiceDetail`         | Published          | Demo, watermarked                            | demo               | BE-DS-007 (no invoice API, DR-160) |
 | `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Demo, watermarked                            | demo               | BE-DS-007 (no invoice API, DR-160) |
-| `/subscriptions`                  | `AdminSubscriptions`         | Published          | Demo (`subscriptions-demo-data.ts`)          | demo               | CAF-FE-015                         |
-| `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Demo, simulated actions                      | demo               | CAF-FE-015                         |
+| `/subscriptions`                  | `AdminSubscriptions`         | Published          | Live API                                     | live               | CAF-FE-015 (done)                  |
+| `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions                    | live               | CAF-FE-015 (done)                  |
 | `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Demo, simulated allocation                   | demo               | CAF-FE-016                         |
-| `/plans`                          | `AdminPlans`                 | Published          | Demo, simulated save                         | demo               | CAF-FE-014                         |
+| `/plans`                          | `AdminPlans`                 | Published          | Live API, step-up writes                     | live               | CAF-FE-014 (done)                  |
 | `/providers`                      | `AdminProviders`             | Published          | Demo, simulated switch                       | demo               | CAF-FE-023                         |
 | `/reference-data`                 | `AdminReferenceData`         | Published          | Demo (`reference-data-demo-data.ts`)         | demo               | None: no admin reference-data read |
 | `/audit`                          | `AdminAudit`                 | Published          | Demo, synthetic events, export disabled      | demo               | CAF-FE-022                         |

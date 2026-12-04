@@ -4066,27 +4066,30 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/analytics/payments",
-        "previewOnly": true
+        "existing": "/analytics/payments",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-payment-analytics"
+        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-screen.tsx",
+        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-mappers.ts",
+        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-live.tsx",
+        "apps/admin-portal/src/app/analytics/payments/page.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-PAYMENT-ANALYTICS.read-payment-summary",
           "screenId": "ADM-PAYMENT-ANALYTICS",
           "verb": "read",
           "name": "Read payment summary",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments/analytics/summary",
             "method": "GET",
@@ -4095,39 +4098,37 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payment-analytics getPaymentAnalyticsSummary",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payment-analytics usePaymentAnalyticsSummary",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:PaymentAnalyticsSummaryResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:31@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:31@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
-          "followUp": "FE-UI-031 (roadmap)"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-PAYMENT-ANALYTICS.read-payment-timeline",
           "screenId": "ADM-PAYMENT-ANALYTICS",
           "verb": "read",
           "name": "Read payment timeline (interval)",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments/analytics/timeline",
             "method": "GET",
@@ -4136,30 +4137,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payment-analytics getPaymentAnalyticsTimeline",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payment-analytics usePaymentAnalyticsTimeline",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:PaymentAnalyticsTimelineResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:38@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:38@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -4167,8 +4166,8 @@
           "screenId": "ADM-PAYMENT-ANALYTICS",
           "verb": "read",
           "name": "Read status breakdown",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments/analytics/statuses",
             "method": "GET",
@@ -4177,30 +4176,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payment-analytics getPaymentAnalyticsStatuses",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payment-analytics usePaymentAnalyticsStatuses",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:PaymentAnalyticsStatusesResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:51@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:51@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -4208,8 +4205,8 @@
           "screenId": "ADM-PAYMENT-ANALYTICS",
           "verb": "read",
           "name": "Read provider breakdown",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments/analytics/providers",
             "method": "GET",
@@ -4218,30 +4215,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payment-analytics getPaymentAnalyticsProviders",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payment-analytics usePaymentAnalyticsProviders",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:PaymentAnalyticsProvidersResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:58@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:58@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -4249,8 +4244,8 @@
           "screenId": "ADM-PAYMENT-ANALYTICS",
           "verb": "read",
           "name": "Read intent breakdown",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments/analytics/intents",
             "method": "GET",
@@ -4259,30 +4254,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/payments/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-payment-analytics getPaymentAnalyticsIntents",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-payment-analytics usePaymentAnalyticsIntents",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:PaymentAnalyticsIntentsResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:65@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:65@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -4290,8 +4283,8 @@
           "screenId": "ADM-PAYMENT-ANALYTICS",
           "verb": "filter",
           "name": "Change range/interval",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "not-required",
           "backend": {
             "value": null,
             "reason": "Local control mapping to from/to/interval query values."
@@ -4314,12 +4307,10 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Controlled range intent.",
+          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days), interval, currency, provider, status and intent filters; every report refetches with the same validated query.",
           "backendAuthoritativeFields": [],
           "evidence": [],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         }
       ]
@@ -4595,28 +4586,30 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/plans (edit drawer)",
-        "previewOnly": true
+        "existing": "/plans",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
         "apps/admin-portal/src/features/admin-plans/plans-screen.tsx",
-        "apps/admin-portal/src/features/admin-plans/plans-model.ts"
+        "apps/admin-portal/src/features/admin-plans/plans-model.ts",
+        "apps/admin-portal/src/features/admin-plans/plans-live.tsx",
+        "apps/admin-portal/src/app/plans/page.tsx"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Partial"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "partial",
       "actions": [
         {
           "id": "ADM-PLANS.read-plans",
           "screenId": "ADM-PLANS",
           "verb": "read",
           "name": "List all plans (active and inactive)",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscription-plans",
             "method": "GET",
@@ -4625,39 +4618,37 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscription-plans/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-plans listAdminSubscriptionPlans",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-plans useAdminSubscriptionPlans",
+            "reason": null
           },
           "dto": {
             "summary": "ListAdminSubscriptionPlansRequest {isActive?} -> AdminSubscriptionPlanResponse[]."
           },
           "authPolicy": "permission subscriptions.read (active session required)",
           "statusSemantics": "Declared: 200, 401, 403.",
-          "uiBehavior": "Not the customer listSubscriptionPlans (active only).",
+          "uiBehavior": "Lists active and inactive plans with the IsActive filter; subscriber counts are not returned and read 'Not available'.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:34@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:34@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-009"
-          ],
-          "followUp": "CAF-FE-015 (referenced in code; status unverified)"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-PLANS.create-plan",
           "screenId": "ADM-PLANS",
           "verb": "create",
           "name": "Create a plan",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "partial",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "POST /api/v1/admin/subscription-plans",
             "method": "POST",
@@ -4666,40 +4657,39 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF route; must attach bearer token and X-Step-Up-Authorization server-side."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscription-plans/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-plans createAdminSubscriptionPlan",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-plans useCreateAdminSubscriptionPlan",
+            "reason": null
           },
           "dto": {
             "summary": "Response 201:AdminSubscriptionPlanResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CreateSubscriptionPlan)",
           "statusSemantics": "Declared: 201, 400, 401, 403, 409, 422.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification. Prices typed as major-unit decimal strings in the editor must be converted to the backend's wire units exactly (verify units in CreateSubscriptionPlanRequest before integrating).",
+          "uiBehavior": "RHF + Zod editor (useValidatedForm, parseMoneyInput whole minor units); currency chosen only from existing plans (no currency directory), so creation is disabled with a reason when no plan exists; step-up dialog with code and required reason; 409/422/400 mapped to fields; retry:false. End to end this needs an MFA-enrolled admin, and Admin Portal sign-in cannot yet continue a two-factor challenge (GAP-017-003, CAF-FE-019).",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:44@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:44@a4d3274"
           ],
           "gapIds": [
-            "GAP-017-002",
             "GAP-017-003"
           ],
-          "followUp": "CAF-FE-015"
+          "followUp": "CAF-FE-019 admin MFA sign-in"
         },
         {
           "id": "ADM-PLANS.update-plan",
           "screenId": "ADM-PLANS",
           "verb": "update",
           "name": "Edit a plan",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "partial",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "PUT /api/v1/admin/subscription-plans/{id}",
             "method": "PUT",
@@ -4708,40 +4698,39 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF route; must attach bearer token and X-Step-Up-Authorization server-side."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscription-plans/[planId]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-plans updateAdminSubscriptionPlan",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-plans useUpdateAdminSubscriptionPlan",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:AdminSubscriptionPlanResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation UpdateSubscriptionPlan)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification.",
+          "uiBehavior": "Same editor; currency fixed after creation; step-up dialog with code and required reason; 404 reported as a stale plan; retry:false. End to end this needs an MFA-enrolled admin, and Admin Portal sign-in cannot yet continue a two-factor challenge (GAP-017-003, CAF-FE-019).",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:84@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:84@a4d3274"
           ],
           "gapIds": [
-            "GAP-017-002",
             "GAP-017-003"
           ],
-          "followUp": "CAF-FE-015"
+          "followUp": "CAF-FE-019 admin MFA sign-in"
         },
         {
           "id": "ADM-PLANS.toggle-plan-activation",
           "screenId": "ADM-PLANS",
           "verb": "update",
           "name": "Activate/deactivate a plan",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "partial",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "PUT /api/v1/admin/subscription-plans/{id}/activation",
             "method": "PUT",
@@ -4750,32 +4739,31 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF route; must attach bearer token and X-Step-Up-Authorization server-side."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscription-plans/[planId]/activation/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-plans setAdminSubscriptionPlanActivation",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-plans useSetAdminSubscriptionPlanActivation",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:AdminSubscriptionPlanResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation SetSubscriptionPlanActivation)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification.",
+          "uiBehavior": "Row action through AdminStepUpDialog with code and required reason; the list refetches the backend state; retry:false. End to end this needs an MFA-enrolled admin, and Admin Portal sign-in cannot yet continue a two-factor challenge (GAP-017-003, CAF-FE-019).",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:121@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:121@a4d3274"
           ],
           "gapIds": [
-            "GAP-017-002",
             "GAP-017-003"
           ],
-          "followUp": "CAF-FE-015"
+          "followUp": "CAF-FE-019 admin MFA sign-in"
         }
       ]
     },
@@ -6148,27 +6136,30 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/subscriptions/[subscriptionId]",
-        "previewOnly": true
+        "existing": "/subscriptions/[subscriptionId]",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-subscriptions/subscription-detail.tsx"
+        "apps/admin-portal/src/features/admin-subscriptions/subscription-detail.tsx",
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-mappers.ts",
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx",
+        "apps/admin-portal/src/app/subscriptions/[subscriptionId]/page.tsx"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "partial",
       "actions": [
         {
           "id": "ADM-SUBSCRIPTION-DETAIL.read-subscription",
           "screenId": "ADM-SUBSCRIPTION-DETAIL",
           "verb": "read",
           "name": "Read subscription detail",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/{id}",
             "method": "GET",
@@ -6177,39 +6168,37 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions getAdminSubscription",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useAdminSubscription",
+            "reason": null
           },
           "dto": {
             "summary": "GetSubscriptionDetailRequest (query; includes tenant scope) -> SubscriptionDetailResponse."
           },
           "authPolicy": "permission subscriptions.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Plan, owner, tenant, periods, fulfillment, cancellation, linked payments (to /payments/[paymentId]), renewals with attempts, allocations and status history; a reached HistoryLimit is noted; an allocation's nominal price is never shown as a charge; lifetime totals and saved payment method are not returned.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:79@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:79@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-009"
-          ],
-          "followUp": "CAF-FE-016 (referenced in code; status unverified)"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-SUBSCRIPTION-DETAIL.cancel-at-period-end",
           "screenId": "ADM-SUBSCRIPTION-DETAIL",
           "verb": "cancel",
           "name": "Cancel at period end",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "partial",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "POST /api/v1/admin/subscriptions/{id}/cancellation-at-period-end",
             "method": "POST",
@@ -6218,40 +6207,39 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF route; must attach bearer token and X-Step-Up-Authorization server-side."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/[action]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions cancelAdminSubscriptionAtPeriodEnd",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useCancelAdminSubscriptionAtPeriodEnd",
+            "reason": null
           },
           "dto": {
             "summary": "AdminSubscriptionCancellationRequest {tenantId, reason} -> AdminSubscriptionLifecycleResponse; 409 for invalid state."
           },
           "authPolicy": "permission subscriptions.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CancelSubscriptionAtPeriodEnd)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404, 409.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification.",
+          "uiBehavior": "AdminStepUpDialog with code and required reason (tenantId from the detail); 409 kept in the dialog with safe copy; retry:false; detail refetched. End to end this needs an MFA-enrolled admin, and Admin Portal sign-in cannot yet continue a two-factor challenge (GAP-017-003, CAF-FE-019).",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:186@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:186@a4d3274"
           ],
           "gapIds": [
-            "GAP-017-002",
             "GAP-017-003"
           ],
-          "followUp": "CAF-FE-016"
+          "followUp": "CAF-FE-019 admin MFA sign-in"
         },
         {
           "id": "ADM-SUBSCRIPTION-DETAIL.cancel-immediately",
           "screenId": "ADM-SUBSCRIPTION-DETAIL",
           "verb": "cancel",
           "name": "Cancel immediately",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "partial",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "POST /api/v1/admin/subscriptions/{id}/immediate-cancellation",
             "method": "POST",
@@ -6260,40 +6248,39 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF route; must attach bearer token and X-Step-Up-Authorization server-side."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/[action]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions cancelAdminSubscriptionImmediately",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useCancelAdminSubscriptionImmediately",
+            "reason": null
           },
           "dto": {
             "summary": "AdminSubscriptionCancellationRequest {tenantId, reason} -> AdminSubscriptionLifecycleResponse."
           },
           "authPolicy": "permission subscriptions.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CancelSubscriptionImmediately)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404, 409.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification.",
+          "uiBehavior": "AdminStepUpDialog with code and required reason; no refund or resume is offered; retry:false; detail refetched. End to end this needs an MFA-enrolled admin, and Admin Portal sign-in cannot yet continue a two-factor challenge (GAP-017-003, CAF-FE-019).",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:155@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:155@a4d3274"
           ],
           "gapIds": [
-            "GAP-017-002",
             "GAP-017-003"
           ],
-          "followUp": "CAF-FE-016"
+          "followUp": "CAF-FE-019 admin MFA sign-in"
         },
         {
           "id": "ADM-SUBSCRIPTION-DETAIL.retry-fulfillment",
           "screenId": "ADM-SUBSCRIPTION-DETAIL",
           "verb": "retry",
           "name": "Retry blocked purchase fulfillment",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "partial",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "POST /api/v1/admin/subscriptions/{id}/purchase-fulfillment-retries",
             "method": "POST",
@@ -6302,32 +6289,31 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF route; must attach bearer token and X-Step-Up-Authorization server-side."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/[action]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions retryAdminSubscriptionPurchaseFulfillment",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useRetryAdminSubscriptionFulfillment",
+            "reason": null
           },
           "dto": {
             "summary": "Response 202:RetrySubscriptionPurchaseFulfillmentResult (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation RetrySubscriptionPurchaseFulfillment)",
           "statusSemantics": "Declared: 202, 400, 401, 403, 404, 409.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification. Returns 202 Accepted: show 'retry requested', then re-read; never 'fulfilled'.",
+          "uiBehavior": "Offered only for a blocked purchase; code with optional reason; 202 shown as 'requested', never as fulfilled; retry:false. End to end this needs an MFA-enrolled admin, and Admin Portal sign-in cannot yet continue a two-factor challenge (GAP-017-003, CAF-FE-019).",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:218@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:218@a4d3274"
           ],
           "gapIds": [
-            "GAP-017-002",
             "GAP-017-003"
           ],
-          "followUp": "CAF-FE-016"
+          "followUp": "CAF-FE-019 admin MFA sign-in"
         }
       ]
     },
@@ -6344,28 +6330,30 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/subscriptions",
-        "previewOnly": true
+        "existing": "/subscriptions",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
         "apps/admin-portal/src/features/admin-subscriptions/subscriptions-list.tsx",
-        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-model.ts"
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-mappers.ts",
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx",
+        "apps/admin-portal/src/app/subscriptions/page.tsx"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-SUBSCRIPTIONS.read-subscriptions",
           "screenId": "ADM-SUBSCRIPTIONS",
           "verb": "read",
           "name": "List subscriptions",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions",
             "method": "GET",
@@ -6374,39 +6362,37 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions listAdminSubscriptions",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useAdminSubscriptionsList",
+            "reason": null
           },
           "dto": {
             "summary": "ListSubscriptionsRequest {tenantId?, billingAccountId?, billingAccountOwnerType?, stakeholderId?, planId?, status?, allocationSource?, autoRenew?, cancelAtPeriodEnd?, createdFromUtc?, createdToUtc?, …} -> ListSubscriptionsResult."
           },
           "authPolicy": "permission subscriptions.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Server-filtered list; owner and tenant exactly as returned; no invented totals.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-009"
-          ],
-          "followUp": "CAF-FE-016 (referenced in code; status unverified)"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-SUBSCRIPTIONS.filter-subscriptions",
           "screenId": "ADM-SUBSCRIPTIONS",
           "verb": "filter",
-          "name": "Filter by status/owner type/renewal/search",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "name": "Filter by status/plan/owner type/renewal (search unavailable)",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions",
             "method": "GET",
@@ -6415,30 +6401,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions listAdminSubscriptions",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useAdminSubscriptionsList",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:ListSubscriptionsResult (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Query parameters of the list read.",
+          "uiBehavior": "URL-backed status, plan, owner type and renewal filters; plan options from the admin plan list. Search is disabled with a reason: the backend has no search parameter.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-009"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -6446,8 +6430,8 @@
           "screenId": "ADM-SUBSCRIPTIONS",
           "verb": "paginate",
           "name": "Paginate subscriptions",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions",
             "method": "GET",
@@ -6456,30 +6440,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions listAdminSubscriptions",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useAdminSubscriptionsList",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:ListSubscriptionsResult (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Pagination parameters truncated in extraction — verify ListSubscriptionsRequest before integrating.",
+          "uiBehavior": "Append-only opaque cursor ('Load more'), Limit 20; no page numbers or total.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@a4d3274"
           ],
-          "gapIds": [
-            "GAP-017-009"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -6487,7 +6469,7 @@
           "screenId": "ADM-SUBSCRIPTIONS",
           "verb": "navigate",
           "name": "Open a subscription",
-          "classification": "mock-preview-only",
+          "classification": "live",
           "backendCapability": "not-required",
           "backend": {
             "value": null,
@@ -6511,7 +6493,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Navigation to proposed detail route.",
+          "uiBehavior": "Links to the live /subscriptions/[subscriptionId] route.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [],
@@ -6522,7 +6504,7 @@
           "screenId": "ADM-SUBSCRIPTIONS",
           "verb": "navigate",
           "name": "Open allocation",
-          "classification": "mock-preview-only",
+          "classification": "local-static",
           "backendCapability": "not-required",
           "backend": {
             "value": null,
@@ -6546,7 +6528,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Navigation to proposed /subscriptions/allocate.",
+          "uiBehavior": "Navigates to /subscriptions/allocate, which remains a demo composition (CAF-FE-016).",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [],
@@ -13512,13 +13494,13 @@
       "id": "GAP-017-009",
       "severity": "medium",
       "kind": "missing-integration",
-      "title": "Admin subscriptions, plans and allocation APIs exist; allocation lacks a tenant directory",
+      "title": "Admin plans and subscriptions are integrated; allocation lacks a tenant directory",
       "owner": "frontend (adapters) / backend (tenant directory)",
-      "observed": "Admin subscriptions list/detail/cancel/retry/allocations and admin plans CRUD/activation exist (mutations step-up). Allocation requires tenantId; no tenant listing endpoint exists.",
-      "desired": "CAF-FE-015/016 adapters; backend tenant directory or product decision to enter tenant ids.",
+      "observed": "CAF-FE-014 (plans list/create/update/activation) and CAF-FE-015 (subscriptions list/detail/cancel/retry) are live against backend a4d3274 with shared step-up. Allocation (CAF-FE-016) remains a demo: it requires tenantId and no tenant listing endpoint exists. There is no currency directory, subscriber count, subscription search or reactivation endpoint.",
+      "desired": "CAF-FE-016 adapter; backend tenant and currency directories (or product decisions).",
       "evidence": [
         "apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts",
-        "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs@1fcad50"
+        "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs@a4d3274"
       ],
       "prerequisite": "GAP-017-002/003 for mutations.",
       "acceptanceCriteria": [
@@ -13544,7 +13526,7 @@
       "kind": "missing-integration",
       "title": "Admin analytics screens have backend endpoints but no adapters",
       "owner": "frontend",
-      "observed": "Registrations, active users (+ user lists), payment and subscription analytics endpoints exist. Requests use DateOnly from/to and interval ('Day' default); timezone semantics of DateOnly ranges are not documented in the controller (assumed UTC days — verify in backend analytics docs).",
+      "observed": "Registration and active-user analytics (CAF-FE-010/011) and payment analytics (CAF-FE-013, backend a4d3274) are integrated. Subscription analytics (CAF-FE-017) still lacks adapters. Requests use inclusive UTC DateOnly from/to.",
       "desired": "Adapters + range mapping.",
       "evidence": [
         "docs/architecture/administrative-user-analytics.md@1fcad50 (backend)",
@@ -13990,25 +13972,26 @@
     "sharedActions": 8,
     "actionsBySharedRef": 15,
     "actionsByClassification": {
-      "live": 72,
-      "unavailable": 34,
-      "mock-preview-only": 80,
-      "local-static": 36,
-      "partial": 2,
+      "live": 96,
+      "unavailable": 33,
+      "mock-preview-only": 50,
+      "local-static": 37,
+      "partial": 8,
       "unverified": 1
     },
     "actionsByBackendCapability": {
-      "verified-existing": 73,
-      "verified-existing-not-integrated": 72,
+      "verified-existing": 80,
       "missing": 28,
-      "not-required": 44,
-      "partial": 8
+      "verified-existing-not-integrated": 45,
+      "not-required": 45,
+      "integrated": 20,
+      "partial": 7
     },
     "screensByMappedClassification": {
-      "mock-preview-only": 28,
-      "partial": 3,
-      "local-static": 10,
-      "live": 21
+      "live": 27,
+      "mock-preview-only": 20,
+      "partial": 5,
+      "local-static": 10
     },
     "gaps": 27,
     "gapsBySeverity": {

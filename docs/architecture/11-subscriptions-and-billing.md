@@ -220,6 +220,68 @@ Verified against `dotnet-core-project-template` `origin/main` `1fcad50` (tree id
 
 When raw `status` is `Active` and `cancelAtPeriodEnd` is false, the current subscription card offers "Cancel at period end". A confirmation modal explains that the subscription will not renew, access continues until the current period end returned by the backend, and no refund is issued. Confirming calls the mutation (guarded against repeated submission), then shows `entitledUntilUtc` from the response and hides the action immediately; the invalidated current subscription refreshes into the "Cancellation scheduled" state, which no longer offers the action. Immediate cancellation, resume, upgrade, downgrade, proration, and refunds are not implemented because the customer API does not support them.
 
+## Admin plans and subscriptions (CAF-FE-014, CAF-FE-015)
+
+The Admin Portal manages plans at `/plans` and subscriptions at
+`/subscriptions` and `/subscriptions/[subscriptionId]`. Contracts were verified
+against backend revision `a4d3274a732e2f2604ae5cb498a7e32954670c0c`. The
+browser calls same-origin BFF routes under `app/api/v1/admin/`. These routes
+allowlist and re-validate every parameter and body field, and only the server
+client reaches the backend. `@template/api-client/admin-subscription-plans`
+and `@template/api-client/admin-subscriptions` hold the handwritten
+contracts. The matching `@template/api-react` modules hold the hooks.
+
+| Operation                                                | Permission                   | Step-up operation                      |
+| -------------------------------------------------------- | ---------------------------- | -------------------------------------- |
+| `GET /api/v1/admin/subscription-plans?IsActive=`         | `subscriptions.read`         | —                                      |
+| `POST /api/v1/admin/subscription-plans`                  | `subscriptions.plans.manage` | `CreateSubscriptionPlan`               |
+| `PUT /api/v1/admin/subscription-plans/{id}`              | `subscriptions.plans.manage` | `UpdateSubscriptionPlan`               |
+| `PUT /api/v1/admin/subscription-plans/{id}/activation`   | `subscriptions.plans.manage` | `SetSubscriptionPlanActivation`        |
+| `GET /api/v1/admin/subscriptions`                        | `subscriptions.read`         | —                                      |
+| `GET /api/v1/admin/subscriptions/{id}?HistoryLimit=`     | `subscriptions.read`         | —                                      |
+| `POST …/{id}/immediate-cancellation`                     | `subscriptions.manage`       | `CancelSubscriptionImmediately`        |
+| `POST …/{id}/cancellation-at-period-end`                 | `subscriptions.manage`       | `CancelSubscriptionAtPeriodEnd`        |
+| `POST …/{id}/purchase-fulfillment-retries` (returns 202) | `subscriptions.manage`       | `RetrySubscriptionPurchaseFulfillment` |
+
+- **Step-up.** Every write uses the shared `withAdminStepUp` helper
+  (`apps/admin-portal/src/lib/admin-step-up.ts`). The browser sends a fresh
+  authenticator code in `X-Admin-Step-Up-Code` next to the exact backend body.
+  The BFF verifies the code for the operation and the exact method, path and
+  body. It then attaches the single-use `X-Step-Up-Authorization` proof to one
+  backend request. The code and proof are never logged, cached, put in URLs or
+  returned. Mutations use `retry: false`; a new attempt needs a new code.
+  Plan writes and cancellations require an audit reason (at most 1,000
+  characters). The fulfillment retry reason is optional. Writes and
+  cancellations carry the subscription's `tenantId` from the detail read.
+- **Money.** Plan prices are whole minor units of the plan's single currency,
+  one per offered interval (`Monthly`, `Yearly`). The editor parses typed
+  amounts exactly with `parseMoneyInput`, without floating point. It rejects
+  values above `Number.MAX_SAFE_INTEGER` because the JSON contract is a number.
+  The currency is fixed after creation.
+- **Subscriptions list.** Filters are `Status`, `PlanId`,
+  `BillingAccountOwnerType` and `AutoRenew`. Paging uses the opaque
+  `nextCursor` ("Load more", `Limit` 20). The reference search box is disabled
+  with a reason, because the backend has no search parameter. Owner and
+  tenant are shown exactly as returned.
+- **Subscription detail.** The latest period gives the interval and price. An
+  allocation's nominal price is never shown as a charge. Fulfillment comes from
+  the purchase record, and retry is offered only when it is `Blocked`. A `202`
+  retry reads as "requested", not as done. Cancel actions are offered for
+  `Active` or `Scheduled`; the backend decides the transition, and a `409`
+  stays in the dialog.
+- **Gaps.** The backend has no currency directory, so plan currencies come
+  from existing plans and creation is disabled when no plan exists. It also
+  has no subscriber counts, subscription search, reactivation, refund, admin
+  lifetime totals or saved payment method. The UI shows these as "Not
+  available" or omits them; it never estimates them.
+- **Admin MFA sign-in.** Step-up needs an MFA-enrolled administrator. The Admin
+  Portal sign-in cannot yet continue a two-factor challenge (CAF-FE-019,
+  GAP-017-003). Until it can, an administrator without an enrolled
+  authenticator fails step-up verification, and the dialog shows the safe
+  verification-failure copy.
+- **Still demo.** `/subscriptions/allocate` (CAF-FE-016, which needs a tenant
+  directory) and the invoice routes (BE-DS-007).
+
 ## Known backend gaps and limitations
 
 - Both `409` cases (idempotency-key reuse with a different payload, and an entitlement conflict) are plain Problem Details without a stable `code`, so the UI shows one combined conflict message.

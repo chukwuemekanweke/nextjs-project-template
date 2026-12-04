@@ -1,7 +1,9 @@
 ---
 type: domain
 title: Payments Domain
-description: Customer payment capabilities and the read-only admin payment inventory
+description:
+  Customer payment capabilities, the read-only admin payment inventory and
+  admin payment analytics
 resource: okf://knowledge/domains/payments
 tags: [context, domain, payments, api]
 governance: context
@@ -12,6 +14,10 @@ code_refs:
     packages/api-client/src/admin-payments/**,
     packages/api-react/src/admin-payments/**,
     apps/admin-portal/src/features/admin-payments/**,
+    packages/api-client/src/admin-payment-analytics/**,
+    packages/api-react/src/admin-payment-analytics/**,
+    apps/admin-portal/src/features/admin-payment-analytics/**,
+    apps/admin-portal/src/app/api/v1/admin/payments/**,
   ]
 sources:
   - kind: file
@@ -42,3 +48,15 @@ only safe current-state, webhook, reconciliation, and fulfillment projections.
 There is no general currency directory, so callers must not substitute ISO
 codes for `currencyId` or fabricate options. See
 `docs/architecture/admin-payment-transactions.md`.
+
+`admin-payment-analytics` (`payments.analytics.read`) owns the five reports
+(`summary`, `timeline`, `statuses`, `providers`, `intents`). `From`/`To` are
+inclusive UTC `DateOnly` days (maximum 366), never timestamps; one BFF route
+(`/api/v1/admin/payments/analytics/[report]`) allowlists reports and validates
+every filter. `/analytics/payments` keeps filters in the URL with the same
+parameter names as `/payments`, so status, provider, intent and period
+drill-downs open an equivalently filtered transactions list. Amounts are never
+combined across currencies: the screen reports one currency (the selected
+one, else the busiest), names the others, and takes currency options only
+from the unfiltered summary. Rates and averages come from the backend; a rate
+with no completed payments is "not available", not 0%.

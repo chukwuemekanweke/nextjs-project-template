@@ -19,6 +19,7 @@ code_refs:
     apps/admin-portal/src/app/sign-in/**,
     apps/admin-portal/src/app/api/v1/admin/users/**,
     apps/admin-portal/src/lib/admin-user-step-up.ts,
+    apps/admin-portal/src/lib/admin-step-up.ts,
     apps/user-portal/src/lib/auth-feedback.ts,
     apps/user-portal/src/components/user-auth-layout.tsx,
     apps/admin-portal/src/lib/sign-in-feedback.ts,
@@ -134,14 +135,24 @@ session is best-effort logged out, cleared, and never stored. Role checks are
 repeated during protected-route validation/refresh, but the backend remains
 authoritative for every privileged operation. Sessions without the role are
 redirected to sign-in, never shown the in-shell 403 (`AdminForbidden`), which
-is only for backend 403s inside an admitted session. Admin user mutations use
-backend step-up MFA. The browser submits an authenticator code plus required
-audit reason to a narrow same-origin BFF. The BFF verifies the code against the
-exact intended method, encoded path, query, and body, then attaches the
-short-lived, single-use `X-Step-Up-Authorization` proof to exactly one backend
-request. Codes and proofs never enter URLs, logs, caches, or browser-readable
-responses, and mutations are never automatically retried. This is distinct
-from User Portal sign-in MFA and recovery flows.
+is only for backend 403s inside an admitted session. Privileged admin
+mutations (users, subscription plans, subscription lifecycle) use backend
+step-up MFA through one shared server helper, `lib/admin-step-up.ts`
+(`withAdminStepUp`); features never implement their own MFA. The browser
+submits a fresh authenticator code (and the audit reason the contract takes)
+to a narrow same-origin BFF: user actions send `{ code, reason }` in the body;
+plan and subscription writes keep the exact backend body and send the code in
+the `ADMIN_STEP_UP_CODE_HEADER` (`X-Admin-Step-Up-Code`, exported by
+`@template/api-client`), which is never forwarded upstream. The BFF validates
+an allowlisted body, verifies the code for the backend operation name and the
+exact intended method, path, query and body, then attaches the short-lived,
+single-use `X-Step-Up-Authorization` proof to exactly one backend request.
+Codes and proofs never enter URLs, logs, caches, or browser-readable
+responses; api-react mutations set `retry: false`, and a retry is a new
+confirmation with a new code. `describeAdminActionFailure` maps the backend
+MFA error codes (`mfa_*`) to "verify again" copy, distinct from a permission 403. Admin sign-in MFA continuation and enrollment are not implemented in the
+Admin Portal. This is distinct from User Portal sign-in MFA and recovery
+flows.
 
 Authentication screens (Trello FE-UI-006) compose the shared `AuthLayout`.
 Registration shows Email → Your details (profile and password in one form,
