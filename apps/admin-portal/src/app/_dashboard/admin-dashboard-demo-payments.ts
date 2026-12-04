@@ -3,7 +3,11 @@ import {
   countMetric,
   formatUtcRange,
   withMetricContext,
-  type AdminOption,
+  type AdminChartData,
+  type AdminDonutData,
+  type AdminMetric,
+  type AdminRangePreset,
+  type UtcDateRange,
 } from "@/components/admin-patterns";
 import {
   demoBuckets,
@@ -11,46 +15,54 @@ import {
   demoDays,
   demoNoise,
   demoRange,
-} from "../admin-demo-shared/demo-calendar";
+} from "@/features/admin-demo-shared/demo-calendar";
 import {
   demoPaymentProviders,
   type DemoProvider,
-} from "../admin-demo-shared/demo-seed";
-import type {
-  PaymentAnalyticsFilters,
-  PaymentAnalyticsModel,
-  PaymentBreakdownRow,
-} from "./payment-analytics-model";
+} from "@/features/admin-demo-shared/demo-seed";
 
 /*
- * SAMPLE DATA for the published payment analytics demo (`/analytics/payments`)
- * until CAF-FE-013 maps the admin aggregate read into the same model. Every
- * figure is derived deterministically from the selected filters over the
- * fixed demo window, so changing the period, interval, currency or provider
- * changes the sample figures consistently.
+ * SAMPLE payment figures for the operations overview demo only (until
+ * CAF-FE-021). `/analytics/payments` is live (CAF-FE-013) and never imports
+ * this module. Every figure is derived deterministically from the filters
+ * over the fixed demo window.
  */
 
-export const DEFAULT_PAYMENT_ANALYTICS_DEMO_FILTERS: PaymentAnalyticsFilters = {
-  currency: "NGN",
-  interval: "day",
-  provider: "",
-  range: "30d",
-};
+type PaymentAnalyticsFilters = Readonly<{
+  range: AdminRangePreset;
+  interval: "day" | "week" | "month";
+  currency: string;
+  provider: string;
+}>;
+
+type PaymentBreakdownRow = Readonly<{
+  id: string;
+  label: string;
+  count: number | null;
+  amountMinor: number | string | null;
+  currencyCode: string;
+  successRate: string | null;
+}>;
+
+type PaymentAnalyticsModel = Readonly<{
+  reportedCurrencyCode: string;
+  reportingRange?: UtcDateRange;
+  metrics: readonly Readonly<{
+    id: string;
+    label: string;
+    metric: AdminMetric;
+  }>[];
+  volumeTrend: AdminChartData;
+  statusBreakdown: AdminDonutData;
+  providers: readonly PaymentBreakdownRow[] | null;
+  intents: readonly PaymentBreakdownRow[] | null;
+}>;
 
 const currencies = {
   NGN: { averageMinor: 1_250_000, dailyPayments: 150 },
   USD: { averageMinor: 1_800, dailyPayments: 14 },
 } as const;
 type DemoCurrency = keyof typeof currencies;
-
-export const paymentAnalyticsDemoCurrencyOptions: readonly AdminOption[] =
-  Object.keys(currencies).map((code) => ({ label: code, value: code }));
-
-export const paymentAnalyticsDemoProviderOptions: readonly AdminOption[] =
-  demoPaymentProviders.map((provider) => ({
-    label: provider.name,
-    value: provider.id,
-  }));
 
 const intents = [
   { id: "subscription-purchase", label: "Subscription purchase", share: 0.68 },

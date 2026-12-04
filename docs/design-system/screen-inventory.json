@@ -94,10 +94,10 @@
       "D": 29
     },
     "byBackendSupport": {
-      "Existing": 15,
-      "Missing": 25,
-      "Not required": 8,
-      "Partial": 14
+      "Existing": 23,
+      "Missing": 18,
+      "Partial": 13,
+      "Not required": 8
     },
     "artboards": 68,
     "canonicalReferenceFiles": 337,
@@ -1206,7 +1206,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/analytics/payments",
-        "proposed": "/analytics/payments",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (payments.analytics.read)"
       },
@@ -1254,22 +1254,36 @@
       "implementation": {
         "status": "Implemented",
         "classification": "D",
-        "files": ["apps/admin-portal/src/features/admin-payment-analytics"],
+        "files": [
+          "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-screen.tsx",
+          "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-model.ts",
+          "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-mappers.ts",
+          "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-url.ts",
+          "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-live.tsx",
+          "apps/admin-portal/src/app/analytics/payments/page.tsx",
+          "apps/admin-portal/src/app/api/v1/admin/payments/analytics/[report]/route.ts"
+        ],
         "existingFunctionality": [
-          "Responsive preview composition with currency-scoped metrics, volume and outcome charts, provider and intent breakdown tables, controlled filters and isolated fixtures; no route or production data source."
+          "CAF-FE-013 (backend a4d3274): live payments.analytics.read route; five reports through one allowlisted BFF; URL filters (inclusive UTC DateOnly From/To, interval, currency, provider, status, intent) shared with /payments drill-downs; one currency at a time, never combined; rates without data read 'not available'."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
           "integrationTicket": "CAF-FE-013",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/payments/analytics/summary",
+          "GET /api/v1/admin/payments/analytics/timeline",
+          "GET /api/v1/admin/payments/analytics/statuses",
+          "GET /api/v1/admin/payments/analytics/providers",
+          "GET /api/v1/admin/payments/analytics/intents"
+        ],
         "missingCapabilities": [
-          "Payment volume/success aggregates by status, provider and intent"
+          "Cross-currency totals (by design: never combined)"
         ]
       },
       "uiGaps": [
@@ -1283,8 +1297,8 @@
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
         "designRevision": "ad9386e",
-        "surface": "preview-composition",
-        "deployedRoute": null,
+        "surface": "live-route",
+        "deployedRoute": "/analytics/payments",
         "referenceFiles": {
           "compared": 4
         },
@@ -1528,9 +1542,9 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/plans",
-        "proposed": "/plans (edit drawer; optional ?edit={planId})",
+        "proposed": null,
         "type": "page",
-        "authBoundary": "admin (subscriptions.plans.manage)"
+        "authBoundary": "admin (subscriptions.read; subscriptions.plans.manage for writes)"
       },
       "design": {
         "artboards": ["AdminPlans"],
@@ -1579,29 +1593,33 @@
         "files": [
           "apps/admin-portal/src/features/admin-plans/plans-model.ts",
           "apps/admin-portal/src/features/admin-plans/plans-screen.tsx",
-          "apps/admin-portal/src/features/admin-plans/plans-preview.fixtures.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
+          "apps/admin-portal/src/features/admin-plans/plans-live.tsx",
+          "apps/admin-portal/src/app/plans/page.tsx",
+          "apps/admin-portal/src/app/api/v1/admin/subscription-plans/route.ts",
+          "apps/admin-portal/src/app/api/v1/admin/subscription-plans/[planId]/route.ts",
+          "apps/admin-portal/src/app/api/v1/admin/subscription-plans/[planId]/activation/route.ts",
+          "apps/admin-portal/src/lib/admin-step-up.ts"
         ],
         "existingFunctionality": [
-          "Public plan list exists (listSubscriptionPlans); no admin CRUD. It is not used as an admin inventory (active plans only, no status or subscriber counts).",
-          "Trello FE-UI-014 (design ad9386e): plans table (plan/code, per-interval prices, currency, status, subscribers with 'Not available' for unreported counts) and right drawer editor (name, immutable code, description, currency, monthly/yearly price, features list, active switch) with pure validation; Save reports a create/update intent and is disabled without a handler. Preview-only (tests and fixtures)."
+          "Trello FE-UI-014 (design ad9386e): plans table (plan/code, per-interval prices, currency, status, subscribers with 'Not available' for unreported counts) and right drawer editor (name, immutable code, description, currency, monthly/yearly price, features list, active switch) with pure validation; Save reports a create/update intent and is disabled without a handler. Preview-only (tests and fixtures).",
+          "CAF-FE-014 (backend a4d3274): live list (subscriptions.read) with active and inactive plans; create, update and activation (subscriptions.plans.manage) through the RHF + Zod editor and the shared step-up dialog (code plus required reason). Currency options come only from existing plans; creation is disabled with a reason when none exist. Subscriber counts read 'Not available'."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
           "integrationTicket": "CAF-FE-014",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Partial",
-        "operations": ["listSubscriptionPlans (active plans only)"],
-        "missingCapabilities": [
-          "Admin plan list incl. inactive",
-          "Create/update/activate plan",
-          "Subscriber counts"
-        ]
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/subscription-plans",
+          "POST /api/v1/admin/subscription-plans",
+          "PUT /api/v1/admin/subscription-plans/{id}",
+          "PUT /api/v1/admin/subscription-plans/{id}/activation"
+        ],
+        "missingCapabilities": ["Subscriber counts", "Currency directory"]
       },
       "uiGaps": [
         "Table + right drawer editor (name, immutable code, description, monthly/yearly price, features list, active switch)."
@@ -1614,8 +1632,8 @@
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
         "designRevision": "ad9386e",
-        "surface": "preview-composition",
-        "deployedRoute": null,
+        "surface": "live-route",
+        "deployedRoute": "/plans",
         "referenceFiles": {
           "compared": 4
         },
@@ -2506,7 +2524,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/subscriptions/[subscriptionId]",
-        "proposed": "/subscriptions/[subscriptionId]",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (subscriptions.read; subscriptions.manage for actions)"
       },
@@ -2557,28 +2575,36 @@
         "files": [
           "apps/admin-portal/src/features/admin-subscriptions/subscription-detail.tsx",
           "apps/admin-portal/src/features/admin-subscriptions/subscriptions-model.ts",
-          "apps/admin-portal/src/features/admin-subscriptions/subscriptions-preview.fixtures.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
+          "apps/admin-portal/src/features/admin-subscriptions/subscriptions-mappers.ts",
+          "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx",
+          "apps/admin-portal/src/app/subscriptions/[subscriptionId]/page.tsx",
+          "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/route.ts",
+          "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/[action]/route.ts",
+          "apps/admin-portal/src/lib/admin-step-up.ts"
         ],
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): header with lifecycle badge and state-dependent actions (retry fulfillment only when blocked; cancel at period end; cancel now), four stat tiles with 'Not available' for unreported figures, details key-value card, status timeline, renewals and payments table.",
-          "Each action opens its own confirmation and reports an intent; nothing claims a cancellation or retry happened; actions are disabled with a reason without a handler. No step-up until a contract exists (DR-112); no invoice links (FE-UI-018)."
+          "CAF-FE-015 (backend a4d3274): live detail (periods, fulfillment, cancellation, linked payments, renewals with attempts, allocations, status history). Cancel at period end, cancel now and fulfillment retry (subscriptions.manage) go through the shared step-up dialog; a retry 202 is shown as requested. No reactivation, refund or lifetime totals."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
           "integrationTicket": "CAF-FE-015",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/subscriptions/{id}",
+          "POST /api/v1/admin/subscriptions/{id}/cancellation-at-period-end",
+          "POST /api/v1/admin/subscriptions/{id}/immediate-cancellation",
+          "POST /api/v1/admin/subscriptions/{id}/purchase-fulfillment-retries"
+        ],
         "missingCapabilities": [
-          "Admin subscription read",
-          "Retry fulfillment",
-          "Admin cancel at period end / cancel now"
+          "Reactivation",
+          "Lifetime paid totals",
+          "Saved payment method"
         ]
       },
       "uiGaps": ["Actions, stat tiles, kv, timeline, renewals table."],
@@ -2590,8 +2616,8 @@
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
         "designRevision": "ad9386e",
-        "surface": "preview-composition",
-        "deployedRoute": null,
+        "surface": "live-route",
+        "deployedRoute": "/subscriptions/[subscriptionId]",
         "referenceFiles": {
           "compared": 4
         },
@@ -2616,7 +2642,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/subscriptions",
-        "proposed": "/subscriptions",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (subscriptions.read)"
       },
@@ -2667,25 +2693,29 @@
         "files": [
           "apps/admin-portal/src/features/admin-subscriptions/subscriptions-model.ts",
           "apps/admin-portal/src/features/admin-subscriptions/subscriptions-list.tsx",
-          "apps/admin-portal/src/features/admin-subscriptions/subscriptions-preview.fixtures.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
+          "apps/admin-portal/src/features/admin-subscriptions/subscriptions-mappers.ts",
+          "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx",
+          "apps/admin-portal/src/app/subscriptions/page.tsx",
+          "apps/admin-portal/src/app/api/v1/admin/subscriptions/route.ts"
         ],
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): search plus four filters (status, plan, owner type, renewal) with URL helpers, owner-type chips, eight-column table with stacked phone rows, pager; owner and tenant shown only as returned (never inferred); loading/error/empty/filtered-empty/unavailable/forbidden states.",
-          "Preview-only: no route, navigation item or production import; Allocate and View links render only when the caller supplies routes."
+          "CAF-FE-015 (backend a4d3274): live subscriptions.read list with URL status, plan, owner type and renewal filters and opaque cursor 'Load more'. Search is disabled with a reason (no backend parameter). Allocate links to the demo allocation route (CAF-FE-016)."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
           "integrationTicket": "CAF-FE-015",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": ["Admin subscription list across owners/tenants"]
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/subscriptions",
+          "GET /api/v1/admin/subscription-plans"
+        ],
+        "missingCapabilities": ["Subscription search"]
       },
       "uiGaps": ["Search, 4 filters, owner type chips, table."],
       "dependencies": ["FE-UI-006"],
@@ -2696,8 +2726,8 @@
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
         "designRevision": "ad9386e",
-        "surface": "preview-composition",
-        "deployedRoute": null,
+        "surface": "live-route",
+        "deployedRoute": "/subscriptions",
         "referenceFiles": {
           "compared": 4
         },
@@ -7495,5 +7525,5 @@
       }
     }
   ],
-  "updatedOn": "2026-12-03"
+  "updatedOn": "2026-12-04"
 }

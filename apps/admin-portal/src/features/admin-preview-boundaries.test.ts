@@ -51,7 +51,7 @@ const inventory: readonly RouteRecord[] = [
   { route: "/", sensitive: true, status: "demo" },
   { route: "/analytics/registrations", status: "live" },
   { route: "/analytics/active-users", status: "live" },
-  { route: "/analytics/payments", sensitive: true, status: "demo" },
+  { route: "/analytics/payments", status: "live" },
   { route: "/analytics/subscriptions", sensitive: true, status: "demo" },
   { route: "/users", status: "live" },
   { route: "/users/[userId]", status: "live" },
@@ -80,19 +80,15 @@ const inventory: readonly RouteRecord[] = [
     sensitive: true,
     status: "demo",
   },
-  { route: "/subscriptions", sensitive: true, status: "demo" },
-  {
-    params: { subscriptionId: "demo-subscription-001" },
-    route: "/subscriptions/[subscriptionId]",
-    sensitive: true,
-    status: "demo",
-  },
+  { route: "/subscriptions", status: "live" },
+  { route: "/subscriptions/[subscriptionId]", status: "live" },
   { route: "/subscriptions/allocate", sensitive: true, status: "demo" },
-  { route: "/plans", sensitive: true, status: "demo" },
+  { route: "/plans", status: "live" },
   { route: "/providers", sensitive: true, status: "demo" },
   { route: "/reference-data", status: "demo" },
   { route: "/audit", sensitive: true, status: "demo" },
   { route: "/system-health", sensitive: true, status: "demo" },
+  { route: "/security", status: "live" },
 ];
 
 /** First render imports a whole route graph; allow for a cold module cache. */
@@ -127,7 +123,10 @@ const demoModules = productionFiles.filter(
 /** Live feature modules and server code that must never read sample data. */
 const liveModules = productionFiles.filter(
   (path) =>
-    /features[\\/]admin-(users|kyc|payments|registration-analytics|active-user-analytics)[\\/]/.test(
+    /features[\\/]admin-(users|kyc|payments|payment-analytics|plans|registration-analytics|active-user-analytics)[\\/]/.test(
+      path,
+    ) ||
+    /features[\\/]admin-subscriptions[\\/]subscription(s-live|s-mappers|s-list|s-model|-detail)\.tsx?$/.test(
       path,
     ) ||
     path.startsWith(join(app, "api")) ||
@@ -194,7 +193,7 @@ describe("data source selection", () => {
 
   it("renders a DemoDataScope from every demo composition", () => {
     const compositions = demoModules.filter((path) => /-demo\.tsx$/.test(path));
-    expect(compositions.length).toBeGreaterThanOrEqual(11);
+    expect(compositions.length).toBeGreaterThanOrEqual(8);
     for (const file of compositions) {
       expect(readFileSync(file, "utf8"), file).toMatch(/<DemoDataScope\b/);
     }
@@ -239,11 +238,6 @@ describe("rendered integration status", () => {
       "/invoices/[invoiceId]/receipt",
       { invoiceId: "demo-invoice-9999" },
       "Receipt",
-    ],
-    [
-      "/subscriptions/[subscriptionId]",
-      { subscriptionId: "11111111-1111-1111-1111-111111111111" },
-      "Subscription",
     ],
   ] as const)(
     "%s shows not found for an unknown id without calling an API",

@@ -2,6 +2,7 @@
 @import "@template/ui-core/theme.css";
 /* Temporary TailAdmin utilities for un-migrated components (FE-UI-032). */
 @import "@template/dashboard-ui/tailadmin-theme.css";
+@source "../../../../packages/auth-ui/src";
 @source "../../../../packages/dashboard-ui/src";
 @source "../../../../packages/forms/src";
 @source "../../../../packages/ui-core/src";

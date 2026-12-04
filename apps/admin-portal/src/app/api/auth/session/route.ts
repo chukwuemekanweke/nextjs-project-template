@@ -8,7 +8,17 @@ import { rejectUnauthorizedAdminSession } from "@/lib/admin-session-authorizatio
 import { apiRouteError } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 import { clearSessionCookies, setSessionCookies } from "@/lib/session-cookies";
+import {
+  clearTwoFactorChallengeCookie,
+  setTwoFactorChallengeCookie,
+} from "@/lib/two-factor-challenge-cookies";
 
+/*
+ * Password sign-in. An MFA-enrolled account gets an opaque challenge, kept
+ * only in an HttpOnly cookie; the browser learns only that a second factor
+ * is due and when the challenge expires. Admin role admission runs once a
+ * session exists, so after the second factor for MFA accounts.
+ */
 export async function POST(request: Request) {
   try {
     const client = await createAppServerApiClient({ authenticated: false });
@@ -16,27 +26,27 @@ export async function POST(request: Request) {
       client,
       (await request.json()) as SignInMutationRequest,
     );
-    if (session.outcome !== "authenticated") {
-      return NextResponse.json(
-        {
-          code: "two_factor_required",
-          detail:
-            "Two-factor sign-in is not available in the admin portal yet.",
-          status: 409,
-          title: "Two-factor authentication required",
-        },
-        { status: 409 },
-      );
+    if (session.outcome === "two_factor_required") {
+      const response = NextResponse.json({
+        expiresAtUtc: session.challengeExpiresAtUtc,
+        status: "two_factor_required",
+      });
+      clearSessionCookies(response);
+      setTwoFactorChallengeCookie(response, session);
+      return response;
     }
     const rejection = await rejectUnauthorizedAdminSession(client, session);
     if (rejection) {
+      clearTwoFactorChallengeCookie(rejection);
       return rejection;
     }
     const response = NextResponse.json({
       expiresAtUtc: session.expiresAtUtc,
+      status: "authenticated",
       tokenType: session.tokenType,
     });
     setSessionCookies(response, session);
+    clearTwoFactorChallengeCookie(response);
     return response;
   } catch (error) {
     return apiRouteError(error);
@@ -52,5 +62,6 @@ export async function DELETE() {
     // Local logout still succeeds when the backend session has already ended.
   }
   clearSessionCookies(response);
+  clearTwoFactorChallengeCookie(response);
   return response;
 }

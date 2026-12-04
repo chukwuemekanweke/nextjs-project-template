@@ -1,21 +1,35 @@
 import type {
+  AdminPaymentIntent,
+  AdminPaymentStatus,
+} from "@template/api-client/admin-payments";
+import type {
   AdminChartData,
   AdminDonutData,
   AdminMetric,
-  AdminRangePreset,
+  AdminReportingRange,
   UtcDateRange,
 } from "@/components/admin-patterns";
 
-export const PAYMENT_INTERVALS = ["day", "week", "month"] as const;
+/*
+ * Payment analytics view model (CAF-FE-013). Figures come only from the
+ * backend admin payment analytics reads; monetary amounts are whole minor
+ * units in one reported currency and are never combined across currencies.
+ */
+
+export const PAYMENT_INTERVALS = ["day", "week", "month", "year"] as const;
 export type PaymentInterval = (typeof PAYMENT_INTERVALS)[number];
 
 export type PaymentAnalyticsFilters = Readonly<{
-  range: AdminRangePreset;
+  range: AdminReportingRange;
+  /** Inclusive UTC days used when `range` is "custom". */
+  customRange: UtcDateRange;
   interval: PaymentInterval;
-  /** Requested ISO 4217 currency; figures are never mixed across currencies. */
+  /** Backend currency id, or "" for every reported currency. */
   currency: string;
-  /** Provider id, or "" for all providers. */
+  /** Payment provider id, or "" for all providers. */
   provider: string;
+  intent: AdminPaymentIntent | "";
+  status: AdminPaymentStatus | "";
 }>;
 
 export type PaymentBreakdownRow = Readonly<{
@@ -25,15 +39,31 @@ export type PaymentBreakdownRow = Readonly<{
   amountMinor: number | string | null;
   currencyCode: string;
   successRate: string | null;
+  /** Filtered payment transactions behind the row, when linkable. */
+  href?: string;
 }>;
+
+/** A breakdown read: rows, or why there are none. */
+export type PaymentBreakdownState =
+  | Readonly<{ state: "ready"; rows: readonly PaymentBreakdownRow[] }>
+  | Readonly<{ state: "loading" }>
+  | Readonly<{ state: "error"; message: string }>
+  | Readonly<{ state: "unavailable"; reason: string }>;
+
+/** A timeline period and the transactions it covers. */
+export type PaymentPeriodLink = Readonly<{ label: string; href: string }>;
 
 export type PaymentAnalyticsModel = Readonly<{
   /**
-   * Currency the figures were reported in. It labels the data even while a
-   * different `filters.currency` is still loading.
+   * Currency the monetary figures were reported in. It labels the data even
+   * while a different `filters.currency` is still loading.
    */
   reportedCurrencyCode: string;
   reportingRange?: UtcDateRange;
+  /** Shown when other currencies were reported but are not displayed. */
+  otherCurrencyCodes?: readonly string[];
+  /** True while figures for newly selected filters are still loading. */
+  refreshing?: boolean;
   metrics: readonly Readonly<{
     id: string;
     label: string;
@@ -41,15 +71,20 @@ export type PaymentAnalyticsModel = Readonly<{
   }>[];
   /** Successful and failed volume per period (minor units, one currency). */
   volumeTrend: AdminChartData;
-  /** Payment counts by outcome (reference donut). */
+  /** Successful, unsuccessful and processing counts per period. */
+  countTrend?: AdminChartData;
+  /** Transaction counts by backend payment status. */
   statusBreakdown: AdminDonutData;
-  /** `null` when no source reports the breakdown (not an empty list). */
-  providers: readonly PaymentBreakdownRow[] | null;
-  intents: readonly PaymentBreakdownRow[] | null;
+  providers: PaymentBreakdownState;
+  intents: PaymentBreakdownState;
+  /** Timeline periods (chart categories) with their transaction links. */
+  periods?: readonly PaymentPeriodLink[];
+  /** All transactions for the shown filters. */
+  transactionsHref?: string;
 }>;
 
 export function parsePaymentInterval(
-  value: string,
+  value: string | null | undefined,
 ): PaymentInterval | undefined {
   return PAYMENT_INTERVALS.find((item) => item === value);
 }

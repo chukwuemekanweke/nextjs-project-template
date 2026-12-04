@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { SubscriptionDetailDemo } from "@/features/admin-subscriptions/subscriptions-demo";
+import { SubscriptionDetailLive } from "@/features/admin-subscriptions/subscriptions-live";
 
 export const metadata: Metadata = { title: "Subscription details" };
 
-// Integration status: demo (sample data until CAF-FE-015).
+// Integration status: live (CAF-FE-015, admin subscription management).
 export default async function SubscriptionDetailPage({
   params,
 }: {
@@ -11,7 +11,7 @@ export default async function SubscriptionDetailPage({
 }) {
   const { subscriptionId } = await params;
   return (
-    <SubscriptionDetailDemo
+    <SubscriptionDetailLive
       key={subscriptionId}
       subscriptionId={subscriptionId}
     />

@@ -3,7 +3,8 @@ type: domain
 title: Subscriptions and Billing
 description:
   Backend-authoritative plans, idempotent checkout, purchase-status polling,
-  state-aware Billing page, and period-end cancellation
+  state-aware Billing page, period-end cancellation, and admin plan and
+  subscription management
 resource: okf://knowledge/domains/subscriptions
 tags: [constraint, domain, subscriptions, billing, payments, idempotency]
 governance: constraint
@@ -24,6 +25,14 @@ code_refs:
     apps/user-portal/src/lib/use-checkout-attempt.ts,
     apps/user-portal/src/features/billing-documents/**,
     apps/admin-portal/src/features/admin-invoices/**,
+    packages/api-client/src/admin-subscription-plans/**,
+    packages/api-client/src/admin-subscriptions/**,
+    packages/api-react/src/admin-subscription-plans/**,
+    packages/api-react/src/admin-subscriptions/**,
+    apps/admin-portal/src/features/admin-plans/**,
+    apps/admin-portal/src/features/admin-subscriptions/**,
+    apps/admin-portal/src/app/api/v1/admin/subscription-plans/**,
+    apps/admin-portal/src/app/api/v1/admin/subscriptions/**,
   ]
 sources:
   - kind: file
@@ -130,10 +139,27 @@ minor units on the wire; format them only with `formatMinorUnits`
 - Public pricing CTAs link to User Portal `/billing/checkout?planId=&billingInterval=`; the
   proxy and validated `returnTo` carry the plan through sign-in/registration.
 
-- Admin Portal `/invoices`, `/invoices/[invoiceId]` and its `/receipt`, plus
-  `/subscriptions`, `/subscriptions/[subscriptionId]`, `/subscriptions/allocate`
-  and `/plans`, are published on watermarked or simulated sample data until
-  their APIs exist (`admin-demo-data`); nothing below is wired to a backend.
+- Admin Portal `/plans` (CAF-FE-014, `subscriptions.read` /
+  `subscriptions.plans.manage`) and `/subscriptions`,
+  `/subscriptions/[subscriptionId]` (CAF-FE-015, `subscriptions.read` /
+  `subscriptions.manage`) are live on `api/v1/admin/subscription-plans` and
+  `api/v1/admin/subscriptions`. `/subscriptions/allocate` (CAF-FE-016),
+  `/invoices`, `/invoices/[invoiceId]` and its `/receipt` stay on watermarked
+  sample data (`admin-demo-data`).
+- Every admin plan/subscription write (plan create, update, activation;
+  immediate cancellation; cancellation at period end; purchase fulfillment
+  retry) goes through `withAdminStepUp` (see `authentication`) with the step-up
+  operation names exported by the api-client; BFF routes allowlist and
+  re-validate the exact backend body and never forward the code. Plan forms
+  use `useValidatedForm` + `parseMoneyInput` (whole minor units, safe integer);
+  cancellation reasons are required, the retry reason is optional. A retry
+  returns `202`: show "requested", never "fulfilled".
+- Admin gaps (show a reason, never invent): no currency directory (plan
+  currencies come only from existing plans; creation is disabled with none),
+  no subscriber counts, no subscription search (status, plan, owner type and
+  renewal filters only), no reactivation, no admin lifetime totals. The list
+  pages by opaque `nextCursor` ("Load more"). A complimentary allocation's
+  nominal price is never shown as a recurring charge.
 - Invoices and receipts (Trello FE-UI-018) are preview-only: the backend has
   no invoice/receipt entity or operation (DR-160; deferred to BE-DS-007,
   https://trello.com/c/8JZSDXfH). `features/billing-documents`
@@ -147,7 +173,6 @@ minor units on the wire; format them only with `formatMinorUnits`
 
 Unsupported by the backend customer API: upgrades, downgrades, proration,
 refunds, invoices/receipts, resume, and immediate cancellation. Do not add them
-without backend endpoints. Admin billing screens (Trello FE-UI-014) are fixture-tested
-compositions in `apps/admin-portal/src/features/admin-{payments,plans,subscriptions}`
-with local presentation types; customer reads (including the active-only plan
-list) are never admin inventories, and routes wait for admin billing APIs.
+without backend endpoints. Customer reads (including the active-only plan
+list) are never admin inventories; admin screens use only the admin
+operations.

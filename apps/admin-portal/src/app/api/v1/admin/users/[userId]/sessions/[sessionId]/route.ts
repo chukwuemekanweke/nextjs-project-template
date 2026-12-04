@@ -1,4 +1,5 @@
 import { apiRouteError } from "@/lib/api-route-error";
+import { invalidRequestResponse, isGuid } from "@/lib/admin-step-up";
 import {
   parseAdminUserAction,
   withAdminUserStepUp,
@@ -10,10 +11,10 @@ export async function DELETE(
   { params }: { params: Promise<{ sessionId: string; userId: string }> },
 ) {
   try {
-    const input = await parseAdminUserAction(request);
-    if (!input)
-      return Response.json({ title: "Invalid request" }, { status: 400 });
     const { sessionId, userId } = await params;
+    if (!isGuid(userId) || !isGuid(sessionId)) return invalidRequestResponse();
+    const input = await parseAdminUserAction(request);
+    if (!input) return invalidRequestResponse();
     const path = `/api/v1/admin/users/${userId}/sessions/${sessionId}`;
     const client = await createAppServerApiClient();
     const result = await withAdminUserStepUp({

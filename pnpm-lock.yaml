@@ -131,6 +131,9 @@ importers:
       '@template/api-react':
         specifier: workspace:*
         version: link:../../packages/api-react
+      '@template/auth-ui':
+        specifier: workspace:*
+        version: link:../../packages/auth-ui
       '@template/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -152,6 +155,9 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.2.7(react@19.2.7)
+      react-hook-form:
+        specifier: 'catalog:'
+        version: 7.84.0(react@19.2.7)
       server-only:
         specifier: 0.0.1
         version: 0.0.1
@@ -277,6 +283,9 @@ importers:
       '@template/api-react':
         specifier: workspace:*
         version: link:../../packages/api-react
+      '@template/auth-ui':
+        specifier: workspace:*
+        version: link:../../packages/auth-ui
       '@template/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -292,9 +301,6 @@ importers:
       next:
         specifier: 'catalog:'
         version: 16.4.5(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@24.10.1)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      qrcode.react:
-        specifier: ^4.2.0
-        version: 4.2.0(react@19.2.7)
       react:
         specifier: 'catalog:'
         version: 19.2.7
@@ -409,6 +415,52 @@ importers:
       eslint:
         specifier: 'catalog:'
         version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.10(@types/node@24.10.1)(@vitest/browser-playwright@4.1.10)(msw@2.15.0(@types/node@24.10.1)(typescript@5.9.3))(vite@8.1.4(@types/node@24.10.1)(esbuild@0.28.1)(jiti@2.7.0)(yaml@2.9.0))
+
+  packages/auth-ui:
+    dependencies:
+      '@template/api-client':
+        specifier: workspace:*
+        version: link:../api-client
+      '@template/forms':
+        specifier: workspace:*
+        version: link:../forms
+      '@template/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
+      qrcode.react:
+        specifier: ^4.2.0
+        version: 4.2.0(react@19.2.7)
+      react:
+        specifier: 'catalog:'
+        version: 19.2.7
+      zod:
+        specifier: 'catalog:'
+        version: 4.3.6
+    devDependencies:
+      '@template/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@template/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: 'catalog:'
+        version: 19.2.3(@types/react@19.2.14)
+      eslint:
+        specifier: 'catalog:'
+        version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
+      react-dom:
+        specifier: 'catalog:'
+        version: 19.2.7(react@19.2.7)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3

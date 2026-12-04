@@ -89,6 +89,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-002"></a>GAP-017-002: Admin step-up MFA is enforced by the backend but absent in the frontend
 
 - **Severity:** blocker (blocks the dependent capability). **Kind:** missing-integration. **Owner:** frontend.
+- **Status (2026-12-04, backend `a4d3274`):** Resolved for every live admin mutation (CAF-FE-019). `apps/admin-portal/src/lib/admin-step-up.ts` (`withAdminStepUp`) verifies a fresh authenticator code for the backend operation and the exact intended method, path, query and body, then attaches the single-use proof to one backend call; the proof never reaches the browser. It serves user actions (CAF-FE-008), plan writes (CAF-FE-014) and subscription actions (CAF-FE-015). The admin session fetch refreshes only on uncoded 401s and never resends a privileged write after a refresh; `account_locked` from verification is shown as the administrator's lockout. Allocation (CAF-FE-016) and provider writes (CAF-FE-023) are still demo pages and adopt the same helper when they go live; `setPaymentProviderActivation`/`setActiveProvider` still cannot send the header. Integration pattern: OKF `domains/authentication`.
 - **Observed:** Every admin mutation (lock/unlock, role assign/remove, session revoke(s), plan create/update/activation, subscription allocate/cancel/retry, payment-provider activation, active provider) carries [RequireStepUpMfa] and needs X-Step-Up-Authorization from POST /api/v1/authentication/security/step-up/verifications. AdminStepUpDialog is presentation-only; no api-client operation; setPaymentProviderActivation/setActiveProvider cannot send the header; OKF authentication domain states 'no step-up endpoint or admin MFA exists' (stale).
 - **Desired:** api-client operation for step-up verification; per-operation optional step-up header parameter; admin BFF routes that obtain and attach the proof server-side; dialog wired to verify with authenticator codes only.
 - **Evidence:** `apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx`, `docs/architecture/authorization.md@1fcad50 (backend)`, `.okf/knowledge/domains/authentication.md`.
@@ -101,6 +102,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 
 ### <a id="gap-017-003"></a>GAP-017-003: Admin Portal cannot complete MFA sign-in
 
+- **Status (2026-12-04):** Resolved (CAF-FE-019). Password and Google sign-in keep a `two_factor_required` challenge in the HttpOnly `__Host-admin-two-factor-challenge` cookie; `/sign-in` shows an inline authenticator or recovery-code step; `app/api/auth/session/two-factor/route.ts` completes the challenge and applies admin role admission before setting session cookies. Enrollment decision: admins enroll their own authenticator on the Admin Portal `/security` page (sidebar foot, "Account security"), which needs only an admitted session, so there is no MFA-before-enrollment loop. It reuses the backend two-factor status, setup and verify endpoints and the existing api-react hooks; disabling MFA and regenerating recovery codes are not offered to admins. The step-up dialog links there on `mfa_enrollment_required`.
 - **Severity:** blocker (blocks the dependent capability). **Kind:** security. **Owner:** frontend+product.
 - **Observed:** apps/admin-portal/src/app/api/auth/session/route.ts returns 409 two_factor_required ('not available in the admin portal yet'). Step-up requires an enrolled authenticator (mfa_enrollment_required), so an admin able to perform privileged mutations cannot sign in, and there is no admin enrollment surface.
 - **Desired:** Admin two-factor challenge continuation (reuse the User Portal challenge-cookie pattern) and a decided enrollment path for admins.
@@ -174,12 +176,12 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-012 — Build admin payment transactions and detail pages](https://trello.com/c/pcUv381R/14-caf-fe-012-build-admin-payment-transactions-and-detail-pages)
 - **Affected actions:** `ADM-PAYMENT-DETAIL.read-payment`, `ADM-PAYMENTS.read-payments`, `ADM-PAYMENTS.filter-payments`, `ADM-PAYMENTS.paginate-payments`.
 
-### <a id="gap-017-009"></a>GAP-017-009: Admin subscriptions, plans and allocation APIs exist; allocation lacks a tenant directory
+### <a id="gap-017-009"></a>GAP-017-009: Admin plans and subscriptions are integrated; allocation lacks a tenant directory
 
 - **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** frontend (adapters) / backend (tenant directory).
-- **Observed:** Admin subscriptions list/detail/cancel/retry/allocations and admin plans CRUD/activation exist (mutations step-up). Allocation requires tenantId; no tenant listing endpoint exists.
-- **Desired:** CAF-FE-015/016 adapters; backend tenant directory or product decision to enter tenant ids.
-- **Evidence:** `apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts`, `src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs@1fcad50`.
+- **Observed:** CAF-FE-014 (plan list, create, update, activation) and CAF-FE-015 (subscription list, detail, immediate cancellation, cancellation at period end, fulfillment retry) are live against backend `a4d3274` with shared step-up; writes need an MFA-enrolled admin. Allocation (CAF-FE-016) remains a demo: it requires tenantId and no tenant listing endpoint exists. The backend has no currency directory (plan currencies come only from existing plans), subscriber counts, subscription search or reactivation endpoint.
+- **Desired:** CAF-FE-016 adapter; backend tenant and currency directories, or product decisions to work without them.
+- **Evidence:** `apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts`, `apps/admin-portal/src/features/admin-plans/plans-live.tsx`, `src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs@a4d3274`.
 - **Prerequisite:** GAP-017-002/003 for mutations.
 - **Acceptance criteria:** Allocation sends idempotencyKey in body and treats 200 as replay. Plan prices converted exactly between editor and wire units.
 - **Tests:** Operation tests incl. idempotency; editor conversion tests.
@@ -190,7 +192,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-010"></a>GAP-017-010: Admin analytics screens have backend endpoints but no adapters
 
 - **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** frontend.
-- **Observed:** Registration and active-user analytics (+ selected-day user list) are integrated. Payment and subscription analytics endpoints still lack adapters. Active-user requests use inclusive UTC DateOnly from/to and deliberately send no interval; the selected list uses one required UTC date.
+- **Observed:** Registration and active-user analytics (+ selected-day user list) and payment analytics (CAF-FE-013, backend `a4d3274`) are integrated. Subscription analytics endpoints still lack adapters. Payment analytics never combines currencies and keeps unavailable rates distinct from zero. Active-user requests use inclusive UTC DateOnly from/to and deliberately send no interval; the selected list uses one required UTC date.
 - **Desired:** Adapters + range mapping.
 - **Evidence:** `docs/architecture/administrative-user-analytics.md@1fcad50 (backend)`, `docs/architecture/payment-analytics.md@1fcad50 (backend)`, `docs/architecture/subscription-analytics.md@1fcad50 (backend)`.
 - **Prerequisite:** None.

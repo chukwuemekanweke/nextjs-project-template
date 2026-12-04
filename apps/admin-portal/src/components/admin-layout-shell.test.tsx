@@ -12,7 +12,7 @@ vi.mock("@/config/env", () => ({
   branding: { portals: { admin: "Admin Portal" }, productName: "Template" },
 }));
 
-import { adminNavigation } from "@/config/navigation";
+import { adminAccountNavigation, adminNavigation } from "@/config/navigation";
 import { AdminLayoutShell } from "./admin-layout-shell";
 
 const render = () =>
@@ -46,6 +46,7 @@ describe("AdminLayoutShell", () => {
         ...adminNavigation.flatMap((group) =>
           group.items.map((item) => item.href),
         ),
+        ...adminAccountNavigation.map((item) => item.href),
       ]),
     );
     expect(markup).not.toContain("Workspace settings");

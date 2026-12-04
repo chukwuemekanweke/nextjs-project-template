@@ -11,7 +11,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  ConfirmDialog,
   DataTable,
   KeyValueList,
   formatMinorUnits,
@@ -20,12 +19,17 @@ import {
   AdminDetailHeader,
   AdminKpiCard,
   AdminKpiGrid,
+  AdminStepUpDialog,
   compactMoneyMetric,
+  describeAdminActionFailure,
   withMetricContext,
   type AdminMetric,
+  type StepUpSubmission,
 } from "@/components/admin-patterns";
 import {
   formatUtcDate,
+  formatUtcDateRange,
+  humanizeStatus,
   type AdminDetailState,
 } from "../admin-billing-shared/billing-model";
 import {
@@ -37,6 +41,8 @@ import {
   UnavailableActionHint,
 } from "../admin-billing-shared/billing-sections";
 import {
+  SUBSCRIPTION_REASON_MAX_LENGTH,
+  allocationSourceLabel,
   autoRenewLabel,
   availableSubscriptionActions,
   describeSubscriptionStatus,
@@ -49,13 +55,19 @@ import {
 import { describePaymentStatus } from "../admin-payments/payments-model";
 
 /*
- * Subscription detail (reference `AdminSubscriptionDetail*`). Actions are
- * intents: each opens its own confirmation, and confirming reports the
- * action through `onAction`. The screen never shows that a cancellation or
- * retry happened; the page re-reads the subscription after the backend
- * responds. Without `onAction` the actions are disabled with a reason.
- * Payment rows have no invoice links (FE-UI-018).
+ * Subscription detail (reference `AdminSubscriptionDetail*`). Each action
+ * opens its own step-up confirmation (fresh authenticator code plus an
+ * audit reason); confirming calls `onAction` once. The screen never shows
+ * that a cancellation or retry happened: the page re-reads the subscription
+ * after the backend responds, and a failure stays in the confirmation.
+ * Without `onAction` the actions are disabled with a reason. Payment rows
+ * link to the payment transaction, not to invoices (FE-UI-018).
  */
+
+export type SubscriptionActionHandler = (
+  action: SubscriptionAction,
+  stepUp: StepUpSubmission,
+) => Promise<void>;
 
 const NOT_REPORTED: AdminMetric = {
   reason: "Not available yet.",
@@ -72,11 +84,12 @@ export function SubscriptionDetailScreen({
   state,
 }: Readonly<{
   backHref?: string;
-  /** Feedback from the caller (for example a simulated action). */
+  /** Feedback from the caller (for example a requested retry). */
   notice?: ReactNode;
   /** Action the caller is processing; its button shows a busy state. */
   busyAction?: SubscriptionAction;
-  onAction?: (action: SubscriptionAction) => void;
+  /** Resolves once the backend accepted the action; rejects with its error. */
+  onAction?: SubscriptionActionHandler;
   onRetry?: () => void;
   ownerHref?: (ownerId: string) => string;
   state: AdminDetailState<AdminSubscriptionDetail>;
@@ -84,6 +97,8 @@ export function SubscriptionDetailScreen({
   const id = useId();
   const hintId = `${id}-actions-hint`;
   const [confirming, setConfirming] = useState<SubscriptionAction | null>(null);
+  const [pending, setPending] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   if (state.state !== "ready") {
     return (
@@ -105,6 +120,20 @@ export function SubscriptionDetailScreen({
     ? subscriptionActionCopy(confirming, subscription)
     : null;
 
+  async function confirm(stepUp: StepUpSubmission) {
+    if (!confirming || !onAction || pending) return;
+    setPending(true);
+    setActionError(null);
+    try {
+      await onAction(confirming, stepUp);
+      setConfirming(null);
+    } catch (error) {
+      setActionError(describeAdminActionFailure(error).message);
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <section
       className="grid gap-5 md:gap-6"
@@ -118,13 +147,19 @@ export function SubscriptionDetailScreen({
                 const copy = subscriptionActionCopy(action, subscription);
                 return (
                   <IntentButton
-                    busy={busyAction === action}
+                    busy={
+                      busyAction === action ||
+                      (pending && confirming === action)
+                    }
                     hintId={onAction ? undefined : hintId}
                     intent={action}
                     key={action}
                     onAction={
                       onAction && !busyAction
-                        ? () => setConfirming(action)
+                        ? () => {
+                            setActionError(null);
+                            setConfirming(action);
+                          }
                         : undefined
                     }
                     variant={
@@ -280,6 +315,39 @@ export function SubscriptionDetailScreen({
                     <NotAvailable />
                   ),
                 },
+                ...(subscription.fulfillmentStatus
+                  ? [
+                      {
+                        label: "Fulfillment",
+                        value: subscription.fulfillmentBlockedReason
+                          ? `${subscription.fulfillmentStatus} · ${subscription.fulfillmentBlockedReason}`
+                          : subscription.fulfillmentStatus,
+                      },
+                    ]
+                  : []),
+                ...(subscription.cancellation
+                  ? [
+                      {
+                        label: "Cancellation requested",
+                        value: formatUtcDate(
+                          subscription.cancellation.requestedAtUtc,
+                        ) ?? <NotAvailable />,
+                      },
+                      {
+                        label: "Cancellation reason",
+                        value: subscription.cancellation.reason ?? (
+                          <NotAvailable />
+                        ),
+                      },
+                      {
+                        label: "Ended",
+                        value: formatUtcDate(
+                          subscription.cancellation.endedAtUtc ??
+                            subscription.cancellation.cancelledAtUtc,
+                        ) ?? <NotAvailable />,
+                      },
+                    ]
+                  : []),
               ]}
             />
           </CardContent>
@@ -324,11 +392,20 @@ export function SubscriptionDetailScreen({
               },
               { cell: (payment) => payment.kind, header: "Type" },
               {
-                cell: (payment) => (
-                  <span className="font-mono break-all">
-                    {payment.merchantReference}
-                  </span>
-                ),
+                cell: (payment) =>
+                  payment.href ? (
+                    <Link
+                      className="text-brand-ink font-mono break-all hover:underline focus-visible:underline"
+                      href={payment.href}
+                    >
+                      {payment.merchantReference}
+                      <span className="sr-only"> — view payment</span>
+                    </Link>
+                  ) : (
+                    <span className="font-mono break-all">
+                      {payment.merchantReference}
+                    </span>
+                  ),
                 header: "Reference",
               },
               {
@@ -363,19 +440,130 @@ export function SubscriptionDetailScreen({
           </CardContent>
         )}
       </Card>
+      {subscription.renewals && subscription.renewals.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle as="h2">Renewal attempts</CardTitle>
+          </CardHeader>
+          <DataTable
+            caption="Renewal attempts"
+            columns={[
+              {
+                cell: (renewal) =>
+                  formatUtcDateRange(
+                    renewal.targetPeriodStartUtc,
+                    renewal.targetPeriodEndUtc,
+                  ) ?? <NotAvailable />,
+                header: "Period",
+              },
+              {
+                cell: (renewal) => humanizeStatus(renewal.status),
+                header: "Status",
+              },
+              {
+                align: "right",
+                cell: (renewal) => renewal.attempts,
+                header: "Attempts",
+              },
+              {
+                cell: (renewal) =>
+                  formatUtcDate(renewal.nextRetryAtUtc) ?? <NotAvailable />,
+                header: "Next retry",
+              },
+              {
+                align: "right",
+                cell: (renewal) =>
+                  renewal.currencyCode ? (
+                    <span className="whitespace-nowrap">
+                      {formatMinorUnits(
+                        renewal.expectedPrice,
+                        renewal.currencyCode,
+                      )}
+                    </span>
+                  ) : (
+                    <NotAvailable />
+                  ),
+                header: "Expected price",
+              },
+            ]}
+            keyField={(renewal) => renewal.id}
+            mobileLayout="stack"
+            rows={subscription.renewals}
+            variant="embedded"
+          />
+        </Card>
+      ) : null}
+      {subscription.allocations && subscription.allocations.length > 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle as="h2">Allocations</CardTitle>
+          </CardHeader>
+          <DataTable
+            caption="Allocations"
+            columns={[
+              {
+                cell: (allocation) =>
+                  formatUtcDate(allocation.createdAtUtc) ?? <NotAvailable />,
+                header: "Allocated",
+              },
+              {
+                cell: (allocation) => allocationSourceLabel(allocation.source),
+                header: "Source",
+              },
+              {
+                cell: (allocation) =>
+                  `${allocation.planCode} · ${allocation.billingInterval}`,
+                header: "Plan",
+              },
+              {
+                cell: (allocation) =>
+                  formatUtcDateRange(
+                    allocation.startAtUtc,
+                    allocation.endAtUtc,
+                  ) ?? <NotAvailable />,
+                header: "Entitlement",
+              },
+              {
+                cell: (allocation) => (
+                  <span className="break-words">{allocation.reason}</span>
+                ),
+                header: "Reason",
+              },
+            ]}
+            keyField={(allocation) => allocation.id}
+            mobileLayout="stack"
+            rows={subscription.allocations}
+            variant="embedded"
+          />
+        </Card>
+      ) : null}
+      {subscription.historyLimitReached ? (
+        <p className="text-small text-fg-muted">
+          {`History lists show the latest ${subscription.historyLimitReached} entries.`}
+        </p>
+      ) : null}
       {confirmCopy && confirming ? (
-        <ConfirmDialog
-          confirmLabel={confirmCopy.confirmLabel}
-          description={confirmCopy.description}
-          onCancel={() => setConfirming(null)}
-          onConfirm={() => {
-            const action = confirming;
-            setConfirming(null);
-            onAction?.(action);
+        <AdminStepUpDialog
+          action={{
+            description: confirmCopy.description,
+            title: confirmCopy.title,
           }}
+          confirmLabel={confirmCopy.confirmLabel}
+          confirmTone={confirmCopy.tone}
+          description="Changing a customer's subscription needs a fresh check."
+          error={actionError}
+          onCancel={() => {
+            if (!pending) setConfirming(null);
+          }}
+          onSubmit={(stepUp) => void confirm(stepUp)}
           open
-          title={confirmCopy.title}
-          tone={confirmCopy.tone}
+          pending={pending}
+          reason={{
+            hint: "Recorded in the subscription's status history and audit trail.",
+            label: "Reason",
+            maxLength: SUBSCRIPTION_REASON_MAX_LENGTH,
+            required: confirmCopy.reasonRequired,
+          }}
         />
       ) : null}
     </section>

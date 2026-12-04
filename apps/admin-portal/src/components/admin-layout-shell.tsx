@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AccountSummary,
@@ -12,9 +13,18 @@ import {
   MobileNavDrawer,
   type DashboardNavGroup,
 } from "@template/dashboard-ui";
-import { buttonVariants, cn, DarkModeSwitch } from "@template/ui-core";
+import {
+  buttonVariants,
+  cn,
+  DarkModeSwitch,
+  ShieldIcon,
+} from "@template/ui-core";
 import type { ReactNode } from "react";
-import { adminBreadcrumbs, adminNavigation } from "@/config/navigation";
+import {
+  adminAccountNavigation,
+  adminBreadcrumbs,
+  adminNavigation,
+} from "@/config/navigation";
 import { adminNavigationIcons } from "@/config/navigation-icons";
 import { branding } from "@/config/env";
 import { LogoutButton } from "./logout-button";
@@ -82,6 +92,17 @@ export function AdminLayoutShell({
       name={ADMIN_ACCOUNT_NAME}
     />
   );
+  const accountLinks = adminAccountNavigation.map((item) => (
+    <Link
+      aria-current={pathname === item.href ? "page" : undefined}
+      className={cn(sidebarActionClassName, "gap-2")}
+      href={item.href}
+      key={item.href}
+    >
+      <ShieldIcon size="sm" />
+      {item.label}
+    </Link>
+  ));
 
   return (
     <DashboardShell
@@ -91,6 +112,7 @@ export function AdminLayoutShell({
           footer={
             <>
               {account}
+              {accountLinks}
               <DarkModeSwitch className="px-2" />
               <LogoutButton className={sidebarActionClassName} />
             </>
@@ -109,6 +131,7 @@ export function AdminLayoutShell({
           footer={
             <>
               {account}
+              {accountLinks}
               <LogoutButton className={sidebarActionClassName} />
             </>
           }

@@ -72,4 +72,69 @@ describe("createPortalSessionFetch", () => {
       "/sign-in?returnTo=%2Faudit%3Fpage%3D2%23event",
     );
   });
+
+  it("does not refresh for a coded 401 such as a rejected step-up code", async () => {
+    const rejected = Response.json(
+      { code: "mfa_verification_failed", status: 401 },
+      { status: 401 },
+    );
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(rejected);
+    const redirect = vi.fn();
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect,
+    });
+
+    await expect(
+      sessionFetch("http://portal.test/api/v1/admin/users/u/lock", {
+        method: "POST",
+      }),
+    ).resolves.toBe(rejected);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("refreshes an expired session but never resends a privileged admin write", async () => {
+    const unauthorized = new Response(null, { status: 401 });
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(unauthorized)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect: vi.fn(),
+    });
+
+    await expect(
+      sessionFetch("http://portal.test/api/v1/admin/users/u/lock", {
+        body: JSON.stringify({ code: "123456", reason: "Fraud" }),
+        method: "POST",
+      }),
+    ).resolves.toBe(unauthorized);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenLastCalledWith("/api/auth/session/refresh", {
+      credentials: "same-origin",
+      method: "POST",
+    });
+  });
+
+  it("still retries admin reads after a refresh", async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ items: [] }));
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect: vi.fn(),
+    });
+
+    await expect(
+      sessionFetch("http://portal.test/api/v1/admin/users"),
+    ).resolves.toMatchObject({ status: 200 });
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
 });

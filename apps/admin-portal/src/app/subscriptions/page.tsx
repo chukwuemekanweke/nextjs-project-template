@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SubscriptionsDemo } from "@/features/admin-subscriptions/subscriptions-demo";
+import { SubscriptionsLive } from "@/features/admin-subscriptions/subscriptions-live";
 
 export const metadata: Metadata = { title: "Subscriptions" };
 
-// Integration status: demo (sample data until CAF-FE-015).
+// Integration status: live (CAF-FE-015, admin subscription management).
 export default function SubscriptionsPage() {
   return (
     <Suspense fallback={null}>
-      <SubscriptionsDemo />
+      <SubscriptionsLive />
     </Suspense>
   );
 }

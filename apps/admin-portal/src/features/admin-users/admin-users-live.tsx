@@ -7,7 +7,7 @@ import {
   useAdminUsers,
 } from "@template/api-react/admin-users";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { authenticatedFetch } from "@/lib/api";
+import { browserApi } from "@/lib/api";
 import {
   mapAdminUserDetail,
   mapAdminUserListItem,
@@ -136,15 +136,16 @@ export function AdminUserDetailLive({ userId }: Readonly<{ userId: string }>) {
 
   async function onAction(request: AdminUserActionRequest) {
     const target = actionRequest(request);
-    const response = await authenticatedFetch(target.path, {
-      body: JSON.stringify({
+    // Normalized `ApiError` failures keep the backend's step-up MFA code
+    // for `describeAdminActionFailure`; nothing is retried automatically.
+    await browserApi.request({
+      body: {
         code: request.stepUp?.code,
         reason: request.stepUp?.reason,
-      }),
-      headers: { "Content-Type": "application/json" },
+      },
       method: target.method,
+      path: target.path,
     });
-    if (!response.ok) throw new Error("The action could not be completed.");
     await Promise.all([detail.refetch(), roles.refetch()]);
   }
 

@@ -11,6 +11,7 @@ flowchart TB
   dashboardUi["@template/dashboard-ui"]
   uiCore["@template/ui-core"]
   publicUi["@template/public-ui"]
+  authUi["@template/auth-ui"]
   tooling["Shared TypeScript and ESLint configuration"]
 
   rootPkg --> userApp
@@ -20,6 +21,9 @@ flowchart TB
   userApp --> uiCore
   adminApp --> dashboardUi
   adminApp --> uiCore
+  userApp --> authUi
+  adminApp --> authUi
+  authUi --> uiCore
   publicApp --> publicUi
   tooling --> userApp
   tooling --> adminApp
@@ -27,6 +31,7 @@ flowchart TB
   tooling --> dashboardUi
   tooling --> uiCore
   tooling --> publicUi
+  tooling --> authUi
 ```
 
 Applications depend downward on reusable packages; packages do not depend on an application. This keeps product navigation, metadata, environment choices, and feature composition out of shared UI code.

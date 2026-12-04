@@ -16,6 +16,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       // Dependencies of workspace packages, pre-bundled through them.
+      "@template/api-react > @tanstack/react-query",
       "@template/forms > @hookform/resolvers/zod",
       "@template/forms > react-hook-form",
       "@template/ui-core > class-variance-authority",
@@ -23,6 +24,7 @@ export default defineConfig({
       "@template/ui-core > lucide-react",
       "@template/ui-core > radix-ui",
       "@template/ui-core > tailwind-merge",
+      "@template/auth-ui > qrcode.react",
       "react",
       "react-dom",
       "react/jsx-dev-runtime",

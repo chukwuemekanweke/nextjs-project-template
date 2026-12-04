@@ -47,32 +47,37 @@ import {
 
 const render = (node: ReactNode) => renderToStaticMarkup(node);
 const noop = () => undefined;
+const act = () => Promise.resolve();
+const PLAN = "6a1f1b8e-6c1d-4f5e-9a1b-2c3d4e5f6a7b";
 
 describe("subscription filters", () => {
   it("parses known values and drops unknown ones", () => {
     expect(
       parseSubscriptionFilters(
         new URLSearchParams(
-          "q=%20ada%20&status=Active&owner=Robot&renewal=off&plan=p1",
+          `q=ada&status=Active&owner=Robot&renewal=off&plan=${PLAN}`,
         ),
       ),
     ).toEqual({
       ownerType: "",
-      plan: "p1",
-      query: "ada",
+      plan: PLAN,
       renewal: "off",
       status: "Active",
     });
+    // Unsupported statuses and non-GUID plans are dropped.
+    expect(
+      parseSubscriptionFilters(new URLSearchParams("status=PastDue&plan=p1")),
+    ).toEqual(DEFAULT_SUBSCRIPTION_FILTERS);
   });
 
   it("round-trips and detects active filters", () => {
     const filters = {
       ...DEFAULT_SUBSCRIPTION_FILTERS,
       ownerType: "Tenant" as const,
-      status: "PastDue",
+      status: "Expired" as const,
     };
     const params = subscriptionFiltersToSearchParams(filters);
-    expect(params.toString()).toBe("status=PastDue&owner=Tenant");
+    expect(params.toString()).toBe("status=Expired&owner=Tenant");
     expect(parseSubscriptionFilters(params)).toEqual(filters);
     expect(hasActiveSubscriptionFilters(DEFAULT_SUBSCRIPTION_FILTERS)).toBe(
       false,
@@ -114,7 +119,9 @@ describe("SubscriptionsScreen", () => {
     expect(markup).toMatch(/>User<\/span>/);
     expect(markup).toMatch(/>Tenant<\/span>/);
     expect(markup).toContain(">Cancels at period end</span>");
-    expect(markup).toContain(">Past due</span>");
+    expect(markup).toContain(">Scheduled</span>");
+    // No text search in the admin API: the box stays, disabled with a reason.
+    expect(markup).toContain("Search isn&#x27;t available");
     expect(markup).toContain(">Paused</span>");
     expect(markup).toContain("11 Feb 2026");
     expect(markup).not.toMatch(/<select[^>]*disabled=""/);
@@ -164,7 +171,7 @@ describe("SubscriptionsScreen", () => {
     expect(
       render(
         <SubscriptionsScreen
-          filters={{ ...DEFAULT_SUBSCRIPTION_FILTERS, query: "x" }}
+          filters={{ ...DEFAULT_SUBSCRIPTION_FILTERS, status: "Active" }}
           state={fixtureSubscriptionList([])}
         />,
       ),
@@ -250,7 +257,7 @@ describe("SubscriptionDetailScreen", () => {
   it("renders header, stat tiles, details, timeline and payments", () => {
     const markup = render(
       <SubscriptionDetailScreen
-        onAction={noop}
+        onAction={act}
         state={{ record: fixtureSubscriptionDetail(), state: "ready" }}
       />,
     );
@@ -302,7 +309,7 @@ describe("SubscriptionDetailScreen", () => {
     const markup = render(
       <SubscriptionDetailScreen
         busyAction="cancelNow"
-        onAction={noop}
+        onAction={act}
         state={{ record: fixtureSubscriptionDetail(), state: "ready" }}
       />,
     );
@@ -339,7 +346,7 @@ describe("SubscriptionDetailScreen", () => {
   it("renders cancellation-scheduled and ended states without cancel actions", () => {
     const scheduled = render(
       <SubscriptionDetailScreen
-        onAction={noop}
+        onAction={act}
         state={{
           record: fixtureSubscriptionDetail({ cancelAtPeriodEnd: true }),
           state: "ready",
@@ -350,7 +357,7 @@ describe("SubscriptionDetailScreen", () => {
     expect(scheduled).not.toMatch(/data-intent="cancelAtPeriodEnd"/);
     const ended = render(
       <SubscriptionDetailScreen
-        onAction={noop}
+        onAction={act}
         state={{
           record: fixtureSubscriptionDetail({ lifecycleStatus: "Cancelled" }),
           state: "ready",
@@ -581,21 +588,26 @@ describe("production boundary", () => {
     }
   });
 
-  it("publishes subscription routes only through the sample-data composition", () => {
-    const routes = [
+  it("publishes the list and detail live and allocation as a demo", () => {
+    const live = [
       ["subscriptions", "page.tsx"],
       ["subscriptions", "[subscriptionId]", "page.tsx"],
-      ["subscriptions", "allocate", "page.tsx"],
     ];
-    for (const route of routes) {
+    for (const route of live) {
       expect(readFileSync(join(sourceRoot, "app", ...route), "utf8")).toMatch(
-        /features\/admin-subscriptions\/subscriptions-demo"/,
+        /features\/admin-subscriptions\/subscriptions-live"/,
       );
     }
+    const allocate = ["subscriptions", "allocate", "page.tsx"];
+    expect(readFileSync(join(sourceRoot, "app", ...allocate), "utf8")).toMatch(
+      /features\/admin-subscriptions\/allocate-demo"/,
+    );
     expect(
       readFileSync(join(sourceRoot, "config", "navigation.ts"), "utf8"),
     ).toMatch(/"\/subscriptions"/);
-    const published = routes.map((route) => join(sourceRoot, "app", ...route));
+    const published = [...live, allocate].map((route) =>
+      join(sourceRoot, "app", ...route),
+    );
     for (const file of productionFiles(join(sourceRoot, "app"))) {
       if (published.includes(file)) continue;
       expect(readFileSync(file, "utf8"), file).not.toMatch(
@@ -604,22 +616,38 @@ describe("production boundary", () => {
     }
   });
 
-  it("billing features call no API client, hooks or BFF", () => {
-    const featureRoots = [
-      "admin-plans",
-      "admin-subscriptions",
-      "admin-billing-shared",
-    ];
-    for (const root of featureRoots) {
-      for (const file of productionFiles(join(sourceRoot, "features", root))) {
-        const source = readFileSync(file, "utf8");
-        expect(source, file).not.toMatch(
-          /@template\/api-react|fetch\(|\/api\/|server-api|NEXT_PUBLIC/,
-        );
-        expect(source, file).not.toMatch(
-          /from "@template\/api-client"(?!\/subscriptions)/,
-        );
+  it("live modules use API packages, never transport, backend URLs or demo data", () => {
+    for (const file of productionFiles(
+      join(sourceRoot, "features", "admin-subscriptions"),
+    )) {
+      const source = readFileSync(file, "utf8");
+      expect(source, file).not.toMatch(
+        /(?<![A-Za-z])fetch\(|\/api\/v1|server-api|NEXT_PUBLIC/,
+      );
+      if (
+        /subscription(s-live|s-mappers|-detail|s-list|s-model)\.tsx?$/.test(
+          file,
+        )
+      ) {
+        expect(source, file).not.toMatch(/-demo(-data)?"|DemoDataScope/);
       }
+    }
+  });
+
+  it("keeps the allocation demo free of API calls (CAF-FE-016)", () => {
+    for (const name of [
+      "allocate-demo.tsx",
+      "allocate-demo-data.ts",
+      "allocate-screen.tsx",
+      "allocation-model.ts",
+    ]) {
+      const source = readFileSync(
+        join(sourceRoot, "features", "admin-subscriptions", name),
+        "utf8",
+      );
+      expect(source, name).not.toMatch(
+        /@template\/api-react|from "@template\/api-client"/,
+      );
     }
   });
 });

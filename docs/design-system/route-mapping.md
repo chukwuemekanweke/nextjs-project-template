@@ -67,7 +67,7 @@ Security (Trello FE-UI-008, roadmap FE-UI-017): `/security` is the only security
 | -------------------------------------------------------- | ------------- | ------------------------------------------------------------ | ---------------------------- | ----------- | ----- | ------------ |
 | `/`                                                      | page          | admin                                                        | `ADM-DASHBOARD`              | Implemented | C     | Missing      |
 | `/sign-in`                                               | page          | public                                                       | `ADM-SIGN-IN`                | Partial     | B     | Partial      |
-| — → `(dialog on sensitive admin actions)`                | dialog        | admin + fresh MFA                                            | `ADM-STEP-UP`                | Partial     | D     | Missing      |
+| — → `(dialog on sensitive admin actions)`                | dialog        | admin + fresh MFA                                            | `ADM-STEP-UP`                | Implemented | D     | Live         |
 | — → `(in-place state on any admin route)`                | in-page-state | admin                                                        | `ADM-FORBIDDEN`              | Partial     | C     | Partial      |
 | `/analytics/active-users`                                | page          | admin (users.analytics.read)                                 | `ADM-ACTIVE-USERS`           | Implemented | D     | Live         |
 | `/analytics/payments`                                    | page          | admin (payments.analytics.read)                              | `ADM-PAYMENT-ANALYTICS`      | Implemented | D     | Missing      |
@@ -85,6 +85,7 @@ Security (Trello FE-UI-008, roadmap FE-UI-017): `/security` is the only security
 | `/reference-data?tab={countries\|languages\|currencies}` | page          | admin                                                        | `ADM-REFERENCE-DATA`         | Implemented | D     | Partial      |
 | `/roles`                                                 | page          | admin (roles.read)                                           | `ADM-ROLES`                  | Implemented | D     | Missing      |
 | `/roles/[roleId] and /roles/new`                         | page          | admin (roles.manage)                                         | `ADM-ROLE-EDIT`              | Implemented | D     | Missing      |
+| `/security`                                              | page          | admin (own account)                                          | `ADM-ACCOUNT-SECURITY`       | Implemented | B     | Live         |
 | `/subscriptions`                                         | page          | admin (subscriptions.read)                                   | `ADM-SUBSCRIPTIONS`          | Implemented | D     | Missing      |
 | `/subscriptions/[subscriptionId]`                        | page          | admin (subscriptions.read; subscriptions.manage for actions) | `ADM-SUBSCRIPTION-DETAIL`    | Implemented | D     | Missing      |
 | `/subscriptions/allocate`                                | page          | admin (subscriptions.allocate)                               | `ADM-ALLOCATE`               | Implemented | D     | Missing      |

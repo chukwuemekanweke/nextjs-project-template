@@ -37,3 +37,30 @@ shared minor-unit formatter. Null monetary values remain unavailable rather
 than becoming zero. Detail rendering allowlists normalized diagnostic codes,
 safe failure summaries, webhook names/statuses, and timestamps; raw provider
 payloads and credentials are never returned by this contract or rendered.
+
+## Payment analytics (CAF-FE-013)
+
+`/analytics/payments` reads the five reports under `payments.analytics.read`
+(backend revision `a4d3274a732e2f2604ae5cb498a7e32954670c0c`):
+`GET /api/v1/admin/payments/analytics/{summary|timeline|statuses|providers|intents}`.
+One BFF route, `app/api/v1/admin/payments/analytics/[report]/route.ts`,
+allowlists the report name and validates every forwarded parameter.
+
+- `From`/`To` are inclusive UTC `DateOnly` days sent unchanged (at most 366
+  days, the backend `Payments:Analytics:MaximumRangeDays`). The timeline adds
+  an `Interval`. Optional `CurrencyId`, `PaymentProviderId`, `PaymentStatus`
+  and `PaymentIntent` are exact backend IDs and wire enums.
+- The page URL uses the same parameter names as `/payments` (`range`, `from`,
+  `to`, `currencyId`, `providerId`, `intent`, `status`), so status, provider,
+  intent and timeline drill-downs open the transactions list with the same
+  meaning.
+- Amounts are never combined across currencies. The page reports one currency:
+  the selected one, otherwise the currency with most transactions in the
+  unfiltered summary, and names the others. Currency options come only from
+  that summary; there is no currency directory.
+- Averages that the backend returns with a fraction are rounded half-up to
+  whole minor units with string arithmetic and marked "Rounded". Rates come
+  from the backend; a rate with no completed payments reads "not available",
+  never 0%.
+- Each report loads, fails and reports `403` independently. Errors never fall
+  back to sample data.

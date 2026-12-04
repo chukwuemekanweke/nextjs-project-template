@@ -34,17 +34,17 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 ## Coverage
 
-| Measure                                                         | Count                                                                                                 |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Inventory screens mapped                                        | **62 / 62**                                                                                           |
-| Actions                                                         | **225** (217 on screens + 8 shared; 15 use `sharedActionRef`)                                         |
-| Actions by classification                                       | live 72 · mock-preview-only 80 · local-static 36 · unavailable 34 · partial 2 · unverified 1          |
-| Actions by backend capability                                   | verified-existing 73 · verified-existing-not-integrated 72 · not-required 44 · missing 28 · partial 8 |
-| Screens by overall classification                               | live 21 · mock-preview-only 28 · local-static 10 · partial 3                                          |
-| Backend endpoints at `1fcad50`                                  | 100 (95 non-webhook + 5 provider webhooks)                                                            |
-| Non-webhook backend endpoints referenced by at least one action | **95 / 95**                                                                                           |
-| Frontend `api-client` operations                                | 48; all 48 match a backend method and path                                                            |
-| Gaps                                                            | 27: blocker 2 · high 5 · medium 11 · low 9                                                            |
+| Measure                                                         | Count                                                                                                                 |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Inventory screens mapped                                        | **62 / 62**                                                                                                           |
+| Actions                                                         | **225** (217 on screens + 8 shared; 15 use `sharedActionRef`)                                                         |
+| Actions by classification                                       | live 103 · mock-preview-only 50 · local-static 37 · unavailable 33 · partial 1 · unverified 1                         |
+| Actions by backend capability                                   | verified-existing 79 · verified-existing-not-integrated 45 · not-required 45 · missing 28 · integrated 21 · partial 7 |
+| Screens by overall classification                               | live 29 · mock-preview-only 20 · local-static 10 · partial 3                                                          |
+| Backend endpoints at `1fcad50`                                  | 100 (95 non-webhook + 5 provider webhooks)                                                                            |
+| Non-webhook backend endpoints referenced by at least one action | **95 / 95**                                                                                                           |
+| Frontend `api-client` operations                                | 48; all 48 match a backend method and path                                                                            |
+| Gaps                                                            | 27: blocker 2 · high 5 · medium 11 · low 9                                                                            |
 
 ## Drift summary
 
@@ -63,8 +63,8 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 - **Refresh coordination.** One refresh runs per refresh token, and failed requests retry once. Domain 401 responses, such as `invalid_two_factor_code`, skip the refresh. Shared action: `SHARED.user-refresh-session`.
 - **`returnTo`.** Destinations are validated by `safeSignInDestination` (`apps/user-portal/src/lib/sign-in.ts`). The public-path allowlist is `apps/user-portal/src/lib/public-paths.ts`.
 - **Google.** The flow starts only when the user activates it. The flow token stays in an HttpOnly cookie. The four outcomes (authenticated, `two_factor_required`, `link_required`, registration) each map to `AUTH-*` actions.
-- **MFA challenge vs session.** In the User Portal, no session cookie is set until `/api/auth/session/two-factor` succeeds. **In the Admin Portal, a `two_factor_required` outcome is rejected with a 409.** Backend step-up requires an enrolled authenticator, so an admin who can perform privileged mutations cannot sign in at all ([GAP-017-003](./integration-handoff.md#gap-017-003), blocker).
-- **Step-up MFA.** Every admin mutation requires `X-Step-Up-Authorization`, obtained from `POST /api/v1/authentication/security/step-up/verifications`. The proof is accepted with authenticator codes only, is bound to the exact method, path, query and body, lasts two minutes and is consumed on first use. Today the frontend dialog only presents the code entry ([GAP-017-002](./integration-handoff.md#gap-017-002), blocker).
+- **MFA challenge vs session.** In the User Portal, no session cookie is set until `/api/auth/session/two-factor` succeeds. The Admin Portal follows the same pattern: the challenge stays in the HttpOnly `__Host-admin-two-factor-challenge` cookie, and admin role admission runs after `/api/auth/session/two-factor` succeeds. Administrators enroll an authenticator on the Admin Portal `/security` page ([GAP-017-003](./integration-handoff.md#gap-017-003), resolved).
+- **Step-up MFA.** Every admin mutation requires `X-Step-Up-Authorization`, obtained from `POST /api/v1/authentication/security/step-up/verifications`. The proof is accepted with authenticator codes only, is bound to the user, session, operation and exact method, path, query and body, lasts two minutes and is consumed on first use. Every live admin mutation obtains it inside its BFF route through `withAdminStepUp`; the proof never reaches the browser, and the admin session fetch never replays a privileged write after a session refresh ([GAP-017-002](./integration-handoff.md#gap-017-002), resolved for live mutations).
 - **Admin authorization.** Admission checks one configured role claim. The backend evaluates 15 permissions across four seeded roles from current role membership on every request, and does not trust JWT role claims. No endpoint returns the caller's permissions, so a 403 should hide or disable one section, not fail the page ([GAP-017-004](./integration-handoff.md#gap-017-004)).
 - **Passkeys.** The browser uses WebAuthn JSON wire shapes. Base64url conversion lives in `@template/api-client/browser`. Sign-in options and completion go through the BFF only, with a single-use flow cookie.
 - **Session revocation.** Customers can revoke one session or all other sessions. A password-reset completion revokes all sessions on the backend (`CompletePasswordResetHandler.cs:59`) and returns no tokens.
@@ -84,12 +84,17 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 ## Admin and public (B6)
 
-- **Admin.** Backend endpoints now exist for the dashboard (BE-DS-002), users, roles assignment, sessions, KYC (read-only), payments, plans, subscriptions and allocation, analytics, audit and export, and payment providers. Every admin screen except sign-in is still a preview composition, and the screen inventory still marks most of them backend "Missing". Pagination differs by endpoint:
+- **Admin.** Backend endpoints now exist for the dashboard (BE-DS-002), users, roles assignment, sessions, KYC (read-only), payments, plans, subscriptions and allocation, analytics, audit and export, and payment providers. Users, KYC, payments, registration, active-user and payment analytics, plans and subscriptions are live; the remaining routes publish demo compositions (see [`admin-demo-data-policy.md`](./admin-demo-data-policy.md)). Pagination differs by endpoint:
   - Offset (`page`/`pageSize`): users, audit.
-  - Cursor (`cursor`/`limit`): KYC, payments.
+  - Cursor (`cursor`/`limit`): KYC, payments, subscriptions.
   - Analytics take `DateOnly` `from`/`to` and an `interval` (default `Day`).
   - Reads need permission only. Mutations need permission plus step-up and a non-empty reason.
   - There is no role/permission CRUD, by backend design (CAF-FE-008 stays). There is no tenant directory, admin health API or currencies endpoint.
+- **Admin billing (CAF-FE-013/014/015, backend `a4d3274a732e2f2604ae5cb498a7e32954670c0c`).**
+  - Payment analytics: five reports under `payments.analytics.read`, one allowlisted BFF route, inclusive UTC `DateOnly` `From`/`To` (maximum 366 days). Amounts stay in minor units of one currency and are never combined.
+  - Plans: list (`subscriptions.read`), create, update and activation (`subscriptions.plans.manage`; step-up `CreateSubscriptionPlan`, `UpdateSubscriptionPlan`, `SetSubscriptionPlanActivation`). Prices are whole minor units per interval. No currency directory or subscriber counts exist.
+  - Subscriptions: list and detail (`subscriptions.read`), immediate cancellation, cancellation at period end and purchase fulfillment retry (`subscriptions.manage`; step-up `CancelSubscriptionImmediately`, `CancelSubscriptionAtPeriodEnd`, `RetrySubscriptionPurchaseFulfillment`). Filters are status, plan, owner type and renewal; there is no search or reactivation. A retry returns `202` and is shown as requested.
+  - Every write goes through the shared `withAdminStepUp` BFF helper; the authenticator code travels in `X-Admin-Step-Up-Code` and the single-use proof never reaches the browser. Admin sign-in completes the two-factor challenge, so an MFA-enrolled admin can sign in and pass step-up; admins without an authenticator enroll one on `/security` ([GAP-017-003](./integration-handoff.md#gap-017-003)).
 - **Public.** Only `/pricing` calls the API, from a Server Component (`revalidate: 60`). Every CTA is navigation, not an API call. The contact form uses mailto because there is no endpoint.
 
 ## Email (B7)
@@ -110,20 +115,20 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | `ADM-KYC`                    | admin-portal  | /kyc (proposed)                              | mock-preview-only |       5 | mock-preview-only 5                                | 007                |
 | `ADM-KYC-DETAIL`             | admin-portal  | /kyc/[verificationId] (proposed)             | mock-preview-only |       2 | mock-preview-only 1, unavailable 1                 | 007                |
 | `ADM-NAV-MOBILE`             | admin-portal  | layout                                       | local-static      |       2 | local-static 1, live 1                             | —                  |
-| `ADM-PAYMENT-ANALYTICS`      | admin-portal  | /analytics/payments (proposed)               | mock-preview-only |       6 | mock-preview-only 6                                | 010                |
+| `ADM-PAYMENT-ANALYTICS`      | admin-portal  | /analytics/payments                          | live              |       6 | live 6                                             | —                  |
 | `ADM-PAYMENT-DETAIL`         | admin-portal  | /payments/[paymentId]                        | live              |       1 | live 1                                             | —                  |
 | `ADM-PAYMENTS`               | admin-portal  | /payments                                    | live              |       4 | live 4                                             | —                  |
-| `ADM-PLANS`                  | admin-portal  | /plans (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                                | 002, 003, 009      |
+| `ADM-PLANS`                  | admin-portal  | /plans                                       | live              |       4 | live 4                                             | —                  |
 | `ADM-PROVIDERS`              | admin-portal  | /providers (proposed)                        | mock-preview-only |       5 | mock-preview-only 3, unavailable 2                 | 001, 002, 012      |
 | `ADM-REFERENCE-DATA`         | admin-portal  | /reference-data (proposed)                   | mock-preview-only |       4 | mock-preview-only 2, unavailable 2                 | 013                |
 | `ADM-REGISTRATIONS`          | admin-portal  | /analytics/registrations                     | live              |       3 | live 3                                             | 010                |
 | `ADM-ROLE-EDIT`              | admin-portal  | /roles/[roleId], /roles/new (proposed)       | mock-preview-only |       2 | mock-preview-only 1, unavailable 1                 | 014                |
 | `ADM-ROLES`                  | admin-portal  | /roles (proposed)                            | mock-preview-only |       1 | mock-preview-only 1                                | 014                |
-| `ADM-SIGN-IN`                | admin-portal  | /sign-in                                     | live              |       4 | live 2, partial 1, unverified 1                    | 003, 004, 022      |
+| `ADM-SIGN-IN`                | admin-portal  | /sign-in                                     | live              |       4 | live 3, unverified 1                               | 004, 022           |
 | `ADM-STEP-UP`                | admin-portal  | dialog (proposed)                            | mock-preview-only |       2 | unavailable 1, local-static 1                      | 002, 003           |
 | `ADM-SUBSCRIPTION-ANALYTICS` | admin-portal  | /analytics/subscriptions (proposed)          | mock-preview-only |       6 | mock-preview-only 6                                | 010                |
-| `ADM-SUBSCRIPTION-DETAIL`    | admin-portal  | /subscriptions/[subscriptionId] (proposed)   | mock-preview-only |       4 | mock-preview-only 4                                | 002, 003, 009      |
-| `ADM-SUBSCRIPTIONS`          | admin-portal  | /subscriptions (proposed)                    | mock-preview-only |       5 | mock-preview-only 5                                | 009                |
+| `ADM-SUBSCRIPTION-DETAIL`    | admin-portal  | /subscriptions/[subscriptionId]              | live              |       4 | live 4                                             | —                  |
+| `ADM-SUBSCRIPTIONS`          | admin-portal  | /subscriptions                               | live              |       5 | live 4, local-static 1                             | —                  |
 | `ADM-SYSTEM-HEALTH`          | admin-portal  | /system-health (proposed)                    | mock-preview-only |       2 | mock-preview-only 2                                | 015                |
 | `ADM-USER-DETAIL`            | admin-portal  | /users/[userId] (proposed)                   | mock-preview-only |       8 | mock-preview-only 8                                | 002, 003, 006, 014 |
 | `ADM-USERS`                  | admin-portal  | /users (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                                | 006                |
