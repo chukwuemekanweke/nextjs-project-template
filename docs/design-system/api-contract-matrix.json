@@ -4673,7 +4673,7 @@
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CreateSubscriptionPlan)",
           "statusSemantics": "Declared: 201, 400, 401, 403, 409, 422.",
-          "uiBehavior": "RHF + Zod editor (useValidatedForm, parseMoneyInput whole minor units); currency chosen only from existing plans (no currency directory), so creation is disabled with a reason when no plan exists; step-up dialog with code and required reason; 409/422/400 mapped to fields; retry:false. Step-up still needs an enrolled authenticator, and the Admin Portal has no enrollment surface.",
+          "uiBehavior": "RHF + Zod editor (useValidatedForm, parseMoneyInput whole minor units); currency chosen only from existing plans (no currency directory), so creation is disabled with a reason when no plan exists; step-up dialog with code and required reason; 409/422/400 mapped to fields; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:44@a4d3274"
@@ -4712,7 +4712,7 @@
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation UpdateSubscriptionPlan)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404.",
-          "uiBehavior": "Same editor; currency fixed after creation; step-up dialog with code and required reason; 404 reported as a stale plan; retry:false. Step-up still needs an enrolled authenticator, and the Admin Portal has no enrollment surface.",
+          "uiBehavior": "Same editor; currency fixed after creation; step-up dialog with code and required reason; 404 reported as a stale plan; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:84@a4d3274"
@@ -4751,7 +4751,7 @@
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation SetSubscriptionPlanActivation)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404.",
-          "uiBehavior": "Row action through AdminStepUpDialog with code and required reason; the list refetches the backend state; retry:false. Step-up still needs an enrolled authenticator, and the Admin Portal has no enrollment surface.",
+          "uiBehavior": "Row action through AdminStepUpDialog with code and required reason; the list refetches the backend state; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:121@a4d3274"
@@ -6212,7 +6212,7 @@
           },
           "authPolicy": "permission subscriptions.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CancelSubscriptionAtPeriodEnd)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404, 409.",
-          "uiBehavior": "AdminStepUpDialog with code and required reason (tenantId from the detail); 409 kept in the dialog with safe copy; retry:false; detail refetched. Step-up still needs an enrolled authenticator, and the Admin Portal has no enrollment surface.",
+          "uiBehavior": "AdminStepUpDialog with code and required reason (tenantId from the detail); 409 kept in the dialog with safe copy; retry:false; detail refetched. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:186@a4d3274"
@@ -6251,7 +6251,7 @@
           },
           "authPolicy": "permission subscriptions.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CancelSubscriptionImmediately)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 404, 409.",
-          "uiBehavior": "AdminStepUpDialog with code and required reason; no refund or resume is offered; retry:false; detail refetched. Step-up still needs an enrolled authenticator, and the Admin Portal has no enrollment surface.",
+          "uiBehavior": "AdminStepUpDialog with code and required reason; no refund or resume is offered; retry:false; detail refetched. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:155@a4d3274"
@@ -6290,7 +6290,7 @@
           },
           "authPolicy": "permission subscriptions.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation RetrySubscriptionPurchaseFulfillment)",
           "statusSemantics": "Declared: 202, 400, 401, 403, 404, 409.",
-          "uiBehavior": "Offered only for a blocked purchase; code with optional reason; 202 shown as 'requested', never as fulfilled; retry:false. Step-up still needs an enrolled authenticator, and the Admin Portal has no enrollment surface.",
+          "uiBehavior": "Offered only for a blocked purchase; code with optional reason; 202 shown as 'requested', never as fulfilled; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:218@a4d3274"
@@ -13286,7 +13286,7 @@
       "kind": "missing-integration",
       "title": "Admin step-up MFA is enforced by the backend but absent in the frontend",
       "owner": "frontend",
-      "observed": "Every admin mutation (lock/unlock, role assign/remove, session revoke(s), plan create/update/activation, subscription allocate/cancel/retry, payment-provider activation, active provider) carries [RequireStepUpMfa] and needs X-Step-Up-Authorization from POST /api/v1/authentication/security/step-up/verifications. AdminStepUpDialog is presentation-only; no api-client operation; setPaymentProviderActivation/setActiveProvider cannot send the header; OKF authentication domain states 'no step-up endpoint or admin MFA exists' (stale).",
+      "observed": "Resolved for every live admin mutation (2026-12-04, backend a4d3274, CAF-FE-019): lock/unlock, role assign/remove, session revoke(s), plan create/update/activation and subscription cancel/retry go through withAdminStepUp (apps/admin-portal/src/lib/admin-step-up.ts), which verifies a fresh authenticator code for the backend operation and exact method/path/query/body and attaches the single-use X-Step-Up-Authorization proof to one backend request; the proof never reaches the browser. The admin session fetch never replays a privileged write after a session refresh. Still on demo pages, outside this gap: subscription allocation (CAF-FE-016), payment-provider activation and active provider (CAF-FE-023; setPaymentProviderActivation/setActiveProvider still cannot send the header).",
       "desired": "api-client operation for step-up verification; per-operation optional step-up header parameter; admin BFF routes that obtain and attach the proof server-side; dialog wired to verify with authenticator codes only.",
       "evidence": [
         "apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx",
@@ -13317,11 +13317,13 @@
       "kind": "security",
       "title": "Admin Portal cannot complete MFA sign-in",
       "owner": "frontend+product",
-      "observed": "Resolved for sign-in (2026-12-04): password and Google sign-in keep a two_factor_required challenge in an HttpOnly cookie, and /api/auth/session/two-factor completes it and applies admin role admission. Remaining: the Admin Portal has no authenticator enrollment surface, so a non-enrolled admin still fails step-up with mfa_enrollment_required.",
+      "observed": "Resolved (2026-12-04, CAF-FE-019): password and Google sign-in keep a two_factor_required challenge in an HttpOnly cookie, and /api/auth/session/two-factor completes it and applies admin role admission. Admins enroll an authenticator on the Admin Portal /security page (backend two-factor status/setup/verify through no-store BFF routes); the step-up dialog links there on mfa_enrollment_required.",
       "desired": "A decided enrollment path for admins.",
       "evidence": [
         "apps/admin-portal/src/app/api/auth/session/two-factor/route.ts",
-        "apps/admin-portal/src/app/sign-in/two-factor-step.tsx"
+        "apps/admin-portal/src/app/sign-in/two-factor-step.tsx",
+        "apps/admin-portal/src/features/admin-security/security-live.tsx",
+        "apps/admin-portal/src/app/api/v1/authentication/security/two-factor/route.ts"
       ],
       "prerequisite": "Product decision on where admins enroll MFA.",
       "acceptanceCriteria": [

@@ -1619,11 +1619,7 @@
           "PUT /api/v1/admin/subscription-plans/{id}",
           "PUT /api/v1/admin/subscription-plans/{id}/activation"
         ],
-        "missingCapabilities": [
-          "Subscriber counts",
-          "Currency directory",
-          "Admin authenticator enrollment surface"
-        ]
+        "missingCapabilities": ["Subscriber counts", "Currency directory"]
       },
       "uiGaps": [
         "Table + right drawer editor (name, immutable code, description, monthly/yearly price, features list, active switch)."
@@ -2608,8 +2604,7 @@
         "missingCapabilities": [
           "Reactivation",
           "Lifetime paid totals",
-          "Saved payment method",
-          "Admin authenticator enrollment surface"
+          "Saved payment method"
         ]
       },
       "uiGaps": ["Actions, stat tiles, kv, timeline, renewals table."],

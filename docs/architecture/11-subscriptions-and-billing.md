@@ -276,9 +276,9 @@ contracts. The matching `@template/api-react` modules hold the hooks.
   available" or omits them; it never estimates them.
 - **Admin MFA.** Step-up needs an MFA-enrolled administrator. Admin sign-in
   completes the two-factor challenge (CAF-FE-019), so such an administrator
-  can sign in and pass step-up. The Admin Portal has no enrollment surface
-  (GAP-017-003): an administrator without an enrolled authenticator fails
-  step-up, and the dialog shows the safe verification-failure copy.
+  can sign in and pass step-up. An administrator without an enrolled
+  authenticator fails step-up with `mfa_enrollment_required`; the dialog
+  links to the Admin Portal `/security` page, where they enroll one.
 - **Still demo.** `/subscriptions/allocate` (CAF-FE-016, which needs a tenant
   directory) and the invoice routes (BE-DS-007).
 
