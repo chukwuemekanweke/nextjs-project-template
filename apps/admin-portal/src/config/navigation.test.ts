@@ -103,6 +103,12 @@ describe("admin navigation", () => {
 });
 
 describe("adminBreadcrumbs", () => {
+  it("names the account security page on its own", () => {
+    expect(adminBreadcrumbs("/security")).toEqual([
+      { label: "Account security" },
+    ]);
+  });
+
   it("gives every navigation item its group and label", () => {
     for (const [group, label, href] of canonical) {
       expect(adminBreadcrumbs(href), href).toEqual(

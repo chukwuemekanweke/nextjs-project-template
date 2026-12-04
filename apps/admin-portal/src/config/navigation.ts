@@ -114,7 +114,19 @@ function child(parent: string) {
   return (pathname: string) => pathname.startsWith(`${parent}/`);
 }
 
+/**
+ * Account pages reached from the sidebar foot, not the navigation groups:
+ * the administrator's own settings (CAF-FE-019 authenticator enrollment).
+ */
+export const adminAccountNavigation = [
+  { href: "/security", label: "Account security" },
+] as const;
+
 export function adminBreadcrumbs(pathname: string): readonly BreadcrumbItem[] {
+  const accountPage = adminAccountNavigation.find(
+    (item) => pathname === item.href || pathname === `${item.href}/`,
+  );
+  if (accountPage) return [{ label: accountPage.label }];
   const childTrail = childTrails.find((trail) => trail.matches(pathname));
   if (childTrail) {
     const parentTrail = adminBreadcrumbTrails[childTrail.parent] ?? [];

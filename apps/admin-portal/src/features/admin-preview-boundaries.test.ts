@@ -88,6 +88,7 @@ const inventory: readonly RouteRecord[] = [
   { route: "/reference-data", status: "demo" },
   { route: "/audit", sensitive: true, status: "demo" },
   { route: "/system-health", sensitive: true, status: "demo" },
+  { route: "/security", status: "live" },
 ];
 
 /** First render imports a whole route graph; allow for a cold module cache. */
