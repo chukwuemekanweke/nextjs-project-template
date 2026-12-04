@@ -22,7 +22,7 @@ describe("admin SignInForm", () => {
     expect(markup).toContain(">Continue<");
   });
 
-  it("omits passkey and authenticator affordances the admin BFF lacks", () => {
+  it("starts with the password step and offers no passkey sign-in", () => {
     expect(markup).not.toMatch(/passkey/i);
     expect(markup).not.toMatch(/authenticator/i);
   });

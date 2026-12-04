@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
 import { signInFeedback, type SignInFeedback } from "@/lib/sign-in-feedback";
+import { TwoFactorStep } from "./two-factor-step";
 
 const signInSchema = z.object({
   email: z.email("Enter a valid email address."),
@@ -24,6 +25,8 @@ type SignInValues = z.infer<typeof signInSchema>;
 export function SignInForm({ destination }: Readonly<{ destination: string }>) {
   const router = useRouter();
   const [error, setError] = useState<SignInFeedback>();
+  /** Set while a second factor is due; the challenge itself is HttpOnly. */
+  const [challengeExpiresAtUtc, setChallengeExpiresAtUtc] = useState<string>();
   const form = useValidatedForm(signInSchema, {
     defaultValues: { email: "", password: "" },
   });
@@ -41,12 +44,38 @@ export function SignInForm({ destination }: Readonly<{ destination: string }>) {
         setError(signInFeedback(response.status));
         return;
       }
+      const result = (await response.json().catch(() => null)) as {
+        expiresAtUtc?: unknown;
+        status?: unknown;
+      } | null;
+      if (
+        result?.status === "two_factor_required" &&
+        typeof result.expiresAtUtc === "string"
+      ) {
+        form.resetField("password");
+        setChallengeExpiresAtUtc(result.expiresAtUtc);
+        return;
+      }
 
-      router.replace(destination);
-      router.refresh();
+      enterPortal();
     } catch {
       setError(signInFeedback(0));
     }
+  }
+
+  function enterPortal() {
+    router.replace(destination);
+    router.refresh();
+  }
+
+  if (challengeExpiresAtUtc) {
+    return (
+      <TwoFactorStep
+        expiresAtUtc={challengeExpiresAtUtc}
+        onAuthenticated={enterPortal}
+        onRestart={() => setChallengeExpiresAtUtc(undefined)}
+      />
+    );
   }
 
   return (

@@ -20,6 +20,8 @@ code_refs:
     apps/admin-portal/src/app/api/v1/admin/users/**,
     apps/admin-portal/src/lib/admin-user-step-up.ts,
     apps/admin-portal/src/lib/admin-step-up.ts,
+    apps/admin-portal/src/lib/two-factor-*.ts,
+    apps/admin-portal/src/app/api/auth/session/**,
     apps/user-portal/src/lib/auth-feedback.ts,
     apps/user-portal/src/components/user-auth-layout.tsx,
     apps/admin-portal/src/lib/sign-in-feedback.ts,
@@ -150,8 +152,12 @@ single-use `X-Step-Up-Authorization` proof to exactly one backend request.
 Codes and proofs never enter URLs, logs, caches, or browser-readable
 responses; api-react mutations set `retry: false`, and a retry is a new
 confirmation with a new code. `describeAdminActionFailure` maps the backend
-MFA error codes (`mfa_*`) to "verify again" copy, distinct from a permission 403. Admin sign-in MFA continuation and enrollment are not implemented in the
-Admin Portal. This is distinct from User Portal sign-in MFA and recovery
+MFA error codes (`mfa_*`) to "verify again" copy, distinct from a permission 403. Admin sign-in continues a `two_factor_required` outcome like the User Portal:
+the opaque challenge lives only in the HttpOnly
+`__Host-admin-two-factor-challenge` cookie, `/sign-in` asks for an
+authenticator or recovery code, and `/api/auth/session/two-factor` completes
+it and applies admin role admission before any session cookie is set. The
+Admin Portal has no authenticator enrollment surface. This is distinct from User Portal sign-in MFA and recovery
 flows.
 
 Authentication screens (Trello FE-UI-006) compose the shared `AuthLayout`.

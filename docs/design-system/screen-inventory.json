@@ -1622,7 +1622,7 @@
         "missingCapabilities": [
           "Subscriber counts",
           "Currency directory",
-          "Admin MFA sign-in for step-up (CAF-FE-019)"
+          "Admin authenticator enrollment surface"
         ]
       },
       "uiGaps": [
@@ -2609,7 +2609,7 @@
           "Reactivation",
           "Lifetime paid totals",
           "Saved payment method",
-          "Admin MFA sign-in for step-up (CAF-FE-019)"
+          "Admin authenticator enrollment surface"
         ]
       },
       "uiGaps": ["Actions, stat tiles, kv, timeline, renewals table."],
