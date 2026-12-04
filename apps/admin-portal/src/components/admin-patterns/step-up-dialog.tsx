@@ -12,7 +12,12 @@ import {
   OtpInput,
   Panel,
 } from "@template/ui-core";
+import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";
+import {
+  ADMIN_SECURITY_HREF,
+  STEP_UP_ENROLLMENT_MESSAGE,
+} from "./admin-action-failure";
 import {
   DEFAULT_REASON_MAX_LENGTH,
   decideStepUpSubmit,
@@ -36,7 +41,9 @@ const EMPTY_VALUES = { code: "", reason: "" } as const;
  * (ui-core `Dialog`); invalid input shows field errors and focuses the
  * first invalid field; while `pending` the dialog cannot be dismissed and
  * submission is blocked; a new `error` clears the code; cancelling or
- * closing clears all input.
+ * closing clears all input. When the backend reports that the
+ * administrator has no authenticator (`mfa_enrollment_required`), the alert
+ * links to the Account security page where they enroll one.
  */
 export function AdminStepUpDialog({
   action,
@@ -150,7 +157,23 @@ export function AdminStepUpDialog({
       title={title}
     >
       <form className="grid gap-4" id={formId} noValidate onSubmit={submit}>
-        {error ? <Alert variant="error">{error}</Alert> : null}
+        {error ? (
+          <Alert
+            action={
+              error === STEP_UP_ENROLLMENT_MESSAGE ? (
+                <Link
+                  className="text-brand-ink font-medium hover:underline focus-visible:underline"
+                  href={ADMIN_SECURITY_HREF}
+                >
+                  Set up authenticator
+                </Link>
+              ) : undefined
+            }
+            variant="error"
+          >
+            {error}
+          </Alert>
+        ) : null}
         <Panel className="text-small">
           <p className="text-fg font-semibold">{action.title}</p>
           {action.description ? (

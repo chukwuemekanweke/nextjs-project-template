@@ -163,6 +163,7 @@ describe("describeAdminActionFailure", () => {
       ["mfa_operation_mismatch", "stepUpProof"],
       ["mfa_enrollment_required", "stepUpEnrollment"],
       ["mfa_verification_rate_limited", "stepUpRateLimited"],
+      ["account_locked", "stepUpLocked"],
     ];
     for (const [code, category] of expected) {
       const failure = describeAdminActionFailure(

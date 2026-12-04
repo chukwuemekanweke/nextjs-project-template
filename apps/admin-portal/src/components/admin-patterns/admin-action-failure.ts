@@ -20,6 +20,8 @@ export type AdminActionFailureCategory =
   | "stepUpEnrollment"
   /** Too many authenticator attempts. */
   | "stepUpRateLimited"
+  /** Repeated wrong codes temporarily locked the administrator's account. */
+  | "stepUpLocked"
   /** 403: the administrator's role does not allow the action. */
   | "permission"
   /** 409/423 or 404: the record changed or no longer allows the action. */
@@ -35,13 +37,20 @@ export type AdminActionFailure = Readonly<{
   message: string;
 }>;
 
+/** Where an administrator enrolls an authenticator (CAF-FE-019). */
+export const ADMIN_SECURITY_HREF = "/security";
+
+export const STEP_UP_ENROLLMENT_MESSAGE =
+  "Set up an authenticator app on your Account security page before making this change.";
+
 const FAILURE_MESSAGES: Readonly<Record<AdminActionFailureCategory, string>> = {
   authentication:
     "Your session or authenticator check was not accepted. Check the code and try again, or sign in again.",
   stepUpCode:
     "That authenticator code wasn't accepted. Enter a new code from your authenticator app.",
-  stepUpEnrollment:
-    "Set up an authenticator app for your account before making this change.",
+  stepUpEnrollment: STEP_UP_ENROLLMENT_MESSAGE,
+  stepUpLocked:
+    "Too many incorrect authenticator codes. Your account is temporarily locked; try again later.",
   stepUpProof:
     "Your authenticator check expired or was already used. Enter a new code and confirm again.",
   stepUpRateLimited:
@@ -57,6 +66,9 @@ const FAILURE_MESSAGES: Readonly<Record<AdminActionFailureCategory, string>> = {
 };
 
 const STEP_UP_CODES: Readonly<Record<string, AdminActionFailureCategory>> = {
+  // Step-up verification answers 403 `account_locked` after repeated wrong
+  // codes: it is the administrator's lockout, not a role failure.
+  account_locked: "stepUpLocked",
   mfa_enrollment_required: "stepUpEnrollment",
   mfa_operation_mismatch: "stepUpProof",
   mfa_proof_consumed: "stepUpProof",
