@@ -23,6 +23,8 @@ export type AdminSubscriptionRow = Readonly<{
   ownerType: AdminBillingAccountOwnerType | (string & {});
   /** The stakeholder of a user billing account. */
   ownerId: string | null;
+  /** The owner's BillingAccount, when the source reports it. */
+  billingAccountId?: string | null;
   /** Display name as returned; `null` renders "Not available". */
   ownerDisplayName: string | null;
   /** Secondary owner line, only when returned. */

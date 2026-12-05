@@ -44,6 +44,7 @@ export function mapSubscriptionRow(
 ): AdminSubscriptionRow {
   return {
     autoRenew: summary.autoRenew,
+    billingAccountId: summary.billingAccountId || null,
     cancelAtPeriodEnd: summary.cancelAtPeriodEnd,
     currentPeriodEndUtc: summary.currentPeriodEndUtc ?? null,
     id: summary.subscriptionId,

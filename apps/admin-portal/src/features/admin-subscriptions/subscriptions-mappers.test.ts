@@ -143,6 +143,7 @@ describe("subscription mapping", () => {
         summary({ billingAccountOwnerType: "Tenant", stakeholderId: null }),
       ),
     ).toMatchObject({
+      billingAccountId: "ba-1",
       ownerDisplayName: "Ada Lovelace",
       ownerId: null,
       ownerType: "Tenant",

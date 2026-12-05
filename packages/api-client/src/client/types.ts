@@ -7,6 +7,13 @@ export interface NextFetchOptions {
   tags?: ReadonlyArray<string>;
 }
 
+/** Status and headers of a successful response, for callers that need them. */
+export interface ApiResponseMetadata {
+  headers: Readonly<Record<string, string>>;
+  status: number;
+  statusText: string;
+}
+
 export interface ApiRequest<TBody = unknown> {
   body?: TBody;
   cache?: RequestCache;
@@ -14,6 +21,12 @@ export interface ApiRequest<TBody = unknown> {
   headers?: HeadersInit;
   method: string;
   next?: NextFetchOptions;
+  /**
+   * Called with the metadata of a successful response before its payload is
+   * returned, for operations whose success status carries meaning (for
+   * example `201 Created` versus an idempotent `200 OK` replay).
+   */
+  onResponse?: (response: ApiResponseMetadata) => void;
   path: string;
   pathParams?: Readonly<Record<string, QueryPrimitive>>;
   query?: Readonly<Record<string, QueryValue>> | object;
@@ -29,6 +42,7 @@ export type ApiOperationOptions = Pick<
   | "credentials"
   | "headers"
   | "next"
+  | "onResponse"
   | "signal"
   | "timeoutMs"
 >;

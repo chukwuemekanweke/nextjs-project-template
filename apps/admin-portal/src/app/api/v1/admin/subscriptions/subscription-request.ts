@@ -1,6 +1,8 @@
 import "server-only";
 
+import { adminPlanBillingIntervals } from "@template/api-client/admin-subscription-plans";
 import {
+  adminAllocationReasonMaxLength,
   adminAllocationSources,
   adminBillingAccountOwnerTypes,
   adminSubscriptionReasonMaxLength,
@@ -8,6 +10,7 @@ import {
   type AdminAllocationSource,
   type AdminBillingAccountOwnerType,
   type AdminSubscriptionStatus,
+  type AllocateAdminSubscriptionRequest,
   type ListAdminSubscriptionsQuery,
 } from "@template/api-client/admin-subscriptions";
 import { isGuid } from "@/lib/admin-step-up";
@@ -133,5 +136,86 @@ export function parseSubscriptionActionBody(
   return {
     ok: true,
     value: { tenantId: body.tenantId, ...(reason ? { reason } : {}) },
+  };
+}
+
+const isTimestamp = (value: unknown): value is string =>
+  typeof value === "string" &&
+  ISO_TIMESTAMP.test(value) &&
+  !Number.isNaN(Date.parse(value));
+
+/**
+ * The exact allocation body forwarded to the backend: only documented
+ * fields, the reason trimmed, `AdminAllocation` as the only source this
+ * workflow sends, no stakeholder for a tenant owner, and `autoRenew`
+ * always `false`. The step-up proof is bound to this object, which is then
+ * sent unchanged. Eligibility, overlap and period rules stay the backend's.
+ */
+export function parseAllocationBody(
+  body: Record<string, unknown>,
+): Parsed<AllocateAdminSubscriptionRequest> {
+  if (!isGuid(body.tenantId)) return fail("A tenant is required.");
+  const ownerType = body.billingAccountOwnerType;
+  if (
+    !adminBillingAccountOwnerTypes.includes(
+      ownerType as AdminBillingAccountOwnerType,
+    )
+  )
+    return fail("billingAccountOwnerType must be Tenant or Stakeholder.");
+  const stakeholderId = body.stakeholderId ?? null;
+  if (ownerType === "Stakeholder" && !isGuid(stakeholderId))
+    return fail("A stakeholder is required for a user allocation.");
+  if (ownerType === "Tenant" && stakeholderId !== null)
+    return fail("A tenant allocation takes no stakeholder.");
+  if (!isGuid(body.planId)) return fail("A plan is required.");
+  if (body.allocationSource !== "AdminAllocation")
+    return fail("allocationSource must be AdminAllocation.");
+  if (!isGuid(body.idempotencyKey))
+    return fail("idempotencyKey must be a UUID.");
+  if (body.autoRenew !== undefined && body.autoRenew !== null) {
+    if (body.autoRenew !== false)
+      return fail("Allocations never renew automatically.");
+  }
+  const interval = body.billingInterval ?? null;
+  if (
+    interval !== null &&
+    !adminPlanBillingIntervals.includes(
+      interval as (typeof adminPlanBillingIntervals)[number],
+    )
+  )
+    return fail("billingInterval must be Monthly or Yearly.");
+  const startAtUtc = body.startAtUtc ?? null;
+  const endAtUtc = body.endAtUtc ?? null;
+  if (startAtUtc !== null && !isTimestamp(startAtUtc))
+    return fail("startAtUtc must be an ISO 8601 timestamp.");
+  if (endAtUtc !== null && !isTimestamp(endAtUtc))
+    return fail("endAtUtc must be an ISO 8601 timestamp.");
+  if (
+    startAtUtc !== null &&
+    endAtUtc !== null &&
+    Date.parse(endAtUtc) <= Date.parse(startAtUtc)
+  )
+    return fail("endAtUtc must be later than startAtUtc.");
+  const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+  if (!reason) return fail("A reason is required.");
+  if (reason.length > adminAllocationReasonMaxLength)
+    return fail("The reason is too long.");
+  return {
+    ok: true,
+    value: {
+      allocationSource: "AdminAllocation",
+      autoRenew: false,
+      billingAccountOwnerType: ownerType as AdminBillingAccountOwnerType,
+      ...(interval === null ? {} : { billingInterval: interval as string }),
+      ...(endAtUtc === null ? {} : { endAtUtc }),
+      idempotencyKey: body.idempotencyKey,
+      planId: body.planId,
+      reason,
+      ...(ownerType === "Stakeholder" && isGuid(stakeholderId)
+        ? { stakeholderId }
+        : {}),
+      ...(startAtUtc === null ? {} : { startAtUtc }),
+      tenantId: body.tenantId,
+    },
   };
 }

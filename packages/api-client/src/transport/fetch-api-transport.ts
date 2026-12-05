@@ -7,7 +7,7 @@ import type {
 } from "../client/types";
 import { buildFetchRequest, normalizeBaseUrl } from "./build-request";
 import { normalizeHttpError } from "./normalize-api-error";
-import { parseResponse } from "./parse-response";
+import { parseResponse, responseMetadata } from "./parse-response";
 import { createRequestCancellation } from "./request-cancellation";
 
 function transportFailure(
@@ -113,6 +113,7 @@ export function createFetchApiTransport(
         if (!response.ok) {
           throw normalizeHttpError(response, payload, request);
         }
+        request.onResponse?.(responseMetadata(response));
         return payload as TResponse;
       } catch (cause) {
         if (isApiError(cause)) {

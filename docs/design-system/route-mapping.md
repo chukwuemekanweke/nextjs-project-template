@@ -88,7 +88,7 @@ Security (Trello FE-UI-008, roadmap FE-UI-017): `/security` is the only security
 | `/security`                                              | page          | admin (own account)                                          | `ADM-ACCOUNT-SECURITY`       | Implemented | B     | Live         |
 | `/subscriptions`                                         | page          | admin (subscriptions.read)                                   | `ADM-SUBSCRIPTIONS`          | Implemented | D     | Missing      |
 | `/subscriptions/[subscriptionId]`                        | page          | admin (subscriptions.read; subscriptions.manage for actions) | `ADM-SUBSCRIPTION-DETAIL`    | Implemented | D     | Missing      |
-| `/subscriptions/allocate`                                | page          | admin (subscriptions.allocate)                               | `ADM-ALLOCATE`               | Implemented | D     | Missing      |
+| `/subscriptions/allocate`                                | page          | admin (subscriptions.allocate)                               | `ADM-ALLOCATE`               | Implemented | D     | Existing     |
 | `/system-health`                                         | page          | admin                                                        | `ADM-SYSTEM-HEALTH`          | Implemented | D     | Missing      |
 | `/users`                                                 | page          | admin (users.read)                                           | `ADM-USERS`                  | Implemented | D     | Missing      |
 | `/users/[userId]`                                        | page          | admin (users.read; users.manage for actions)                 | `ADM-USER-DETAIL`            | Implemented | D     | Missing      |

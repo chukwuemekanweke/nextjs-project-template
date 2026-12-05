@@ -15,6 +15,7 @@ export type {
 export type {
   ApiOperationOptions,
   ApiRequest,
+  ApiResponseMetadata,
   ApiTransport,
 } from "./client/types";
 export type * from "./contracts";

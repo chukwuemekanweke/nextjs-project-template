@@ -60,6 +60,28 @@ describe("createApiClient", () => {
     ).resolves.toBeUndefined();
   });
 
+  it("reports a successful response's status to onResponse, never an error's", async () => {
+    server.use(
+      http.post("http://api.test/items", () =>
+        HttpResponse.json({ id: "1" }, { status: 201 }),
+      ),
+      http.put("http://api.test/items/1", () =>
+        HttpResponse.json({ title: "Conflict" }, { status: 409 }),
+      ),
+    );
+    const client = createApiClient({ baseUrl: "http://api.test" });
+    const statuses: number[] = [];
+    const onResponse = (response: { status: number }) =>
+      statuses.push(response.status);
+    await expect(
+      client.request({ method: "POST", onResponse, path: "/items" }),
+    ).resolves.toEqual({ id: "1" });
+    await expect(
+      client.request({ method: "PUT", onResponse, path: "/items/1" }),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(statuses).toEqual([201]);
+  });
+
   it("normalizes Problem Details and validation metadata", async () => {
     server.use(
       http.post("http://api.test/validate", () =>

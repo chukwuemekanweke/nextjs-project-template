@@ -2,6 +2,8 @@ import type { ApiOperationOptions, ApiTransport } from "../client";
 import {
   adminSubscriptionsOperations as operations,
   type AdminSubscriptionCancellationRequest,
+  type AllocateAdminSubscriptionRequest,
+  type AllocateAdminSubscriptionResponse,
   type AdminSubscriptionDetailQuery,
   type AdminSubscriptionDetailResponse,
   type AdminSubscriptionLifecycleResponse,
@@ -96,4 +98,19 @@ export const retryAdminSubscriptionPurchaseFulfillment = (
     ...options,
     body: request,
     pathParams,
+  });
+
+/**
+ * Allocates a complimentary subscription. `201` is a new allocation and
+ * `200` an idempotent replay; pass `onResponse` to tell them apart.
+ */
+export const allocateAdminSubscription = (
+  client: ApiTransport,
+  request: AllocateAdminSubscriptionRequest,
+  options?: ApiOperationOptions,
+) =>
+  client.request<AllocateAdminSubscriptionResponse>({
+    ...operations.allocate,
+    ...options,
+    body: request,
   });

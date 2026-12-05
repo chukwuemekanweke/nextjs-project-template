@@ -279,8 +279,30 @@ contracts. The matching `@template/api-react` modules hold the hooks.
   can sign in and pass step-up. An administrator without an enrolled
   authenticator fails step-up with `mfa_enrollment_required`; the dialog
   links to the Admin Portal `/security` page, where they enroll one.
-- **Still demo.** `/subscriptions/allocate` (CAF-FE-016, which needs a tenant
-  directory) and the invoice routes (BE-DS-007).
+- **Allocation (CAF-FE-016).** `/subscriptions/allocate` is live on
+  `POST api/v1/admin/subscriptions/allocations` (`subscriptions.allocate`,
+  step-up operation `admin.subscriptions.allocate`). The tenant picker
+  searches the read-only tenant directory `GET api/v1/admin/tenants`
+  (`subscriptions.allocate`, cursor-paged, name search). For a user owner,
+  the admin user directory is searched with `TenantId` (`users.read`) and the
+  user's `stakeholder.stakeholderId` is sent, never the sign-in `userId`;
+  accounts without a stakeholder in that tenant are not offered. Only active
+  plans and the intervals their prices list can be chosen. Start and end are
+  optional UTC days (`T00:00:00Z`): no start means "now" (a past start is
+  rejected), no end means one billing interval, set by the backend.
+  `autoRenew` is always `false` and the source is always `AdminAllocation`.
+  The browser keeps one UUID `idempotencyKey` per confirmed request, reused
+  for an unchanged retry (network or verification failure) and replaced when
+  any field changes; every retry needs a fresh code. The BFF validates and
+  allowlists the body, binds the proof to that exact body and returns the
+  backend's `201` (created) or `200` (idempotent replay); the transport's
+  `onResponse` hook exposes that status. Success opens
+  `/subscriptions/{subscriptionId}?allocation=created|replayed`. A `403`
+  from the tenant directory hides the list's Allocate action and shows the
+  forbidden page; a `403` from user search still allows tenant allocations.
+  Allocation failures carry no stable codes, so `404`, `409` and `422` copy
+  names every cause the status covers.
+- **Still demo.** The invoice routes (BE-DS-007).
 
 ## Known backend gaps and limitations
 

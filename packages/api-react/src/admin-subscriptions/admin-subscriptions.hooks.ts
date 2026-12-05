@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { useApiClient } from "../query-client/api-provider";
 import {
+  allocateAdminSubscriptionMutationOptions,
   cancelAdminSubscriptionAtPeriodEndMutationOptions,
   cancelAdminSubscriptionImmediatelyMutationOptions,
   retryAdminSubscriptionFulfillmentMutationOptions,
@@ -61,5 +62,12 @@ export function useRetryAdminSubscriptionFulfillment() {
   const client = useApiClient().adminSubscriptions;
   return useMutation(
     retryAdminSubscriptionFulfillmentMutationOptions(client, useQueryClient()),
+  );
+}
+
+export function useAllocateAdminSubscription() {
+  const client = useApiClient().adminSubscriptions;
+  return useMutation(
+    allocateAdminSubscriptionMutationOptions(client, useQueryClient()),
   );
 }

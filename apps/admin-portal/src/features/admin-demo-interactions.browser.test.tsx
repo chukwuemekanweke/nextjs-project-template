@@ -9,7 +9,6 @@ import {
 } from "@/components/integration-status";
 import { AuditDemo } from "./admin-audit/audit-demo";
 import { ProvidersDemo } from "./admin-providers/providers-demo";
-import { AllocateDemo } from "./admin-subscriptions/allocate-demo";
 
 /*
  * Published demo compositions in a real browser: the integration indicator
@@ -125,17 +124,6 @@ describe("demo interactions", () => {
     await expect
       .element(
         screen.getByRole("dialog").getByText("Demonstration audit event"),
-      )
-      .toBeVisible();
-  });
-
-  it("publishes the allocation demo with its disclosure", async () => {
-    const allocate = await render(<AllocateDemo />);
-    await expect
-      .element(
-        allocate.getByRole("button", {
-          name: integrationStatusCopy.demo.label,
-        }),
       )
       .toBeVisible();
   });

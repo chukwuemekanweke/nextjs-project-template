@@ -1,6 +1,11 @@
 import { ADMIN_STEP_UP_CODE_HEADER } from "@template/api-client";
-import type { AdminSubscriptionsClient } from "@template/api-client/admin-subscriptions";
+import type {
+  AdminSubscriptionsClient,
+  AllocateAdminSubscriptionRequest,
+  AllocateAdminSubscriptionResponse,
+} from "@template/api-client/admin-subscriptions";
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
+import { adminUserKeys } from "../admin-users/admin-users.keys";
 import { adminSubscriptionKeys as keys } from "./admin-subscriptions.keys";
 
 /*
@@ -82,5 +87,52 @@ export const retryAdminSubscriptionFulfillmentMutationOptions = (
       ),
     onSuccess: (_data, { subscriptionId }) =>
       refresh(queryClient, subscriptionId),
+    retry: false,
+  });
+
+export type AllocateAdminSubscriptionVariables = Readonly<{
+  /** Sent unchanged; the BFF binds the step-up proof to this exact body. */
+  request: AllocateAdminSubscriptionRequest;
+  stepUpCode: string;
+}>;
+
+export type AllocateAdminSubscriptionResult = Readonly<{
+  allocation: AllocateAdminSubscriptionResponse;
+  /** `200 OK`: the key was already used for this allocation (replay). */
+  replayed: boolean;
+}>;
+
+/**
+ * Complimentary allocation. Never retried automatically: a retry is an
+ * explicit resubmission with the same idempotency key and a fresh code.
+ * `gcTime: 0` keeps the code out of the mutation cache. On success the
+ * subscription lists, the allocated subscription's detail and admin user
+ * details (which summarise a user's subscription) are re-read.
+ */
+export const allocateAdminSubscriptionMutationOptions = (
+  client: AdminSubscriptionsClient,
+  queryClient?: QueryClient,
+) =>
+  mutationOptions({
+    mutationKey: [...keys.all, "allocate"],
+    mutationFn: async ({
+      request,
+      stepUpCode,
+    }: AllocateAdminSubscriptionVariables): Promise<AllocateAdminSubscriptionResult> => {
+      let status: number | undefined;
+      const allocation = await client.allocate(request, {
+        ...stepUpHeaders(stepUpCode),
+        onResponse: (response) => {
+          status = response.status;
+        },
+      });
+      return { allocation, replayed: status === 200 };
+    },
+    onSuccess: ({ allocation }) =>
+      Promise.all([
+        refresh(queryClient, allocation.subscriptionId),
+        queryClient?.invalidateQueries({ queryKey: adminUserKeys.details() }),
+      ]),
+    gcTime: 0,
     retry: false,
   });

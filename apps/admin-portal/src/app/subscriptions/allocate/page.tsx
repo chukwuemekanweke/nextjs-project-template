@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { AllocateDemo } from "@/features/admin-subscriptions/allocate-demo";
+import { AllocateLive } from "@/features/admin-subscriptions/allocate-live";
 
 export const metadata: Metadata = { title: "Allocate subscription" };
 
-// Integration status: demo (simulated allocation until CAF-FE-016).
+// Integration status: live (CAF-FE-016, admin subscription allocation).
 export default function AllocateSubscriptionPage() {
-  return <AllocateDemo />;
+  return <AllocateLive />;
 }
