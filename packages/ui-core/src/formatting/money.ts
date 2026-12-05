@@ -8,13 +8,38 @@
 const DEFAULT_LOCALE = "en-US";
 const INTEGER_PATTERN = /^-?\d+$/;
 
-export type MoneyFormatOptions = Readonly<{ locale?: string }>;
+export type MoneyFormatOptions = Readonly<{
+  locale?: string;
+  /**
+   * The backend's authoritative minor-unit exponent for the currency (for
+   * example from the currency directory). Omitted, `Intl`'s scale is used;
+   * `null` means the exponent is unknown, so the raw minor-unit amount is
+   * shown with its code instead of guessing a scale.
+   */
+  minorUnitExponent?: number | null;
+}>;
 
-function currencyFormatter(currencyCode: string, locale: string) {
+function currencyFormatter(
+  currencyCode: string,
+  locale: string,
+  digits?: number,
+) {
   return new Intl.NumberFormat(locale, {
     currency: currencyCode,
     style: "currency",
+    ...(digits === undefined
+      ? {}
+      : { maximumFractionDigits: digits, minimumFractionDigits: digits }),
   });
+}
+
+function validExponent(value: number | null | undefined) {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 20
+    ? value
+    : undefined;
 }
 
 /** The number of minor-unit digits `Intl` uses for a currency, if known. */
@@ -62,9 +87,13 @@ export function minorUnitsToDecimalString(
 export function formatMinorUnits(
   minorUnits: number | string | bigint,
   currencyCode: string,
-  { locale = DEFAULT_LOCALE }: MoneyFormatOptions = {},
+  { locale = DEFAULT_LOCALE, minorUnitExponent }: MoneyFormatOptions = {},
 ): string {
-  const digits = currencyMinorUnitDigits(currencyCode, locale);
+  const explicit = validExponent(minorUnitExponent);
+  const digits =
+    minorUnitExponent === undefined
+      ? currencyMinorUnitDigits(currencyCode, locale)
+      : explicit;
   const decimal =
     digits === undefined
       ? undefined
@@ -72,10 +101,14 @@ export function formatMinorUnits(
   if (digits === undefined || decimal === undefined) {
     return `${String(minorUnits)} ${currencyCode} (minor units)`;
   }
+  let formatter: Intl.NumberFormat;
+  try {
+    formatter = currencyFormatter(currencyCode, locale, explicit);
+  } catch {
+    return `${String(minorUnits)} ${currencyCode} (minor units)`;
+  }
   // Intl.NumberFormat formats decimal strings exactly (ES2023); the cast only
   // widens the ES2022 type declaration this workspace compiles against.
-  const format = currencyFormatter(currencyCode, locale).format as unknown as (
-    value: string,
-  ) => string;
+  const format = formatter.format as unknown as (value: string) => string;
   return format(decimal);
 }

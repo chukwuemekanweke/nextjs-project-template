@@ -49,10 +49,13 @@ export function countMetric(
 /**
  * A money amount in minor units. Without a reported currency the amount
  * cannot be presented honestly, so the metric is unavailable.
+ * `minorUnitExponent` is the backend's authoritative scale when known
+ * (`null`: unknown, so the raw minor units are shown, never a guessed scale).
  */
 export function moneyMetric(
   amountMinor: number | string | null | undefined,
   currencyCode: string | null | undefined,
+  minorUnitExponent?: number | null,
 ): AdminMetric {
   if (amountMinor === null || amountMinor === undefined) {
     return { reason: "Not available yet.", state: "unavailable" };
@@ -62,7 +65,9 @@ export function moneyMetric(
   }
   return {
     state: "ready",
-    value: formatMinorUnits(amountMinor, currencyCode.trim().toUpperCase()),
+    value: formatMinorUnits(amountMinor, currencyCode.trim().toUpperCase(), {
+      minorUnitExponent,
+    }),
   };
 }
 
@@ -73,11 +78,18 @@ export function moneyMetric(
 export function compactMoneyMetric(
   amountMinor: number | null | undefined,
   currencyCode: string | null | undefined,
+  minorUnitExponent?: number | null,
 ): AdminMetric {
-  const exact = moneyMetric(amountMinor, currencyCode);
-  if (exact.state !== "ready" || typeof amountMinor !== "number") return exact;
+  const exact = moneyMetric(amountMinor, currencyCode, minorUnitExponent);
+  if (
+    exact.state !== "ready" ||
+    typeof amountMinor !== "number" ||
+    minorUnitExponent === null
+  ) {
+    return exact;
+  }
   const currency = currencyCode!.trim().toUpperCase();
-  const major = amountMinor / 10 ** minorExponent(currency);
+  const major = amountMinor / 10 ** minorExponent(currency, minorUnitExponent);
   // Below a million the symbol form is short enough to stay exact.
   const value =
     Math.abs(major) >= 1_000_000
@@ -102,7 +114,10 @@ export function withMetricContext(
   return metric.state === "ready" ? { ...metric, context } : metric;
 }
 
-function minorExponent(currency: string): number {
+function minorExponent(currency: string, known?: number | null): number {
+  if (typeof known === "number" && Number.isInteger(known) && known >= 0) {
+    return known;
+  }
   return (
     new Intl.NumberFormat("en-GB", {
       currency,
@@ -118,9 +133,14 @@ function minorExponent(currency: string): number {
 export function formatCompactMinorUnits(
   amountMinor: number,
   currencyCode: string,
+  minorUnitExponent?: number | null,
 ): string {
   const currency = currencyCode.trim().toUpperCase();
-  const exponent = minorExponent(currency);
+  if (minorUnitExponent === null) {
+    // Unknown scale: the raw minor units, never a guessed conversion.
+    return `${new Intl.NumberFormat("en-US", { notation: "compact" }).format(amountMinor)} ${currency} (minor)`;
+  }
+  const exponent = minorExponent(currency, minorUnitExponent);
   // en-US compact suffixes ("K", "M") are stable across ICU builds.
   return new Intl.NumberFormat("en-US", {
     currency,

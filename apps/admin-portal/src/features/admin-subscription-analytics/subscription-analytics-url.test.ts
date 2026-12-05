@@ -24,11 +24,13 @@ describe("subscription analytics URL state", () => {
       owner: "",
       plan: "",
       range: "30d",
+      tenant: "",
     });
   });
 
   it("round-trips every supported filter", () => {
-    const query = `range=custom&from=2026-01-01&to=2026-06-30&interval=month&plan=${planId}&owner=Tenant&currencyId=${currencyId}`;
+    const tenantId = "1a1a1a1a-2b2b-4c3c-8d4d-5e5e5e5e5e5e";
+    const query = `range=custom&from=2026-01-01&to=2026-06-30&interval=month&plan=${planId}&owner=Tenant&tenant=${tenantId}&currencyId=${currencyId}`;
     const filters = read(query);
     expect(filters).toEqual({
       currency: currencyId,
@@ -37,6 +39,7 @@ describe("subscription analytics URL state", () => {
       owner: "Tenant",
       plan: planId,
       range: "custom",
+      tenant: tenantId,
     });
     expect(read(serializeSubscriptionAnalyticsFilters(filters))).toEqual(
       filters,

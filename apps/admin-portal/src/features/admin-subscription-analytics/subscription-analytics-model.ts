@@ -34,6 +34,15 @@ export type SubscriptionAnalyticsFilters = Readonly<{
   owner: SubscriptionAnalyticsOwnerType | "";
   /** Backend currency id (never an ISO code), or "" for every currency. */
   currency: string;
+  /** Backend tenant id, or "" for every tenant. */
+  tenant: string;
+}>;
+
+/** Currency directory metadata, keyed by backend currency id. */
+export type SubscriptionAnalyticsCurrency = Readonly<{
+  code: string;
+  /** Authoritative minor-unit exponent; `null` when unknown (never guessed). */
+  minorUnitExponent: number | null;
 }>;
 
 /** Recurring revenue of one currency, already formatted. */
@@ -50,6 +59,12 @@ export type SubscriptionAnalyticsModel = Readonly<{
    * shown in exactly one currency.
    */
   reportedCurrencyCode: string;
+  /**
+   * The reported currency's minor-unit exponent from the currency directory:
+   * `undefined` when the directory is unavailable (the `Intl` scale is used),
+   * `null` when the platform has no authoritative exponent.
+   */
+  reportedCurrencyExponent?: number | null;
   /** The inclusive UTC days the backend reported. */
   reportingRange?: UtcDateRange;
   /** Reporting period and metric definitions, in one line. */

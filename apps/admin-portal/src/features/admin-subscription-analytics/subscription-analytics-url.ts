@@ -24,7 +24,8 @@ import {
 
 /*
  * URL state for `/analytics/subscriptions`: `range` (7d, 30d, 90d or
- * custom with `from`/`to`), `interval`, `plan`, `owner` and `currencyId`.
+ * custom with `from`/`to`), `interval`, `plan`, `owner`, `tenant` and
+ * `currencyId`.
  * `plan` and `owner` use the subscriptions list's names and values, so a
  * drill-down carries the same meaning. Days are inclusive UTC `DateOnly`
  * values sent to the analytics API unchanged. A value that does not parse
@@ -83,6 +84,7 @@ export function readSubscriptionAnalyticsFilters(
     owner: parseSubscriptionAnalyticsOwner(params.get("owner")),
     plan: analyticsGuidOrEmpty(params.get("plan")),
     range,
+    tenant: analyticsGuidOrEmpty(params.get("tenant")),
   };
 }
 
@@ -108,6 +110,8 @@ export function serializeSubscriptionAnalyticsFilters(
   if (plan) params.set("plan", plan);
   const owner = parseSubscriptionAnalyticsOwner(filters.owner);
   if (owner) params.set("owner", owner);
+  const tenant = analyticsGuidOrEmpty(filters.tenant);
+  if (tenant) params.set("tenant", tenant);
   const currency = analyticsGuidOrEmpty(filters.currency);
   if (currency) params.set("currencyId", currency);
   return params.toString();
@@ -146,6 +150,7 @@ export function subscriptionAnalyticsQuery(
     from: range.start,
     ownerType: parseSubscriptionAnalyticsOwner(filters.owner) || undefined,
     planId: analyticsGuidOrEmpty(filters.plan) || undefined,
+    tenantId: analyticsGuidOrEmpty(filters.tenant) || undefined,
     to: range.end,
   };
 }
@@ -170,7 +175,7 @@ export type SubscriptionsListLink = Readonly<{
 /**
  * A `/subscriptions` link carrying only the filters that list supports
  * (`plan`, `owner`, `status`), written by the list's own serializer. The
- * list has no date, currency, past-due, cancel-at-period-end or
+ * list has no date, tenant, currency, past-due, cancel-at-period-end or
  * renewal-outcome filter, so those are never written.
  */
 export function subscriptionsListHref(link: SubscriptionsListLink): string {

@@ -9,11 +9,13 @@ import type {
   SubscriptionAnalyticsTimelineResponse,
 } from "@template/api-client/admin-subscription-analytics";
 import type { AdminSubscriptionPlanResponse } from "@template/api-client/admin-subscription-plans";
+import type { AdminTenant } from "@template/api-client/admin-tenants";
+import type { CurrencyResponse } from "@template/api-client/reference-data";
 import {
   countMetric,
   forbiddenDetailsFromError,
   formatUtcRange,
-  sanitizeForbiddenDetails,
+  supportReference,
   withMetricContext,
   type AdminChartData,
   type AdminDonutData,
@@ -29,6 +31,7 @@ import {
   minorAmountMetric,
 } from "../admin-analytics-shared/analytics-money";
 import type {
+  SubscriptionAnalyticsCurrency,
   SubscriptionAnalyticsFilters,
   SubscriptionAnalyticsModel,
   SubscriptionCurrencyRevenue,
@@ -67,18 +70,23 @@ const NOUN = "Subscription analytics";
 
 /**
  * One message per failure class (401, 400, network, server, other), with the
- * backend request id when the error carries a safe one. 403 is handled
- * separately as the forbidden screen.
+ * backend's support ids when the problem carries safe ones. 403 is handled
+ * separately as the forbidden screen. The stable problem `code` refines the
+ * class; the status (`kind`) is the fallback for codes this screen does not
+ * know.
  */
 export function subscriptionAnalyticsErrorMessage(
   error: unknown,
   noun = NOUN,
 ): string {
   if (!isApiError(error)) return `${noun} could not be loaded.`;
-  const requestId = sanitizeForbiddenDetails({
-    requestId: error.correlationId ?? error.traceId,
-  }).requestId;
-  const reference = requestId ? ` Request ID: ${requestId}.` : "";
+  const reference = supportReference(error);
+  if (error.code === "validation_failed") {
+    return `The selected filters were not accepted. Choose a reporting period of at most 366 days and try again.${reference}`;
+  }
+  if (error.code === "currency_not_found") {
+    return `The selected currency is no longer recognized. Choose another currency.${reference}`;
+  }
   switch (error.kind) {
     case "unauthorized":
       return "Your session has expired. Sign in again to view subscription analytics.";
@@ -128,26 +136,39 @@ export function mapPlanOptions(
   };
 }
 
+type CurrencyDirectoryRead = AnalyticsRead<readonly CurrencyResponse[]>;
+
 /**
- * Currency options: the plan directory's currencies (a subscription's
- * currency is its plan's) plus any currency the summary reported. Values
- * are backend currency ids, labels their codes.
+ * Currency options from the recognized-currency directory, so a currency
+ * that only appears in history (deactivated, no current revenue) can still
+ * be chosen. A currency the summary reported but the directory lacks is
+ * kept, labelled by its code. Values are backend currency ids.
  */
 export function mapCurrencyOptions(
-  plans: PlanDirectoryRead,
+  directory: CurrencyDirectoryRead,
   summary: AnalyticsRead<SubscriptionAnalyticsSummaryResponse>,
   selectedId: string,
 ): AdminOptionsState {
   const byId = new Map<string, string>();
-  for (const plan of plans.data ?? [])
-    byId.set(plan.currencyId, plan.currencyCode);
+  for (const currency of directory.data ?? []) {
+    const label = `${currency.currencyCode} · ${currency.name}`;
+    byId.set(
+      currency.currencyId,
+      currency.isActive ? label : `${label} (inactive)`,
+    );
+  }
   for (const row of summary.data?.revenues ?? []) {
-    byId.set(row.currencyId, row.currencyCode);
+    if (!byId.has(row.currencyId)) byId.set(row.currencyId, row.currencyCode);
   }
   if (byId.size === 0) {
-    if (plans.isPending || summary.isPending) return { state: "loading" };
-    if (plans.error && summary.error) {
-      return { message: "Currencies could not be loaded.", state: "error" };
+    if (directory.isPending) return { state: "loading" };
+    if (directory.error) {
+      return {
+        message: isForbidden(directory.error)
+          ? "You don't have permission to list currencies."
+          : "Currencies could not be loaded.",
+        state: "error",
+      };
     }
   }
   const options = [...byId]
@@ -155,6 +176,55 @@ export function mapCurrencyOptions(
     .sort((a, b) => a.label.localeCompare(b.label));
   return {
     options: keepSelected(options, selectedId, "Selected currency"),
+    state: "ready",
+  };
+}
+
+/** Directory metadata (code and minor-unit exponent) by currency id. */
+export function currencyDirectoryById(
+  currencies: readonly CurrencyResponse[] | undefined,
+): ReadonlyMap<string, SubscriptionAnalyticsCurrency> {
+  return new Map(
+    (currencies ?? []).map((currency) => [
+      currency.currencyId,
+      {
+        code: currency.currencyCode,
+        minorUnitExponent: currency.minorUnitExponent,
+      },
+    ]),
+  );
+}
+
+type TenantDirectoryRead = AnalyticsRead<readonly AdminTenant[]> &
+  Readonly<{ hasMore?: boolean }>;
+
+/** At most this many tenants are offered; others stay reachable by URL. */
+export const ANALYTICS_TENANT_OPTION_LIMIT = 100;
+
+/**
+ * Tenant options from the admin tenant directory (`tenants.read`). The
+ * directory hides soft-deleted tenants, so a selected id it does not list
+ * stays selectable as "Selected tenant".
+ */
+export function mapTenantOptions(
+  read: TenantDirectoryRead,
+  selectedId: string,
+): AdminOptionsState {
+  if (read.isPending) return { state: "loading" };
+  if (read.error || !read.data) {
+    return {
+      message: isForbidden(read.error)
+        ? "You don't have permission to list tenants."
+        : "Tenants could not be loaded.",
+      state: "error",
+    };
+  }
+  const options: AdminOption[] = read.data.map((tenant) => ({
+    label: tenant.name,
+    value: tenant.id,
+  }));
+  return {
+    options: keepSelected(options, selectedId, "Selected tenant"),
     state: "ready",
   };
 }
@@ -175,7 +245,12 @@ function keepSelected(
 /* Revenue selection                                                         */
 /* ------------------------------------------------------------------------ */
 
-type ReportedCurrency = Readonly<{ id: string; code: string }>;
+type ReportedCurrency = Readonly<{
+  id: string;
+  code: string;
+  /** From the currency directory; `undefined` when it is unavailable. */
+  minorUnitExponent?: number | null;
+}>;
 
 /**
  * Which currency's revenue the screen shows.
@@ -195,18 +270,24 @@ export function selectRevenueCurrency(
     "currencyId" | "currencyCode"
   >[],
   selectedId: string,
-  knownCodes: ReadonlyMap<string, string> = new Map(),
+  directory: ReadonlyMap<string, SubscriptionAnalyticsCurrency> = new Map(),
 ): RevenueSelection {
   const byId = new Map<string, string>();
   for (const row of reported) byId.set(row.currencyId, row.currencyCode);
+  const currency = (id: string, code: string): ReportedCurrency => {
+    const known = directory.get(id);
+    return known
+      ? { code, id, minorUnitExponent: known.minorUnitExponent }
+      : { code, id };
+  };
   if (selectedId) {
-    const code = byId.get(selectedId) ?? knownCodes.get(selectedId) ?? "";
+    const code = byId.get(selectedId) ?? directory.get(selectedId)?.code ?? "";
     return code
-      ? { currency: { code, id: selectedId }, kind: "single" }
+      ? { currency: currency(selectedId, code), kind: "single" }
       : { currencyCode: "", kind: "none" };
   }
   const currencies = [...byId]
-    .map(([id, code]) => ({ code, id }))
+    .map(([id, code]) => currency(id, code))
     .sort((a, b) => a.code.localeCompare(b.code));
   if (currencies.length === 1) {
     return { currency: currencies[0]!, kind: "single" };
@@ -223,7 +304,7 @@ export function mapSubscriptionAnalyticsState(
   reads: SubscriptionAnalyticsReads,
   filters: SubscriptionAnalyticsFilters,
   requestedRange: UtcDateRange,
-  currencyCodes: ReadonlyMap<string, string> = new Map(),
+  currencies: ReadonlyMap<string, SubscriptionAnalyticsCurrency> = new Map(),
 ): AnalyticsScreenState<SubscriptionAnalyticsModel> {
   const { summary } = reads;
   if (summary.isPending) return { state: "loading" };
@@ -250,7 +331,7 @@ export function mapSubscriptionAnalyticsState(
   const selection = selectRevenueCurrency(
     [...data.revenues, ...timelineBuckets.flatMap((bucket) => bucket.revenues)],
     filters.currency,
-    currencyCodes,
+    currencies,
   );
   const linkBase = { owner: filters.owner, plan: filters.plan };
   const timeline = mapTimeline(reads.timeline, selection, reportingRange);
@@ -260,7 +341,7 @@ export function mapSubscriptionAnalyticsState(
       activeTrend: timeline.active,
       currencyRevenues:
         selection.kind === "multiple" && !summary.isPlaceholderData
-          ? currencyRevenues(data.revenues)
+          ? currencyRevenues(data.revenues, currencies)
           : undefined,
       lifecycleTrend: timeline.lifecycle,
       metrics: mapMetrics(data, selection, Boolean(summary.isPlaceholderData)),
@@ -271,6 +352,10 @@ export function mapSubscriptionAnalyticsState(
       renewalTrend: timeline.renewals,
       reportedCurrencyCode:
         selection.kind === "single" ? selection.currency.code : "",
+      reportedCurrencyExponent:
+        selection.kind === "single"
+          ? selection.currency.minorUnitExponent
+          : undefined,
       reportingNotice: reportingNotice(reportingRange),
       reportingRange,
       subscriptionsHref: subscriptionsListHref(linkBase),
@@ -364,7 +449,7 @@ function revenueMetrics(
     };
     return { arr: metric, label: (name) => name, mrr: metric };
   }
-  const { code, id } = selection.currency;
+  const { code, id, minorUnitExponent } = selection.currency;
   const row = revenues.find((item) => item.currencyId === id);
   if (!row) {
     const metric: AdminMetric = {
@@ -374,30 +459,38 @@ function revenueMetrics(
     return { arr: metric, label: (name) => `${name} (${code})`, mrr: metric };
   }
   return {
-    arr: minorAmountMetric(row.arr, row.currencyCode),
+    arr: minorAmountMetric(row.arr, row.currencyCode, minorUnitExponent),
     label: (name) => `${name} (${row.currencyCode})`,
-    mrr: minorAmountMetric(row.mrr, row.currencyCode),
+    mrr: minorAmountMetric(row.mrr, row.currencyCode, minorUnitExponent),
   };
 }
 
 function currencyRevenues(
   revenues: readonly SubscriptionAnalyticsRevenue[],
+  directory: ReadonlyMap<string, SubscriptionAnalyticsCurrency>,
 ): SubscriptionCurrencyRevenue[] {
   return [...revenues]
     .sort((a, b) => a.currencyCode.localeCompare(b.currencyCode))
-    .map((row) => ({
-      arr: formatMinorAmount(row.arr, row.currencyCode),
-      currencyCode: row.currencyCode,
-      currencyId: row.currencyId,
-      mrr: formatMinorAmount(row.mrr, row.currencyCode),
-    }));
+    .map((row) => {
+      const exponent = directory.get(row.currencyId)?.minorUnitExponent;
+      return {
+        arr: formatMinorAmount(row.arr, row.currencyCode, exponent),
+        currencyCode: row.currencyCode,
+        currencyId: row.currencyId,
+        mrr: formatMinorAmount(row.mrr, row.currencyCode, exponent),
+      };
+    });
 }
 
-/** The backend rate as reported; "not available" (never 0%) without renewals. */
+/**
+ * The backend rate as reported. `null` means no renewal reached a terminal
+ * outcome, so there is nothing to measure: "not available", never 0%. A
+ * real 0 (every terminal renewal exhausted) is shown as 0%.
+ */
 function renewalSuccessMetric(
   summary: SubscriptionAnalyticsSummaryResponse,
 ): AdminMetric {
-  if (summary.successfulRenewals + summary.failedRenewals === 0) {
+  if (summary.renewalSuccessRate === null) {
     return {
       reason: "No renewals completed in this period.",
       state: "unavailable",
@@ -412,7 +505,11 @@ function renewalSuccessMetric(
   };
 }
 
-function percentText(value: SubscriptionAnalyticsDecimal): string | null {
+function percentText(
+  value: SubscriptionAnalyticsDecimal | null | undefined,
+): string | null {
+  // Checked first: Number(null) would turn "no data" into 0.
+  if (value === null || value === undefined || value === "") return null;
   const rate = Number(value);
   return Number.isFinite(rate) && rate >= 0
     ? `${rate.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`

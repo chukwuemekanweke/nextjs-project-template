@@ -48,7 +48,7 @@ const ownerOptions: AdminOptionsState = {
 /**
  * Subscription analytics (reference `AdminSubscriptionAnalyticsPage`).
  * Screen-level states come from `state`; each chart carries its own read
- * state. Plan and currency options come from their own reads. Amounts are
+ * state. Plan, tenant and currency options come from their own reads. Amounts are
  * only ever shown in the currency they were reported in.
  */
 export function SubscriptionAnalyticsScreen({
@@ -58,6 +58,7 @@ export function SubscriptionAnalyticsScreen({
   onRetry,
   planOptions,
   state,
+  tenantOptions,
 }: Readonly<{
   currencyOptions?: AdminOptionsState;
   filters: SubscriptionAnalyticsFilters;
@@ -65,6 +66,7 @@ export function SubscriptionAnalyticsScreen({
   onRetry?: () => void;
   planOptions?: AdminOptionsState;
   state: AnalyticsScreenState<SubscriptionAnalyticsModel>;
+  tenantOptions?: AdminOptionsState;
 }>) {
   return (
     <AnalyticsScreenStateBoundary
@@ -82,6 +84,7 @@ export function SubscriptionAnalyticsScreen({
           onFiltersChange={onFiltersChange}
           onRetry={onRetry}
           planOptions={planOptions}
+          tenantOptions={tenantOptions}
         />
       )}
     </AnalyticsScreenStateBoundary>
@@ -95,6 +98,7 @@ function SubscriptionAnalyticsContent({
   onFiltersChange,
   onRetry,
   planOptions,
+  tenantOptions,
 }: Readonly<{
   currencyOptions?: AdminOptionsState;
   filters: SubscriptionAnalyticsFilters;
@@ -102,6 +106,7 @@ function SubscriptionAnalyticsContent({
   onFiltersChange?: (filters: SubscriptionAnalyticsFilters) => void;
   onRetry?: () => void;
   planOptions?: AdminOptionsState;
+  tenantOptions?: AdminOptionsState;
 }>) {
   const wired = Boolean(onFiltersChange);
   const change = (patch: Partial<SubscriptionAnalyticsFilters>) =>
@@ -119,6 +124,7 @@ function SubscriptionAnalyticsContent({
   // Figures are formatted in the currency they were reported in, never in
   // a newly selected filter value that has not loaded yet.
   const currency = model.reportedCurrencyCode;
+  const exponent = model.reportedCurrencyExponent;
   const charts: AnalyticsChart[] = [
     {
       data: model.mrrTrend,
@@ -126,10 +132,10 @@ function SubscriptionAnalyticsContent({
         ? `Amounts in ${currency} · All dates in UTC`
         : "All dates in UTC",
       formatAxisValue: currency
-        ? (value) => formatCompactMinorUnits(value, currency)
+        ? (value) => formatCompactMinorUnits(value, currency, exponent)
         : undefined,
       formatValue: currency
-        ? (value) => formatMinorAmount(value, currency)
+        ? (value) => formatMinorAmount(value, currency, exponent)
         : undefined,
       id: "mrr",
       kind: "area",
@@ -274,6 +280,14 @@ function SubscriptionAnalyticsContent({
             }
             options={readyAdminOptions(ownerOptions)}
             value={filters.owner}
+          />
+          <AnalyticsSelect
+            allLabel="All"
+            disabledReason={optionsReason(tenantOptions, "Tenants")}
+            label="Tenant"
+            onChange={wired ? (tenant) => change({ tenant }) : undefined}
+            options={readyAdminOptions(tenantOptions)}
+            value={filters.tenant}
           />
           <AnalyticsSelect
             allLabel="All"

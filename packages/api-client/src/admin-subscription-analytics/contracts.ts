@@ -11,8 +11,11 @@ import type { AdminBillingAccountOwnerType } from "../admin-subscriptions/contra
  * currency (`SubscriptionRevenueMath`: yearly prices are divided by 12
  * without rounding, so values can carry fractional minor units). Currencies
  * are never converted or combined, and administrative (complimentary)
- * allocations are excluded by the backend. Percentages are 0-100 with two
- * decimals and are 0 when their denominator is 0. Counts are `long`.
+ * allocations are excluded by the backend. Convert minor units with the
+ * currency directory's `minorUnitExponent` (never assume 2). Percentages
+ * are 0-100 with two decimals; renewal success rates are `null` when no
+ * renewal reached a terminal outcome (a real 0 means all were exhausted).
+ * Counts are `long`.
  */
 
 export const subscriptionAnalyticsIntervals = [
@@ -76,8 +79,11 @@ export type SubscriptionAnalyticsSummaryResponse = {
   cancelAtPeriodEndSubscriptions: number;
   successfulRenewals: number;
   failedRenewals: number;
-  /** successful / (successful + failed), percent; 0 without renewals. */
-  renewalSuccessRate: SubscriptionAnalyticsDecimal;
+  /**
+   * successful / (successful + failed), percent; `null` without terminal
+   * renewals. Check `=== null`: never coerce it to 0.
+   */
+  renewalSuccessRate: SubscriptionAnalyticsDecimal | null;
   /** One row per currency with recurring revenue; ordered by code. */
   revenues: SubscriptionAnalyticsRevenue[];
 };
@@ -108,7 +114,8 @@ export type SubscriptionAnalyticsRenewalsResponse = {
   /** Renewals currently pending, awaiting authorization, charging or retrying. */
   pendingRenewals: number;
   awaitingReconciliationRenewals: number;
-  successRate: SubscriptionAnalyticsDecimal;
+  /** Percent; `null` without terminal renewals (never coerce it to 0). */
+  successRate: SubscriptionAnalyticsDecimal | null;
 };
 
 /** Subscriptions active at the end of the range, by plan. */

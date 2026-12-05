@@ -15,6 +15,7 @@ const filters: SubscriptionAnalyticsFilters = {
   owner: "",
   plan: "",
   range: "30d",
+  tenant: "",
 };
 
 const render = (

@@ -7,11 +7,16 @@ import {
   useSubscriptionAnalyticsTimeline,
 } from "@template/api-react/admin-subscription-analytics";
 import { useAdminSubscriptionPlans } from "@template/api-react/admin-subscription-plans";
+import { useAdminTenants } from "@template/api-react/admin-tenants";
+import { useCurrencies } from "@template/api-react/reference-data";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  ANALYTICS_TENANT_OPTION_LIMIT,
+  currencyDirectoryById,
   mapCurrencyOptions,
   mapPlanOptions,
   mapSubscriptionAnalyticsState,
+  mapTenantOptions,
 } from "./subscription-analytics-mappers";
 import type { SubscriptionAnalyticsFilters } from "./subscription-analytics-model";
 import { SubscriptionAnalyticsScreen } from "./subscription-analytics-screen";
@@ -27,8 +32,11 @@ import {
 /**
  * Live subscription analytics (CAF-FE-017). Filters live in the URL and the
  * same validated query drives every report; figures come only from the
- * admin subscription analytics reads through the same-origin BFF. A failed
- * read shows its error state — there is no sample-data fallback.
+ * admin subscription analytics reads through the same-origin BFF. Filter
+ * options come from the shared directories: plans, tenants (`tenants.read`)
+ * and recognized currencies, whose minor-unit exponents also scale every
+ * amount. A failed read shows its error state — there is no sample-data
+ * fallback.
  */
 export function SubscriptionAnalyticsLive() {
   const pathname = usePathname();
@@ -45,13 +53,15 @@ export function SubscriptionAnalyticsLive() {
   const renewals = useSubscriptionAnalyticsRenewals(query);
   const plans = useSubscriptionAnalyticsPlans(query);
   const planDirectory = useAdminSubscriptionPlans();
-
-  const currencyCodes = new Map(
-    (planDirectory.data ?? []).map((plan) => [
-      plan.currencyId,
-      plan.currencyCode,
-    ]),
-  );
+  const currencyDirectory = useCurrencies();
+  const tenantDirectory = useAdminTenants({
+    limit: ANALYTICS_TENANT_OPTION_LIMIT,
+  });
+  const tenants = {
+    data: tenantDirectory.data?.pages[0]?.items,
+    error: tenantDirectory.error,
+    isPending: tenantDirectory.isPending,
+  };
 
   function navigate(next: SubscriptionAnalyticsFilters) {
     // An invalid custom range is kept off the URL (and the API) until valid.
@@ -68,7 +78,15 @@ export function SubscriptionAnalyticsLive() {
   }
 
   function retry() {
-    for (const read of [summary, timeline, renewals, plans, planDirectory]) {
+    for (const read of [
+      summary,
+      timeline,
+      renewals,
+      plans,
+      planDirectory,
+      currencyDirectory,
+      tenantDirectory,
+    ]) {
       if (read.isError) void read.refetch();
     }
   }
@@ -76,7 +94,7 @@ export function SubscriptionAnalyticsLive() {
   return (
     <SubscriptionAnalyticsScreen
       currencyOptions={mapCurrencyOptions(
-        planDirectory,
+        currencyDirectory,
         summary,
         filters.currency,
       )}
@@ -88,8 +106,9 @@ export function SubscriptionAnalyticsLive() {
         { plans, renewals, summary, timeline },
         filters,
         range,
-        currencyCodes,
+        currencyDirectoryById(currencyDirectory.data),
       )}
+      tenantOptions={mapTenantOptions(tenants, filters.tenant)}
     />
   );
 }

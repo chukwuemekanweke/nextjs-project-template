@@ -6,11 +6,14 @@ import type {
   SubscriptionAnalyticsTimelineResponse,
 } from "@template/api-client/admin-subscription-analytics";
 import type { AdminSubscriptionPlanResponse } from "@template/api-client/admin-subscription-plans";
+import type { CurrencyResponse } from "@template/api-client/reference-data";
 import { describe, expect, it } from "vitest";
 import {
+  currencyDirectoryById,
   mapCurrencyOptions,
   mapPlanOptions,
   mapSubscriptionAnalyticsState,
+  mapTenantOptions,
   selectRevenueCurrency,
   subscriptionAnalyticsErrorMessage,
   type AnalyticsRead,
@@ -34,7 +37,27 @@ const filters: SubscriptionAnalyticsFilters = {
   owner: "",
   plan: "",
   range: "30d",
+  tenant: "",
 };
+
+const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+const currencyDirectory: CurrencyResponse[] = [
+  {
+    currencyCode: "NGN",
+    currencyId: NGN,
+    isActive: true,
+    minorUnitExponent: 2,
+    name: "Naira",
+  },
+  {
+    currencyCode: "USD",
+    currencyId: USD,
+    isActive: false,
+    minorUnitExponent: 2,
+    name: "US Dollar",
+  },
+];
 
 const ok = <T>(data: T): AnalyticsRead<T> => ({
   data,
@@ -401,7 +424,7 @@ describe("mapSubscriptionAnalyticsState", () => {
           reads({ summary: ok(summary({ revenues: [] })) }),
           { ...filters, currency: USD },
           range,
-          new Map([[USD, "USD"]]),
+          currencyDirectoryById(currencyDirectory),
         ),
       );
       expect(metric(model, "mrr")).toEqual({
@@ -460,14 +483,14 @@ describe("mapSubscriptionAnalyticsState", () => {
     });
   });
 
-  it("reports renewal success as not available without completed renewals", () => {
+  it("reports a null renewal success rate as not available, never 0%", () => {
     const model = ready(
       mapSubscriptionAnalyticsState(
         reads({
           summary: ok(
             summary({
               failedRenewals: 0,
-              renewalSuccessRate: 0,
+              renewalSuccessRate: null,
               successfulRenewals: 0,
             }),
           ),
@@ -479,6 +502,88 @@ describe("mapSubscriptionAnalyticsState", () => {
     expect(metric(model, "renewal-success")?.metric).toEqual({
       reason: "No renewals completed in this period.",
       state: "unavailable",
+    });
+  });
+
+  it("shows a real 0% renewal success rate when every renewal failed", () => {
+    const model = ready(
+      mapSubscriptionAnalyticsState(
+        reads({
+          summary: ok(
+            summary({
+              failedRenewals: 3,
+              renewalSuccessRate: 0,
+              successfulRenewals: 0,
+            }),
+          ),
+        }),
+        filters,
+        range,
+      ),
+    );
+    expect(metric(model, "renewal-success")?.metric).toMatchObject({
+      state: "ready",
+      value: "0%",
+    });
+  });
+
+  it("scales amounts with the directory's minor-unit exponent and never guesses one", () => {
+    const XOF = "4d4d4d4d-5e5e-4f6f-8a7a-9b9b9b9b9b9b";
+    const XYZ = "6e6e6e6e-7f7f-4a8a-9b9b-0c0c0c0c0c0c";
+    const revenue = (currencyId: string, currencyCode: string) => ({
+      arr: 60000,
+      currencyCode,
+      currencyId,
+      mrr: 5000,
+    });
+    const directory = currencyDirectoryById([
+      {
+        currencyCode: "XOF",
+        currencyId: XOF,
+        isActive: true,
+        minorUnitExponent: 0,
+        name: "West African CFA franc",
+      },
+      {
+        currencyCode: "XYZ",
+        currencyId: XYZ,
+        isActive: false,
+        minorUnitExponent: null,
+        name: "Example",
+      },
+    ]);
+    const zeroDecimal = ready(
+      mapSubscriptionAnalyticsState(
+        reads({
+          summary: ok(summary({ revenues: [revenue(XOF, "XOF")] })),
+          timeline: ok({ buckets: [], interval: "Day" }),
+        }),
+        filters,
+        range,
+        directory,
+      ),
+    );
+    expect(zeroDecimal.reportedCurrencyExponent).toBe(0);
+    expect(metric(zeroDecimal, "mrr")?.metric).toMatchObject({
+      exactValue: expect.stringMatching(/5,000$/),
+      state: "ready",
+    });
+
+    const unknown = ready(
+      mapSubscriptionAnalyticsState(
+        reads({
+          summary: ok(summary({ revenues: [revenue(XYZ, "XYZ")] })),
+          timeline: ok({ buckets: [], interval: "Day" }),
+        }),
+        filters,
+        range,
+        directory,
+      ),
+    );
+    expect(unknown.reportedCurrencyExponent).toBeNull();
+    expect(metric(unknown, "mrr")?.metric).toEqual({
+      state: "ready",
+      value: "5000 XYZ (minor units)",
     });
   });
 
@@ -512,7 +617,12 @@ describe("mapSubscriptionAnalyticsState", () => {
     const model = ready(
       mapSubscriptionAnalyticsState(
         reads({
-          plans: failed(apiError(503, "server", { traceId: "trace-9" })),
+          plans: failed(
+            apiError(503, "server", {
+              correlationId: "0HN8:9",
+              traceId: TRACE_ID,
+            }),
+          ),
           renewals: failed(new Error("boom")),
           timeline: pending(),
         }),
@@ -523,8 +633,7 @@ describe("mapSubscriptionAnalyticsState", () => {
     expect(model.activeTrend).toEqual({ state: "loading" });
     expect(model.mrrTrend).toEqual({ state: "loading" });
     expect(model.planBreakdown).toEqual({
-      message:
-        "The plan breakdown are temporarily unavailable. Try again shortly. Request ID: trace-9.",
+      message: `The plan breakdown are temporarily unavailable. Try again shortly. Request ID: 0HN8:9. Trace ID: ${TRACE_ID}.`,
       state: "error",
     });
     expect(model.renewalPipeline).toBe(
@@ -545,7 +654,10 @@ describe("mapSubscriptionAnalyticsState", () => {
       mapSubscriptionAnalyticsState(
         reads({
           summary: failed(
-            apiError(403, "forbidden", { correlationId: "corr-1" }),
+            apiError(403, "forbidden", {
+              correlationId: "corr-1",
+              traceId: TRACE_ID,
+            }),
           ),
         }),
         filters,
@@ -556,6 +668,7 @@ describe("mapSubscriptionAnalyticsState", () => {
       requestDetails: {
         path: "/api/v1/admin/subscriptions/analytics/summary",
         requestId: "corr-1",
+        traceId: TRACE_ID,
       },
       state: "forbidden",
     });
@@ -576,8 +689,18 @@ describe("mapSubscriptionAnalyticsState", () => {
 describe("subscriptionAnalyticsErrorMessage", () => {
   it.each([
     [
-      apiError(400, "validation", { traceId: "t-400" }),
-      "The selected filters were not accepted. Choose a reporting period of at most 366 days and try again. Request ID: t-400.",
+      apiError(400, "validation", {
+        code: "validation_failed",
+        correlationId: "c-400",
+      }),
+      "The selected filters were not accepted. Choose a reporting period of at most 366 days and try again. Request ID: c-400.",
+    ],
+    [
+      apiError(422, "validation", {
+        code: "currency_not_found",
+        correlationId: "c-422",
+      }),
+      "The selected currency is no longer recognized. Choose another currency. Request ID: c-422.",
     ],
     [
       apiError(0, "network"),
@@ -595,9 +718,12 @@ describe("subscriptionAnalyticsErrorMessage", () => {
   it("drops request ids that are not safe to show", () => {
     expect(
       subscriptionAnalyticsErrorMessage(
-        apiError(500, "server", { traceId: "<script>" }),
+        apiError(500, "server", {
+          correlationId: "<script>",
+          traceId: "not-a-trace",
+        }),
       ),
-    ).not.toContain("<script>");
+    ).not.toMatch(/<script>|not-a-trace|Request ID|Trace ID/);
   });
 });
 
@@ -645,9 +771,9 @@ describe("filter options", () => {
     });
   });
 
-  it("offers currency ids (never codes) from plans and reported revenue", () => {
+  it("offers currency ids (never codes) from the currency directory and reported revenue", () => {
     const options = mapCurrencyOptions(
-      ok(directory),
+      ok(currencyDirectory),
       ok(
         summary({
           revenues: [
@@ -665,8 +791,8 @@ describe("filter options", () => {
     expect(options).toEqual({
       options: [
         { label: "EUR", value: "3e3e3e3e-4f4f-4a5a-8b6b-7c7c7c7c7c7c" },
-        { label: "NGN", value: NGN },
-        { label: "USD", value: USD },
+        { label: "NGN · Naira", value: NGN },
+        { label: "USD · US Dollar (inactive)", value: USD },
       ],
       state: "ready",
     });
@@ -676,6 +802,25 @@ describe("filter options", () => {
     expect(
       mapCurrencyOptions(failed(new Error()), failed(new Error()), ""),
     ).toMatchObject({ state: "error" });
+  });
+
+  it("offers tenants from the tenant directory and keeps an unlisted selection", () => {
+    const tenant = "1a1a1a1a-2b2b-4c3c-8d4d-5e5e5e5e5e5e";
+    const deleted = "9f9f9f9f-8e8e-4d7d-8c6c-5b5b5b5b5b5b";
+    expect(
+      mapTenantOptions(ok([{ id: tenant, name: "Acme" }]), deleted),
+    ).toEqual({
+      options: [
+        { label: "Acme", value: tenant },
+        { label: "Selected tenant", value: deleted },
+      ],
+      state: "ready",
+    });
+    expect(mapTenantOptions(pending(), "")).toEqual({ state: "loading" });
+    expect(mapTenantOptions(failed(apiError(403, "forbidden")), "")).toEqual({
+      message: "You don't have permission to list tenants.",
+      state: "error",
+    });
   });
 
   it("selects revenue only by currency id", () => {

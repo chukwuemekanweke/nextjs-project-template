@@ -10,7 +10,9 @@ import {
  * currency units in one reported currency. Averages and normalized
  * recurring revenue (a yearly price / 12) can carry fractional minor units;
  * they are rounded half-up to a whole minor unit for display only. Amounts
- * are never converted or combined across currencies here.
+ * are never converted or combined across currencies here. A known backend
+ * `minorUnitExponent` (currency directory) sets the scale; `null` means it
+ * is unknown and the raw minor units are shown rather than a guessed scale.
  */
 
 /** A wire decimal (minor units). */
@@ -34,6 +36,7 @@ export function roundMinorUnits(value: AnalyticsMinorAmount): string | null {
 export function minorAmountMetric(
   value: AnalyticsMinorAmount,
   currencyCode: string,
+  minorUnitExponent?: number | null,
 ): AdminMetric {
   const rounded = roundMinorUnits(value);
   if (rounded === null) {
@@ -41,17 +44,19 @@ export function minorAmountMetric(
   }
   const amount = Number(rounded);
   return Number.isSafeInteger(amount)
-    ? compactMoneyMetric(amount, currencyCode)
-    : moneyMetric(rounded, currencyCode);
+    ? compactMoneyMetric(amount, currencyCode, minorUnitExponent)
+    : moneyMetric(rounded, currencyCode, minorUnitExponent);
 }
 
 /** The exact display amount ("NGN 1,250.00") of a decimal minor-unit value. */
 export function formatMinorAmount(
   value: AnalyticsMinorAmount,
   currencyCode: string,
+  minorUnitExponent?: number | null,
 ): string {
   return formatMinorUnits(
     roundMinorUnits(value) ?? String(value),
     currencyCode,
+    { minorUnitExponent },
   );
 }
