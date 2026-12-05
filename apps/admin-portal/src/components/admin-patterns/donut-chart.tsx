@@ -29,6 +29,11 @@ export type AdminDonutSegment = Readonly<{
   href?: string;
   /** Accessible destination, for example "failed payment transactions". */
   hrefLabel?: string;
+  /**
+   * The segment's share as reported by the source ("42.5%"). When omitted
+   * the legend shows the share of the ring's total.
+   */
+  share?: string;
 }>;
 
 export type AdminDonutData =
@@ -212,7 +217,8 @@ export function AdminDonutChart({
                   </span>
                 )}
                 <span className="text-fg-subtle ml-auto tabular-nums">
-                  {percent.format(Math.max(0, segment.value) / total)}
+                  {segment.share ??
+                    percent.format(Math.max(0, segment.value) / total)}
                 </span>
               </li>
             ))}

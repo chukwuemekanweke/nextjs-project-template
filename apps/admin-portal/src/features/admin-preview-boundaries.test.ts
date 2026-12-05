@@ -52,7 +52,7 @@ const inventory: readonly RouteRecord[] = [
   { route: "/analytics/registrations", status: "live" },
   { route: "/analytics/active-users", status: "live" },
   { route: "/analytics/payments", status: "live" },
-  { route: "/analytics/subscriptions", sensitive: true, status: "demo" },
+  { route: "/analytics/subscriptions", status: "live" },
   { route: "/users", status: "live" },
   { route: "/users/[userId]", status: "live" },
   { route: "/roles", sensitive: true, status: "demo" },
@@ -123,7 +123,7 @@ const demoModules = productionFiles.filter(
 /** Live feature modules and server code that must never read sample data. */
 const liveModules = productionFiles.filter(
   (path) =>
-    /features[\\/]admin-(users|kyc|payments|payment-analytics|plans|subscriptions|registration-analytics|active-user-analytics)[\\/]/.test(
+    /features[\\/]admin-(users|kyc|payments|payment-analytics|plans|subscriptions|subscription-analytics|registration-analytics|active-user-analytics)[\\/]/.test(
       path,
     ) ||
     path.startsWith(join(app, "api")) ||
@@ -190,7 +190,7 @@ describe("data source selection", () => {
 
   it("renders a DemoDataScope from every demo composition", () => {
     const compositions = demoModules.filter((path) => /-demo\.tsx$/.test(path));
-    expect(compositions.length).toBeGreaterThanOrEqual(8);
+    expect(compositions.length).toBeGreaterThanOrEqual(7);
     for (const file of compositions) {
       expect(readFileSync(file, "utf8"), file).toMatch(/<DemoDataScope\b/);
     }

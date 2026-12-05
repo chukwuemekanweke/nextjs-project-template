@@ -18,15 +18,15 @@ import {
 } from "./admin-dashboard-demo-payments";
 import { providersDemoStatusSummary } from "@/features/admin-providers/providers-demo-data";
 import {
-  subscriptionAnalyticsDemoModel,
   subscriptionDemoFailedRenewals7d,
-} from "@/features/admin-subscription-analytics/subscription-analytics-demo-data";
+  subscriptionDemoMetrics,
+} from "./admin-dashboard-demo-subscriptions";
 import type { AdminDashboardData } from "./admin-dashboard-data";
 
 /*
  * SAMPLE DATA for the operations overview until CAF-FE-021 replaces it with
- * authoritative admin reads. Payment and subscription figures come from the
- * same sample models as the payment and subscription analytics pages, and
+ * authoritative admin reads. Payment and subscription figures come from
+ * dashboard-only sample models (both analytics pages are live), and
  * provider statuses from the providers page, so the demo pages agree.
  */
 
@@ -81,12 +81,7 @@ export function adminDashboardDemoData(
     range: preset,
   });
 
-  const subscriptions = subscriptionAnalyticsDemoModel({
-    currency: DEMO_CURRENCY,
-    owner: "",
-    plan: "",
-    range: preset,
-  });
+  const subscriptions = { metrics: subscriptionDemoMetrics() };
   const mrr = subscriptions.metrics.find((item) => item.id === "mrr")?.metric;
   const registrationBuckets = demoBuckets(
     days,

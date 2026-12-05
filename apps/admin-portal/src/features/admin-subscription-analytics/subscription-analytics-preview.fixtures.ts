@@ -6,14 +6,26 @@ const months = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 
 export const subscriptionAnalyticsPreview: SubscriptionAnalyticsModel = {
   reportedCurrencyCode: "NGN",
+  activeTrend: {
+    categories: months,
+    series: [
+      {
+        label: "Active",
+        series: 1,
+        values: [1_024, 1_061, 1_098, 1_131, 1_168, 1_204],
+      },
+    ],
+    state: "ready",
+    summary: "Active subscriptions grew every month from June to November.",
+  },
   lifecycleTrend: {
     categories: months,
     series: [
       { label: "New", series: 1, values: [96, 104, 118, 121, 131, 142] },
-      { label: "Cancelled", series: 2, values: [41, 44, 39, 42, 39, 37] },
+      { label: "Churned", series: 2, values: [41, 44, 39, 42, 39, 37] },
     ],
     state: "ready",
-    summary: "New subscriptions exceeded cancellations in each month.",
+    summary: "New subscriptions exceeded churned subscriptions in each month.",
   },
   metrics: [
     {
@@ -41,7 +53,7 @@ export const subscriptionAnalyticsPreview: SubscriptionAnalyticsModel = {
       metric: { state: "ready", value: "94.8%" },
     },
     { id: "new", label: "New", metric: countMetric(142) },
-    { id: "cancelled", label: "Cancelled / churned", metric: countMetric(37) },
+    { id: "churned", label: "Churned", metric: countMetric(37) },
     { id: "past-due", label: "Past due", metric: countMetric(23) },
     {
       id: "cancel-at-period-end",
@@ -87,5 +99,8 @@ export const subscriptionAnalyticsPreview: SubscriptionAnalyticsModel = {
     state: "ready",
     summary: "Successful renewals exceeded failed renewals every month.",
   },
+  renewalPipeline:
+    "Pending 4 · Awaiting reconciliation 1 · Failed payment attempts 19",
   reportingRange: { end: "2026-11-25", start: "2026-06-01" },
+  subscriptionsHref: "/subscriptions",
 };
