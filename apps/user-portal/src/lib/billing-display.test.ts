@@ -180,6 +180,43 @@ describe("error presentation", () => {
     });
   });
 
+  it.each([
+    ["subscription_plan_inactive", 422, /no longer offered/],
+    ["subscription_entitlement_conflict", 409, /already have a subscription/],
+    ["idempotency_key_reused", 409, /different details/],
+    [
+      "payment_provider_not_found",
+      404,
+      /payment method is no longer available/,
+    ],
+  ] as const)(
+    "names a %s checkout problem and discards the attempt",
+    (code, status, message) => {
+      const presentation = describePurchaseError(
+        new ApiError({ code, kind: "conflict", safeMessage: "x", status }),
+      );
+      expect(presentation.discardAttempt).toBe(true);
+      expect(presentation.message).toMatch(message);
+    },
+  );
+
+  it("treats an uncoded 422 as a definitive rejection", () => {
+    expect(describePurchaseError(apiError(422)).discardAttempt).toBe(true);
+  });
+
+  it("explains a cancellation the subscription's state no longer allows", () => {
+    expect(
+      describeCancellationError(
+        new ApiError({
+          code: "invalid_subscription_state",
+          kind: "conflict",
+          safeMessage: "x",
+          status: 409,
+        }),
+      ),
+    ).toMatch(/can't be cancelled from its current state/);
+  });
+
   it("never leaks backend detail", () => {
     const error = new ApiError({
       detail: "SubscriptionEntitlementConflictException at line 42",

@@ -26,6 +26,17 @@ export function describeKycStartError(error: unknown): string {
   if (!isApiError(error)) {
     return "Verification could not be started. Check your connection and try again.";
   }
+  // Stable problem codes first; the statuses below are the fallback.
+  switch (error.code) {
+    case "kyc_profile_incomplete":
+      return "Add your first and last name in Profile before starting verification.";
+    case "kyc_already_verified":
+      return "Your identity is already verified. Refreshing the latest status.";
+    case "kyc_provider_unavailable":
+      return "The verification service is unavailable right now. Try again shortly.";
+    case "stakeholder_not_found":
+      return "Your profile is not ready for verification yet. Try again later.";
+  }
   switch (error.status) {
     case 400:
       return "Add your first and last name in Profile before starting verification.";

@@ -83,6 +83,10 @@ export function classifyPasswordResetFailure(
   if (error.status === 429) {
     return "rate_limited";
   }
+  // The stable code first; the statuses below are the fallback.
+  if (operation === "complete" && error.code === "invalid_otp") {
+    return "invalid_code";
+  }
   const hasFieldErrors = Object.keys(error.validationErrors).length > 0;
   if (error.status === 400 && hasFieldErrors) {
     return "validation";

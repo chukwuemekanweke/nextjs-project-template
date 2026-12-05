@@ -1,14 +1,14 @@
-import { isApiError } from "@template/api-client";
 import type {
   ActiveUserAnalyticsResponse,
   ActiveUserListPage,
 } from "@template/api-client/admin-active-user-analytics";
 import {
-  countMetric,
-  forbiddenDetailsFromError,
   type AdminChartData,
   type AdminListState,
   type AdminMetric,
+  countMetric,
+  forbiddenDetailsFromError,
+  readErrorMessage,
 } from "@/components/admin-patterns";
 import type {
   ActiveUserAnalyticsModel,
@@ -102,9 +102,7 @@ export function mapActiveUsers(
   }
   if (error || !response) {
     return {
-      message: isApiError(error)
-        ? error.safeMessage
-        : "Active users could not be loaded.",
+      message: readErrorMessage(error, "Active users could not be loaded."),
       state: "error",
     };
   }

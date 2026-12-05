@@ -8,7 +8,9 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   countMetric,
+  forbiddenRequestDetails,
   parseAdminRangePreset,
+  readErrorMessage,
   resolveUtcRange,
 } from "@/components/admin-patterns";
 import { AdminKycDetailScreen } from "./kyc-detail";
@@ -22,11 +24,13 @@ import {
 
 const errorState = (error: unknown) =>
   isApiError(error) && error.kind === "forbidden"
-    ? { permission: "kyc.read", state: "forbidden" as const }
+    ? {
+        permission: "kyc.read",
+        requestDetails: forbiddenRequestDetails(error),
+        state: "forbidden" as const,
+      }
     : {
-        message: isApiError(error)
-          ? error.safeMessage
-          : "KYC data could not be loaded.",
+        message: readErrorMessage(error, "KYC data could not be loaded."),
         state: "error" as const,
       };
 const backendStatus = (status: AdminKycFilters["status"]) =>

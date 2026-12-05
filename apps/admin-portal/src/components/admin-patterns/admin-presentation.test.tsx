@@ -178,6 +178,27 @@ describe("describeAdminActionFailure", () => {
     );
   });
 
+  it("names a safeguard or feature cause from its problem code", () => {
+    const failure = (code: string, kind: ApiErrorKind) =>
+      describeAdminActionFailure(
+        new ApiError({ code, kind, safeMessage: "secret" }),
+      );
+    expect(failure("admin_self_protection", "forbidden")).toMatchObject({
+      category: "protected",
+      message: expect.stringMatching(/your own account/),
+    });
+    expect(failure("last_administrator", "conflict")).toMatchObject({
+      category: "protected",
+      message: expect.stringMatching(/At least one administrator/),
+    });
+    expect(failure("concurrency_conflict", "conflict").message).toMatch(
+      /changed by someone else/,
+    );
+    expect(failure("unknown_role", "validation").category).toBe("invalid");
+    // An unknown code keeps the status category.
+    expect(failure("some_future_code", "conflict").category).toBe("conflict");
+  });
+
   it("never exposes raw error text", () => {
     const failure = describeAdminActionFailure(new Error("stack trace"));
     expect(failure.category).toBe("unexpected");

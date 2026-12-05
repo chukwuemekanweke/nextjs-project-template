@@ -145,7 +145,10 @@ export function SignInForm({
         method: "POST",
       });
       if (!response.ok) {
-        if (response.status === 403) {
+        if (
+          response.status === 403 &&
+          isEmailVerificationRequired(await readProblemCode(response))
+        ) {
           const email = values.email.trim().toLowerCase();
           let retryAtUtc: string | undefined;
           try {
@@ -277,4 +280,24 @@ export function SignInForm({
       </p>
     </>
   );
+}
+
+/** The problem `code` of a BFF error response, if it has one. */
+async function readProblemCode(
+  response: Response,
+): Promise<string | undefined> {
+  try {
+    const body = (await response.json()) as { code?: unknown } | null;
+    return typeof body?.code === "string" ? body.code : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Sign-in's 403 means "confirm your email" only for that code (or an older,
+ * uncoded response); another 403 such as `session_inactive` is a failure.
+ */
+function isEmailVerificationRequired(code: string | undefined): boolean {
+  return code === undefined || code === "email_verification_required";
 }

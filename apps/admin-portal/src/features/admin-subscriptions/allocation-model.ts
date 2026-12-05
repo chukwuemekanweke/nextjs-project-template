@@ -401,11 +401,29 @@ export const ALLOCATION_BACKEND_ALIASES: Readonly<
 };
 
 /*
- * The backend reports allocation rejections with HTTP status and free text
- * only (no stable codes), so each status names every cause it covers:
- * 404 plan or owner not found; 422 inactive plan or user outside the
- * tenant; 409 overlapping entitlement or a key reused for other details.
+ * Allocation rejections carry stable problem codes; each names one cause.
+ * The status messages stay as the fallback for a code this screen does not
+ * know (codes are additive), and each names every cause its status covers.
  */
+const CODE_MESSAGES: Readonly<Record<string, string>> = {
+  billing_account_owner_not_found:
+    "The selected owner no longer exists. Choose the owner again.",
+  concurrency_conflict:
+    "The owner's subscriptions changed while you were allocating. Check them, then try again.",
+  idempotency_key_reused:
+    "This request conflicts with an earlier allocation with different details. Start a new allocation.",
+  owner_tenant_mismatch:
+    "The selected user does not belong to the selected tenant. Choose the owner again.",
+  stakeholder_not_found:
+    "The selected user no longer exists. Choose the owner again.",
+  subscription_entitlement_conflict:
+    "The owner already has a subscription for an overlapping period. Check the owner's subscriptions before trying again.",
+  subscription_plan_inactive:
+    "The plan is no longer active. Choose an active plan.",
+  subscription_plan_not_found:
+    "The plan no longer exists. Choose another plan.",
+};
+
 const STATUS_MESSAGES: Readonly<Record<number, string>> = {
   403: "Your administrator role can't allocate subscriptions.",
   404: "The plan or the selected owner no longer exists. Check your choices and try again.",
@@ -429,10 +447,11 @@ export function describeAllocationFailure(error: unknown): AllocationFailure {
     base.category === "authentication" ||
     base.category === "unexpected";
   const status = isApiError(error) ? error.status : undefined;
-  const statusMessage =
-    status && !isStepUpFailure(base.category)
-      ? STATUS_MESSAGES[status]
-      : undefined;
+  const code = isApiError(error) ? error.code : undefined;
+  const statusMessage = isStepUpFailure(base.category)
+    ? undefined
+    : ((code ? CODE_MESSAGES[code] : undefined) ??
+      (status ? STATUS_MESSAGES[status] : undefined));
   return {
     invalidFields,
     message:

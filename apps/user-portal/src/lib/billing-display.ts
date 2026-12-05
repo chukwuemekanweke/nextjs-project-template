@@ -362,10 +362,44 @@ export type PurchaseErrorPresentation = Readonly<{
   message: string;
 }>;
 
+/*
+ * Checkout problems with a precise cause. Each is definitive, so the
+ * idempotency key is discarded; an unknown code falls back to the status.
+ */
+const PURCHASE_CODE_ERRORS: Readonly<
+  Record<string, PurchaseErrorPresentation>
+> = {
+  idempotency_key_reused: {
+    discardAttempt: true,
+    message:
+      "This checkout was already started with different details. Start a new checkout.",
+  },
+  payment_provider_not_found: {
+    discardAttempt: true,
+    message:
+      "This payment method is no longer available. Choose another payment method.",
+  },
+  subscription_entitlement_conflict: {
+    discardAttempt: true,
+    message:
+      "You already have a subscription for this period. Review your billing page before trying again.",
+  },
+  subscription_plan_inactive: {
+    discardAttempt: true,
+    message: "This plan is no longer offered. Choose another plan.",
+  },
+  subscription_plan_not_found: {
+    discardAttempt: true,
+    message: "This plan is no longer available. Choose another plan.",
+  },
+};
+
 export function describePurchaseError(
   error: unknown,
 ): PurchaseErrorPresentation {
   if (isApiError(error)) {
+    const byCode = error.code ? PURCHASE_CODE_ERRORS[error.code] : undefined;
+    if (byCode) return byCode;
     switch (error.status) {
       case 400:
         return {
@@ -389,6 +423,12 @@ export function describePurchaseError(
           discardAttempt: true,
           message:
             "This checkout conflicts with an existing subscription or an earlier checkout. Review your billing page before trying again.",
+        };
+      case 422:
+        return {
+          discardAttempt: true,
+          message:
+            "This plan can't be purchased for your account right now. Choose another plan.",
         };
       case 401:
         return {
@@ -438,6 +478,12 @@ export function describeCancellationResult(
 
 export function describeCancellationError(error: unknown): string {
   if (isApiError(error)) {
+    if (
+      error.code === "invalid_subscription_state" ||
+      error.code === "concurrency_conflict"
+    ) {
+      return "Your subscription changed and can't be cancelled from its current state. Refresh the page to see the latest status.";
+    }
     if (error.status === 404) {
       return "There is no active subscription to cancel.";
     }

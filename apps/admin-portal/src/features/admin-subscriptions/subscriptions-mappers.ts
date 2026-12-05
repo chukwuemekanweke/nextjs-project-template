@@ -16,6 +16,10 @@ import type {
   AdminSubscriptionPayment,
   AdminSubscriptionRow,
 } from "./subscriptions-model";
+import {
+  readErrorMessage,
+  forbiddenRequestDetails,
+} from "@/components/admin-patterns";
 
 /*
  * Maps the admin subscription API into the view model. Nothing is summed,
@@ -216,12 +220,11 @@ export function subscriptionsErrorState(error: unknown) {
   return isApiError(error) && error.kind === "forbidden"
     ? ({
         permission: SUBSCRIPTIONS_READ_PERMISSION,
+        requestDetails: forbiddenRequestDetails(error),
         state: "forbidden",
       } as const)
     : ({
-        message: isApiError(error)
-          ? error.safeMessage
-          : "Subscriptions could not be loaded.",
+        message: readErrorMessage(error, "Subscriptions could not be loaded."),
         state: "error",
       } as const);
 }

@@ -8,19 +8,19 @@ import type {
   PaymentAnalyticsTimelineBucket,
   PaymentAnalyticsTimelineResponse,
 } from "@template/api-client/admin-payment-analytics";
-import { isApiError } from "@template/api-client";
 import {
-  compactMoneyMetric,
-  countMetric,
-  forbiddenDetailsFromError,
-  moneyMetric,
-  withMetricContext,
   type AdminChartData,
   type AdminDonutData,
   type AdminDonutSegment,
   type AdminMetric,
   type AdminOptionsState,
+  compactMoneyMetric,
+  countMetric,
+  forbiddenDetailsFromError,
+  moneyMetric,
+  readErrorMessage,
   type UtcDateRange,
+  withMetricContext,
 } from "@/components/admin-patterns";
 import type { AnalyticsScreenState } from "../admin-analytics-shared/analytics-layout";
 import { roundMinorUnits } from "../admin-analytics-shared/analytics-money";
@@ -133,9 +133,10 @@ export function mapPaymentAnalyticsState(
   }
   if (summary.error || !summary.data) {
     return {
-      message: isApiError(summary.error)
-        ? summary.error.safeMessage
-        : "Payment analytics could not be loaded.",
+      message: readErrorMessage(
+        summary.error,
+        "Payment analytics could not be loaded.",
+      ),
       state: "error",
     };
   }

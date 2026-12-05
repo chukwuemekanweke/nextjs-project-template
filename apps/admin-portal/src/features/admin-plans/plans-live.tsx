@@ -20,6 +20,10 @@ import {
   type SavePlanHandler,
   type SetPlanActivationHandler,
 } from "./plans-screen";
+import {
+  readErrorMessage,
+  forbiddenRequestDetails,
+} from "@/components/admin-patterns";
 
 /**
  * Live plan management (CAF-FE-014) on `api/v1/admin/subscription-plans`.
@@ -79,11 +83,13 @@ export function planListState(
   if (query.isPending) return { state: "loading" };
   if (!query.data) {
     return isApiError(query.error) && query.error.kind === "forbidden"
-      ? { permission: PLANS_READ_PERMISSION, state: "forbidden" }
+      ? {
+          permission: PLANS_READ_PERMISSION,
+          requestDetails: forbiddenRequestDetails(query.error),
+          state: "forbidden",
+        }
       : {
-          message: isApiError(query.error)
-            ? query.error.safeMessage
-            : "Plans could not be loaded.",
+          message: readErrorMessage(query.error, "Plans could not be loaded."),
           state: "error",
         };
   }

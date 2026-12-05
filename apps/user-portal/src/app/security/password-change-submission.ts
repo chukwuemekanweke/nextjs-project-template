@@ -1,3 +1,4 @@
+import { isApiError } from "@template/api-client";
 import { applyBackendValidation } from "@template/forms";
 import type { z } from "zod";
 import type { passwordChangeSchema } from "@/lib/password-change";
@@ -25,7 +26,8 @@ const BACKEND_FIELD_ALIASES = {
 
 /**
  * Sends the change through the existing mutation. Backend validation errors
- * land on their fields; anything unmapped is returned as a form-level
+ * land on their fields, and the stable `incorrect_current_password` problem
+ * lands on Current password; anything unmapped is returned as a form-level
  * message. Success is reported only after the backend accepts the change.
  */
 export async function submitPasswordChange(
@@ -42,6 +44,13 @@ export async function submitPasswordChange(
     await changePassword(values);
     return { status: "changed" };
   } catch (error) {
+    if (isApiError(error) && error.code === "incorrect_current_password") {
+      setError("currentPassword", {
+        message: "Your current password is incorrect.",
+        type: "server",
+      });
+      return { message: undefined, status: "failed" };
+    }
     const generalErrors = applyBackendValidation(
       error,
       setError,
