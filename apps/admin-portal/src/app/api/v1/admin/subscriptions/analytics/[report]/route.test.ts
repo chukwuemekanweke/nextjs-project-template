@@ -1,0 +1,165 @@
+import { ApiError } from "@template/api-client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const analytics = vi.hoisted(() => ({
+  plans: vi.fn(),
+  renewals: vi.fn(),
+  statuses: vi.fn(),
+  summary: vi.fn(),
+  timeline: vi.fn(),
+}));
+vi.mock("@/lib/server-api", () => ({
+  createAppServerApiClient: async () => ({
+    adminSubscriptionAnalytics: analytics,
+  }),
+}));
+
+import { parseSubscriptionAnalyticsRequest } from "../analytics-request";
+import { GET } from "./route";
+
+const base = "https://admin.test/api/v1/admin/subscriptions/analytics";
+const planId = "5f0c7b9e-2b1a-4d0f-8a6e-0c9e4d1b2a33";
+const tenantId = "0d3c3a0e-6f0a-4b55-9b8c-2f7d1e6a9c01";
+const currencyId = "8b8f2f8e-3d63-4a0e-9c41-1d0a2f1b9a10";
+const call = (report: string, query = "") =>
+  GET(new Request(`${base}/${report}${query}`), {
+    params: Promise.resolve({ report }),
+  });
+
+const apiError = (status: number, kind: ApiError["kind"]) =>
+  new ApiError({
+    kind,
+    safeMessage: "Request failed.",
+    status,
+    title: status === 401 ? "Unauthorized" : "Forbidden",
+    traceId: "trace-1",
+  });
+
+describe("admin subscription analytics BFF", () => {
+  beforeEach(() => {
+    for (const fn of Object.values(analytics)) fn.mockReset();
+  });
+
+  it("forwards only allowlisted, validated filters as DateOnly values", () => {
+    expect(
+      parseSubscriptionAnalyticsRequest(
+        `${base}/timeline?From=2024-02-01&To=2024-02-29&PlanId=${planId}&OwnerType=Tenant&TenantId=${tenantId}&CurrencyId=${currencyId}&Interval=Week&PaymentStatus=Failed&accessToken=secret`,
+        "timeline",
+      ),
+    ).toEqual({
+      interval: "Week",
+      ok: true,
+      query: {
+        currencyId,
+        from: "2024-02-01",
+        ownerType: "Tenant",
+        planId,
+        tenantId,
+        to: "2024-02-29",
+      },
+    });
+  });
+
+  it("ignores the interval outside the timeline report", () => {
+    const parsed = parseSubscriptionAnalyticsRequest(
+      `${base}/summary?Interval=Hour`,
+      "summary",
+    );
+    expect(parsed).toMatchObject({ ok: true, query: {} });
+  });
+
+  it.each([
+    ["an impossible date", "?From=2024-02-30&To=2024-03-01"],
+    ["a timestamp", "?From=2024-02-01T00:00:00Z&To=2024-02-02"],
+    ["a reversed range", "?From=2024-03-02&To=2024-03-01"],
+    ["a single bound", "?From=2024-03-01"],
+    ["a range over 366 days", "?From=2024-01-01&To=2025-01-01"],
+    ["a malformed plan", "?PlanId=basic"],
+    ["an empty GUID", "?CurrencyId=00000000-0000-0000-0000-000000000000"],
+    ["a currency code", "?CurrencyId=NGN"],
+    ["a malformed tenant", "?TenantId=123"],
+    ["an unknown owner type", "?OwnerType=User"],
+    ["a lowercase owner type", "?OwnerType=tenant"],
+  ])("rejects %s before calling the API", async (_, query) => {
+    const response = await call("summary", query);
+    expect(response.status).toBe(400);
+    expect(analytics.summary).not.toHaveBeenCalled();
+  });
+
+  it("accepts exactly 366 inclusive days", async () => {
+    analytics.summary.mockResolvedValue({ revenues: [] });
+    const response = await call("summary", "?From=2024-01-01&To=2024-12-31");
+    expect(response.status).toBe(200);
+  });
+
+  it("rejects an unsupported timeline interval", async () => {
+    const response = await call("timeline", "?Interval=Hour");
+    expect(response.status).toBe(400);
+    expect(analytics.timeline).not.toHaveBeenCalled();
+  });
+
+  it("serves only the five documented reports", async () => {
+    expect((await call("providers")).status).toBe(404);
+  });
+
+  it("passes the timeline interval and returns the backend body", async () => {
+    analytics.timeline.mockResolvedValue({ buckets: [], interval: "Month" });
+    const response = await call(
+      "timeline",
+      "?From=2026-01-01&To=2026-11-30&Interval=Month",
+    );
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      buckets: [],
+      interval: "Month",
+    });
+    expect(analytics.timeline).toHaveBeenCalledWith({
+      currencyId: undefined,
+      from: "2026-01-01",
+      interval: "Month",
+      ownerType: undefined,
+      planId: undefined,
+      tenantId: undefined,
+      to: "2026-11-30",
+    });
+  });
+
+  it.each(["summary", "renewals", "plans", "statuses"] as const)(
+    "reads the %s report with the validated query",
+    async (report) => {
+      analytics[report].mockResolvedValue({ ok: report });
+      const response = await call(
+        report,
+        `?From=2026-11-01&To=2026-11-30&PlanId=${planId}`,
+      );
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({ ok: report });
+      expect(analytics[report]).toHaveBeenCalledWith(
+        expect.objectContaining({ from: "2026-11-01", planId }),
+      );
+    },
+  );
+
+  it.each([
+    [401, "unauthorized"],
+    [403, "forbidden"],
+  ] as const)(
+    "propagates a backend %i without leaking credentials",
+    async (status, kind) => {
+      analytics.plans.mockRejectedValue(apiError(status, kind));
+      const response = await call("plans");
+      expect(response.status).toBe(status);
+      const body = (await response.json()) as Record<string, unknown>;
+      expect(body.status).toBe(status);
+      expect(body.traceId).toBe("trace-1");
+      expect(JSON.stringify(body)).not.toMatch(/token|authorization|bearer/i);
+    },
+  );
+
+  it("maps an unexpected failure to a generic 500", async () => {
+    analytics.statuses.mockRejectedValue(new Error("socket hang up"));
+    const response = await call("statuses");
+    expect(response.status).toBe(500);
+    expect(JSON.stringify(await response.json())).not.toContain("socket");
+  });
+});
