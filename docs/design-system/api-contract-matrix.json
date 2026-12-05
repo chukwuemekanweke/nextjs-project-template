@@ -5878,27 +5878,32 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/analytics/subscriptions",
-        "previewOnly": true
+        "existing": "/analytics/subscriptions",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-subscription-analytics"
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-screen.tsx",
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-mappers.ts",
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-url.ts",
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx",
+        "apps/admin-portal/src/app/analytics/subscriptions/page.tsx",
+        "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-SUBSCRIPTION-ANALYTICS.read-subscription-summary",
           "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
           "verb": "read",
           "name": "Read subscription summary",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/analytics/summary",
             "method": "GET",
@@ -5907,39 +5912,37 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsSummary",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-analytics useSubscriptionAnalyticsSummary",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:SubscriptionAnalyticsSummaryResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "KPIs exactly as reported: active, past-due and cancel-at-period-end at period end; new, churned and renewal counts in the period; renewal success rate from the backend ('not available' without completed renewals, never 0%). MRR/ARR are decimal minor units of one currency, never combined: several currencies without a selection show per-currency figures; a currency without revenue reads 'no recurring revenue', never zero.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@2b917ff"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
-          "followUp": "FE-UI-031 (roadmap)"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-SUBSCRIPTION-ANALYTICS.read-subscription-timeline",
           "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
           "verb": "read",
           "name": "Read subscription timeline",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/analytics/timeline",
             "method": "GET",
@@ -5948,30 +5951,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsTimeline",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-analytics useSubscriptionAnalyticsTimeline",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:SubscriptionAnalyticsTimelineResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Backend buckets and interval used unchanged for active, MRR (selected currency only), new vs churned and successful vs failed renewal charts.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:37@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:37@2b917ff"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -5979,8 +5980,8 @@
           "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
           "verb": "read",
           "name": "Read renewals",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/analytics/renewals",
             "method": "GET",
@@ -5989,30 +5990,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsRenewals",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-analytics useSubscriptionAnalyticsRenewals",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:SubscriptionAnalyticsRenewalsResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Pending, awaiting-reconciliation and failed-payment-attempt counts shown with the renewals chart.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:53@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:53@2b917ff"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -6020,8 +6019,8 @@
           "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
           "verb": "read",
           "name": "Read plan breakdown",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/analytics/plans",
             "method": "GET",
@@ -6030,30 +6029,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsPlans",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-analytics useSubscriptionAnalyticsPlans",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:SubscriptionAnalyticsPlansResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "'Active by plan' donut with backend counts and percentages (not recomputed); each plan links to its current active subscriptions on /subscriptions (plan, owner, status).",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:60@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:60@2b917ff"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -6061,8 +6058,8 @@
           "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
           "verb": "read",
           "name": "Read status breakdown",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "partial",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/analytics/statuses",
             "method": "GET",
@@ -6071,30 +6068,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsStatuses",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscription-analytics useSubscriptionAnalyticsStatuses",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:SubscriptionAnalyticsStatusesResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Client, hook and BFF are available; not rendered because the approved AdminSubscriptionAnalytics design has no status chart.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:67@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:67@2b917ff"
           ],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -6102,11 +6097,11 @@
           "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
           "verb": "filter",
           "name": "Change range/interval",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "not-required",
           "backend": {
             "value": null,
-            "reason": "Local control mapping to from/to/interval."
+            "reason": "Local control mapping to From/To/Interval/PlanId/OwnerType/CurrencyId query values."
           },
           "bff": {
             "value": null,
@@ -6126,12 +6121,10 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Controlled range intent.",
+          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days, custom dates), interval, plan, owner type and currency id; every report refetches with the same validated query.",
           "backendAuthoritativeFields": [],
           "evidence": [],
-          "gapIds": [
-            "GAP-017-010"
-          ],
+          "gapIds": [],
           "followUp": null
         }
       ]
@@ -13533,12 +13526,15 @@
     {
       "id": "GAP-017-010",
       "severity": "medium",
-      "kind": "missing-integration",
-      "title": "Admin analytics screens have backend endpoints but no adapters",
+      "kind": "resolved-integration",
+      "title": "Resolved \u2014 admin analytics screens are live",
       "owner": "frontend",
-      "observed": "Registration and active-user analytics (CAF-FE-010/011) and payment analytics (CAF-FE-013, backend a4d3274) are integrated. Subscription analytics (CAF-FE-017) still lacks adapters. Requests use inclusive UTC DateOnly from/to.",
-      "desired": "Adapters + range mapping.",
+      "observed": "Registration and active-user analytics (CAF-FE-010/011), payment analytics (CAF-FE-013, backend a4d3274) and subscription analytics (CAF-FE-017, backend 2b917ff) are integrated. Requests use inclusive UTC DateOnly from/to; amounts are never combined across currencies and rates without data read 'not available'.",
+      "desired": "Keep the analytics adapters, URL filters and tests aligned with the backend contracts.",
       "evidence": [
+        "docs/architecture/admin-subscription-analytics.md",
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx",
+        "packages/api-client/src/admin-subscription-analytics/contracts.ts",
         "docs/architecture/administrative-user-analytics.md@1fcad50 (backend)",
         "docs/architecture/payment-analytics.md@1fcad50 (backend)",
         "docs/architecture/subscription-analytics.md@1fcad50 (backend)"
@@ -13550,7 +13546,7 @@
       "tests": [
         "Operation + composition tests."
       ],
-      "sequencing": "With dashboard.",
+      "sequencing": "Resolved by CAF-FE-010, 011, 013 and 017.",
       "relatedTickets": [
         "CAF-FE-010 — Build admin registration analytics page (https://trello.com/c/e40wpLWG/11-caf-fe-010-build-admin-registration-analytics-page)",
         "CAF-FE-011 — Build admin active-user analytics page (https://trello.com/c/T8f6yIXa/12-caf-fe-011-build-admin-active-user-analytics-page)",
@@ -13982,24 +13978,24 @@
     "sharedActions": 8,
     "actionsBySharedRef": 15,
     "actionsByClassification": {
-      "live": 106,
+      "live": 111,
       "unavailable": 32,
-      "mock-preview-only": 48,
+      "mock-preview-only": 42,
       "local-static": 37,
-      "partial": 1,
+      "partial": 2,
       "unverified": 1
     },
     "actionsByBackendCapability": {
       "verified-existing": 79,
       "missing": 27,
-      "verified-existing-not-integrated": 43,
-      "not-required": 45,
-      "integrated": 24,
+      "verified-existing-not-integrated": 37,
+      "not-required": 46,
+      "integrated": 29,
       "partial": 7
     },
     "screensByMappedClassification": {
-      "live": 30,
-      "mock-preview-only": 19,
+      "live": 31,
+      "mock-preview-only": 18,
       "partial": 3,
       "local-static": 10
     },
