@@ -3,7 +3,10 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApiClient } from "../api-client";
 import { ApiError } from "../client";
-import { adminSubscriptionAnalyticsOperations } from "./contracts";
+import {
+  adminSubscriptionAnalyticsDrillDownOperations,
+  adminSubscriptionAnalyticsOperations,
+} from "./contracts";
 
 const base = "http://api.test";
 const analytics = `${base}/api/v1/admin/subscriptions/analytics`;
@@ -205,5 +208,94 @@ describe("admin subscription analytics operations", () => {
       .catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(ApiError);
     expect((failure as ApiError).kind).toBe("validation");
+  });
+});
+
+describe("admin subscription analytics drill-down operations", () => {
+  it("declares the two GET drill-downs", () => {
+    expect(adminSubscriptionAnalyticsDrillDownOperations).toEqual({
+      renewalRecords: {
+        method: "GET",
+        path: "/api/v1/admin/subscriptions/analytics/renewal-records",
+      },
+      subscriptions: {
+        method: "GET",
+        path: "/api/v1/admin/subscriptions/analytics/subscriptions",
+      },
+    });
+  });
+
+  it("sends the metric, status, cursor and limit with the report filters", async () => {
+    const page = {
+      from: "2024-02-01",
+      items: [],
+      metric: "Status",
+      nextCursor: "next",
+      snapshotAtUtc: "2024-02-29T23:59:59.9999999+00:00",
+      status: "Expired",
+      to: "2024-02-29",
+      totalCount: 12,
+    };
+    server.use(
+      http.get(`${analytics}/subscriptions`, ({ request }) => {
+        expect(paramsOf(request)).toEqual({
+          ...expectedParams,
+          Cursor: "abc=",
+          Limit: "5",
+          Metric: "Status",
+          Status: "Expired",
+        });
+        return HttpResponse.json(page);
+      }),
+    );
+
+    await expect(
+      client().adminSubscriptionAnalytics.subscriptions({
+        ...filters,
+        cursor: "abc=",
+        limit: 5,
+        metric: "Status",
+        status: "Expired",
+      }),
+    ).resolves.toEqual(page);
+  });
+
+  it("sends only the outcome and set filters for renewal records", async () => {
+    server.use(
+      http.get(`${analytics}/renewal-records`, ({ request }) => {
+        expect(paramsOf(request)).toEqual({
+          From: "2024-02-01",
+          Outcome: "Failed",
+          To: "2024-02-29",
+        });
+        return HttpResponse.json({
+          items: [],
+          nextCursor: null,
+          totalCount: 0,
+        });
+      }),
+    );
+
+    await expect(
+      client().adminSubscriptionAnalytics.renewalRecords({
+        from: "2024-02-01",
+        outcome: "Failed",
+        to: "2024-02-29",
+      }),
+    ).resolves.toMatchObject({ totalCount: 0 });
+  });
+
+  it("normalizes a forbidden drill-down", async () => {
+    server.use(
+      http.get(`${analytics}/subscriptions`, () =>
+        HttpResponse.json({ status: 403, title: "Forbidden" }, { status: 403 }),
+      ),
+    );
+
+    const failure = await client()
+      .adminSubscriptionAnalytics.subscriptions({ metric: "Active" })
+      .catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(ApiError);
+    expect((failure as ApiError).kind).toBe("forbidden");
   });
 });

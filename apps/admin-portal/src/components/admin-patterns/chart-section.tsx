@@ -76,12 +76,27 @@ export type AdminChartSelection = Readonly<{
   label: string;
   /** The selected category label, or `null` for none. */
   selected: string | null;
-  /** `null` clears the selection. Omit when records cannot be loaded. */
-  onSelect?: (category: string | null) => void;
+  /**
+   * `null` clears the selection. Omit when records cannot be loaded.
+   * `index` is the period's position (labels can repeat, for example the
+   * same day in two years of a 366-day range).
+   */
+  onSelect?: (category: string | null, index: number) => void;
   /** Why selection is inert; shown in the header when `onSelect` is missing. */
   disabledReason?: string;
   /** Header instruction, for example "Click a day to see who was active". */
   hint?: string;
+  /**
+   * Bars only: select one series in one period (for example "Churned" on
+   * 3 Dec) instead of the whole period. Each period's band is split evenly
+   * between its series, so every bar has a target wider than the bar.
+   */
+  onSelectSeries?: (category: string, series: string, index: number) => void;
+  /**
+   * Makes the legend entries buttons that select one series across the
+   * whole chart (for example every failed renewal in the period).
+   */
+  onSelectLegend?: (series: string) => void;
 }>;
 
 const numberFormat = new Intl.NumberFormat("en-GB");
@@ -128,9 +143,11 @@ export function AdminChartSection({
   const frameState = data.state === "unavailable" ? "empty" : data.state;
   const ready = data.state === "ready" ? data : null;
   const showLegend = ready ? kind === "bars" || ready.series.length > 1 : false;
-  const interactive = Boolean(ready && selection?.onSelect);
+  const interactive = Boolean(
+    ready && (selection?.onSelect || selection?.onSelectSeries),
+  );
   const headerHint = selection
-    ? selection.onSelect
+    ? selection.onSelect || selection.onSelectSeries
       ? selection.hint
       : selection.disabledReason
     : undefined;
@@ -143,12 +160,19 @@ export function AdminChartSection({
           <span className="text-small text-fg-muted">{headerHint}</span>
         ) : null}
         {ready && showLegend ? (
-          <ChartLegend
-            items={ready.series.map(({ label, series }) => ({
-              label,
-              series,
-            }))}
-          />
+          selection?.onSelectLegend ? (
+            <SelectableLegend
+              items={ready.series}
+              onSelect={selection.onSelectLegend}
+            />
+          ) : (
+            <ChartLegend
+              items={ready.series.map(({ label, series }) => ({
+                label,
+                series,
+              }))}
+            />
+          )
         ) : null}
         {actions}
       </div>
@@ -315,10 +339,12 @@ function ChartPlot({
         ) : null}
         <HitAreas
           categories={categories}
+          formatValue={formatValue}
           kind={kind}
           onHover={setHovered}
           selectedIndex={selectedIndex}
           selection={selection}
+          series={series}
           valueText={valueText}
         />
         {hovered !== null ? (
@@ -516,23 +542,29 @@ function PointMarkers({
 }
 
 /**
- * One hit area per period. With a selection handler they are toggle buttons
- * in a single tab stop (roving `tabIndex`; arrows, Home and End move between
- * periods, Enter or Space toggles). Otherwise they only show the tooltip.
+ * One hit area per period, or, with `onSelectSeries` on a bar chart, one per
+ * series in each period. With a handler they are buttons in a single tab
+ * stop (roving `tabIndex`; arrows, Home and End move between them, Enter or
+ * Space activates). Period buttons toggle the selection; series buttons
+ * report one intent. Otherwise the areas only show the tooltip.
  */
 function HitAreas({
   categories,
+  formatValue,
   kind,
   onHover,
   selectedIndex,
   selection,
+  series,
   valueText,
 }: Readonly<{
   categories: readonly string[];
+  formatValue: (value: number) => string;
   kind: AdminChartKind;
   onHover: (index: number | null) => void;
   selectedIndex: number;
   selection?: AdminChartSelection;
+  series: readonly AdminChartSeries[];
   valueText: (index: number) => string;
 }>) {
   const id = useId();
@@ -540,34 +572,21 @@ function HitAreas({
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
   const onSelect = selection?.onSelect;
+  const onSelectSeries =
+    kind === "bars" && series.length > 0
+      ? selection?.onSelectSeries
+      : undefined;
   const count = categories.length;
-  const tabIndex = focusIndex ?? (selectedIndex >= 0 ? selectedIndex : 0);
 
-  function move(event: KeyboardEvent, current: number) {
-    const next = {
-      ArrowDown: current + 1,
-      ArrowLeft: current - 1,
-      ArrowRight: current + 1,
-      ArrowUp: current - 1,
-      End: count - 1,
-      Home: 0,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    const target = Math.min(count - 1, Math.max(0, next));
-    setFocusIndex(target);
-    buttons.current[target]?.focus();
-  }
-
-  const style = (index: number) => {
-    const band = categoryBand(index, count, kind);
+  const band = (index: number) => {
+    const area = categoryBand(index, count, kind);
     return {
-      left: `${xPercent(band.x)}%`,
-      width: `${xPercent(band.width)}%`,
+      left: `${xPercent(area.x)}%`,
+      width: `${xPercent(area.width)}%`,
     };
   };
 
-  if (!onSelect || !selection) {
+  if ((!onSelect && !onSelectSeries) || !selection) {
     return (
       <div aria-hidden="true" className="absolute inset-0">
         {categories.map((category, index) => (
@@ -575,14 +594,76 @@ function HitAreas({
             className="absolute inset-y-0"
             key={category}
             onPointerEnter={() => onHover(index)}
-            style={style(index)}
+            style={band(index)}
           />
         ))}
       </div>
     );
   }
 
-  const selected = selectedIndex >= 0 ? categories[selectedIndex] : undefined;
+  type Target = Readonly<{
+    key: string;
+    category: number;
+    label: string;
+    pressed?: boolean;
+    style: Readonly<{ left: string; width: string }>;
+    activate: () => void;
+  }>;
+
+  const targets: Target[] = onSelectSeries
+    ? categories.flatMap((category, index) => {
+        const area = categoryBand(index, count, kind);
+        const width = area.width / series.length;
+        return series.map((item, seriesIndex): Target => {
+          const value = item.values[index];
+          return {
+            activate: () => onSelectSeries(category, item.label, index),
+            category: index,
+            key: `${category}-${item.label}`,
+            label: `${category}, ${item.label}: ${value === null || value === undefined ? "not reported" : formatValue(value)}`,
+            style: {
+              left: `${xPercent(area.x + seriesIndex * width)}%`,
+              width: `${xPercent(width)}%`,
+            },
+          };
+        });
+      })
+    : categories.map((category, index): Target => {
+        const pressed = index === selectedIndex;
+        return {
+          activate: () => onSelect?.(pressed ? null : category, index),
+          category: index,
+          key: category,
+          label: `${category}: ${valueText(index)}`,
+          pressed,
+          style: band(index),
+        };
+      });
+
+  const total = targets.length;
+  const initial = !onSelectSeries && selectedIndex >= 0 ? selectedIndex : 0;
+  const tabIndex = focusIndex ?? initial;
+
+  function move(event: KeyboardEvent, current: number) {
+    const next = {
+      ArrowDown: current + 1,
+      ArrowLeft: current - 1,
+      ArrowRight: current + 1,
+      ArrowUp: current - 1,
+      End: total - 1,
+      Home: 0,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const target = Math.min(total - 1, Math.max(0, next));
+    setFocusIndex(target);
+    buttons.current[target]?.focus();
+  }
+
+  const selected =
+    !onSelectSeries && selectedIndex >= 0
+      ? categories[selectedIndex]
+      : undefined;
   return (
     <>
       <div
@@ -592,38 +673,70 @@ function HitAreas({
         data-chart-selection=""
         role="group"
       >
-        {categories.map((category, index) => {
-          const pressed = index === selectedIndex;
-          return (
-            <button
-              aria-label={`${category}: ${valueText(index)}`}
-              aria-pressed={pressed}
-              className="focus-visible:outline-focus absolute inset-y-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2"
-              key={category}
-              onBlur={() => onHover(null)}
-              onClick={() => onSelect(pressed ? null : category)}
-              onFocus={() => {
-                setFocusIndex(index);
-                onHover(index);
-              }}
-              onKeyDown={(event) => move(event, index)}
-              onPointerEnter={() => onHover(index)}
-              ref={(element) => {
-                buttons.current[index] = element;
-              }}
-              style={style(index)}
-              tabIndex={index === tabIndex ? 0 : -1}
-              type="button"
-            />
-          );
-        })}
+        {targets.map((target, index) => (
+          <button
+            aria-label={target.label}
+            aria-pressed={onSelectSeries ? undefined : target.pressed}
+            className="focus-visible:outline-focus absolute inset-y-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2"
+            data-chart-target={target.key}
+            key={target.key}
+            onBlur={() => onHover(null)}
+            onClick={target.activate}
+            onFocus={() => {
+              setFocusIndex(index);
+              onHover(target.category);
+            }}
+            onKeyDown={(event) => move(event, index)}
+            onPointerEnter={() => onHover(target.category)}
+            ref={(element) => {
+              buttons.current[index] = element;
+            }}
+            style={target.style}
+            tabIndex={index === tabIndex ? 0 : -1}
+            type="button"
+          />
+        ))}
       </div>
       <p aria-live="polite" className="sr-only" id={statusId}>
-        {selected
-          ? `Selected: ${selected}. Press it again to clear.`
-          : "No period selected. Choose one to list its records."}
+        {onSelectSeries
+          ? "Choose a bar to list its records."
+          : selected
+            ? `Selected: ${selected}. Press it again to clear.`
+            : "No period selected. Choose one to list its records."}
       </p>
     </>
+  );
+}
+
+/** Legend whose entries select one series across the whole chart. */
+function SelectableLegend({
+  items,
+  onSelect,
+}: Readonly<{
+  items: readonly AdminChartSeries[];
+  onSelect: (series: string) => void;
+}>) {
+  return (
+    <ul className="text-small text-fg-muted flex flex-wrap gap-x-4 gap-y-1.5">
+      {items.map((item) => (
+        <li key={item.label}>
+          <button
+            className="hover:text-fg focus-visible:outline-focus inline-flex cursor-pointer items-center gap-1.5 rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            data-legend-select={item.label}
+            onClick={() => onSelect(item.label)}
+            type="button"
+          >
+            <span
+              aria-hidden="true"
+              className="size-2.5 rounded-[3px]"
+              style={{ backgroundColor: chartSeriesColor(item.series) }}
+            />
+            {item.label}
+            <span className="sr-only"> — list every record in the period</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

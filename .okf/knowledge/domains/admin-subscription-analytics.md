@@ -2,8 +2,8 @@
 type: domain
 title: Admin Subscription Analytics
 description:
-  Live subscription KPIs, MRR/ARR per currency, timeline, renewals and plan
-  breakdown in the admin portal
+  Live subscription KPIs, MRR/ARR per currency, timeline, renewals, plan and
+  status breakdowns, and modal record drill-downs in the admin portal
 resource: okf://knowledge/domains/admin-subscription-analytics
 tags: [constraint, admin, analytics, subscriptions, revenue, react-query]
 governance: constraint
@@ -26,9 +26,11 @@ status: stable
 ---
 
 `/analytics/subscriptions` (CAF-FE-017, `subscriptions.analytics.read`) reads
-`summary`, `timeline`, `renewals` and `plans` through one allowlisted BFF route
-(`/api/v1/admin/subscriptions/analytics/[report]`, which also serves
-`statuses`). The BFF validates `From`/`To` (inclusive UTC `DateOnly`, both or
+`summary`, `timeline`, `renewals`, `plans` and `statuses` through one
+allowlisted BFF route (`/api/v1/admin/subscriptions/analytics/[report]`),
+which also serves the `subscriptions` and `renewal-records` drill-downs
+(`Metric`/`Status`/`Outcome`, `Cursor`, `Limit` 1–100; backend also requires
+`subscriptions.read`). The BFF validates `From`/`To` (inclusive UTC `DateOnly`, both or
 neither, ordered, at most 366 days), non-empty GUID `PlanId`/`TenantId`/
 `CurrencyId`, exact `OwnerType` (`Stakeholder`|`Tenant`) and the timeline
 `Interval`; it drops other parameters and passes 401/403 through.
@@ -51,10 +53,17 @@ neither, ordered, at most 366 days), non-empty GUID `PlanId`/`TenantId`/
   (`/api/v1/admin/tenants`, `tenants.read`, first 100; soft-deleted tenants
   stay selectable by URL as "Selected tenant") and currencies
   (`/api/v1/reference-data/currencies`, recognized incl. deactivated).
-- Drill-downs go to `/subscriptions` through its own serializer and carry only
-  `plan`, `owner` and `status=Active`; that list has no date, tenant,
-  currency, past-due, cancel-at-period-end or renewal-outcome filter.
+- Drill-downs open one records dialog, never another page. The backend
+  selects records with the reports' predicates, so `totalCount` equals the
+  figure: never filter or count rows in the browser. Bars/points use the
+  bucket's days clamped to the reporting range (`bucketRange`); legends the
+  whole range. Reads are `enabled` only while open, the body is keyed by
+  `drillDownKey` (paging resets per figure), placeholder figures are not
+  selectable, and 403 means record access (`subscriptions.read`) is missing.
+  `/subscriptions` cannot reproduce a figure (current status only, no date,
+  tenant or currency filter), so there is no "view all" link.
 - Errors branch on problem codes (`validation_failed`, `currency_not_found`)
   with a status fallback and show the request and trace ids.
-- The statuses report is not rendered (no status chart in the approved
-  design). Failed reads show error states; no demo fallback exists.
+- The status donut shows backend statuses with semantic colours; cancel at
+  period end is a flag counted under Active, never a status. Failed reads
+  show error states; no demo fallback exists.

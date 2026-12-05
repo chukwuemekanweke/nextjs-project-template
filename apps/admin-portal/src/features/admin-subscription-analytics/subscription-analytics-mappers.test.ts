@@ -2,14 +2,17 @@ import { ApiError } from "@template/api-client";
 import type {
   SubscriptionAnalyticsPlansResponse,
   SubscriptionAnalyticsRenewalsResponse,
+  SubscriptionAnalyticsStatusesResponse,
   SubscriptionAnalyticsSummaryResponse,
   SubscriptionAnalyticsTimelineResponse,
 } from "@template/api-client/admin-subscription-analytics";
 import type { AdminSubscriptionPlanResponse } from "@template/api-client/admin-subscription-plans";
 import type { CurrencyResponse } from "@template/api-client/reference-data";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { SubscriptionAnalyticsDrillDown } from "./subscription-analytics-drilldown";
 import {
   currencyDirectoryById,
+  drillDownFilterLabels,
   mapCurrencyOptions,
   mapPlanOptions,
   mapSubscriptionAnalyticsState,
@@ -183,12 +186,22 @@ const plans: SubscriptionAnalyticsPlansResponse = {
   ],
 };
 
+const statuses: SubscriptionAnalyticsStatusesResponse = {
+  statuses: [
+    { percentage: 70, status: "Active", subscriptionCount: 7 },
+    { percentage: 20, status: "Cancelled", subscriptionCount: 2 },
+    { percentage: 10, status: "Expired", subscriptionCount: 1 },
+    { percentage: 0, status: "Pending", subscriptionCount: 0 },
+  ],
+};
+
 function reads(
   patch: Partial<SubscriptionAnalyticsReads> = {},
 ): SubscriptionAnalyticsReads {
   return {
     plans: ok(plans),
     renewals: ok(renewals),
+    statuses: ok(statuses),
     summary: ok(summary()),
     timeline: ok(timeline),
     ...patch,
@@ -271,7 +284,7 @@ describe("mapSubscriptionAnalyticsState", () => {
       summary: expect.stringContaining("each week"),
     });
     expect(model.renewalPipeline).toBe(
-      "Pending 4 · Awaiting reconciliation 1 · Failed payment attempts 19",
+      "Successful 246 · Failed 13 · Pending 4 · Awaiting reconciliation 1 · Failed payment attempts 19",
     );
   });
 
@@ -830,6 +843,250 @@ describe("filter options", () => {
     expect(selectRevenueCurrency([], "NGN")).toEqual({
       currencyCode: "",
       kind: "none",
+    });
+  });
+});
+
+describe("subscription status distribution", () => {
+  it("shows backend statuses, counts and percentages in semantic colours", () => {
+    const model = ready(mapSubscriptionAnalyticsState(reads(), filters, range));
+    expect(model.statusBreakdown).toMatchObject({
+      segments: [
+        {
+          color: "var(--color-success)",
+          label: "Active",
+          share: "70%",
+          value: 7,
+        },
+        {
+          color: "var(--color-danger)",
+          label: "Cancelled",
+          share: "20%",
+          value: 2,
+        },
+        {
+          color: "var(--color-warning)",
+          label: "Expired",
+          share: "10%",
+          value: 1,
+        },
+      ],
+      state: "ready",
+      summary:
+        "Subscriptions by latest status at the end of the period: Active 7 (70%), Cancelled 2 (20%), Expired 1 (10%).",
+    });
+  });
+
+  it("keeps an unknown backend status, neutral and not selectable", () => {
+    const drill = vi.fn();
+    const model = ready(
+      mapSubscriptionAnalyticsState(
+        reads({
+          statuses: ok({
+            statuses: [
+              { percentage: 100, status: "OnHold", subscriptionCount: 4 },
+            ],
+          }),
+        }),
+        filters,
+        range,
+        new Map(),
+        drill,
+      ),
+    );
+    expect(model.statusBreakdown).toMatchObject({
+      segments: [
+        { color: "var(--color-chart-axis)", label: "On hold", value: 4 },
+      ],
+    });
+    const [segment] =
+      model.statusBreakdown.state === "ready"
+        ? model.statusBreakdown.segments
+        : [];
+    expect(segment?.onSelect).toBeUndefined();
+  });
+
+  it("has its own empty, loading and error states", () => {
+    const empty = ready(
+      mapSubscriptionAnalyticsState(
+        reads({ statuses: ok({ statuses: [] }) }),
+        filters,
+        range,
+      ),
+    );
+    expect(empty.statusBreakdown).toMatchObject({
+      segments: [],
+      summary: "No subscriptions match these filters.",
+    });
+    expect(
+      ready(
+        mapSubscriptionAnalyticsState(
+          reads({ statuses: pending() }),
+          filters,
+          range,
+        ),
+      ).statusBreakdown,
+    ).toEqual({ state: "loading" });
+    expect(
+      ready(
+        mapSubscriptionAnalyticsState(
+          reads({ statuses: failed(apiError(503, "server")) }),
+          filters,
+          range,
+        ),
+      ).statusBreakdown,
+    ).toMatchObject({ state: "error" });
+  });
+});
+
+describe("drill-down wiring", () => {
+  function wired(patch: Partial<SubscriptionAnalyticsReads> = {}) {
+    const opened: SubscriptionAnalyticsDrillDown[] = [];
+    const model = ready(
+      mapSubscriptionAnalyticsState(
+        reads(patch),
+        filters,
+        range,
+        new Map(),
+        (drillDown) => opened.push(drillDown),
+      ),
+    );
+    return { model, opened };
+  }
+
+  it("opens the five count KPIs; MRR, ARR and the renewal rate stay informational", () => {
+    const { model, opened } = wired();
+    for (const item of model.metrics) item.onSelect?.();
+    expect(
+      model.metrics.filter((item) => item.onSelect).map((item) => item.id),
+    ).toEqual(["active", "new", "churned", "past-due", "cancel-at-period-end"]);
+    expect(opened).toEqual(
+      ["Active", "New", "Churned", "PastDue", "CancelAtPeriodEnd"].map(
+        (metric) => ({ kind: "subscriptions", metric, range }),
+      ),
+    );
+    expect(metric(model, "active")?.selectLabel).toBe(
+      "List the active subscriptions",
+    );
+  });
+
+  it("opens a plan segment in the dialog instead of navigating away", () => {
+    const { model, opened } = wired();
+    const segments =
+      model.planBreakdown.state === "ready" ? model.planBreakdown.segments : [];
+    expect(segments[0]?.href).toBeUndefined();
+    segments[0]?.onSelect?.();
+    expect(opened).toEqual([
+      {
+        kind: "subscriptions",
+        metric: "Active",
+        plan: { id: BASIC, name: "Basic" },
+        range,
+      },
+    ]);
+  });
+
+  it("opens a status segment with its backend status", () => {
+    const { model, opened } = wired();
+    const segments =
+      model.statusBreakdown.state === "ready"
+        ? model.statusBreakdown.segments
+        : [];
+    segments[2]?.onSelect?.();
+    expect(opened).toEqual([
+      { kind: "subscriptions", metric: "Status", range, status: "Expired" },
+    ]);
+  });
+
+  it("opens a timeline bucket clamped to the reporting period", () => {
+    const { model, opened } = wired();
+    model.activeSelection?.onSelect?.("26 Oct", 0);
+    model.lifecycleSelection?.onSelectSeries?.("2 Nov", "Churned", 1);
+    model.renewalSelection?.onSelectSeries?.("26 Oct", "Failed", 0);
+    model.activeSelection?.onSelect?.(null, 0);
+    expect(opened).toEqual([
+      {
+        kind: "subscriptions",
+        metric: "Active",
+        period: "26 Oct",
+        range: { end: "2026-11-01", start: "2026-11-01" },
+      },
+      {
+        kind: "subscriptions",
+        metric: "Churned",
+        period: "2 Nov",
+        range: { end: "2026-11-08", start: "2026-11-02" },
+      },
+      {
+        kind: "renewals",
+        outcome: "Failed",
+        period: "26 Oct",
+        range: { end: "2026-11-01", start: "2026-11-01" },
+      },
+    ]);
+  });
+
+  it("opens a legend series across the whole period", () => {
+    const { model, opened } = wired();
+    model.lifecycleSelection?.onSelectLegend?.("New");
+    model.renewalSelection?.onSelectLegend?.("Successful");
+    model.renewalSelection?.onSelectLegend?.("Pending");
+    expect(opened).toEqual([
+      { kind: "subscriptions", metric: "New", range },
+      { kind: "renewals", outcome: "Successful", range },
+    ]);
+  });
+
+  it("never drills into figures still showing a previous query's values", () => {
+    const stale = <T>(data: T): AnalyticsRead<T> => ({
+      ...ok(data),
+      isPlaceholderData: true,
+    });
+    const { model } = wired({
+      plans: stale(plans),
+      statuses: stale(statuses),
+      summary: stale(summary()),
+      timeline: stale(timeline),
+    });
+    expect(model.metrics.some((item) => item.onSelect)).toBe(false);
+    expect(model.activeSelection).toBeUndefined();
+    expect(model.lifecycleSelection).toBeUndefined();
+    expect(model.renewalSelection).toBeUndefined();
+    const planSegments =
+      model.planBreakdown.state === "ready" ? model.planBreakdown.segments : [];
+    expect(planSegments.some((segment) => segment.onSelect)).toBe(false);
+  });
+
+  it("names the inherited filters from their options", () => {
+    expect(
+      drillDownFilterLabels(
+        {
+          ...filters,
+          currency: NGN,
+          owner: "Stakeholder",
+          plan: PRO,
+          tenant: BASIC,
+        },
+        {
+          currencies: {
+            options: [{ label: "NGN · Naira", value: NGN }],
+            state: "ready",
+          },
+          plans: { state: "loading" },
+          tenants: { options: [], state: "ready" },
+        },
+      ),
+    ).toEqual({
+      currency: "NGN · Naira",
+      owner: "User",
+      plan: "Selected",
+      tenant: "Selected",
+    });
+    expect(drillDownFilterLabels(filters, {})).toEqual({
+      currency: undefined,
+      owner: undefined,
+      plan: undefined,
+      tenant: undefined,
     });
   });
 });

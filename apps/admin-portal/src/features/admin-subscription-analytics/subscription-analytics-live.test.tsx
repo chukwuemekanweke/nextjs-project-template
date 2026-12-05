@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /*
  * The live composition with mocked hooks: the URL drives one validated
  * query for every report, filter changes go through `router.replace`, and a
- * failed read shows its error state (never sample data).
+ * failed read shows its error state (never sample data). The records
+ * dialog stays closed, so no drill-down read runs on load.
  */
 
 const hooks = vi.hoisted(() => ({
@@ -13,7 +14,10 @@ const hooks = vi.hoisted(() => ({
   directory: vi.fn(),
   tenants: vi.fn(),
   plans: vi.fn(),
+  renewalRecords: vi.fn(),
   renewals: vi.fn(),
+  statuses: vi.fn(),
+  subscriptions: vi.fn(),
   summary: vi.fn(),
   timeline: vi.fn(),
 }));
@@ -24,7 +28,10 @@ const navigation = vi.hoisted(() => ({
 
 vi.mock("@template/api-react/admin-subscription-analytics", () => ({
   useSubscriptionAnalyticsPlans: hooks.plans,
+  useSubscriptionAnalyticsRenewalRecords: hooks.renewalRecords,
   useSubscriptionAnalyticsRenewals: hooks.renewals,
+  useSubscriptionAnalyticsStatuses: hooks.statuses,
+  useSubscriptionAnalyticsSubscriptions: hooks.subscriptions,
   useSubscriptionAnalyticsSummary: hooks.summary,
   useSubscriptionAnalyticsTimeline: hooks.timeline,
 }));
@@ -43,7 +50,28 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => navigation.params,
 }));
 
+// The real screen, spied on so a test can read the props it was given.
+const screen = vi.hoisted(() => ({ props: vi.fn() }));
+vi.mock("./subscription-analytics-screen", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("./subscription-analytics-screen")>();
+  return {
+    SubscriptionAnalyticsScreen: (
+      props: Parameters<typeof actual.SubscriptionAnalyticsScreen>[0],
+    ) => {
+      screen.props(props);
+      return actual.SubscriptionAnalyticsScreen(props);
+    },
+  };
+});
+
 import { SubscriptionAnalyticsLive } from "./subscription-analytics-live";
+
+/** Renders the composition and returns the props its screen received. */
+function renderScreenProps<T>(): T {
+  renderToStaticMarkup(<SubscriptionAnalyticsLive />);
+  return screen.props.mock.calls.at(-1)![0] as T;
+}
 
 const planId = "5f0c7b9e-2b1a-4d0f-8a6e-0c9e4d1b2a33";
 const currencyId = "8b8f2f8e-3d63-4a0e-9c41-1d0a2f1b9a10";
@@ -72,6 +100,7 @@ beforeEach(() => {
   hooks.tenants.mockReturnValue(settled({ pages: [{ items: [] }] }));
   hooks.plans.mockReturnValue(pending());
   hooks.renewals.mockReturnValue(pending());
+  hooks.statuses.mockReturnValue(pending());
   hooks.summary.mockReturnValue(pending());
   hooks.timeline.mockReturnValue(pending());
 });
@@ -93,6 +122,7 @@ describe("SubscriptionAnalyticsLive", () => {
     expect(hooks.summary).toHaveBeenCalledWith(query);
     expect(hooks.renewals).toHaveBeenCalledWith(query);
     expect(hooks.plans).toHaveBeenCalledWith(query);
+    expect(hooks.statuses).toHaveBeenCalledWith(query);
     expect(hooks.timeline).toHaveBeenCalledWith({
       ...query,
       interval: "Month",
@@ -113,16 +143,12 @@ describe("SubscriptionAnalyticsLive", () => {
   });
 
   it("changes every report through the URL with router.replace", () => {
-    // The composition has no React state, so its element can be read
-    // directly to drive `onFiltersChange`.
-    const element = SubscriptionAnalyticsLive() as {
-      props: {
-        filters: Record<string, unknown>;
-        onFiltersChange: (filters: unknown) => void;
-      };
-    };
-    element.props.onFiltersChange({
-      ...element.props.filters,
+    const props = renderScreenProps<{
+      filters: Record<string, unknown>;
+      onFiltersChange: (filters: unknown) => void;
+    }>();
+    props.onFiltersChange({
+      ...props.filters,
       currency: currencyId,
       interval: "week",
       plan: planId,
@@ -133,8 +159,8 @@ describe("SubscriptionAnalyticsLive", () => {
       { scroll: false },
     );
     navigation.replace.mockClear();
-    element.props.onFiltersChange({
-      ...element.props.filters,
+    props.onFiltersChange({
+      ...props.filters,
       customRange: { end: "2026-01-01", start: "2026-03-01" },
       range: "custom",
     });
@@ -168,10 +194,7 @@ describe("SubscriptionAnalyticsLive", () => {
       isError: true,
     };
     hooks.summary.mockReturnValue(failedSummary);
-    const element = SubscriptionAnalyticsLive() as {
-      props: { onRetry: () => void };
-    };
-    element.props.onRetry();
+    renderScreenProps<{ onRetry: () => void }>().onRetry();
     expect(failedSummary.refetch).toHaveBeenCalledTimes(1);
     expect(
       hooks.directory.mock.results[0]!.value.refetch,
@@ -185,13 +208,35 @@ describe("SubscriptionAnalyticsLive", () => {
     hooks.tenants.mockReturnValue(
       settled({ pages: [{ items: [{ id: tenantId, name: "Acme" }] }] }),
     );
-    const element = SubscriptionAnalyticsLive() as {
-      props: { tenantOptions: unknown };
-    };
+    const props = renderScreenProps<{ tenantOptions: unknown }>();
     expect(hooks.tenants).toHaveBeenCalledWith({ limit: 100 });
-    expect(element.props.tenantOptions).toEqual({
+    expect(props.tenantOptions).toEqual({
       options: [{ label: "Acme", value: tenantId }],
       state: "ready",
     });
+  });
+
+  it("keeps the records dialog closed and its reads idle on load", () => {
+    hooks.summary.mockReturnValue(
+      settled({
+        activeSubscriptions: 3,
+        cancelAtPeriodEndSubscriptions: 0,
+        churnedSubscriptions: 0,
+        failedRenewals: 0,
+        from: "2026-11-01",
+        newSubscriptions: 1,
+        pastDueSubscriptions: 0,
+        renewalSuccessRate: null,
+        revenues: [],
+        successfulRenewals: 0,
+        to: "2026-11-30",
+      }),
+    );
+    const markup = renderToStaticMarkup(<SubscriptionAnalyticsLive />);
+    expect(markup).not.toContain('role="dialog"');
+    expect(hooks.subscriptions).not.toHaveBeenCalled();
+    expect(hooks.renewalRecords).not.toHaveBeenCalled();
+    // The KPI opens the dialog rather than navigating away.
+    expect(markup).toContain("List the active subscriptions");
   });
 });

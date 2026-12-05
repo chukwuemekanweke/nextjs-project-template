@@ -970,9 +970,10 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-031.
 - **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
 - **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-subscription-analytics/` — supplied recurring-revenue, churn, growth, lifecycle, renewal and plan metrics/charts formatted in the reported currency, source-supplied plan/owner/currency options and screen-level states ([DR-136](./discrepancy-register.md#dr-136)). No frontend calculation, route or production source.
-- **Live (CAF-FE-017, backend `2b917ff`):** `subscription-analytics-live.tsx` on the summary, timeline, renewals and plans reports through `/api/v1/admin/subscriptions/analytics/[report]` (`subscriptions.analytics.read`). URL filters: range (7/30/90 days or custom UTC dates, max 366), interval, plan, owner type and currency id. MRR/ARR are shown per currency and never combined; plan percentages and the renewal success rate are the backend's; plans drill down to `/subscriptions` (plan, owner, Active).
-- **Unsupported / missing backend:** Cross-currency totals (by design); status chart (statuses report integrated but not in the approved design); past-due, cancel-at-period-end and renewal-outcome drill-downs (no `/subscriptions` filter)
-- **Gap:** 8 stat tiles, 4 charts.
+- **Live (CAF-FE-017, backend `2b917ff`):** `subscription-analytics-live.tsx` on the summary, timeline, renewals, plans and statuses reports through `/api/v1/admin/subscriptions/analytics/[report]` (`subscriptions.analytics.read`). URL filters: range (7/30/90 days or custom UTC dates, max 366), interval, plan, owner type, tenant and currency id. MRR/ARR are shown per currency and never combined; plan and status percentages and the renewal success rate are the backend's.
+- **Drill-downs:** count KPIs, Active-over-time points, New/Churned and renewal bars and legends, and plan and status segments open one records dialog (`subscription-analytics-drilldown-dialog.tsx`) on the backend `subscriptions` and `renewal-records` drill-downs (also `subscriptions.read`), with inherited filters, cursor paging and links to subscription details.
+- **Unsupported / missing backend:** Cross-currency totals (by design); a "view all" list link (`/subscriptions` has no date, tenant or currency filter).
+- **Gap:** 8 stat tiles, 6 charts.
 - **Depends on:** FE-UI-031
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070)
 

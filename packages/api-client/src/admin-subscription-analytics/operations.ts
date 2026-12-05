@@ -1,9 +1,14 @@
 import type { ApiOperationOptions, ApiTransport } from "../client";
 import {
+  adminSubscriptionAnalyticsDrillDownOperations as drillDownOperations,
   adminSubscriptionAnalyticsOperations as operations,
   type SubscriptionAnalyticsPlansResponse,
   type SubscriptionAnalyticsQuery,
+  type SubscriptionAnalyticsRenewalRecordsQuery,
+  type SubscriptionAnalyticsRenewalRecordsResponse,
   type SubscriptionAnalyticsRenewalsResponse,
+  type SubscriptionAnalyticsSubscriptionsQuery,
+  type SubscriptionAnalyticsSubscriptionsResponse,
   type SubscriptionAnalyticsStatusesResponse,
   type SubscriptionAnalyticsSummaryResponse,
   type SubscriptionAnalyticsTimelineQuery,
@@ -80,4 +85,37 @@ export const getSubscriptionAnalyticsStatuses = (
     ...operations.statuses,
     ...options,
     query: subscriptionAnalyticsQueryParams(query),
+  });
+
+export const listSubscriptionAnalyticsSubscriptions = (
+  client: ApiTransport,
+  query: SubscriptionAnalyticsSubscriptionsQuery,
+  options?: ApiOperationOptions,
+) =>
+  client.request<SubscriptionAnalyticsSubscriptionsResponse>({
+    ...drillDownOperations.subscriptions,
+    ...options,
+    query: {
+      ...subscriptionAnalyticsQueryParams(query),
+      Cursor: query.cursor,
+      Limit: query.limit,
+      Metric: query.metric,
+      Status: query.status,
+    },
+  });
+
+export const listSubscriptionAnalyticsRenewalRecords = (
+  client: ApiTransport,
+  query: SubscriptionAnalyticsRenewalRecordsQuery,
+  options?: ApiOperationOptions,
+) =>
+  client.request<SubscriptionAnalyticsRenewalRecordsResponse>({
+    ...drillDownOperations.renewalRecords,
+    ...options,
+    query: {
+      ...subscriptionAnalyticsQueryParams(query),
+      Cursor: query.cursor,
+      Limit: query.limit,
+      Outcome: query.outcome,
+    },
   });

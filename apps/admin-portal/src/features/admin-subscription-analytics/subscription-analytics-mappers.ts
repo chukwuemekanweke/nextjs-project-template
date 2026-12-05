@@ -1,9 +1,11 @@
 import { isApiError } from "@template/api-client";
 import type {
   SubscriptionAnalyticsDecimal,
+  SubscriptionAnalyticsMetric,
   SubscriptionAnalyticsPlansResponse,
   SubscriptionAnalyticsRenewalsResponse,
   SubscriptionAnalyticsRevenue,
+  SubscriptionAnalyticsStatusesResponse,
   SubscriptionAnalyticsSummaryResponse,
   SubscriptionAnalyticsTimelineBucket,
   SubscriptionAnalyticsTimelineResponse,
@@ -18,6 +20,7 @@ import {
   supportReference,
   withMetricContext,
   type AdminChartData,
+  type AdminChartSelection,
   type AdminDonutData,
   type AdminDonutSegment,
   type AdminMetric,
@@ -30,6 +33,12 @@ import {
   formatMinorAmount,
   minorAmountMetric,
 } from "../admin-analytics-shared/analytics-money";
+import {
+  bucketRange,
+  drillDownStatus,
+  type DrillDownFilterLabels,
+  type SubscriptionAnalyticsDrillDown,
+} from "./subscription-analytics-drilldown";
 import type {
   SubscriptionAnalyticsCurrency,
   SubscriptionAnalyticsFilters,
@@ -58,7 +67,13 @@ export type SubscriptionAnalyticsReads = Readonly<{
   timeline: AnalyticsRead<SubscriptionAnalyticsTimelineResponse>;
   renewals: AnalyticsRead<SubscriptionAnalyticsRenewalsResponse>;
   plans: AnalyticsRead<SubscriptionAnalyticsPlansResponse>;
+  statuses: AnalyticsRead<SubscriptionAnalyticsStatusesResponse>;
 }>;
+
+/** Opens the records dialog for one figure. */
+export type SubscriptionAnalyticsDrill = (
+  drillDown: SubscriptionAnalyticsDrillDown,
+) => void;
 
 export const SUBSCRIPTION_ANALYTICS_PERMISSION = "subscriptions.analytics.read";
 const SUMMARY_PATH = "/api/v1/admin/subscriptions/analytics/summary";
@@ -305,6 +320,7 @@ export function mapSubscriptionAnalyticsState(
   filters: SubscriptionAnalyticsFilters,
   requestedRange: UtcDateRange,
   currencies: ReadonlyMap<string, SubscriptionAnalyticsCurrency> = new Map(),
+  onDrillDown?: SubscriptionAnalyticsDrill,
 ): AnalyticsScreenState<SubscriptionAnalyticsModel> {
   const { summary } = reads;
   if (summary.isPending) return { state: "loading" };
@@ -335,20 +351,45 @@ export function mapSubscriptionAnalyticsState(
   );
   const linkBase = { owner: filters.owner, plan: filters.plan };
   const timeline = mapTimeline(reads.timeline, selection, reportingRange);
+  // A figure opens its records only once it shows the current filters'
+  // values: while a previous query's data is displayed, nothing drills down.
+  const drillFor = <T>(read: AnalyticsRead<T>) =>
+    onDrillDown && read.data && !read.error && !read.isPlaceholderData
+      ? onDrillDown
+      : undefined;
+  const selections = timelineSelections(
+    reads.timeline,
+    reportingRange,
+    drillFor(reads.timeline),
+  );
 
   return {
     data: {
+      activeSelection: selections.active,
       activeTrend: timeline.active,
       currencyRevenues:
         selection.kind === "multiple" && !summary.isPlaceholderData
           ? currencyRevenues(data.revenues, currencies)
           : undefined,
+      lifecycleSelection: selections.lifecycle,
       lifecycleTrend: timeline.lifecycle,
-      metrics: mapMetrics(data, selection, Boolean(summary.isPlaceholderData)),
+      metrics: mapMetrics(
+        data,
+        selection,
+        Boolean(summary.isPlaceholderData),
+        reportingRange,
+        drillFor(summary),
+      ),
       mrrTrend: timeline.mrr,
-      planBreakdown: mapPlans(reads.plans, linkBase),
+      planBreakdown: mapPlans(
+        reads.plans,
+        linkBase,
+        reportingRange,
+        drillFor(reads.plans),
+      ),
       refreshing: Object.values(reads).some((read) => read.isPlaceholderData),
       renewalPipeline: mapRenewalPipeline(reads.renewals),
+      renewalSelection: selections.renewals,
       renewalTrend: timeline.renewals,
       reportedCurrencyCode:
         selection.kind === "single" ? selection.currency.code : "",
@@ -358,6 +399,11 @@ export function mapSubscriptionAnalyticsState(
           : undefined,
       reportingNotice: reportingNotice(reportingRange),
       reportingRange,
+      statusBreakdown: mapStatuses(
+        reads.statuses,
+        reportingRange,
+        drillFor(reads.statuses),
+      ),
       subscriptionsHref: subscriptionsListHref(linkBase),
     },
     state: "ready",
@@ -379,15 +425,33 @@ function mapMetrics(
   summary: SubscriptionAnalyticsSummaryResponse,
   selection: RevenueSelection,
   stale: boolean,
+  range: UtcDateRange,
+  drill: SubscriptionAnalyticsDrill | undefined,
 ): SubscriptionAnalyticsModel["metrics"] {
   const count = (value: number, context: string) =>
     withMetricContext(countMetric(value, "Not reported."), context);
+  // Counts open their records; MRR, ARR and the renewal rate are
+  // informational (a rate has no record set of its own).
+  const records = (
+    metric: SubscriptionAnalyticsMetric,
+    selectLabel: string,
+  ): Pick<
+    SubscriptionAnalyticsModel["metrics"][number],
+    "onSelect" | "selectLabel"
+  > =>
+    drill
+      ? {
+          onSelect: () => drill({ kind: "subscriptions", metric, range }),
+          selectLabel,
+        }
+      : {};
   const revenue = revenueMetrics(summary.revenues, selection, stale);
   return [
     {
       id: "active",
       label: "Active subscriptions",
       metric: count(summary.activeSubscriptions, AT_PERIOD_END),
+      ...records("Active", "List the active subscriptions"),
     },
     { id: "mrr", label: revenue.label("MRR"), metric: revenue.mrr },
     { id: "arr", label: revenue.label("ARR"), metric: revenue.arr },
@@ -400,6 +464,7 @@ function mapMetrics(
       id: "new",
       label: "New",
       metric: count(summary.newSubscriptions, IN_PERIOD),
+      ...records("New", "List the new subscriptions"),
     },
     {
       id: "churned",
@@ -408,16 +473,22 @@ function mapMetrics(
         summary.churnedSubscriptions,
         "Ended without a replacement",
       ),
+      ...records("Churned", "List the churned subscriptions"),
     },
     {
       id: "past-due",
       label: "Past due",
       metric: count(summary.pastDueSubscriptions, AT_PERIOD_END),
+      ...records("PastDue", "List the past-due subscriptions"),
     },
     {
       id: "cancel-at-period-end",
       label: "Cancel at period end",
       metric: count(summary.cancelAtPeriodEndSubscriptions, AT_PERIOD_END),
+      ...records(
+        "CancelAtPeriodEnd",
+        "List the subscriptions scheduled for cancellation",
+      ),
     },
   ];
 }
@@ -678,7 +749,7 @@ function mapRenewalPipeline(
     return "Pending renewal counts could not be loaded.";
   }
   const data = read.data;
-  return `Pending ${grouped(data.pendingRenewals)} · Awaiting reconciliation ${grouped(data.awaitingReconciliationRenewals)} · Failed payment attempts ${grouped(data.failedPaymentAttempts)}`;
+  return `Successful ${grouped(data.successfulRenewals)} · Failed ${grouped(data.failedRenewals)} · Pending ${grouped(data.pendingRenewals)} · Awaiting reconciliation ${grouped(data.awaitingReconciliationRenewals)} · Failed payment attempts ${grouped(data.failedPaymentAttempts)}`;
 }
 
 const PLAN_SERIES = [
@@ -688,19 +759,35 @@ const PLAN_SERIES = [
 function mapPlans(
   read: AnalyticsRead<SubscriptionAnalyticsPlansResponse>,
   linkBase: Readonly<{ owner: string; plan: string }>,
+  range: UtcDateRange,
+  drill: SubscriptionAnalyticsDrill | undefined,
 ): AdminDonutData {
   const failure = readFailure(read, "The plan breakdown");
   if (failure) return failure;
   const segments = (read.data?.plans ?? [])
     .filter((row) => row.subscriptionCount > 0)
     .map((row, index): AdminDonutSegment => ({
-      // The list shows current status; this links current active subscriptions.
-      href: subscriptionsListHref({
-        owner: linkBase.owner,
-        plan: row.planId,
-        status: "Active",
-      }),
-      hrefLabel: `current active ${row.planName} subscriptions`,
+      ...(drill
+        ? {
+            // The records behind the segment: active at the end of the period.
+            onSelect: () =>
+              drill({
+                kind: "subscriptions",
+                metric: "Active",
+                plan: { id: row.planId, name: row.planName },
+                range,
+              }),
+            selectLabel: `list active ${row.planName} subscriptions`,
+          }
+        : {
+            // Without the dialog, the list's current active subscriptions.
+            href: subscriptionsListHref({
+              owner: linkBase.owner,
+              plan: row.planId,
+              status: "Active",
+            }),
+            hrefLabel: `current active ${row.planName} subscriptions`,
+          }),
       label: row.planName,
       series: PLAN_SERIES[index % PLAN_SERIES.length]!,
       share: percentText(row.percentage) ?? undefined,
@@ -717,6 +804,187 @@ function mapPlans(
           )
           .join(", ")}.`
       : "No active subscriptions at the end of this period.",
+  };
+}
+
+/**
+ * Semantic colours for the backend's lifecycle statuses; a status this
+ * screen does not know keeps a neutral colour and its backend name.
+ */
+const STATUS_COLORS: Readonly<Record<string, string>> = {
+  Active: "var(--color-success)",
+  Cancelled: "var(--color-danger)",
+  Expired: "var(--color-warning)",
+  Pending: "var(--color-chart-2)",
+  Scheduled: "var(--color-info)",
+};
+const UNKNOWN_STATUS_COLOR = "var(--color-chart-axis)";
+
+/**
+ * Latest lifecycle status at the end of the period of every filtered
+ * subscription, ended ones included. Counts and percentages are the
+ * backend's; cancellation at period end is a flag, not a status, so those
+ * subscriptions are counted under Active.
+ */
+function mapStatuses(
+  read: AnalyticsRead<SubscriptionAnalyticsStatusesResponse>,
+  range: UtcDateRange,
+  drill: SubscriptionAnalyticsDrill | undefined,
+): AdminDonutData {
+  const failure = readFailure(read, "The status distribution");
+  if (failure) return failure;
+  const segments = (read.data?.statuses ?? [])
+    .filter((row) => row.subscriptionCount > 0)
+    .map((row, index): AdminDonutSegment => {
+      const status = drillDownStatus(row.status);
+      return {
+        color: STATUS_COLORS[row.status] ?? UNKNOWN_STATUS_COLOR,
+        label: statusLabel(row.status),
+        series: PLAN_SERIES[index % PLAN_SERIES.length]!,
+        share: percentText(row.percentage) ?? undefined,
+        value: row.subscriptionCount,
+        ...(drill && status
+          ? {
+              onSelect: () =>
+                drill({
+                  kind: "subscriptions",
+                  metric: "Status",
+                  range,
+                  status,
+                }),
+              selectLabel: `list ${status.toLowerCase()} subscriptions`,
+            }
+          : {}),
+      };
+    });
+  return {
+    segments,
+    state: "ready",
+    summary: segments.length
+      ? `Subscriptions by latest status at the end of the period: ${segments
+          .map(
+            (segment) =>
+              `${segment.label} ${grouped(segment.value)}${segment.share ? ` (${segment.share})` : ""}`,
+          )
+          .join(", ")}.`
+      : "No subscriptions match these filters.",
+  };
+}
+
+/** "Active", or a backend status split into words ("PendingPayment" → "Pending payment"). */
+function statusLabel(status: string): string {
+  const words = status.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1).toLowerCase()}`;
+}
+
+type TimelineSelections = Readonly<{
+  active?: AdminChartSelection;
+  lifecycle?: AdminChartSelection;
+  renewals?: AdminChartSelection;
+}>;
+
+/**
+ * Timeline drill-downs. A point or bar opens the records of its own bucket
+ * (clamped to the reporting period, as the backend counts it); a legend
+ * entry opens the series across the whole period.
+ */
+function timelineSelections(
+  read: AnalyticsRead<SubscriptionAnalyticsTimelineResponse>,
+  range: UtcDateRange,
+  drill: SubscriptionAnalyticsDrill | undefined,
+): TimelineSelections {
+  const buckets = read.data?.buckets ?? [];
+  if (!drill || buckets.length === 0) return {};
+  const interval = read.data?.interval ?? "Day";
+  const bucketAt = (index: number) => {
+    const bucket = buckets[index];
+    return bucket
+      ? {
+          period: periodLabel(bucket, interval),
+          range: bucketRange(bucket, range),
+        }
+      : undefined;
+  };
+  return {
+    active: {
+      hint: "Select a point to list the subscriptions active at its end",
+      label: "Active subscriptions by period",
+      onSelect: (category, index) => {
+        const bucket = category === null ? undefined : bucketAt(index);
+        if (bucket)
+          drill({ kind: "subscriptions", metric: "Active", ...bucket });
+      },
+      selected: null,
+    },
+    lifecycle: {
+      hint: "Select a bar to list its subscriptions",
+      label: "New and churned subscriptions by period",
+      onSelectLegend: (series) => {
+        const metric = lifecycleMetric(series);
+        if (metric) drill({ kind: "subscriptions", metric, range });
+      },
+      onSelectSeries: (_category, series, index) => {
+        const metric = lifecycleMetric(series);
+        const bucket = bucketAt(index);
+        if (metric && bucket)
+          drill({ kind: "subscriptions", metric, ...bucket });
+      },
+      selected: null,
+    },
+    renewals: {
+      hint: "Select a bar to list its renewals",
+      label: "Renewals by period",
+      onSelectLegend: (series) => {
+        const outcome = renewalOutcome(series);
+        if (outcome) drill({ kind: "renewals", outcome, range });
+      },
+      onSelectSeries: (_category, series, index) => {
+        const outcome = renewalOutcome(series);
+        const bucket = bucketAt(index);
+        if (outcome && bucket) drill({ kind: "renewals", outcome, ...bucket });
+      },
+      selected: null,
+    },
+  };
+}
+
+function lifecycleMetric(series: string): "New" | "Churned" | undefined {
+  return series === "New" || series === "Churned" ? series : undefined;
+}
+
+function renewalOutcome(series: string): "Successful" | "Failed" | undefined {
+  return series === "Successful" || series === "Failed" ? series : undefined;
+}
+
+type FilterOptions = Readonly<{
+  plans?: AdminOptionsState;
+  tenants?: AdminOptionsState;
+  currencies?: AdminOptionsState;
+}>;
+
+const OWNER_LABELS: Readonly<Record<string, string>> = {
+  Stakeholder: "User",
+  Tenant: "Tenant",
+};
+
+/** Display names of the active dashboard filters, for the records dialog. */
+export function drillDownFilterLabels(
+  filters: SubscriptionAnalyticsFilters,
+  options: FilterOptions,
+): DrillDownFilterLabels {
+  const label = (state: AdminOptionsState | undefined, value: string) => {
+    if (!value) return undefined;
+    const found =
+      state?.state === "ready"
+        ? state.options.find((option) => option.value === value)?.label
+        : undefined;
+    return found ?? "Selected";
+  };
+  return {
+    currency: label(options.currencies, filters.currency),
+    owner: filters.owner ? OWNER_LABELS[filters.owner] : undefined,
+    plan: label(options.plans, filters.plan),
+    tenant: label(options.tenants, filters.tenant),
   };
 }
 

@@ -5,7 +5,9 @@ import { render } from "vitest-browser-react";
 import type { AdminListState } from "./admin-read-state";
 import { AdminListPager, AdminListTable } from "./admin-states";
 import { AdminChartSection } from "./chart-section";
+import { AdminDonutChart } from "./donut-chart";
 import { AdminRangeFilter } from "./filter-bar";
+import { AdminKpiCard } from "./kpi-card";
 import type { AdminReportingRange } from "./utc-range";
 import { AdminListCard } from "./list-detail";
 
@@ -150,6 +152,136 @@ describe("admin chart period selection", () => {
     await userEvent.keyboard(" ");
     expect(onSelect).toHaveBeenLastCalledWith(null);
     await expect.element(tue).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("admin chart series and legend selection", () => {
+  it("selects one series in one period, or one series across the chart", async () => {
+    const onSelectSeries = vi.fn();
+    const onSelectLegend = vi.fn();
+    const screen = await render(
+      <AdminChartSection
+        data={{
+          categories: ["Mon", "Tue"],
+          series: [
+            { label: "New", series: 1, values: [3, 5] },
+            { label: "Churned", series: 2, values: [1, null] },
+          ],
+          state: "ready",
+          summary: "New and churned by day.",
+        }}
+        kind="bars"
+        selection={{
+          hint: "Select a bar",
+          label: "Lifecycle",
+          onSelectLegend,
+          onSelectSeries,
+          selected: null,
+        }}
+        title="New vs churned"
+      />,
+    );
+    const churnedMon = screen.getByRole("button", { name: "Mon, Churned: 1" });
+    await churnedMon.click();
+    expect(onSelectSeries).toHaveBeenLastCalledWith("Mon", "Churned", 0);
+    // Series targets are actions, not toggles.
+    await expect.element(churnedMon).not.toHaveAttribute("aria-pressed");
+    // One tab stop; arrows move through every bar in reading order.
+    await userEvent.keyboard("{ArrowRight}");
+    const newTue = screen.getByRole("button", { name: "Tue, New: 5" });
+    await expect.element(newTue).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(onSelectSeries).toHaveBeenLastCalledWith("Tue", "New", 1);
+    await expect
+      .element(
+        screen.getByRole("button", { name: "Tue, Churned: not reported" }),
+      )
+      .toBeInTheDocument();
+
+    await screen
+      .getByRole("button", {
+        name: "Churned — list every record in the period",
+      })
+      .click();
+    expect(onSelectLegend).toHaveBeenCalledWith("Churned");
+  });
+});
+
+describe("selectable figures", () => {
+  it("opens a KPI's records from anywhere on a ready card", async () => {
+    const onSelect = vi.fn();
+    const screen = await render(
+      <AdminKpiCard
+        label="Past due"
+        metric={{ state: "ready", value: "4" }}
+        onSelect={onSelect}
+        selectLabel="List the past-due subscriptions"
+      />,
+    );
+    const button = screen.getByRole("button", {
+      name: "Past due — List the past-due subscriptions",
+    });
+    await expect.element(button).toBeVisible();
+    // The heading stays a heading; the button's hit area covers the card.
+    await expect
+      .element(screen.getByRole("heading", { name: /Past due/ }))
+      .toBeVisible();
+    // A pointer on the value lands on the stretched button.
+    const value = screen.getByText("4").element().getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      value.left + value.width / 2,
+      value.top + value.height / 2,
+    );
+    expect(hit).toBe(button.element());
+    await button.click();
+    expect(onSelect).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a KPI inert until its figure is ready", async () => {
+    const screen = await render(
+      <AdminKpiCard
+        label="Past due"
+        metric={{ state: "loading" }}
+        onSelect={() => undefined}
+      />,
+    );
+    await expect.element(screen.getByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("opens a donut segment from its legend entry with a semantic colour", async () => {
+    const onSelect = vi.fn();
+    const screen = await render(
+      <AdminDonutChart
+        centerLabel="subscriptions"
+        data={{
+          segments: [
+            {
+              color: "var(--color-danger)",
+              label: "Cancelled",
+              onSelect,
+              selectLabel: "list cancelled subscriptions",
+              series: 1,
+              share: "25%",
+              value: 2,
+            },
+            { label: "Active", series: 2, share: "75%", value: 6 },
+          ],
+          state: "ready",
+          summary: "Cancelled 2, Active 6.",
+        }}
+        title="Subscription status distribution"
+      />,
+    );
+    await screen
+      .getByRole("button", {
+        name: "Cancelled · 2 — list cancelled subscriptions",
+      })
+      .click();
+    expect(onSelect).toHaveBeenCalledOnce();
+    await expect.element(screen.getByText("8", { exact: true })).toBeVisible();
+    expect(
+      screen.container.querySelectorAll("[data-donut-select]"),
+    ).toHaveLength(1);
   });
 });
 

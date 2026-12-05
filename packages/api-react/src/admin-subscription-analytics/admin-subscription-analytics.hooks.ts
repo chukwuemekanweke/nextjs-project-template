@@ -2,12 +2,17 @@
 
 import type {
   SubscriptionAnalyticsQuery,
+  SubscriptionAnalyticsRenewalRecordsQuery,
+  SubscriptionAnalyticsSubscriptionsQuery,
   SubscriptionAnalyticsTimelineQuery,
 } from "@template/api-client/admin-subscription-analytics";
 import { useQuery } from "@tanstack/react-query";
 import { useApiClient } from "../query-client/api-provider";
 import {
+  type SubscriptionAnalyticsDrillDownOptions,
   subscriptionAnalyticsPlansQueryOptions,
+  subscriptionAnalyticsRenewalRecordsQueryOptions,
+  subscriptionAnalyticsSubscriptionsQueryOptions,
   subscriptionAnalyticsRenewalsQueryOptions,
   subscriptionAnalyticsStatusesQueryOptions,
   subscriptionAnalyticsSummaryQueryOptions,
@@ -61,5 +66,31 @@ export const useSubscriptionAnalyticsStatuses = (
     subscriptionAnalyticsStatusesQueryOptions(
       useApiClient().adminSubscriptionAnalytics,
       query,
+    ),
+  );
+
+/** The subscriptions behind one figure; pass `enabled: false` while closed. */
+export const useSubscriptionAnalyticsSubscriptions = (
+  query: SubscriptionAnalyticsSubscriptionsQuery,
+  options?: SubscriptionAnalyticsDrillDownOptions,
+) =>
+  useQuery(
+    subscriptionAnalyticsSubscriptionsQueryOptions(
+      useApiClient().adminSubscriptionAnalytics,
+      query,
+      options,
+    ),
+  );
+
+/** The renewal events behind a renewal count; pass `enabled: false` while closed. */
+export const useSubscriptionAnalyticsRenewalRecords = (
+  query: SubscriptionAnalyticsRenewalRecordsQuery,
+  options?: SubscriptionAnalyticsDrillDownOptions,
+) =>
+  useQuery(
+    subscriptionAnalyticsRenewalRecordsQueryOptions(
+      useApiClient().adminSubscriptionAnalytics,
+      query,
+      options,
     ),
   );

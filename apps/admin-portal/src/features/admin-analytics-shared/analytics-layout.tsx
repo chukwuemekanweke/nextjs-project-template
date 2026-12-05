@@ -84,6 +84,10 @@ export type AnalyticsMetric = Readonly<{
   label: string;
   metric: AdminMetric;
   icon?: ReactNode;
+  /** Opens the records behind the figure (drill-down). */
+  onSelect?: () => void;
+  /** Accessible purpose of `onSelect`. */
+  selectLabel?: string;
 }>;
 
 export type AnalyticsChart = Readonly<{
@@ -172,6 +176,8 @@ export function AnalyticsScreenLayout({
               key={item.id}
               label={item.label}
               metric={item.metric}
+              onSelect={item.onSelect}
+              selectLabel={item.selectLabel}
             />
           ))}
         </AdminKpiGrid>
