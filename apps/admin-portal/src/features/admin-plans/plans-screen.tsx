@@ -704,6 +704,8 @@ export function PlanEditor({
 /**
  * Puts a rejected save's problems on the form: backend validation on its
  * fields, a duplicate code on Code, an unknown currency on Currency.
+ * Branches on the problem `code`; the status is the fallback for a missing
+ * or unknown code, so a concurrency conflict is never shown as a duplicate.
  * Returns a general message when something could not be placed on a field.
  */
 function reportFailure(
@@ -713,21 +715,28 @@ function reportFailure(
   setError: Parameters<typeof applyBackendValidation<PlanFormValues>>[1],
 ): string | null {
   if (!isApiError(error)) return null;
-  if (mode === "create" && error.status === 409) {
+  const code = error.code;
+  const known = (expected: string, status: number) =>
+    code === expected ||
+    ((!code || isGenericCode(code)) && error.status === status);
+  if (code === "concurrency_conflict") {
+    return "This plan was changed by someone else. Close the editor and reload the plans.";
+  }
+  if (mode === "create" && known("subscription_plan_code_conflict", 409)) {
     setError("code", {
       message: "A plan with this code already exists. Choose another code.",
       type: "server",
     });
     return null;
   }
-  if (mode === "create" && error.status === 422) {
+  if (mode === "create" && known("currency_not_found", 422)) {
     setError("currencyId", {
       message: "This currency isn't available for plans.",
       type: "server",
     });
     return null;
   }
-  if (mode === "edit" && error.status === 404) {
+  if (mode === "edit" && known("subscription_plan_not_found", 404)) {
     return "This plan no longer exists. Close the editor and reload the plans.";
   }
   if (Object.keys(error.validationErrors).length === 0) return null;
@@ -740,4 +749,9 @@ function reportFailure(
   return general.length > 0
     ? `The plan was not saved: ${general.join(" ")}`
     : "The plan was not saved. Correct the highlighted fields.";
+}
+
+/** The backend's generic code for a status, carrying no specific cause. */
+function isGenericCode(code: string): boolean {
+  return ["conflict", "not_found", "unprocessable_entity"].includes(code);
 }

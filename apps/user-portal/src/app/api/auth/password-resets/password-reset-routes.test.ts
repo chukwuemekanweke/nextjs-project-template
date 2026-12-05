@@ -159,7 +159,7 @@ describe("password-reset completion BFF", () => {
 
   it("keeps the backend's combined invalid-code problem", async () => {
     mocks.completePasswordReset.mockRejectedValue(
-      backendError(400, { title: "Invalid OTP" }),
+      backendError(400, { code: "invalid_otp", title: "Invalid OTP" }),
     );
 
     const response = await completeReset(
@@ -168,7 +168,9 @@ describe("password-reset completion BFF", () => {
     const payload = await response.json();
 
     expect(response.status).toBe(400);
-    expect(payload.errors).toEqual({});
+    expect(payload.code).toBe("invalid_otp");
+    // A problem without field errors carries no `errors` member.
+    expect(payload).not.toHaveProperty("errors");
     expect(JSON.stringify(payload)).not.toContain("012345");
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
@@ -185,6 +187,7 @@ describe("password-reset completion BFF", () => {
 
     expect(response.status).toBe(400);
     expect(payload).not.toHaveProperty("errors");
+    expect(payload.code).toBe("invalid_otp");
     expect(JSON.stringify(payload)).not.toMatch(/not found|no account/i);
   });
 

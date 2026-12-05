@@ -300,13 +300,17 @@ contracts. The matching `@template/api-react` modules hold the hooks.
   `/subscriptions/{subscriptionId}?allocation=created|replayed`. A `403`
   from the tenant directory hides the list's Allocate action and shows the
   forbidden page; a `403` from user search still allows tenant allocations.
-  Allocation failures carry no stable codes, so `404`, `409` and `422` copy
-  names every cause the status covers.
+  Allocation failures carry stable problem codes
+  (`subscription_plan_not_found`, `billing_account_owner_not_found`,
+  `subscription_plan_inactive`, `owner_tenant_mismatch`,
+  `subscription_entitlement_conflict`, `idempotency_key_reused`), each with its
+  own copy; the `404`, `409` and `422` status copy, naming every cause the
+  status covers, remains the fallback for unknown codes.
 - **Still demo.** The invoice routes (BE-DS-007).
 
 ## Known backend gaps and limitations
 
-- Both `409` cases (idempotency-key reuse with a different payload, and an entitlement conflict) are plain Problem Details without a stable `code`, so the UI shows one combined conflict message.
+- Purchase conflicts now carry stable codes (`idempotency_key_reused`, `subscription_entitlement_conflict`), and checkout shows a message for each; the combined `409` message remains the fallback for an unknown code. `422` (`subscription_plan_inactive`, `owner_tenant_mismatch`) is a definitive rejection that discards the attempt.
 - There is no customer plan-change endpoint (upgrade, downgrade, proration), so the Billing page offers no "Upgrade plan" action. Adding one requires a backend operation that changes the plan of the current entitlement; the frontend must not emulate it with a second purchase.
 - Plans expose no tier label or recommendation flag, so cards show neither. The frontend still accepts the legacy single `price`/`billingInterval` plan shape alongside `prices`.
 - `GET /subscriptions/current` returns `404` once a subscription is cancelled or expired, so the Billing page cannot show the ended plan; billing history remains the record of past subscriptions.

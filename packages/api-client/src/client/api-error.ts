@@ -26,6 +26,7 @@ export interface ApiErrorOptions {
   correlationId?: string;
   detail?: string;
   extensions?: Readonly<Record<string, unknown>>;
+  flowId?: string;
   instance?: string;
   kind: ApiErrorKind;
   method?: string;
@@ -40,11 +41,20 @@ export interface ApiErrorOptions {
   validationErrors?: ValidationErrors;
 }
 
+/**
+ * A failed API call. Backend errors follow the RFC 9457 problem contract:
+ * branch on `code` (stable, additive) with a fallback on `status`/`kind`,
+ * never on `title`, `detail` or validation messages. `correlationId` is the
+ * backend request id (audit rows, logs) and `traceId` the optional W3C trace
+ * id; both are safe to show in support-facing UI. `flowId` is the business
+ * journey id echoed from `X-Flow-Id`.
+ */
 export class ApiError extends Error {
   readonly code: string | undefined;
   readonly correlationId: string | undefined;
   readonly detail: string | undefined;
   readonly extensions: Readonly<Record<string, unknown>>;
+  readonly flowId: string | undefined;
   readonly instance: string | undefined;
   readonly kind: ApiErrorKind;
   readonly method: string | undefined;
@@ -67,6 +77,7 @@ export class ApiError extends Error {
     this.correlationId = options.correlationId;
     this.detail = options.detail;
     this.extensions = options.extensions ?? {};
+    this.flowId = options.flowId;
     this.instance = options.instance;
     this.kind = options.kind;
     this.method = options.method;

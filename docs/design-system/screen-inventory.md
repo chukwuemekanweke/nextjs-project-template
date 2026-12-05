@@ -125,7 +125,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 | [`ADM-ROLE-EDIT`](#adm-role-edit)                           | Role editor                                  | page           | admin-portal | `/roles/[roleId], /roles/new`                          | `/roles/[roleId] and /roles/new`                | Implemented  | D           | Missing      | P3       | FE-UI-025 |
 | [`ADM-ROLES`](#adm-roles)                                   | Roles and permissions                        | page           | admin-portal | `/roles`                                               | `/roles`                                        | Implemented  | D           | Missing      | P3       | FE-UI-025 |
 | [`ADM-STEP-UP`](#adm-step-up)                               | Step-up MFA confirmation dialog              | overlay        | admin-portal | —                                                      | `(dialog on sensitive admin actions)`           | Partial      | D           | Missing      | P3       | FE-UI-024 |
-| [`ADM-SUBSCRIPTION-ANALYTICS`](#adm-subscription-analytics) | Subscription analytics                       | page           | admin-portal | `/analytics/subscriptions`                             | `/analytics/subscriptions`                      | Implemented  | D           | Missing      | P3       | FE-UI-031 |
+| [`ADM-SUBSCRIPTION-ANALYTICS`](#adm-subscription-analytics) | Subscription analytics                       | page           | admin-portal | `/analytics/subscriptions`                             | `/analytics/subscriptions`                      | Implemented  | D           | Existing     | P3       | FE-UI-031 |
 | [`ADM-SUBSCRIPTION-DETAIL`](#adm-subscription-detail)       | Subscription detail                          | page           | admin-portal | `/subscriptions/[subscriptionId]`                      | `/subscriptions/[subscriptionId]`               | Implemented  | D           | Missing      | P3       | FE-UI-026 |
 | [`ADM-SUBSCRIPTIONS`](#adm-subscriptions)                   | Subscriptions                                | page           | admin-portal | `/subscriptions`                                       | `/subscriptions`                                | Implemented  | D           | Missing      | P3       | FE-UI-026 |
 | [`ADM-SYSTEM-HEALTH`](#adm-system-health)                   | System health                                | page           | admin-portal | `/system-health`                                       | `/system-health`                                | Implemented  | D           | Missing      | P3       | FE-UI-030 |
@@ -695,7 +695,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
 - **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-active-user-analytics/` — live DAU/WAU/MAU and stickiness metrics, daily chart with selected-day drill-down, URL-backed preset/custom UTC ranges, and a paged active-user table. Deterministic fixtures remain test/preview-only.
 - **Unsupported / missing backend:** Previous-day DAU comparison is not reported and is shown as unavailable.
-- **Gap:** None for CAF-FE-011; payment and subscription analytics remain under GAP-017-010.
+- **Gap:** None for CAF-FE-011; GAP-017-010 is resolved (payment and subscription analytics are live).
 - **Depends on:** Backend revision `50834bb` or compatible active-user analytics contracts.
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070)
 
@@ -967,10 +967,11 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Subscription analytics** — page; target `admin-portal`; auth: admin (subscriptions.analytics.read).
 
 - **Artboards:** `AdminSubscriptionAnalytics` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-031.
+- **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-031.
 - **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
 - **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-subscription-analytics/` — supplied recurring-revenue, churn, growth, lifecycle, renewal and plan metrics/charts formatted in the reported currency, source-supplied plan/owner/currency options and screen-level states ([DR-136](./discrepancy-register.md#dr-136)). No frontend calculation, route or production source.
-- **Unsupported / missing backend:** MRR/ARR, churn, renewal aggregates
+- **Live (CAF-FE-017, backend `2b917ff`):** `subscription-analytics-live.tsx` on the summary, timeline, renewals and plans reports through `/api/v1/admin/subscriptions/analytics/[report]` (`subscriptions.analytics.read`). URL filters: range (7/30/90 days or custom UTC dates, max 366), interval, plan, owner type and currency id. MRR/ARR are shown per currency and never combined; plan percentages and the renewal success rate are the backend's; plans drill down to `/subscriptions` (plan, owner, Active).
+- **Unsupported / missing backend:** Cross-currency totals (by design); status chart (statuses report integrated but not in the approved design); past-due, cancel-at-period-end and renewal-outcome drill-downs (no `/subscriptions` filter)
 - **Gap:** 8 stat tiles, 4 charts.
 - **Depends on:** FE-UI-031
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070)

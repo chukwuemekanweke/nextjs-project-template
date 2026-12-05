@@ -78,8 +78,10 @@ protected-route/refresh decision; rejected sessions are logged out best-effort
 and never persisted. Backend authorization is still authoritative.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
-after a 401 whose response represents session authentication failure. Expected
-domain-level 401 responses, including `invalid_two_factor_code`, must bypass
+after a 401 whose response represents session authentication failure: code
+`authentication_required` or `invalid_access_token`, or no code at all
+(`isSessionAuthenticationFailure`). Expected domain-level 401 responses,
+including `invalid_two_factor_code` and `mfa_verification_failed`, must bypass
 refresh and expiration so the initiating workflow remains retryable. The
 transport clones retryable Request objects, coordinates one active refresh,
 records a session version so concurrent requests reuse a completed refresh,

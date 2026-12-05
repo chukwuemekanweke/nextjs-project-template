@@ -21,6 +21,10 @@ import {
   type AdminPaymentAnalyticsClient,
 } from "./admin-payment-analytics";
 import {
+  createAdminSubscriptionAnalyticsClient,
+  type AdminSubscriptionAnalyticsClient,
+} from "./admin-subscription-analytics";
+import {
   createAdminSubscriptionPlansClient,
   type AdminSubscriptionPlansClient,
 } from "./admin-subscription-plans";
@@ -53,6 +57,7 @@ export interface ApiClient extends ApiTransport {
   readonly adminSubscriptionPlans: AdminSubscriptionPlansClient;
   readonly adminTenants: AdminTenantsClient;
   readonly adminPaymentAnalytics: AdminPaymentAnalyticsClient;
+  readonly adminSubscriptionAnalytics: AdminSubscriptionAnalyticsClient;
   readonly adminActiveUserAnalytics: AdminActiveUserAnalyticsClient;
   readonly adminRegistrationAnalytics: AdminRegistrationAnalyticsClient;
   readonly adminKyc: AdminKycClient;
@@ -82,6 +87,8 @@ export function createApiClientWithTransport(
     adminSubscriptionPlans: createAdminSubscriptionPlansClient(transport),
     adminTenants: createAdminTenantsClient(transport),
     adminPaymentAnalytics: createAdminPaymentAnalyticsClient(transport),
+    adminSubscriptionAnalytics:
+      createAdminSubscriptionAnalyticsClient(transport),
     adminActiveUserAnalytics: createAdminActiveUserAnalyticsClient(transport),
     adminRegistrationAnalytics:
       createAdminRegistrationAnalyticsClient(transport),

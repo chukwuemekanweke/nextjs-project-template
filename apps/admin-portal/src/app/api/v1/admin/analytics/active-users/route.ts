@@ -1,4 +1,4 @@
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, invalidRequestProblem } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 
 export async function GET(request: Request) {
@@ -11,10 +11,7 @@ export async function GET(request: Request) {
       (to !== null && !isIsoDate(to)) ||
       (from !== null && to !== null && from > to)
     ) {
-      return Response.json(
-        { status: 400, title: "A valid UTC reporting range is required." },
-        { status: 400 },
-      );
+      return invalidRequestProblem("A valid UTC reporting range is required.");
     }
     return Response.json(
       await (

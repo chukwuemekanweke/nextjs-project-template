@@ -1,14 +1,14 @@
-import { isApiError } from "@template/api-client";
 import type {
   RegisteredUserPage,
   RegistrationAnalyticsResponse,
 } from "@template/api-client/admin-registration-analytics";
 import {
-  countMetric,
-  forbiddenDetailsFromError,
   type AdminChartData,
   type AdminListState,
   type AdminMetric,
+  countMetric,
+  forbiddenDetailsFromError,
+  readErrorMessage,
 } from "@/components/admin-patterns";
 import type {
   RegistrationAnalyticsModel,
@@ -146,9 +146,7 @@ export function mapRegisteredUsers(
   }
   if (error || !response) {
     return {
-      message: isApiError(error)
-        ? error.safeMessage
-        : "Registered users could not be loaded.",
+      message: readErrorMessage(error, "Registered users could not be loaded."),
       state: "error",
     };
   }

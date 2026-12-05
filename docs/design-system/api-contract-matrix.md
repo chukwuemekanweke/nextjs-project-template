@@ -38,9 +38,9 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Inventory screens mapped                                        | **62 / 62**                                                                                                           |
 | Actions                                                         | **225** (217 on screens + 8 shared; 15 use `sharedActionRef`)                                                         |
-| Actions by classification                                       | live 103 · mock-preview-only 50 · local-static 37 · unavailable 33 · partial 1 · unverified 1                         |
-| Actions by backend capability                                   | verified-existing 79 · verified-existing-not-integrated 45 · not-required 45 · missing 28 · integrated 21 · partial 7 |
-| Screens by overall classification                               | live 29 · mock-preview-only 20 · local-static 10 · partial 3                                                          |
+| Actions by classification                                       | live 111 · mock-preview-only 42 · local-static 37 · unavailable 32 · partial 2 · unverified 1                         |
+| Actions by backend capability                                   | verified-existing 79 · not-required 46 · verified-existing-not-integrated 37 · integrated 29 · missing 27 · partial 7 |
+| Screens by overall classification                               | live 31 · mock-preview-only 18 · local-static 10 · partial 3                                                          |
 | Backend endpoints at `1fcad50`                                  | 100 (95 non-webhook + 5 provider webhooks)                                                                            |
 | Non-webhook backend endpoints referenced by at least one action | **95 / 95**                                                                                                           |
 | Frontend `api-client` operations                                | 48; all 48 match a backend method and path                                                                            |
@@ -126,7 +126,7 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | `ADM-ROLES`                  | admin-portal  | /roles (proposed)                            | mock-preview-only |       1 | mock-preview-only 1                                | 014                |
 | `ADM-SIGN-IN`                | admin-portal  | /sign-in                                     | live              |       4 | live 3, unverified 1                               | 004, 022           |
 | `ADM-STEP-UP`                | admin-portal  | dialog (proposed)                            | mock-preview-only |       2 | unavailable 1, local-static 1                      | 002, 003           |
-| `ADM-SUBSCRIPTION-ANALYTICS` | admin-portal  | /analytics/subscriptions (proposed)          | mock-preview-only |       6 | mock-preview-only 6                                | 010                |
+| `ADM-SUBSCRIPTION-ANALYTICS` | admin-portal  | /analytics/subscriptions                     | live              |       6 | live 5, partial 1                                  | —                  |
 | `ADM-SUBSCRIPTION-DETAIL`    | admin-portal  | /subscriptions/[subscriptionId]              | live              |       4 | live 4                                             | —                  |
 | `ADM-SUBSCRIPTIONS`          | admin-portal  | /subscriptions                               | live              |       5 | live 4, local-static 1                             | —                  |
 | `ADM-SYSTEM-HEALTH`          | admin-portal  | /system-health (proposed)                    | mock-preview-only |       2 | mock-preview-only 2                                | 015                |

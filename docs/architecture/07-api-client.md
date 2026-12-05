@@ -51,9 +51,13 @@ Transport responsibilities are split under `packages/api-client/src/transport`:
 
 ## Error consumption
 
-Every transport failure becomes `ApiError`. `kind` distinguishes cancellation, timeout, network failures, validation, authorization, missing resources, conflicts, rate limiting, server failures, and unreadable responses. The error retains status, title, safe message, backend detail/code, trace and correlation IDs, validation errors, `Retry-After`, selected response metadata, and a cause without exposing it as user-facing text.
+Every transport failure becomes `ApiError`. `kind` distinguishes cancellation, timeout, network failures, validation, authorization, missing resources, conflicts, rate limiting, server failures, and unreadable responses. Backend errors are RFC 9457 problems (`application/problem+json`): the error retains status, title, safe message, the stable `code`, `correlationId` (the backend request id, also written to audit rows), `flowId` (also the `X-Flow-Id` response header), the optional 32-hex W3C `traceId`, validation errors (`errors` on `validation_failed`), `Retry-After`, selected response metadata, and a cause without exposing it as user-facing text.
 
-Features should map `validationErrors` to known fields and retain unknown keys as general errors. They should display `safeMessage` by default and include `traceId` in support interactions. The client never opens a toast or couples errors to a form library.
+BFF Route Handlers return the same shape. `apiRouteError` re-serializes a failed backend call (allow-listed members only, ids copied only when they have a safe shape, the generic code filled in when the backend sent none, `500 internal_error` for a non-`ApiError`, `503 service_unavailable` when no response arrived); `invalidRequestProblem`, `bffProblem` and `notFoundProblem` cover the BFF's own rejections. The builders live in `@template/api-client` (`problemFromError`, `createApiProblem`, `createValidationProblem`).
+
+A journey that spans several requests (checkout, onboarding, MFA) can pass `flowId` as an operation option; the transport sends it as `X-Flow-Id` only when it matches the backend's rule (at most 128 characters of `A-Z a-z 0-9 . _ : -`), and BFF server clients forward a valid incoming `X-Flow-Id`.
+
+Features should branch on `code` with a fallback on `status`/`kind` (codes are additive), map `validationErrors` to known fields and retain unknown keys as general errors, and never parse `title`, `detail` or validation messages. They should display fixed copy or `safeMessage` by default and show `correlationId` (and `traceId` when present) in support-facing error UI. Browser session refresh treats only a 401 with `authentication_required`, `invalid_access_token` or no code as an expired session; other coded 401s are domain answers. The client never opens a toast or couples errors to a form library.
 
 ## React Query usage
 

@@ -8,6 +8,10 @@ export {
   type BrowserLocation,
 } from "./bff-session-fetch";
 export {
+  isSessionAuthenticationFailure,
+  SESSION_EXPIRED_CODES,
+} from "./session-expiry";
+export {
   createRefreshCoordinatedFetch,
   type RefreshCoordinatedFetchOptions,
 } from "./refresh-coordinated-fetch";

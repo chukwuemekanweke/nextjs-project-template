@@ -91,34 +91,34 @@ When an integration ticket lands:
 
 ## Route inventory
 
-| Route                             | Design reference             | Publication status | Data source                                  | Integration status | Integration ticket                 |
-| --------------------------------- | ---------------------------- | ------------------ | -------------------------------------------- | ------------------ | ---------------------------------- |
-| `/`                               | `AdminDashboard`             | Published          | Demo (`admin-dashboard-demo-data.ts`)        | demo               | CAF-FE-021                         |
-| `/analytics/registrations`        | `AdminRegistrations`         | Published          | Live API                                     | live               | CAF-FE-010 (done)                  |
-| `/analytics/active-users`         | `AdminActiveUsers`           | Published          | Live API                                     | live               | CAF-FE-011 (done)                  |
-| `/analytics/payments`             | `AdminPaymentAnalytics`      | Published          | Live API                                     | live               | CAF-FE-013 (done)                  |
-| `/analytics/subscriptions`        | `AdminSubscriptionAnalytics` | Published          | Demo (`subscription-analytics-demo-data.ts`) | demo               | CAF-FE-017                         |
-| `/users`                          | `AdminUsers`                 | Published          | Live API                                     | live               | CAF-FE-008 (done)                  |
-| `/users/[userId]`                 | `AdminUserDetail`            | Published          | Live API                                     | live               | CAF-FE-008 (done)                  |
-| `/roles`                          | `AdminRoles`                 | Published          | Demo (`roles-demo-data.ts`)                  | demo               | None: no role API (DR-073)         |
-| `/roles/new`                      | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only       | demo               | None: no role API (DR-073)         |
-| `/roles/[roleId]`                 | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only       | demo               | None: no role API (DR-073)         |
-| `/kyc`                            | `AdminKyc`                   | Published          | Live API                                     | live               | CAF-FE-009 (done)                  |
-| `/kyc/[verificationId]`           | `AdminKycDetail`             | Published          | Live API                                     | live               | CAF-FE-009 (done)                  |
-| `/payments`                       | `AdminPayments`              | Published          | Live API                                     | live               | CAF-FE-012 (done)                  |
-| `/payments/[paymentId]`           | `AdminPaymentDetail`         | Published          | Live API                                     | live               | CAF-FE-012 (done)                  |
-| `/invoices`                       | `AdminInvoices`              | Published          | Demo (`invoices-demo-data.ts`)               | demo               | BE-DS-007 (no invoice API, DR-160) |
-| `/invoices/[invoiceId]`           | `AdminInvoiceDetail`         | Published          | Demo, watermarked                            | demo               | BE-DS-007 (no invoice API, DR-160) |
-| `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Demo, watermarked                            | demo               | BE-DS-007 (no invoice API, DR-160) |
-| `/subscriptions`                  | `AdminSubscriptions`         | Published          | Live API                                     | live               | CAF-FE-015 (done)                  |
-| `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions                    | live               | CAF-FE-015 (done)                  |
-| `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Live API, step-up allocation                 | live               | CAF-FE-016 (done)                  |
-| `/plans`                          | `AdminPlans`                 | Published          | Live API, step-up writes                     | live               | CAF-FE-014 (done)                  |
-| `/providers`                      | `AdminProviders`             | Published          | Demo, simulated switch                       | demo               | CAF-FE-023                         |
-| `/reference-data`                 | `AdminReferenceData`         | Published          | Demo (`reference-data-demo-data.ts`)         | demo               | None: no admin reference-data read |
-| `/audit`                          | `AdminAudit`                 | Published          | Demo, synthetic events, export disabled      | demo               | CAF-FE-022                         |
-| `/system-health`                  | `AdminSystemHealth`          | Published          | Demo, refresh disabled                       | demo               | None: no monitoring source         |
-| `/sign-in`                        | `AdminSignIn`                | Published          | Live authentication                          | live               | Done                               |
+| Route                             | Design reference             | Publication status | Data source                             | Integration status | Integration ticket                 |
+| --------------------------------- | ---------------------------- | ------------------ | --------------------------------------- | ------------------ | ---------------------------------- |
+| `/`                               | `AdminDashboard`             | Published          | Demo (`admin-dashboard-demo-data.ts`)   | demo               | CAF-FE-021                         |
+| `/analytics/registrations`        | `AdminRegistrations`         | Published          | Live API                                | live               | CAF-FE-010 (done)                  |
+| `/analytics/active-users`         | `AdminActiveUsers`           | Published          | Live API                                | live               | CAF-FE-011 (done)                  |
+| `/analytics/payments`             | `AdminPaymentAnalytics`      | Published          | Live API                                | live               | CAF-FE-013 (done)                  |
+| `/analytics/subscriptions`        | `AdminSubscriptionAnalytics` | Published          | Live API                                | live               | CAF-FE-017 (done)                  |
+| `/users`                          | `AdminUsers`                 | Published          | Live API                                | live               | CAF-FE-008 (done)                  |
+| `/users/[userId]`                 | `AdminUserDetail`            | Published          | Live API                                | live               | CAF-FE-008 (done)                  |
+| `/roles`                          | `AdminRoles`                 | Published          | Demo (`roles-demo-data.ts`)             | demo               | None: no role API (DR-073)         |
+| `/roles/new`                      | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only  | demo               | None: no role API (DR-073)         |
+| `/roles/[roleId]`                 | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only  | demo               | None: no role API (DR-073)         |
+| `/kyc`                            | `AdminKyc`                   | Published          | Live API                                | live               | CAF-FE-009 (done)                  |
+| `/kyc/[verificationId]`           | `AdminKycDetail`             | Published          | Live API                                | live               | CAF-FE-009 (done)                  |
+| `/payments`                       | `AdminPayments`              | Published          | Live API                                | live               | CAF-FE-012 (done)                  |
+| `/payments/[paymentId]`           | `AdminPaymentDetail`         | Published          | Live API                                | live               | CAF-FE-012 (done)                  |
+| `/invoices`                       | `AdminInvoices`              | Published          | Demo (`invoices-demo-data.ts`)          | demo               | BE-DS-007 (no invoice API, DR-160) |
+| `/invoices/[invoiceId]`           | `AdminInvoiceDetail`         | Published          | Demo, watermarked                       | demo               | BE-DS-007 (no invoice API, DR-160) |
+| `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Demo, watermarked                       | demo               | BE-DS-007 (no invoice API, DR-160) |
+| `/subscriptions`                  | `AdminSubscriptions`         | Published          | Live API                                | live               | CAF-FE-015 (done)                  |
+| `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions               | live               | CAF-FE-015 (done)                  |
+| `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Live API, step-up allocation            | live               | CAF-FE-016 (done)                  |
+| `/plans`                          | `AdminPlans`                 | Published          | Live API, step-up writes                | live               | CAF-FE-014 (done)                  |
+| `/providers`                      | `AdminProviders`             | Published          | Demo, simulated switch                  | demo               | CAF-FE-023                         |
+| `/reference-data`                 | `AdminReferenceData`         | Published          | Demo (`reference-data-demo-data.ts`)    | demo               | None: no admin reference-data read |
+| `/audit`                          | `AdminAudit`                 | Published          | Demo, synthetic events, export disabled | demo               | CAF-FE-022                         |
+| `/system-health`                  | `AdminSystemHealth`          | Published          | Demo, refresh disabled                  | demo               | None: no monitoring source         |
+| `/sign-in`                        | `AdminSignIn`                | Published          | Live authentication                     | live               | Done                               |
 
 The sidebar lists the 16 destinations in reference order. Detail and child
 routes keep their parent item active and show a breadcrumb trail:

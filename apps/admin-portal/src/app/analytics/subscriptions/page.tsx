@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { SubscriptionAnalyticsDemo } from "@/features/admin-subscription-analytics/subscription-analytics-demo";
+import { Suspense } from "react";
+import { SubscriptionAnalyticsLive } from "@/features/admin-subscription-analytics/subscription-analytics-live";
 
 export const metadata: Metadata = { title: "Subscription analytics" };
 
-// Integration status: demo (sample data until CAF-FE-017).
+// Integration status: live (CAF-FE-017, admin subscription analytics reads).
 export default function SubscriptionAnalyticsPage() {
-  return <SubscriptionAnalyticsDemo />;
+  return (
+    <Suspense fallback={null}>
+      <SubscriptionAnalyticsLive />
+    </Suspense>
+  );
 }

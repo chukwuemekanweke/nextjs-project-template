@@ -23,7 +23,9 @@ import { donutArcs } from "./donut-chart";
 import { copyForbiddenDetails } from "./forbidden";
 import {
   forbiddenDetailsFromError,
+  forbiddenRequestDetails,
   formatForbiddenDetails,
+  readErrorMessage,
   safePermissionName,
   sanitizeForbiddenDetails,
 } from "./forbidden-details";
@@ -277,6 +279,45 @@ describe("forbidden details", () => {
       ),
     ).toBeNull();
     expect(forbiddenDetailsFromError(new Error("403"))).toBeNull();
+  });
+
+  it("shows the request and trace ids of a problem, and only safe ones", () => {
+    const traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+    const error = new ApiError({
+      correlationId: "0HN8KQ3M2J1VB:00000001",
+      kind: "forbidden",
+      safeMessage: "You do not have permission to perform this action.",
+      status: 403,
+      traceId,
+    });
+    expect(forbiddenRequestDetails(error)).toEqual({
+      requestId: "0HN8KQ3M2J1VB:00000001",
+      traceId,
+    });
+    expect(
+      formatForbiddenDetails(forbiddenRequestDetails(error) ?? {}),
+    ).toContain(`Trace ID: ${traceId}`);
+    expect(
+      forbiddenRequestDetails(
+        new ApiError({ kind: "forbidden", safeMessage: "x", status: 403 }),
+      ),
+    ).toBeUndefined();
+    expect(readErrorMessage(error, "fallback")).toBe(
+      `You do not have permission to perform this action. Request ID: 0HN8KQ3M2J1VB:00000001. Trace ID: ${traceId}.`,
+    );
+    expect(
+      readErrorMessage(
+        new ApiError({
+          correlationId: "<img>",
+          kind: "server",
+          safeMessage: "The service is temporarily unavailable.",
+          status: 503,
+          traceId: "00-abc-def-01",
+        }),
+        "fallback",
+      ),
+    ).toBe("The service is temporarily unavailable.");
+    expect(readErrorMessage(new Error("boom"), "fallback")).toBe("fallback");
   });
 
   it("reports copy success and failure without throwing", async () => {

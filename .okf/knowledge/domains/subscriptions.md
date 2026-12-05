@@ -148,7 +148,9 @@ minor units on the wire; format them only with `formatMinorUnits`
   `subscriptions.manage`) are live on `api/v1/admin/subscription-plans` and
   `api/v1/admin/subscriptions`; `/subscriptions/allocate` (CAF-FE-016,
   `subscriptions.allocate`) is live on `api/v1/admin/subscriptions/allocations`
-  and the tenant directory `api/v1/admin/tenants`. `/invoices`,
+  and the tenant directory `api/v1/admin/tenants`. `/analytics/subscriptions`
+  (CAF-FE-017) is live on `api/v1/admin/subscriptions/analytics`; see
+  `admin-subscription-analytics`. `/invoices`,
   `/invoices/[invoiceId]` and its `/receipt` stay on watermarked sample data
   (`admin-demo-data`).
 - Allocation picks a tenant from the directory (search, opaque cursor), a

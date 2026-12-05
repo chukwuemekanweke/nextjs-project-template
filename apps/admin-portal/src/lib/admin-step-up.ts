@@ -2,6 +2,7 @@ import "server-only";
 
 import { ADMIN_STEP_UP_CODE_HEADER } from "@template/api-client";
 import type { StepUpIntendedRequest } from "@template/api-client/admin-users";
+import { bffProblem, invalidRequestProblem } from "./api-route-error";
 import { createAppServerApiClient } from "./server-api";
 
 /*
@@ -48,18 +49,16 @@ export async function withAdminStepUp<T>(options: {
 
 /** 400 for a missing or malformed step-up code (nothing is verified). */
 export function invalidStepUpResponse(): Response {
-  return Response.json(
-    {
-      code: "mfa_verification_required",
-      status: 400,
-      title: "A 6-digit authenticator code is required.",
-    },
-    { status: 400 },
+  return bffProblem(
+    400,
+    "A 6-digit authenticator code is required.",
+    "mfa_verification_required",
   );
 }
 
+/** 400 `validation_failed` for input the BFF rejects before calling the API. */
 export function invalidRequestResponse(title = "Invalid request"): Response {
-  return Response.json({ status: 400, title }, { status: 400 });
+  return invalidRequestProblem(title);
 }
 
 /** A trimmed audit reason of at most `maxLength` characters, or `null`. */

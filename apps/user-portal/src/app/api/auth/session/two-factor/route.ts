@@ -4,7 +4,7 @@ import {
   type TwoFactorProofRequest,
 } from "@template/api-client/authentication";
 import { NextResponse } from "next/server";
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, bffProblem } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 import { setSessionCookies } from "@/lib/session-cookies";
 import {
@@ -17,13 +17,10 @@ import {
 } from "@/lib/two-factor-bff";
 
 function missingChallengeResponse() {
-  const response = NextResponse.json(
-    {
-      code: "two_factor_challenge_invalid",
-      status: 400,
-      title: "Invalid two-factor challenge",
-    },
-    { status: 400 },
+  const response = bffProblem(
+    400,
+    "Invalid two-factor challenge",
+    "two_factor_challenge_invalid",
   );
   clearTwoFactorChallengeCookie(response);
   return response;

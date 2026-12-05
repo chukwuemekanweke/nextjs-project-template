@@ -3,9 +3,10 @@ import { isApiError } from "@template/api-client";
 /*
  * Safe feedback for a failed privileged admin action (lock a user, cancel a
  * subscription, …). Categories come from the normalized `ApiError.kind`,
- * refined by the backend's stable step-up MFA codes
- * (`AuthenticationErrorCodes`); raw backend messages and exceptions are
- * never shown. A step-up failure is not a permission failure: a 403 with an
+ * refined by the backend's stable problem codes: step-up MFA codes
+ * (`AuthenticationErrorCodes`) pick the category, and feature codes pick a
+ * more precise message. Raw backend messages and exceptions are never
+ * shown; an unknown code falls back to the status category. A step-up failure is not a permission failure: a 403 with an
  * MFA code means "verify again", not "your role can't do this".
  */
 
@@ -24,6 +25,8 @@ export type AdminActionFailureCategory =
   | "stepUpLocked"
   /** 403: the administrator's role does not allow the action. */
   | "permission"
+  /** A safeguard refused the change (own account, last administrator). */
+  | "protected"
   /** 409/423 or 404: the record changed or no longer allows the action. */
   | "conflict"
   /** 400/422: the backend rejected the submitted input. */
@@ -59,6 +62,8 @@ const FAILURE_MESSAGES: Readonly<Record<AdminActionFailureCategory, string>> = {
     "This record changed and no longer allows the action. Reload it to see its current state.",
   invalid: "The request was not accepted. Check the details and try again.",
   permission: "Your administrator role doesn't allow this action.",
+  protected:
+    "This change isn't allowed because it would remove required administrator access.",
   temporary:
     "The service couldn't complete the action right now. Try again in a moment.",
   unexpected:
@@ -77,6 +82,53 @@ const STEP_UP_CODES: Readonly<Record<string, AdminActionFailureCategory>> = {
   mfa_verification_failed: "stepUpCode",
   mfa_verification_rate_limited: "stepUpRateLimited",
   mfa_verification_required: "stepUpCode",
+};
+
+/** Feature codes whose cause the category copy would misdescribe. */
+const CODE_FAILURES: Readonly<Record<string, AdminActionFailure>> = {
+  admin_self_protection: {
+    category: "protected",
+    message:
+      "You can't make this change to your own account. Ask another administrator.",
+  },
+  concurrency_conflict: {
+    category: "conflict",
+    message:
+      "This record was changed by someone else. Reload it to see its current state, then try again.",
+  },
+  invalid_subscription_state: {
+    category: "conflict",
+    message:
+      "The subscription's current state doesn't allow this action. Reload it to see its current state.",
+  },
+  last_administrator: {
+    category: "protected",
+    message:
+      "At least one administrator must remain. Give another account the Administrator role first.",
+  },
+  purchase_fulfillment_not_blocked: {
+    category: "conflict",
+    message:
+      "This purchase is no longer blocked, so there is nothing to retry. Reload it to see its current state.",
+  },
+  purchase_payment_not_succeeded: {
+    category: "conflict",
+    message:
+      "The purchase's payment has not succeeded, so it can't be fulfilled yet.",
+  },
+  subscription_not_found: {
+    category: "conflict",
+    message: "This subscription no longer exists. Return to the list.",
+  },
+  subscription_plan_not_found: {
+    category: "conflict",
+    message: "This plan no longer exists. Return to the plan list.",
+  },
+  unknown_role: {
+    category: "invalid",
+    message:
+      "That role is not recognized. Reload the page and choose a role from the list.",
+  },
 };
 
 /** True when a failure needs a new authenticator code (not a new reason). */
@@ -115,6 +167,9 @@ function categoryFor(error: unknown): AdminActionFailureCategory {
 
 /** Classifies a rejected action with fixed, safe copy. */
 export function describeAdminActionFailure(error: unknown): AdminActionFailure {
+  const byCode =
+    isApiError(error) && error.code ? CODE_FAILURES[error.code] : undefined;
+  if (byCode) return byCode;
   const category = categoryFor(error);
   return { category, message: FAILURE_MESSAGES[category] };
 }

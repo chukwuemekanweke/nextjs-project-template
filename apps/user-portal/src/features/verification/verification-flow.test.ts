@@ -125,4 +125,16 @@ describe("verification start workflow", () => {
       ).toContain(text);
     },
   );
+
+  it.each([
+    ["kyc_profile_incomplete", 400, "first and last name"],
+    ["kyc_already_verified", 409, "already verified"],
+    ["kyc_provider_unavailable", 503, "service is unavailable"],
+  ])("names the %s problem from its code", (code, status, text) => {
+    expect(
+      describeKycStartError(
+        new ApiError({ code, kind: "server", safeMessage: "x", status }),
+      ),
+    ).toContain(text);
+  });
 });

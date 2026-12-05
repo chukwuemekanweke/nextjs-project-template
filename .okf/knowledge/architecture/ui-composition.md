@@ -115,7 +115,8 @@ status: stable
   class-D pattern in `apps/admin-portal/src/features/admin-*`. The four
   analytics screens share only the application-local, domain-neutral
   `admin-analytics-shared/` (layout, screen-state boundary, option select,
-  reporting-period fields, reported-currency notice); metrics and business
+  reporting-period fields, reported-currency notice, display-only rounding of
+  fractional minor-unit amounts in `analytics-money.ts`); metrics and business
   models remain feature-local. All eight use typed test-only preview fixtures
   and expose controlled filter/action intents, while routes and navigation
   wait for authoritative admin reads (DR-134). Chart drill-down is

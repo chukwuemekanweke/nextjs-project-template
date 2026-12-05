@@ -1,33 +1,102 @@
+import type { SubscriptionAnalyticsOwnerType } from "@template/api-client/admin-subscription-analytics";
 import type {
   AdminChartData,
   AdminDonutData,
   AdminMetric,
-  AdminRangePreset,
+  AdminReportingRange,
   UtcDateRange,
 } from "@/components/admin-patterns";
 
+/*
+ * Subscription analytics view model (CAF-FE-017). Every figure comes from the
+ * backend admin subscription analytics reads; counts, rates, percentages,
+ * MRR and ARR are shown as reported and never recomputed. Revenue is decimal
+ * minor units per currency and is never combined across currencies.
+ */
+
+export const SUBSCRIPTION_ANALYTICS_INTERVALS = [
+  "day",
+  "week",
+  "month",
+  "year",
+] as const;
+export type SubscriptionAnalyticsIntervalFilter =
+  (typeof SUBSCRIPTION_ANALYTICS_INTERVALS)[number];
+
 export type SubscriptionAnalyticsFilters = Readonly<{
-  range: AdminRangePreset;
-  /** Plan id, or "" for all plans. */
+  range: AdminReportingRange;
+  /** Inclusive UTC days used when `range` is "custom". */
+  customRange: UtcDateRange;
+  interval: SubscriptionAnalyticsIntervalFilter;
+  /** Backend plan id, or "" for all plans. */
   plan: string;
-  /** Owner type, or "" for all owners. */
-  owner: string;
-  /** Requested ISO 4217 currency; revenue is never mixed across currencies. */
+  /** Billing-account owner type, or "" for all owners. */
+  owner: SubscriptionAnalyticsOwnerType | "";
+  /** Backend currency id (never an ISO code), or "" for every currency. */
   currency: string;
+  /** Backend tenant id, or "" for every tenant. */
+  tenant: string;
+}>;
+
+/** Currency directory metadata, keyed by backend currency id. */
+export type SubscriptionAnalyticsCurrency = Readonly<{
+  code: string;
+  /** Authoritative minor-unit exponent; `null` when unknown (never guessed). */
+  minorUnitExponent: number | null;
+}>;
+
+/** Recurring revenue of one currency, already formatted. */
+export type SubscriptionCurrencyRevenue = Readonly<{
+  currencyId: string;
+  currencyCode: string;
+  mrr: string;
+  arr: string;
 }>;
 
 export type SubscriptionAnalyticsModel = Readonly<{
-  /** Currency the revenue figures were reported in (labels stale data too). */
+  /**
+   * Currency the MRR/ARR figures are reported in; "" when revenue is not
+   * shown in exactly one currency.
+   */
   reportedCurrencyCode: string;
+  /**
+   * The reported currency's minor-unit exponent from the currency directory:
+   * `undefined` when the directory is unavailable (the `Intl` scale is used),
+   * `null` when the platform has no authoritative exponent.
+   */
+  reportedCurrencyExponent?: number | null;
+  /** The inclusive UTC days the backend reported. */
   reportingRange?: UtcDateRange;
+  /** Reporting period and metric definitions, in one line. */
+  reportingNotice?: string;
+  /**
+   * Per-currency recurring revenue, when several currencies are reported and
+   * none is selected (amounts are never summed across currencies).
+   */
+  currencyRevenues?: readonly SubscriptionCurrencyRevenue[];
+  /** True while figures for newly selected filters are still loading. */
+  refreshing?: boolean;
   metrics: readonly Readonly<{
     id: string;
     label: string;
     metric: AdminMetric;
   }>[];
+  /** Active subscriptions at the end of each backend bucket. */
+  activeTrend?: AdminChartData;
+  /** MRR at the end of each bucket, in `reportedCurrencyCode` minor units. */
   mrrTrend: AdminChartData;
   lifecycleTrend: AdminChartData;
   renewalTrend: AdminChartData;
-  /** Active subscriptions per plan (reference donut). */
+  /** Pending, reconciliation and failed-attempt counts from the renewals report. */
+  renewalPipeline?: string;
+  /** Active subscriptions per plan at the end of the period. */
   planBreakdown: AdminDonutData;
+  /** The subscriptions list with the filters it supports. */
+  subscriptionsHref?: string;
 }>;
+
+export function parseSubscriptionAnalyticsInterval(
+  value: string | null | undefined,
+): SubscriptionAnalyticsIntervalFilter | undefined {
+  return SUBSCRIPTION_ANALYTICS_INTERVALS.find((item) => item === value);
+}

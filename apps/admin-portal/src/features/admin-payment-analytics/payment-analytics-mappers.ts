@@ -8,21 +8,22 @@ import type {
   PaymentAnalyticsTimelineBucket,
   PaymentAnalyticsTimelineResponse,
 } from "@template/api-client/admin-payment-analytics";
-import { isApiError } from "@template/api-client";
 import {
-  compactMoneyMetric,
-  countMetric,
-  forbiddenDetailsFromError,
-  moneyMetric,
-  withMetricContext,
   type AdminChartData,
   type AdminDonutData,
   type AdminDonutSegment,
   type AdminMetric,
   type AdminOptionsState,
+  compactMoneyMetric,
+  countMetric,
+  forbiddenDetailsFromError,
+  moneyMetric,
+  readErrorMessage,
   type UtcDateRange,
+  withMetricContext,
 } from "@/components/admin-patterns";
 import type { AnalyticsScreenState } from "../admin-analytics-shared/analytics-layout";
+import { roundMinorUnits } from "../admin-analytics-shared/analytics-money";
 import {
   describePaymentStatus,
   paymentIntentLabel,
@@ -35,6 +36,8 @@ import type {
   PaymentPeriodLink,
 } from "./payment-analytics-model";
 import { paymentTransactionsHref } from "./payment-analytics-url";
+
+export { roundMinorUnits };
 
 /*
  * Maps the five backend analytics reads into the screen model. Nothing is
@@ -130,9 +133,10 @@ export function mapPaymentAnalyticsState(
   }
   if (summary.error || !summary.data) {
     return {
-      message: isApiError(summary.error)
-        ? summary.error.safeMessage
-        : "Payment analytics could not be loaded.",
+      message: readErrorMessage(
+        summary.error,
+        "Payment analytics could not be loaded.",
+      ),
       state: "error",
     };
   }
@@ -284,16 +288,6 @@ function averageMetric(
     metric,
     rounded === String(value) ? undefined : "Rounded",
   );
-}
-
-export function roundMinorUnits(value: PaymentAnalyticsDecimal): string | null {
-  const text = String(value).trim();
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
-  if (!match) return null;
-  const [, sign, whole, fraction = ""] = match;
-  const roundUp = fraction.length > 0 && Number(fraction[0]) >= 5;
-  const integer = roundUp ? (BigInt(whole!) + 1n).toString() : whole!;
-  return integer === "0" ? "0" : `${sign}${integer}`;
 }
 
 function percentMetric(value: PaymentAnalyticsDecimal): AdminMetric {

@@ -66,6 +66,26 @@ describe("submitPasswordChange", () => {
     expect(setError).not.toHaveBeenCalled();
   });
 
+  it("puts an incorrect current password on its field", async () => {
+    const changePassword = vi.fn().mockRejectedValue(
+      new ApiError({
+        code: "incorrect_current_password",
+        kind: "validation",
+        safeMessage: "Some submitted values are invalid.",
+        status: 400,
+      }),
+    );
+    const setError = vi.fn();
+
+    await expect(
+      submitPasswordChange(values, { changePassword, setError }),
+    ).resolves.toEqual({ message: undefined, status: "failed" });
+    expect(setError).toHaveBeenCalledWith("currentPassword", {
+      message: "Your current password is incorrect.",
+      type: "server",
+    });
+  });
+
   it("maps backend validation onto the matching fields, including aliases", async () => {
     const changePassword = vi.fn().mockRejectedValue(
       new ApiError({

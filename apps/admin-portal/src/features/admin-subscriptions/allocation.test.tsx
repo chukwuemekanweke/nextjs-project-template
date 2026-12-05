@@ -385,6 +385,57 @@ describe("allocation failures", () => {
     },
   );
 
+  it.each([
+    [404, "not-found", "subscription_plan_not_found", /plan no longer exists/],
+    [
+      404,
+      "not-found",
+      "billing_account_owner_not_found",
+      /owner no longer exists/,
+    ],
+    [
+      422,
+      "validation",
+      "subscription_plan_inactive",
+      /plan is no longer active/,
+    ],
+    [
+      422,
+      "validation",
+      "owner_tenant_mismatch",
+      /does not belong to the selected tenant/,
+    ],
+    [
+      409,
+      "conflict",
+      "subscription_entitlement_conflict",
+      /overlapping period/,
+    ],
+    [
+      409,
+      "conflict",
+      "idempotency_key_reused",
+      /earlier allocation with different details/,
+    ],
+  ] as const)(
+    "names the exact cause of a %i %s problem",
+    (status, kind, code, message) => {
+      const failure = describeAllocationFailure(
+        apiError(status, kind, { code }),
+      );
+      expect(failure.message).toMatch(message);
+      expect(failure.verifyAgain).toBe(false);
+    },
+  );
+
+  it("falls back to the status message for an unknown code", () => {
+    expect(
+      describeAllocationFailure(
+        apiError(409, "conflict", { code: "some_future_code" }),
+      ).message,
+    ).toMatch(/overlapping period, or this request conflicts/);
+  });
+
   it("keeps verifying for step-up failures, distinct from a role 403", () => {
     const failure = describeAllocationFailure(
       apiError(403, "forbidden", { code: "mfa_proof_consumed" }),

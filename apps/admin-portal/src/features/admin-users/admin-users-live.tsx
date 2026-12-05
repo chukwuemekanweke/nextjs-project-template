@@ -19,6 +19,10 @@ import {
   type AdminUserActionRequest,
   type AdminUserFilters,
 } from "./users-model";
+import {
+  readErrorMessage,
+  forbiddenRequestDetails,
+} from "@/components/admin-patterns";
 
 function filtersFromSearch(search: URLSearchParams): AdminUserFilters {
   const status = search.get("status");
@@ -31,12 +35,14 @@ function filtersFromSearch(search: URLSearchParams): AdminUserFilters {
 
 function queryErrorState(error: unknown) {
   if (isApiError(error) && error.kind === "forbidden") {
-    return { permission: "users.read", state: "forbidden" as const };
+    return {
+      permission: "users.read",
+      requestDetails: forbiddenRequestDetails(error),
+      state: "forbidden" as const,
+    };
   }
   return {
-    message: isApiError(error)
-      ? error.safeMessage
-      : "Users could not be loaded.",
+    message: readErrorMessage(error, "Users could not be loaded."),
     state: "error" as const,
   };
 }

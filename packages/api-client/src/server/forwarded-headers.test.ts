@@ -37,6 +37,7 @@ describe("createForwardedRequestHeaders", () => {
           traceparent: "00-trace-span-01",
           "user-agent": "Browser",
           "x-correlation-id": "correlation-1",
+          "x-flow-id": "checkout:step_2",
           "x-forwarded-for": "198.51.100.4",
         }),
       ),
@@ -44,8 +45,22 @@ describe("createForwardedRequestHeaders", () => {
       traceparent: "00-trace-span-01",
       "user-agent": "Browser",
       "x-correlation-id": "correlation-1",
+      "x-flow-id": "checkout:step_2",
       "x-forwarded-for": "198.51.100.4",
     });
+  });
+
+  it("drops a flow id the backend would reject", () => {
+    expect(
+      createForwardedRequestHeaders(
+        new Headers({ "x-flow-id": "has spaces/and slashes" }),
+      ),
+    ).toEqual({});
+    expect(
+      createForwardedRequestHeaders(
+        new Headers({ "x-flow-id": "a".repeat(129) }),
+      ),
+    ).toEqual({});
   });
 
   it("omits headers the request does not carry", () => {

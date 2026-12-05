@@ -94,8 +94,8 @@
       "D": 29
     },
     "byBackendSupport": {
-      "Existing": 23,
-      "Missing": 18,
+      "Existing": 24,
+      "Missing": 17,
       "Partial": 13,
       "Not required": 8
     },
@@ -2426,7 +2426,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/analytics/subscriptions",
-        "proposed": "/analytics/subscriptions",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (subscriptions.analytics.read)"
       },
@@ -2475,22 +2475,37 @@
         "status": "Implemented",
         "classification": "D",
         "files": [
-          "apps/admin-portal/src/features/admin-subscription-analytics"
+          "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-screen.tsx",
+          "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-model.ts",
+          "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-mappers.ts",
+          "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-url.ts",
+          "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx",
+          "apps/admin-portal/src/app/analytics/subscriptions/page.tsx",
+          "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts"
         ],
         "existingFunctionality": [
-          "Responsive preview composition with supplied recurring-revenue, churn, lifecycle, renewal and plan metrics, controlled filters and isolated fixtures; no route or production data source."
+          "CAF-FE-017 (backend 2b917ff): live subscriptions.analytics.read route; summary, timeline, renewals and plans reports through one allowlisted BFF; URL filters (inclusive UTC DateOnly From/To up to 366 days, interval, plan, owner type, currency id); MRR/ARR per currency, never combined; plan percentages and renewal rate as reported; plan drill-down to /subscriptions."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
           "integrationTicket": "CAF-FE-017",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": ["MRR/ARR, churn, renewal aggregates"]
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/subscriptions/analytics/summary",
+          "GET /api/v1/admin/subscriptions/analytics/timeline",
+          "GET /api/v1/admin/subscriptions/analytics/renewals",
+          "GET /api/v1/admin/subscriptions/analytics/plans",
+          "GET /api/v1/admin/subscriptions/analytics/statuses"
+        ],
+        "missingCapabilities": [
+          "Cross-currency totals (by design: never combined)",
+          "Past-due, cancel-at-period-end and renewal-outcome filters on the subscriptions list (no drill-down)"
+        ]
       },
       "uiGaps": ["8 stat tiles, 4 charts."],
       "dependencies": ["FE-UI-031"],
@@ -7528,5 +7543,5 @@
       }
     }
   ],
-  "updatedOn": "2026-12-04"
+  "updatedOn": "2026-12-05"
 }

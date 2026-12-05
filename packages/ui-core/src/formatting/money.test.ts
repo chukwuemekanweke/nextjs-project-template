@@ -41,4 +41,20 @@ describe("minor-unit money formatting", () => {
     );
     expect(formatMinorUnits(10.5, "USD")).toBe("10.5 USD (minor units)");
   });
+
+  it("uses an authoritative minor-unit exponent when one is given", () => {
+    const display = (...args: Parameters<typeof formatMinorUnits>) =>
+      formatMinorUnits(...args).replace(/\s/g, " ");
+    expect(display(5000, "XOF", { minorUnitExponent: 0 })).toBe("F CFA 5,000");
+    expect(display(750000, "NGN", { minorUnitExponent: 2 })).toBe(
+      "NGN 7,500.00",
+    );
+    // An unknown exponent is never guessed.
+    expect(formatMinorUnits(750000, "NGN", { minorUnitExponent: null })).toBe(
+      "750000 NGN (minor units)",
+    );
+    expect(formatMinorUnits(100, "not-a-code", { minorUnitExponent: 2 })).toBe(
+      "100 not-a-code (minor units)",
+    );
+  });
 });

@@ -11,7 +11,9 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  forbiddenRequestDetails,
   isValidUtcDateRange,
+  readErrorMessage,
   resolveUtcRange,
   type UtcDateRange,
 } from "@/components/admin-patterns";
@@ -61,11 +63,13 @@ export function safePaymentsReturnTo(value: string | null): string {
 
 const errorState = (error: unknown) =>
   isApiError(error) && error.kind === "forbidden"
-    ? { permission: "payments.read", state: "forbidden" as const }
+    ? {
+        permission: "payments.read",
+        requestDetails: forbiddenRequestDetails(error),
+        state: "forbidden" as const,
+      }
     : {
-        message: isApiError(error)
-          ? error.safeMessage
-          : "Payments could not be loaded.",
+        message: readErrorMessage(error, "Payments could not be loaded."),
         state: "error" as const,
       };
 

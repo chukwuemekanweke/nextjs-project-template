@@ -5,7 +5,7 @@ import {
 } from "@template/api-client/authentication";
 import { NextResponse } from "next/server";
 import { rejectUnauthorizedAdminSession } from "@/lib/admin-session-authorization";
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, bffProblem } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 import { setSessionCookies } from "@/lib/session-cookies";
 import {
@@ -26,13 +26,10 @@ const PROOF_FORMATS: Readonly<Record<TwoFactorVerificationMethod, RegExp>> = {
 };
 
 function invalidChallengeResponse() {
-  const response = NextResponse.json(
-    {
-      code: "two_factor_challenge_invalid",
-      status: 400,
-      title: "Invalid two-factor challenge",
-    },
-    { status: 400 },
+  const response = bffProblem(
+    400,
+    "Invalid two-factor challenge",
+    "two_factor_challenge_invalid",
   );
   clearTwoFactorChallengeCookie(response);
   return response;
@@ -60,13 +57,10 @@ export async function POST(request: Request) {
 
   const proof = readProof(await request.json().catch(() => null));
   if (!proof) {
-    return NextResponse.json(
-      {
-        code: "invalid_two_factor_code",
-        status: 400,
-        title: "Invalid verification code",
-      },
-      { status: 400 },
+    return bffProblem(
+      400,
+      "Invalid verification code",
+      "invalid_two_factor_code",
     );
   }
 
