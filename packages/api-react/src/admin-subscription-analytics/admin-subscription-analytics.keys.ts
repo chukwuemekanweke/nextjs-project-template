@@ -1,5 +1,7 @@
 import type {
   SubscriptionAnalyticsQuery,
+  SubscriptionAnalyticsRenewalRecordsQuery,
+  SubscriptionAnalyticsSubscriptionsQuery,
   SubscriptionAnalyticsTimelineQuery,
 } from "@template/api-client/admin-subscription-analytics";
 
@@ -20,10 +22,29 @@ export const subscriptionAnalyticsKeys = {
     [...subscriptionAnalyticsKeys.all, "plans", normalize(query)] as const,
   statuses: (query: SubscriptionAnalyticsQuery) =>
     [...subscriptionAnalyticsKeys.all, "statuses", normalize(query)] as const,
+  /**
+   * Drill-down pages: the metric (and status), the range, every filter, the
+   * cursor and the page size are all part of the key, so a different figure
+   * or page is never served from another one's cache entry.
+   */
+  subscriptions: (query: SubscriptionAnalyticsSubscriptionsQuery) =>
+    [
+      ...subscriptionAnalyticsKeys.all,
+      "drill-down",
+      "subscriptions",
+      normalize(query),
+    ] as const,
+  renewalRecords: (query: SubscriptionAnalyticsRenewalRecordsQuery) =>
+    [
+      ...subscriptionAnalyticsKeys.all,
+      "drill-down",
+      "renewal-records",
+      normalize(query),
+    ] as const,
 };
 
 /** Drops unset filters so `{}` and `{ planId: undefined }` share a key. */
-function normalize<T extends SubscriptionAnalyticsQuery>(query: T): T {
+function normalize<T extends object>(query: T): T {
   return Object.fromEntries(
     Object.entries(query).filter(
       ([, value]) => value !== undefined && value !== "",

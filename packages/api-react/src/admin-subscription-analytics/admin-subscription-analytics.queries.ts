@@ -1,7 +1,10 @@
 import {
+  adminSubscriptionAnalyticsDrillDownOperations as drillDownOperations,
   adminSubscriptionAnalyticsOperations as operations,
   type AdminSubscriptionAnalyticsClient,
   type SubscriptionAnalyticsQuery,
+  type SubscriptionAnalyticsRenewalRecordsQuery,
+  type SubscriptionAnalyticsSubscriptionsQuery,
   type SubscriptionAnalyticsTimelineQuery,
 } from "@template/api-client/admin-subscription-analytics";
 import { keepPreviousData } from "@tanstack/react-query";
@@ -63,4 +66,36 @@ export const subscriptionAnalyticsStatusesQueryOptions = (
     placeholderData: keepPreviousData,
     queryKey: keys.statuses(query),
     queryFn: ({ signal }) => client.statuses(query, { signal }),
+  });
+
+/*
+ * Drill-down pages run only while their dialog is open (`enabled`) and keep
+ * no placeholder: a different figure, or the next page, shows its own
+ * loading state rather than the previous records.
+ */
+
+export type SubscriptionAnalyticsDrillDownOptions = Readonly<{
+  enabled?: boolean;
+}>;
+
+export const subscriptionAnalyticsSubscriptionsQueryOptions = (
+  client: AdminSubscriptionAnalyticsClient,
+  query: SubscriptionAnalyticsSubscriptionsQuery,
+  { enabled = true }: SubscriptionAnalyticsDrillDownOptions = {},
+) =>
+  getQueryOptions(drillDownOperations.subscriptions, {
+    enabled,
+    queryKey: keys.subscriptions(query),
+    queryFn: ({ signal }) => client.subscriptions(query, { signal }),
+  });
+
+export const subscriptionAnalyticsRenewalRecordsQueryOptions = (
+  client: AdminSubscriptionAnalyticsClient,
+  query: SubscriptionAnalyticsRenewalRecordsQuery,
+  { enabled = true }: SubscriptionAnalyticsDrillDownOptions = {},
+) =>
+  getQueryOptions(drillDownOperations.renewalRecords, {
+    enabled,
+    queryKey: keys.renewalRecords(query),
+    queryFn: ({ signal }) => client.renewalRecords(query, { signal }),
   });

@@ -148,6 +148,7 @@ function SubscriptionAnalyticsContent({
       description: "At the end of each period · All dates in UTC",
       id: "active",
       kind: "line",
+      selection: model.activeSelection,
       title: "Active subscriptions",
     });
   }
@@ -156,6 +157,7 @@ function SubscriptionAnalyticsContent({
       data: model.lifecycleTrend,
       id: "lifecycle",
       kind: "bars",
+      selection: model.lifecycleSelection,
       title: "New vs churned",
     },
     {
@@ -163,6 +165,7 @@ function SubscriptionAnalyticsContent({
       description: model.renewalPipeline,
       id: "renewals",
       kind: "bars",
+      selection: model.renewalSelection,
       title: "Renewals · successful vs failed",
     },
   );
@@ -182,14 +185,24 @@ function SubscriptionAnalyticsContent({
       chartColumns="auto"
       charts={charts}
       chartExtras={
-        <AdminDonutChart
-          centerLabel="active"
-          data={model.planBreakdown}
-          description="At period end · select a plan to see its current subscriptions"
-          emptyMessage="No active subscriptions at the end of this period."
-          onRetry={onRetry}
-          title="Active by plan"
-        />
+        <>
+          <AdminDonutChart
+            centerLabel="active"
+            data={model.planBreakdown}
+            description="At period end · select a plan to list its subscriptions"
+            emptyMessage="No active subscriptions at the end of this period."
+            onRetry={onRetry}
+            title="Active by plan"
+          />
+          <AdminDonutChart
+            centerLabel="subscriptions"
+            data={model.statusBreakdown}
+            description="Latest status at period end, ended subscriptions included · cancel at period end counts as active"
+            emptyMessage="No subscriptions match these filters."
+            onRetry={onRetry}
+            title="Subscription status distribution"
+          />
+        </>
       }
       description={DESCRIPTION}
       filterNotice={

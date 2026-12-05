@@ -7,7 +7,9 @@ import { createApiQueryClient } from "../query-client/create-query-client";
 import { subscriptionAnalyticsKeys } from "./admin-subscription-analytics.keys";
 import {
   subscriptionAnalyticsPlansQueryOptions,
+  subscriptionAnalyticsRenewalRecordsQueryOptions,
   subscriptionAnalyticsRenewalsQueryOptions,
+  subscriptionAnalyticsSubscriptionsQueryOptions,
   subscriptionAnalyticsStatusesQueryOptions,
   subscriptionAnalyticsSummaryQueryOptions,
   subscriptionAnalyticsTimelineQueryOptions,
@@ -27,7 +29,13 @@ function client(): AdminSubscriptionAnalyticsClient {
       successRate: 0,
       successfulRenewals: 0,
     }),
+    renewalRecords: vi
+      .fn()
+      .mockResolvedValue({ items: [], nextCursor: null, totalCount: 0 }),
     statuses: vi.fn().mockResolvedValue({ statuses: [] }),
+    subscriptions: vi
+      .fn()
+      .mockResolvedValue({ items: [], nextCursor: null, totalCount: 0 }),
     summary: vi.fn().mockResolvedValue({ revenues: [] }),
     timeline: vi.fn().mockResolvedValue({ buckets: [], interval: "Day" }),
   };
@@ -138,5 +146,74 @@ describe("admin subscription analytics queries", () => {
     expect(
       queryClient.getQueryData(subscriptionAnalyticsKeys.summary(range)),
     ).toBeUndefined();
+  });
+});
+
+describe("admin subscription analytics drill-down queries", () => {
+  const range = { from: "2026-11-01", to: "2026-11-30" };
+
+  it("keys pages by metric, status, range, filters, cursor and size", () => {
+    const active = { ...range, metric: "Active" as const };
+    expect(subscriptionAnalyticsKeys.subscriptions(active)).toEqual(
+      subscriptionAnalyticsKeys.subscriptions({ ...active, cursor: undefined }),
+    );
+    for (const change of [
+      { metric: "New" as const },
+      { metric: "Status" as const, status: "Active" as const },
+      { to: "2026-11-15" },
+      { planId },
+      { ownerType: "Tenant" as const },
+      { tenantId: planId },
+      { currencyId },
+      { cursor: "next" },
+      { limit: 10 },
+    ]) {
+      expect(
+        subscriptionAnalyticsKeys.subscriptions(active),
+        JSON.stringify(change),
+      ).not.toEqual(
+        subscriptionAnalyticsKeys.subscriptions({ ...active, ...change }),
+      );
+    }
+    expect(
+      subscriptionAnalyticsKeys.renewalRecords({ ...range, outcome: "Failed" }),
+    ).not.toEqual(
+      subscriptionAnalyticsKeys.renewalRecords({
+        ...range,
+        outcome: "Successful",
+      }),
+    );
+    // A drill-down never shares a key with the reports.
+    expect(subscriptionAnalyticsKeys.subscriptions(active)).not.toEqual(
+      subscriptionAnalyticsKeys.summary(range),
+    );
+  });
+
+  it("runs only when enabled and keeps no placeholder from another figure", async () => {
+    const api = client();
+    const queryClient = new QueryClient();
+    const query = { ...range, metric: "PastDue" as const };
+
+    const closed = subscriptionAnalyticsSubscriptionsQueryOptions(api, query, {
+      enabled: false,
+    });
+    expect(closed.enabled).toBe(false);
+    expect(closed.placeholderData).toBeUndefined();
+
+    await queryClient.fetchQuery(
+      subscriptionAnalyticsSubscriptionsQueryOptions(api, query),
+    );
+    expect(api.subscriptions).toHaveBeenCalledWith(query, {
+      signal: expect.any(AbortSignal),
+    });
+
+    const renewals = subscriptionAnalyticsRenewalRecordsQueryOptions(api, {
+      ...range,
+      outcome: "Successful",
+    });
+    expect(renewals.enabled).toBe(true);
+    expect(renewals.placeholderData).toBeUndefined();
+    await queryClient.fetchQuery(renewals);
+    expect(api.renewalRecords).toHaveBeenCalledTimes(1);
   });
 });

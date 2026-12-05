@@ -1,9 +1,13 @@
 import type { ApiOperationOptions, ApiTransport } from "../client";
 import type {
   SubscriptionAnalyticsQuery,
+  SubscriptionAnalyticsRenewalRecordsQuery,
+  SubscriptionAnalyticsSubscriptionsQuery,
   SubscriptionAnalyticsTimelineQuery,
 } from "./contracts";
 import {
+  listSubscriptionAnalyticsRenewalRecords,
+  listSubscriptionAnalyticsSubscriptions,
   getSubscriptionAnalyticsPlans,
   getSubscriptionAnalyticsRenewals,
   getSubscriptionAnalyticsStatuses,
@@ -33,6 +37,14 @@ export function createAdminSubscriptionAnalyticsClient(
       query: SubscriptionAnalyticsQuery,
       options?: ApiOperationOptions,
     ) => getSubscriptionAnalyticsStatuses(transport, query, options),
+    subscriptions: (
+      query: SubscriptionAnalyticsSubscriptionsQuery,
+      options?: ApiOperationOptions,
+    ) => listSubscriptionAnalyticsSubscriptions(transport, query, options),
+    renewalRecords: (
+      query: SubscriptionAnalyticsRenewalRecordsQuery,
+      options?: ApiOperationOptions,
+    ) => listSubscriptionAnalyticsRenewalRecords(transport, query, options),
   };
 }
 

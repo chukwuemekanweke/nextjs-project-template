@@ -25,10 +25,23 @@ export type AdminDonutSegment = Readonly<{
   label: string;
   value: number;
   series: ChartSeries;
+  /**
+   * A theme-aware CSS colour that replaces the series colour, for segments
+   * with a semantic meaning (for example `var(--color-success)` for Active).
+   */
+  color?: string;
   /** Drill-down to the records behind the segment (legend link). */
   href?: string;
   /** Accessible destination, for example "failed payment transactions". */
   hrefLabel?: string;
+  /**
+   * In-page drill-down (for example a records dialog): the legend entry
+   * becomes a button and the ring segment a pointer shortcut to it.
+   * Takes precedence over `href`.
+   */
+  onSelect?: () => void;
+  /** Accessible purpose of `onSelect`, for example "list active subscriptions". */
+  selectLabel?: string;
   /**
    * The segment's share as reported by the source ("42.5%"). When omitted
    * the legend shows the share of the ring's total.
@@ -165,13 +178,21 @@ export function AdminDonutChart({
                 );
                 return (
                   <circle
+                    className={
+                      segment?.onSelect
+                        ? "cursor-pointer transition-opacity hover:opacity-80"
+                        : undefined
+                    }
                     cx={60}
                     cy={60}
                     data-donut-segment={arc.label}
                     fill="none"
                     key={arc.label}
+                    onClick={segment?.onSelect}
                     r={RADIUS}
-                    stroke={chartSeriesColor(segment?.series ?? 1)}
+                    stroke={
+                      segment?.color ?? chartSeriesColor(segment?.series ?? 1)
+                    }
                     strokeDasharray={`${arc.dash} ${CIRCUMFERENCE - arc.dash}`}
                     strokeDashoffset={-arc.offset}
                     strokeWidth={STROKE}
@@ -199,9 +220,24 @@ export function AdminDonutChart({
                 <span
                   aria-hidden="true"
                   className="size-2.5 shrink-0 rounded-[3px]"
-                  style={{ backgroundColor: chartSeriesColor(segment.series) }}
+                  style={{
+                    backgroundColor:
+                      segment.color ?? chartSeriesColor(segment.series),
+                  }}
                 />
-                {segment.href ? (
+                {segment.onSelect ? (
+                  <button
+                    className="text-brand-ink focus-visible:outline-focus cursor-pointer rounded-sm text-left hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                    data-donut-select={segment.label}
+                    onClick={segment.onSelect}
+                    type="button"
+                  >
+                    {segment.label} · {formatValue(segment.value)}
+                    <span className="sr-only">
+                      {` — ${segment.selectLabel ?? "list records"}`}
+                    </span>
+                  </button>
+                ) : segment.href ? (
                   <Link
                     className="text-brand-ink hover:underline focus-visible:underline"
                     href={segment.href}

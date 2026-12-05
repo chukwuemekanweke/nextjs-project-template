@@ -86,6 +86,25 @@ export const subscriptionAnalyticsPreview: SubscriptionAnalyticsModel = {
     state: "ready",
     summary: "512 Basic, 498 Standard and 194 Premium active subscriptions.",
   },
+  statusBreakdown: {
+    segments: [
+      {
+        color: "var(--color-success)",
+        label: "Active",
+        series: 1,
+        value: 1_204,
+      },
+      {
+        color: "var(--color-danger)",
+        label: "Cancelled",
+        series: 4,
+        value: 212,
+      },
+      { color: "var(--color-warning)", label: "Expired", series: 3, value: 96 },
+    ],
+    state: "ready",
+    summary: "1,204 Active, 212 Cancelled and 96 Expired subscriptions.",
+  },
   renewalTrend: {
     categories: months,
     series: [

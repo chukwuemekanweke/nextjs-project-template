@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const analytics = vi.hoisted(() => ({
   plans: vi.fn(),
+  renewalRecords: vi.fn(),
   renewals: vi.fn(),
   statuses: vi.fn(),
+  subscriptions: vi.fn(),
   summary: vi.fn(),
   timeline: vi.fn(),
 }));
@@ -183,5 +185,85 @@ describe("admin subscription analytics BFF", () => {
     const body = await response.json();
     expect(body).toMatchObject({ code: "internal_error", status: 500 });
     expect(JSON.stringify(body)).not.toContain("socket");
+  });
+
+  describe("drill-downs", () => {
+    it("forwards the metric, status and page with the validated filters", async () => {
+      analytics.subscriptions.mockResolvedValue({ items: [], totalCount: 0 });
+      const response = await call(
+        "subscriptions",
+        `?From=2026-11-01&To=2026-11-30&TenantId=${tenantId}&Metric=Status&Status=Expired&Cursor=YWJj%2B%2F%3D&Limit=20&accessToken=secret`,
+      );
+      expect(response.status).toBe(200);
+      expect(analytics.subscriptions).toHaveBeenCalledWith({
+        currencyId: undefined,
+        cursor: "YWJj+/=",
+        from: "2026-11-01",
+        limit: 20,
+        metric: "Status",
+        ownerType: undefined,
+        planId: undefined,
+        status: "Expired",
+        tenantId,
+        to: "2026-11-30",
+      });
+    });
+
+    it("forwards the outcome for renewal records", async () => {
+      analytics.renewalRecords.mockResolvedValue({ items: [], totalCount: 3 });
+      const response = await call(
+        "renewal-records",
+        "?From=2026-11-01&To=2026-11-30&Outcome=Failed",
+      );
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({
+        items: [],
+        totalCount: 3,
+      });
+      expect(analytics.renewalRecords).toHaveBeenCalledWith(
+        expect.objectContaining({ from: "2026-11-01", outcome: "Failed" }),
+      );
+    });
+
+    it.each([
+      ["subscriptions", "a missing metric", ""],
+      ["subscriptions", "an unknown metric", "?Metric=Revenue"],
+      ["subscriptions", "Status without a status", "?Metric=Status"],
+      ["subscriptions", "an unknown status", "?Metric=Status&Status=PastDue"],
+      [
+        "subscriptions",
+        "a status with another metric",
+        "?Metric=Active&Status=Active",
+      ],
+      ["subscriptions", "a zero limit", "?Metric=Active&Limit=0"],
+      ["subscriptions", "a limit over 100", "?Metric=Active&Limit=101"],
+      [
+        "subscriptions",
+        "a malformed cursor",
+        "?Metric=Active&Cursor=%3Cscript%3E",
+      ],
+      [
+        "subscriptions",
+        "an invalid range",
+        "?Metric=Active&From=2026-11-30&To=2026-11-01",
+      ],
+      ["renewal-records", "a missing outcome", ""],
+      ["renewal-records", "a non-terminal outcome", "?Outcome=Pending"],
+    ] as const)("rejects %s with %s", async (report, _case, query) => {
+      const response = await call(report, query);
+      expect(response.status).toBe(400);
+      expect(analytics.subscriptions).not.toHaveBeenCalled();
+      expect(analytics.renewalRecords).not.toHaveBeenCalled();
+    });
+
+    it("propagates a backend 403 for a missing record permission", async () => {
+      analytics.subscriptions.mockRejectedValue(apiError(403, "forbidden"));
+      const response = await call("subscriptions", "?Metric=Active");
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({
+        code: "forbidden",
+        traceId: TRACE_ID,
+      });
+    });
   });
 });

@@ -5,14 +5,18 @@ CAF-FE-017 publishes the read-only admin report at
 revision `2b917ff` (`AdminSubscriptionAnalyticsController`, its validators,
 the response records and `SubscriptionAnalyticsReadModelRepository`), then
 updated for backend `87de7d9` (#107: currency directory, nullable renewal
-rates, `tenants.read`) and the standardized problem contract (#108).
+rates, `tenants.read`) and the standardized problem contract (#108). The
+status chart and record drill-downs depend on the drill-down endpoints of
+the backend branch `feat/caf-fe-017-subscription-analytics-drilldowns`, which must be deployed first.
 
 ## Reads
 
 The browser calls one same-origin BFF route,
 `/api/v1/admin/subscriptions/analytics/[report]`, for five reports:
-`summary`, `timeline`, `renewals`, `plans` and `statuses`. Each requires
-`subscriptions.analytics.read`; the BFF forwards the session's access token
+`summary`, `timeline`, `renewals`, `plans` and `statuses`, and two record
+drill-downs: `subscriptions` and `renewal-records`. Each report requires
+`subscriptions.analytics.read`; a drill-down also requires
+`subscriptions.read`, because aggregate access never grants record access; the BFF forwards the session's access token
 server-side and passes backend problems (status, `code`, `correlationId`,
 `flowId`, `traceId`) through unchanged. Its own 400s are
 `validation_failed` problems and an unknown report is a `not_found` problem.
@@ -32,6 +36,11 @@ Query parameters are the backend's names:
 | `TenantId`   | Optional non-empty GUID                                                  |
 | `CurrencyId` | Optional non-empty GUID — a backend currency id, never an ISO code       |
 | `Interval`   | `Day`, `Week`, `Month` or `Year`; timeline only                          |
+
+Drill-downs add `Metric` (`Active`, `New`, `Churned`, `PastDue`,
+`CancelAtPeriodEnd` or `Status`), `Status` (a backend status, required with
+and only with `Metric=Status`), `Outcome` (`Successful` or `Failed`, renewal
+records only), an opaque `Cursor` and `Limit` (1–100).
 
 The BFF rejects anything else that fails these rules with 400 and drops
 unknown parameters.
@@ -59,8 +68,13 @@ unknown parameters.
     figures are listed separately; the MRR chart is unavailable;
   - a currency with no revenue reads "no recurring revenue", never zero.
 - Timeline buckets and the interval are used as returned.
-- The statuses report is integrated but not rendered: the approved design
-  has no status chart.
+- "Subscription status distribution" renders the statuses report: the latest
+  status at the end of the period of every filtered subscription, ended
+  ones included, with the backend's counts and percentages, semantic
+  colours (Active success, Cancelled danger, Expired warning, Scheduled
+  info, Pending neutral; an unknown status keeps its name in a neutral
+  colour) and the total in the centre. Cancellation at period end is a
+  flag, not a status, so those subscriptions count as Active.
 
 ## Filters and drill-down
 
@@ -74,11 +88,34 @@ tenant". Currency options list every recognized currency (deactivated ones
 marked inactive) plus any currency the summary reports that the directory
 lacks.
 
-`/subscriptions` filters by status, plan, owner type and renewal only. Plan
-segments link to that plan's current Active subscriptions with the owner
-filter, and "View subscriptions" carries plan and owner. Dates, tenant,
-currency, past-due, cancel-at-period-end and renewal outcomes have no
-destination filter, so no link pretends to apply them.
+Figures open one records dialog (`subscription-analytics-drilldown-dialog.tsx`)
+instead of navigating away: the Active, New, Churned, Past due and Cancel at
+period end KPIs; an Active-over-time point (subscriptions active at the end
+of that bucket); a New or Churned bar or legend entry; a plan segment
+(Active, narrowed to the plan); a status segment; and a Successful or Failed
+renewal bar or legend entry (renewal events, so a subscription can appear
+more than once). MRR, ARR and the renewal rate are informational.
+
+- The backend selects the records with the reports' own predicates, so the
+  dialog's total equals the figure for the same filters. Membership is
+  historical; each row's status, cancellation and billing dates are current
+  values ("Current status").
+- A bar or point uses its bucket's days clamped to the reporting period, as
+  the timeline counts them; a legend entry uses the whole period.
+- The dashboard filters are inherited and listed; the criteria that define
+  the figure (snapshot or dates, metric, status, outcome, segment plan) are
+  marked and cannot be removed. Nothing is filtered or counted in the browser.
+- Reads run only while the dialog is open, are not cached as placeholders,
+  and page with the backend cursor (10 rows, newest first). A different
+  figure remounts the body, so paging resets and no previous rows show.
+- Figures still showing a previous query's data are not selectable.
+- Loading, empty (figure-specific), error, 401 and 403 states are separate;
+  403 explains that the records also need `subscriptions.read`. Escape and
+  the close buttons dismiss the dialog; focus returns to the trigger.
+- Each row links to `/subscriptions/{id}`. There is no "view all" link:
+  `/subscriptions` filters current status, plan, owner type and renewal only,
+  with no date, tenant or currency filter, so it cannot reproduce a figure.
+  "View subscriptions" carries plan and owner.
 
 ## Errors
 

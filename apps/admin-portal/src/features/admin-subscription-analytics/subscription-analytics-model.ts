@@ -1,6 +1,7 @@
 import type { SubscriptionAnalyticsOwnerType } from "@template/api-client/admin-subscription-analytics";
 import type {
   AdminChartData,
+  AdminChartSelection,
   AdminDonutData,
   AdminMetric,
   AdminReportingRange,
@@ -80,6 +81,9 @@ export type SubscriptionAnalyticsModel = Readonly<{
     id: string;
     label: string;
     metric: AdminMetric;
+    /** Opens the drill-down behind the figure. */
+    onSelect?: () => void;
+    selectLabel?: string;
   }>[];
   /** Active subscriptions at the end of each backend bucket. */
   activeTrend?: AdminChartData;
@@ -91,6 +95,15 @@ export type SubscriptionAnalyticsModel = Readonly<{
   renewalPipeline?: string;
   /** Active subscriptions per plan at the end of the period. */
   planBreakdown: AdminDonutData;
+  /**
+   * Latest lifecycle status at the end of the period of every filtered
+   * subscription (backend statuses, counts and percentages).
+   */
+  statusBreakdown: AdminDonutData;
+  /** Drill-down selections for the timeline charts (absent while stale). */
+  activeSelection?: AdminChartSelection;
+  lifecycleSelection?: AdminChartSelection;
+  renewalSelection?: AdminChartSelection;
   /** The subscriptions list with the filters it supports. */
   subscriptionsHref?: string;
 }>;

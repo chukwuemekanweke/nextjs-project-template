@@ -143,6 +143,155 @@ export type SubscriptionAnalyticsStatusesResponse = {
   statuses: SubscriptionAnalyticsStatus[];
 };
 
+/*
+ * Drill-downs (`subscriptions.analytics.read` *and* `subscriptions.read`):
+ * the individual records behind a figure, selected by the backend with the
+ * same predicates as the reports, so `totalCount` equals the figure for the
+ * same filters. Membership is historical (decided at the end of the range,
+ * or across it for `New`/`Churned` and renewals); each row's `status`,
+ * cancellation and billing dates are current values. Pages are newest
+ * first and cursor based (`nextCursor`, `limit` 1–100).
+ */
+
+export const subscriptionAnalyticsMetrics = [
+  "Active",
+  "New",
+  "Churned",
+  "PastDue",
+  "CancelAtPeriodEnd",
+  "Status",
+] as const;
+export type SubscriptionAnalyticsMetric =
+  (typeof subscriptionAnalyticsMetrics)[number];
+
+/** Lifecycle statuses accepted with `metric: "Status"` (backend `SubscriptionStatus`). */
+export const subscriptionAnalyticsStatuses = [
+  "Pending",
+  "Scheduled",
+  "Active",
+  "Cancelled",
+  "Expired",
+] as const;
+export type SubscriptionAnalyticsStatusName =
+  (typeof subscriptionAnalyticsStatuses)[number];
+
+export const subscriptionAnalyticsRenewalOutcomes = [
+  "Successful",
+  "Failed",
+] as const;
+export type SubscriptionAnalyticsRenewalOutcome =
+  (typeof subscriptionAnalyticsRenewalOutcomes)[number];
+
+export const SUBSCRIPTION_ANALYTICS_DRILL_DOWN_MAX_LIMIT = 100;
+
+export type SubscriptionAnalyticsPageQuery = {
+  cursor?: string;
+  /** 1–100; the backend default is 20. */
+  limit?: number;
+};
+
+export type SubscriptionAnalyticsSubscriptionsQuery =
+  SubscriptionAnalyticsQuery &
+    SubscriptionAnalyticsPageQuery & {
+      metric: SubscriptionAnalyticsMetric;
+      /** Required with `metric: "Status"`, rejected otherwise. */
+      status?: SubscriptionAnalyticsStatusName;
+    };
+
+export type SubscriptionAnalyticsRenewalRecordsQuery =
+  SubscriptionAnalyticsQuery &
+    SubscriptionAnalyticsPageQuery & {
+      outcome: SubscriptionAnalyticsRenewalOutcome;
+    };
+
+export type SubscriptionAnalyticsSubscription = {
+  subscriptionId: string;
+  tenantId: string;
+  tenantName: string;
+  billingAccountId: string;
+  billingAccountOwnerType: AdminBillingAccountOwnerType | (string & {});
+  stakeholderId: string | null;
+  billingAccountDisplayName: string;
+  planId: string;
+  planCode: string;
+  planName: string;
+  /** Current lifecycle status. */
+  status: string;
+  currencyId: string;
+  currencyCode: string;
+  /**
+   * Decimal minor units of the period that was effective at the end of the
+   * range; `null` when none was. Nominal (not revenue) when `isComplimentary`.
+   */
+  recurringPrice: SubscriptionAnalyticsDecimal | null;
+  billingInterval: string | null;
+  /** An administrative allocation: excluded from MRR and ARR. */
+  isComplimentary: boolean;
+  createdAtUtc: string;
+  entitlementStartUtc: string | null;
+  entitlementEndUtc: string | null;
+  currentPeriodEndUtc: string | null;
+  nextBillingAtUtc: string | null;
+  autoRenew: boolean;
+  cancelAtPeriodEnd: boolean;
+  cancellationRequestedAtUtc: string | null;
+  cancelledAtUtc: string | null;
+  endedAtUtc: string | null;
+};
+
+export type SubscriptionAnalyticsSubscriptionsResponse = {
+  from: string;
+  to: string;
+  snapshotAtUtc: string;
+  metric: SubscriptionAnalyticsMetric | (string & {});
+  status: string | null;
+  /** The whole population; equals the matching figure. */
+  totalCount: number;
+  items: SubscriptionAnalyticsSubscription[];
+  nextCursor: string | null;
+};
+
+/** One renewal event (not a unique subscription). */
+export type SubscriptionAnalyticsRenewalRecord = {
+  renewalId: string;
+  subscriptionId: string;
+  tenantId: string;
+  tenantName: string;
+  billingAccountOwnerType: AdminBillingAccountOwnerType | (string & {});
+  stakeholderId: string | null;
+  billingAccountDisplayName: string;
+  planId: string;
+  planCode: string;
+  planName: string;
+  /** Decimal minor units in `currencyCode`. */
+  expectedPrice: SubscriptionAnalyticsDecimal;
+  currencyId: string;
+  currencyCode: string;
+  billingInterval: string;
+  outcome: SubscriptionAnalyticsRenewalOutcome | (string & {});
+  /** Scheduled renewal date: the start of the period being renewed. */
+  targetPeriodStartUtc: string;
+  targetPeriodEndUtc: string;
+  /** When the renewal reached its outcome (processed). */
+  completedAtUtc: string;
+  attemptCount: number;
+  /** Latest failed attempt; failed renewals only. */
+  failureCode: string | null;
+  failureReason: string | null;
+  paymentTransactionId: string | null;
+  paymentReference: string | null;
+};
+
+export type SubscriptionAnalyticsRenewalRecordsResponse = {
+  from: string;
+  to: string;
+  outcome: SubscriptionAnalyticsRenewalOutcome | (string & {});
+  /** The whole population; equals the matching renewal count. */
+  totalCount: number;
+  items: SubscriptionAnalyticsRenewalRecord[];
+  nextCursor: string | null;
+};
+
 const base = "/api/v1/admin/subscriptions/analytics";
 
 export const adminSubscriptionAnalyticsOperations = {
@@ -155,6 +304,11 @@ export const adminSubscriptionAnalyticsOperations = {
 
 export type SubscriptionAnalyticsReport =
   keyof typeof adminSubscriptionAnalyticsOperations;
+
+export const adminSubscriptionAnalyticsDrillDownOperations = {
+  subscriptions: { method: "GET", path: `${base}/subscriptions` },
+  renewalRecords: { method: "GET", path: `${base}/renewal-records` },
+} as const;
 
 /** Backend limit (`Subscriptions:Analytics:MaximumRangeDays`). */
 export const SUBSCRIPTION_ANALYTICS_MAX_RANGE_DAYS = 366;

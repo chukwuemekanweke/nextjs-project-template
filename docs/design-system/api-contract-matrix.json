@@ -571,7 +571,27 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:60@1fcad50",
       "inCheckedInOpenApi": false,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsPlans",
+      "webhook": false
+    },
+    "GET /api/v1/admin/subscriptions/analytics/renewal-records": {
+      "method": "GET",
+      "path": "/api/v1/admin/subscriptions/analytics/renewal-records",
+      "authorization": "permissions subscriptions.analytics.read and subscriptions.read (active session required)",
+      "stepUpOperation": null,
+      "rateLimitPolicy": null,
+      "declaredStatuses": [
+        200,
+        400,
+        401,
+        403
+      ],
+      "declaredResponses": [
+        "200:SubscriptionAnalyticsRenewalRecordsResponse"
+      ],
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@feat/caf-fe-017-subscription-analytics-drilldowns",
+      "inCheckedInOpenApi": false,
+      "frontendOperation": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsRenewalRecords",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions/analytics/renewals": {
@@ -588,7 +608,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:53@1fcad50",
       "inCheckedInOpenApi": false,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsRenewals",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions/analytics/statuses": {
@@ -605,7 +625,27 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:67@1fcad50",
       "inCheckedInOpenApi": false,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsStatuses",
+      "webhook": false
+    },
+    "GET /api/v1/admin/subscriptions/analytics/subscriptions": {
+      "method": "GET",
+      "path": "/api/v1/admin/subscriptions/analytics/subscriptions",
+      "authorization": "permissions subscriptions.analytics.read and subscriptions.read (active session required)",
+      "stepUpOperation": null,
+      "rateLimitPolicy": null,
+      "declaredStatuses": [
+        200,
+        400,
+        401,
+        403
+      ],
+      "declaredResponses": [
+        "200:SubscriptionAnalyticsSubscriptionsResponse"
+      ],
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@feat/caf-fe-017-subscription-analytics-drilldowns",
+      "inCheckedInOpenApi": false,
+      "frontendOperation": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsSubscriptions",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions/analytics/summary": {
@@ -622,7 +662,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@1fcad50",
       "inCheckedInOpenApi": false,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsSummary",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions/analytics/timeline": {
@@ -639,7 +679,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:37@1fcad50",
       "inCheckedInOpenApi": false,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsTimeline",
       "webhook": false
     },
     "GET /api/v1/admin/tenants": {
