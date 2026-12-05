@@ -15,6 +15,8 @@ code_refs:
     apps/admin-portal/src/features/admin-analytics-shared/analytics-money.ts,
     packages/api-client/src/admin-subscription-analytics/**,
     packages/api-react/src/admin-subscription-analytics/**,
+    packages/api-client/src/reference-data/**,
+    apps/admin-portal/src/app/api/v1/reference-data/currencies/**,
   ]
 sources:
   - kind: file
@@ -32,20 +34,27 @@ neither, ordered, at most 366 days), non-empty GUID `PlanId`/`TenantId`/
 `Interval`; it drops other parameters and passes 401/403 through.
 
 - Never recompute: counts, `renewalSuccessRate`, plan `percentage`, MRR and
-  ARR are backend values. A rate without completed renewals is "not
-  available", not 0%.
+  ARR are backend values. Renewal rates are `number | null`: `null` (no
+  terminal renewals) is "not available"; check `=== null`, never coerce it,
+  and show a real 0 as 0%.
 - Revenue is decimal **minor** units per currency (yearly ÷ 12, fractional);
-  round to a whole minor unit for display only (`analytics-money.ts`). Never
+  round to a whole minor unit for display only (`analytics-money.ts`) and
+  scale with the currency directory's `minorUnitExponent` (a `null` exponent
+  shows raw minor units with the code, never a guessed scale). Never
   sum across currencies: no selection + several currencies means tiles ask
   for a currency and per-currency figures are listed; a missing currency
   row is "no recurring revenue", never zero. Placeholder (previous-filter)
   data never shows amounts under a newly selected currency.
-- URL keeps `range`/`from`/`to`, `interval`, `plan`, `owner` and `currencyId`
-  (a backend id, never an ISO code); invalid values are dropped. Plan options
-  come from the admin plan directory; currency options from plan currencies
-  and reported revenue.
+- URL keeps `range`/`from`/`to`, `interval`, `plan`, `owner`, `tenant` and
+  `currencyId` (backend ids, never ISO codes); invalid values are dropped.
+  Options come from shared directories: plans (admin plan directory), tenants
+  (`/api/v1/admin/tenants`, `tenants.read`, first 100; soft-deleted tenants
+  stay selectable by URL as "Selected tenant") and currencies
+  (`/api/v1/reference-data/currencies`, recognized incl. deactivated).
 - Drill-downs go to `/subscriptions` through its own serializer and carry only
-  `plan`, `owner` and `status=Active`; that list has no date, currency,
-  past-due, cancel-at-period-end or renewal-outcome filter.
+  `plan`, `owner` and `status=Active`; that list has no date, tenant,
+  currency, past-due, cancel-at-period-end or renewal-outcome filter.
+- Errors branch on problem codes (`validation_failed`, `currency_not_found`)
+  with a status fallback and show the request and trace ids.
 - The statuses report is not rendered (no status chart in the approved
   design). Failed reads show error states; no demo fallback exists.

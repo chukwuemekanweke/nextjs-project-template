@@ -36,7 +36,10 @@ the checked-in document.
 The transport owns absolute base URL validation, encoded path interpolation,
 repeated query values, JSON and native `FormData` bodies, correlation IDs,
 optional bearer tokens, cancellation/timeouts, response parsing, and normalized
-`ApiError` values. Tenant headers are supplied by app client factories. Keep
+`ApiError` values (read from the backend's RFC 9457 problems, including
+`code`, `correlationId`, `flowId` and `traceId`; see the `api-error-contract`
+concept), and the optional `X-Flow-Id` header from the `flowId` operation
+option. Tenant headers are supplied by app client factories. Keep
 contracts grouped by stable domain; only genuinely cross-domain types belong
 under `shared`.
 

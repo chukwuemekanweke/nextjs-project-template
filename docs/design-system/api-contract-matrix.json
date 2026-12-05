@@ -5888,7 +5888,8 @@
         "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-url.ts",
         "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx",
         "apps/admin-portal/src/app/analytics/subscriptions/page.tsx",
-        "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts"
+        "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+        "apps/admin-portal/src/app/api/v1/reference-data/currencies/route.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -5928,7 +5929,7 @@
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "KPIs exactly as reported: active, past-due and cancel-at-period-end at period end; new, churned and renewal counts in the period; renewal success rate from the backend ('not available' without completed renewals, never 0%). MRR/ARR are decimal minor units of one currency, never combined: several currencies without a selection show per-currency figures; a currency without revenue reads 'no recurring revenue', never zero.",
+          "uiBehavior": "KPIs exactly as reported: active, past-due and cancel-at-period-end at period end; new, churned and renewal counts in the period; renewal success rate from the backend (number | null: null is 'not available', a real 0 is 0%). MRR/ARR are decimal minor units of one currency, never combined: several currencies without a selection show per-currency figures; a currency without revenue reads 'no recurring revenue', never zero.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@2b917ff"
@@ -6121,7 +6122,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days, custom dates), interval, plan, owner type and currency id; every report refetches with the same validated query.",
+          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days, custom dates), interval, plan, owner type, tenant id and currency id; every report refetches with the same validated query. Tenant options come from GET /api/v1/admin/tenants (tenants.read, first 100) and currency options from GET /api/v1/reference-data/currencies (recognized currencies incl. deactivated, with minorUnitExponent used to scale amounts).",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [],
