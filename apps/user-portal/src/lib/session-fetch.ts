@@ -2,13 +2,13 @@
 
 import {
   createBffSessionFetch,
+  isSessionAuthenticationFailure,
   type BrowserLocation,
 } from "@template/api-client/browser";
 
 const AUTHENTICATION_PATH_PREFIX = "/api/auth/";
 const SESSION_PATH = "/api/auth/session";
 const SIGN_IN_PATH = "/sign-in";
-const RETRYABLE_UNAUTHORIZED_CODES = new Set(["invalid_two_factor_code"]);
 
 export interface PortalSessionFetchOptions {
   fetch?: typeof globalThis.fetch;
@@ -31,22 +31,11 @@ export function createPortalSessionFetch(
     redirect,
     sessionPath: SESSION_PATH,
     signInPath: SIGN_IN_PATH,
+    // Only `authentication_required` / `invalid_access_token` (or an uncoded
+    // 401) mean the session expired; a coded 401 such as
+    // `invalid_two_factor_code` stays with the caller and is never replayed.
     shouldRefreshResponse: isSessionAuthenticationFailure,
   });
 }
 
 export const sessionFetch = createPortalSessionFetch();
-
-async function isSessionAuthenticationFailure(
-  response: Response,
-): Promise<boolean> {
-  try {
-    const payload = (await response.json()) as { code?: unknown };
-    return (
-      typeof payload.code !== "string" ||
-      !RETRYABLE_UNAUTHORIZED_CODES.has(payload.code)
-    );
-  } catch {
-    return true;
-  }
-}

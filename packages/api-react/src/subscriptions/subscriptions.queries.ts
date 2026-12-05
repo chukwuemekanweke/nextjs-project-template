@@ -113,7 +113,13 @@ export const currentSubscriptionQueryOptions = (
           { signal },
         );
       } catch (error) {
-        if (isApiError(error) && error.status === 404) {
+        // "No current subscription" is an empty state; any other 404 (an
+        // unknown billing owner, an unmatched route) is a real error.
+        if (
+          isApiError(error) &&
+          error.status === 404 &&
+          (!error.code || error.code === "subscription_not_found")
+        ) {
           return null;
         }
         throw error;

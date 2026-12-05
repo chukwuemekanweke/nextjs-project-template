@@ -3,7 +3,7 @@ import {
   type AuthenticationResponseJson,
 } from "@template/api-client/authentication";
 import { NextResponse } from "next/server";
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, invalidRequestProblem } from "@/lib/api-route-error";
 import {
   isAuthenticatedPasskeyResponse,
   isJsonObject,
@@ -26,10 +26,10 @@ import {
 } from "@/lib/two-factor-bff";
 
 function failure(status: number, title: string) {
-  const response = NextResponse.json(
-    { status, title },
-    { headers: NO_STORE_HEADERS, status },
-  );
+  const response = invalidRequestProblem(title);
+  for (const [name, value] of Object.entries(NO_STORE_HEADERS)) {
+    response.headers.set(name, value);
+  }
   clearPasskeySignInFlowCookie(response);
   return response;
 }

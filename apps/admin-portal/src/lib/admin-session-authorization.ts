@@ -5,9 +5,10 @@ import {
   logout,
   type SessionTokenResponse,
 } from "@template/api-client/authentication";
-import { NextResponse } from "next/server";
+import type { NextResponse } from "next/server";
 import { serverEnv } from "@/config/server-env";
 import { hasRequiredAdminRole } from "./admin-authorization";
+import { bffProblem } from "./api-route-error";
 import { clearSessionCookies } from "./session-cookies";
 
 export async function rejectUnauthorizedAdminSession(
@@ -28,13 +29,11 @@ export async function rejectUnauthorizedAdminSession(
     // The rejected session is never persisted or returned to the browser.
   }
 
-  const response = NextResponse.json(
-    {
-      detail: "This account is not authorized to use the admin portal.",
-      status: 403,
-      title: "Admin access required",
-    },
-    { status: 403 },
+  const response = bffProblem(
+    403,
+    "Admin access required",
+    "forbidden",
+    "This account is not authorized to use the admin portal.",
   );
   clearSessionCookies(response);
   return response;

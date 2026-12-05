@@ -121,6 +121,78 @@ describe("createApiClient", () => {
     });
   });
 
+  it("reads the standardized problem identifiers from the body", async () => {
+    server.use(
+      http.get("http://api.test/subscription", () =>
+        HttpResponse.json(
+          {
+            code: "subscription_not_found",
+            correlationId: "0HN8KQ3M2J1VB:00000001",
+            detail: "The subscription does not exist.",
+            flowId: "019a8ef81b217c82b939d15c10773f13",
+            status: 404,
+            title: "Subscription not found",
+            traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+            type: "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+          },
+          {
+            headers: {
+              "content-type": "application/problem+json",
+              "x-flow-id": "019a8ef81b217c82b939d15c10773f13",
+            },
+            status: 404,
+          },
+        ),
+      ),
+    );
+    const client = createApiClient({ baseUrl: "http://api.test" });
+
+    await expect(
+      client.request({ method: "GET", path: "/subscription" }),
+    ).rejects.toMatchObject({
+      code: "subscription_not_found",
+      correlationId: "0HN8KQ3M2J1VB:00000001",
+      flowId: "019a8ef81b217c82b939d15c10773f13",
+      kind: "not-found",
+      status: 404,
+      traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+    });
+  });
+
+  it("keeps an absent trace id absent and falls back to the X-Flow-Id header", async () => {
+    server.use(
+      http.get("http://api.test/fails", () =>
+        HttpResponse.json(
+          {
+            code: "internal_error",
+            correlationId: "0HN8KQ3M2J1VB:00000009",
+            status: 500,
+            title: "An unexpected error occurred.",
+          },
+          {
+            headers: {
+              "content-type": "application/problem+json",
+              "x-flow-id": "checkout:step_2",
+            },
+            status: 500,
+          },
+        ),
+      ),
+    );
+    const client = createApiClient({ baseUrl: "http://api.test" });
+    const error = await client
+      .request({ method: "GET", path: "/fails" })
+      .catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({
+      code: "internal_error",
+      correlationId: "0HN8KQ3M2J1VB:00000009",
+      flowId: "checkout:step_2",
+      kind: "server",
+    });
+    expect((error as { traceId?: string }).traceId).toBeUndefined();
+  });
+
   it("preserves non-JSON error text without exposing it as the safe message", async () => {
     server.use(
       http.get(
@@ -236,6 +308,21 @@ describe("createApiClient", () => {
       "DELETE",
     ]);
     expect(requests[0]?.correlationId).toBe("caller-id");
+  });
+
+  it("sends a valid flow id as X-Flow-Id and never a malformed one", async () => {
+    const sent: Array<string | null> = [];
+    const client = createApiClient({
+      baseUrl: "http://api.test",
+      fetch: async (_input, init) => {
+        sent.push(new Headers(init?.headers).get("x-flow-id"));
+        return new Response(null, { status: 204 });
+      },
+    });
+    await client.get("/one", { flowId: "checkout:step_2" });
+    await client.get("/two", { flowId: "not valid/flow" });
+    await client.get("/three");
+    expect(sent).toEqual(["checkout:step_2", null, null]);
   });
 
   it("keeps configuration isolated between client instances", async () => {

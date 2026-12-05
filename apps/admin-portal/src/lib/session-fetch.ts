@@ -2,6 +2,7 @@
 
 import {
   createBffSessionFetch,
+  isSessionAuthenticationFailure,
   type BrowserLocation,
 } from "@template/api-client/browser";
 
@@ -32,26 +33,12 @@ export function createPortalSessionFetch(
     redirect,
     sessionPath: SESSION_PATH,
     signInPath: SIGN_IN_PATH,
+    // Only `authentication_required` / `invalid_access_token` (or an uncoded
+    // 401) mean the session expired; a coded 401 such as
+    // `mfa_verification_failed` is a domain answer and is never replayed.
     shouldRefreshResponse: isSessionAuthenticationFailure,
     shouldRetryRequest: (input, init) => !isPrivilegedMutation(input, init),
   });
-}
-
-/**
- * Only a 401 without a stable error `code` means the session expired. A
- * coded 401 (for example `mfa_verification_failed` from step-up
- * verification) is a domain answer: refreshing and resending would replay
- * the authenticator code and end the session.
- */
-async function isSessionAuthenticationFailure(
-  response: Response,
-): Promise<boolean> {
-  try {
-    const payload = (await response.json()) as { code?: unknown };
-    return typeof payload.code !== "string";
-  } catch {
-    return true;
-  }
 }
 
 /**

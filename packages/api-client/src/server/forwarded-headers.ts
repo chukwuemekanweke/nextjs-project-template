@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isIP } from "node:net";
+import { isValidFlowId } from "../client/flow-id";
 
 export const FORWARDED_FOR_HEADER = "x-forwarded-for";
 
@@ -8,6 +9,7 @@ const PASSTHROUGH_HEADERS = [
   "traceparent",
   "user-agent",
   "x-correlation-id",
+  "x-flow-id",
 ] as const;
 
 type RequestHeaderSource = Pick<Headers, "get">;
@@ -27,8 +29,9 @@ export function readForwardedClientIp(
 
 /**
  * Request headers a portal server passes to the backend API on the browser's
- * behalf: tracing, correlation, user agent, and the browser's IP address as
- * `X-Forwarded-For`.
+ * behalf: tracing, correlation, the business flow id (`X-Flow-Id`, which the
+ * backend validates and replaces when malformed), user agent, and the
+ * browser's IP address as `X-Forwarded-For`.
  */
 export function createForwardedRequestHeaders(
   requestHeaders: RequestHeaderSource,
@@ -36,6 +39,9 @@ export function createForwardedRequestHeaders(
   const forwarded: Record<string, string> = {};
   for (const name of PASSTHROUGH_HEADERS) {
     const value = requestHeaders.get(name);
+    if (name === "x-flow-id" && !isValidFlowId(value)) {
+      continue;
+    }
     if (value) {
       forwarded[name] = value;
     }

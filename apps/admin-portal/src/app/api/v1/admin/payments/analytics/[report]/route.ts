@@ -10,7 +10,11 @@ import {
   type AdminPaymentIntent,
   type AdminPaymentStatus,
 } from "@template/api-client/admin-payments";
-import { apiRouteError } from "@/lib/api-route-error";
+import {
+  apiRouteError,
+  invalidRequestProblem,
+  notFoundProblem,
+} from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 
 /*
@@ -92,11 +96,11 @@ export async function GET(
 ) {
   const { report } = await params;
   if (!(REPORTS as readonly string[]).includes(report)) {
-    return new Response(null, { status: 404 });
+    return notFoundProblem();
   }
   const parsed = parsePaymentAnalyticsRequest(request.url);
   if (!parsed.ok) {
-    return Response.json({ status: 400, title: parsed.title }, { status: 400 });
+    return invalidRequestProblem(parsed.title);
   }
   try {
     const analytics = (await createAppServerApiClient()).adminPaymentAnalytics;

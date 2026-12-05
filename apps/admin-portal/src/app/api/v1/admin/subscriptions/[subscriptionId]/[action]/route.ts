@@ -7,7 +7,7 @@ import {
   readJsonObject,
   withAdminStepUp,
 } from "@/lib/admin-step-up";
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, notFoundProblem } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 import { parseSubscriptionActionBody } from "../../subscription-request";
 
@@ -47,7 +47,7 @@ export async function POST(
 ) {
   const { action, subscriptionId } = await params;
   if (!isGuid(subscriptionId) || !isAction(action)) {
-    return new Response(null, { status: 404 });
+    return notFoundProblem();
   }
   const config = ACTIONS[action];
   const code = readAdminStepUpCode(request);

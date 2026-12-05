@@ -6,11 +6,19 @@ import {
 import type { ApiRequest } from "../client/types";
 import { responseMetadata } from "./parse-response";
 
+/**
+ * The backend's RFC 9457 problem (`application/problem+json`): `code`,
+ * `correlationId` and `flowId` are always present, `traceId` only while a
+ * trace is active, `errors` on `validation_failed`. Older or proxied bodies
+ * (nested `extensions`, a plain string) are still read defensively.
+ */
 interface ProblemDetailsLike extends Record<string, unknown> {
   code?: unknown;
+  correlationId?: unknown;
   detail?: unknown;
   errors?: unknown;
   extensions?: unknown;
+  flowId?: unknown;
   instance?: unknown;
   title?: unknown;
   traceId?: unknown;
@@ -111,8 +119,15 @@ export function normalizeHttpError(
     response.headers.get("trace-id") ??
     undefined;
   const correlationId =
+    stringValue(problem?.correlationId) ??
+    stringValue(extensions.correlationId) ??
     response.headers.get("x-correlation-id") ??
     response.headers.get("x-request-id") ??
+    undefined;
+  const flowId =
+    stringValue(problem?.flowId) ??
+    stringValue(extensions.flowId) ??
+    response.headers.get("x-flow-id") ??
     undefined;
 
   return new ApiError({
@@ -125,6 +140,7 @@ export function normalizeHttpError(
       stringValue(problem?.detail) ??
       (typeof payload === "string" ? payload : undefined),
     extensions,
+    flowId,
     instance: stringValue(problem?.instance),
     kind: errorKind(response.status, validationErrors),
     method: request.method,

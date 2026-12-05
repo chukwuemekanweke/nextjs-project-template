@@ -7,7 +7,7 @@ import {
   readJsonObject,
   withAdminStepUp,
 } from "@/lib/admin-step-up";
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, notFoundProblem } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 import { parseUpdatePlanRequest } from "../plan-request";
 
@@ -17,7 +17,7 @@ export async function PUT(
   { params }: { params: Promise<{ planId: string }> },
 ) {
   const { planId } = await params;
-  if (!isGuid(planId)) return new Response(null, { status: 404 });
+  if (!isGuid(planId)) return notFoundProblem();
   const code = readAdminStepUpCode(request);
   if (!code) return invalidStepUpResponse();
   const body = await readJsonObject(request);

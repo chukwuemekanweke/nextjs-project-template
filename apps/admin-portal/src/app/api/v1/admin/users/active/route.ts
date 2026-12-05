@@ -1,4 +1,4 @@
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, invalidRequestProblem } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 
 export async function GET(request: Request) {
@@ -6,10 +6,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const date = params.get("Date");
     if (!date || !isIsoDate(date)) {
-      return Response.json(
-        { status: 400, title: "A valid activity date is required." },
-        { status: 400 },
-      );
+      return invalidRequestProblem("A valid activity date is required.");
     }
     return Response.json(
       await (

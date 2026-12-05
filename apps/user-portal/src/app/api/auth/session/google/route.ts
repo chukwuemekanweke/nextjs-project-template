@@ -1,7 +1,7 @@
 import { signInWithGoogle } from "@template/api-client/authentication";
 import { isApiError } from "@template/api-client";
 import { NextResponse } from "next/server";
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, bffProblem } from "@/lib/api-route-error";
 import {
   isAuthenticatedGoogleResponse,
   isTerminalGoogleFlowCode,
@@ -25,14 +25,7 @@ import {
 export async function POST(request: Request) {
   const flowToken = await getGoogleFlowToken();
   if (!flowToken) {
-    return NextResponse.json(
-      {
-        code: "google_flow_invalid",
-        status: 400,
-        title: "Invalid Google flow",
-      },
-      { status: 400 },
-    );
+    return bffProblem(400, "Invalid Google flow", "google_flow_invalid");
   }
 
   try {

@@ -9,6 +9,57 @@ const location = {
 };
 
 describe("createPortalSessionFetch", () => {
+  it.each(["authentication_required", "invalid_access_token"])(
+    "refreshes and retries after a %s problem",
+    async (code) => {
+      const fetch = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(
+          Response.json(
+            { code, correlationId: "0HN8:1", status: 401 },
+            {
+              headers: { "content-type": "application/problem+json" },
+              status: 401,
+            },
+          ),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(Response.json({ ok: true }));
+      const sessionFetch = createPortalSessionFetch({
+        fetch,
+        getLocation: () => location,
+        redirect: vi.fn(),
+      });
+
+      await expect(
+        sessionFetch("http://portal.test/api/profile"),
+      ).resolves.toMatchObject({
+        status: 200,
+      });
+      expect(fetch).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it("leaves a domain 401 code with the caller", async () => {
+    const rejected = Response.json(
+      { code: "incorrect_current_password", status: 401 },
+      { status: 401 },
+    );
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(rejected);
+    const redirect = vi.fn();
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect,
+    });
+
+    await expect(sessionFetch("http://portal.test/api/profile")).resolves.toBe(
+      rejected,
+    );
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
   it("refreshes and retries an eligible same-origin request", async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

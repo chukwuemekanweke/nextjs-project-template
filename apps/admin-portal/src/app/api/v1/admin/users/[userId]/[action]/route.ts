@@ -1,4 +1,4 @@
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, notFoundProblem } from "@/lib/api-route-error";
 import { invalidRequestResponse, isGuid } from "@/lib/admin-step-up";
 import {
   parseAdminUserAction,
@@ -12,8 +12,7 @@ export async function POST(
 ) {
   try {
     const { action, userId } = await params;
-    if (action !== "lock" && action !== "unlock")
-      return new Response(null, { status: 404 });
+    if (action !== "lock" && action !== "unlock") return notFoundProblem();
     if (!isGuid(userId)) return invalidRequestResponse();
     const input = await parseAdminUserAction(request);
     if (!input) return invalidRequestResponse();

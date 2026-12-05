@@ -3,6 +3,7 @@ import {
   interpolatePath,
   requestBody,
 } from "../client/serialization";
+import { FLOW_ID_HEADER, isValidFlowId } from "../client/flow-id";
 import type { ApiClientConfiguration, ApiRequest } from "../client/types";
 
 function randomCorrelationId(): string {
@@ -32,6 +33,10 @@ async function buildHeaders(
     headers.set(name, value);
   });
   headers.set("Accept", "application/json");
+
+  if (isValidFlowId(request.flowId)) {
+    headers.set(FLOW_ID_HEADER, request.flowId);
+  }
 
   const accessToken = await configuration.getAccessToken?.();
   if (accessToken) {

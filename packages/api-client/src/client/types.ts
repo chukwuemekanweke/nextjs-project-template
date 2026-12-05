@@ -33,6 +33,12 @@ export interface ApiRequest<TBody = unknown> {
   signal?: AbortSignal;
   timeoutMs?: number;
   correlationId?: string;
+  /**
+   * Business journey id sent as `X-Flow-Id` (checkout, onboarding, MFA):
+   * at most 128 characters of `A-Z a-z 0-9 . _ : -`. The backend replaces
+   * any other value, so read the id back from the response.
+   */
+  flowId?: string;
 }
 
 export type ApiOperationOptions = Pick<
@@ -40,6 +46,7 @@ export type ApiOperationOptions = Pick<
   | "cache"
   | "correlationId"
   | "credentials"
+  | "flowId"
   | "headers"
   | "next"
   | "onResponse"

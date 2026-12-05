@@ -7,6 +7,21 @@ export const TENANT_ID_HEADER = "X-Tenant-Id";
  */
 export const ADMIN_STEP_UP_CODE_HEADER = "X-Admin-Step-Up-Code";
 export { ApiError, isApiError } from "./client/api-error";
+export {
+  createFlowId,
+  FLOW_ID_HEADER,
+  FLOW_ID_PATTERN,
+  isValidFlowId,
+} from "./client/flow-id";
+export {
+  createApiProblem,
+  createValidationProblem,
+  genericProblemCode,
+  problemFromError,
+  PROBLEM_CONTENT_TYPE,
+  type ApiProblem,
+  type ApiProblemBody,
+} from "./client/problem";
 export type {
   ApiErrorKind,
   ApiErrorOptions,

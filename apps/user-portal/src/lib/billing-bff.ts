@@ -9,7 +9,7 @@ import {
   IDEMPOTENCY_KEY_HEADER,
   isIdempotencyKey,
 } from "@template/api-client/subscriptions";
-import { NextResponse } from "next/server";
+import { invalidRequestProblem } from "./api-route-error";
 
 /**
  * Same-origin prefix for the subscription BFF. Each route forwards one
@@ -19,14 +19,9 @@ import { NextResponse } from "next/server";
 export const BILLING_BFF_PREFIX = "/api/billing";
 
 export function billingValidationError(field: string, message: string) {
-  return NextResponse.json(
-    {
-      errors: { [field]: [message] },
-      status: 400,
-      title: "One or more validation errors occurred.",
-    },
-    { status: 400 },
-  );
+  return invalidRequestProblem("One or more validation errors occurred.", {
+    [field]: [message],
+  });
 }
 
 function asOwnerType(value: unknown): BillingAccountOwnerType | undefined {

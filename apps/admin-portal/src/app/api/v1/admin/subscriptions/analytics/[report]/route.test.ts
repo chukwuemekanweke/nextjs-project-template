@@ -26,13 +26,20 @@ const call = (report: string, query = "") =>
     params: Promise.resolve({ report }),
   });
 
+const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
+const CORRELATION_ID = "0HN8KQ3M2J1VB:00000001";
+const FLOW_ID = "019a8ef81b217c82b939d15c10773f13";
+
 const apiError = (status: number, kind: ApiError["kind"]) =>
   new ApiError({
+    code: status === 401 ? "invalid_access_token" : "forbidden",
+    correlationId: CORRELATION_ID,
+    flowId: FLOW_ID,
     kind,
     safeMessage: "Request failed.",
     status,
     title: status === 401 ? "Unauthorized" : "Forbidden",
-    traceId: "trace-1",
+    traceId: TRACE_ID,
   });
 
 describe("admin subscription analytics BFF", () => {
@@ -150,9 +157,22 @@ describe("admin subscription analytics BFF", () => {
       const response = await call("plans");
       expect(response.status).toBe(status);
       const body = (await response.json()) as Record<string, unknown>;
-      expect(body.status).toBe(status);
-      expect(body.traceId).toBe("trace-1");
-      expect(JSON.stringify(body)).not.toMatch(/token|authorization|bearer/i);
+      expect(response.headers.get("content-type")).toContain(
+        "application/problem+json",
+      );
+      expect(response.headers.get("x-flow-id")).toBe(FLOW_ID);
+      expect(body).toMatchObject({
+        code: status === 401 ? "invalid_access_token" : "forbidden",
+        correlationId: CORRELATION_ID,
+        flowId: FLOW_ID,
+        status,
+        traceId: TRACE_ID,
+      });
+      // The stable code may name a token (`invalid_access_token`); nothing
+      // else in the problem may.
+      expect(JSON.stringify({ ...body, code: undefined })).not.toMatch(
+        /token|authorization|bearer/i,
+      );
     },
   );
 
@@ -160,6 +180,8 @@ describe("admin subscription analytics BFF", () => {
     analytics.statuses.mockRejectedValue(new Error("socket hang up"));
     const response = await call("statuses");
     expect(response.status).toBe(500);
-    expect(JSON.stringify(await response.json())).not.toContain("socket");
+    const body = await response.json();
+    expect(body).toMatchObject({ code: "internal_error", status: 500 });
+    expect(JSON.stringify(body)).not.toContain("socket");
   });
 });

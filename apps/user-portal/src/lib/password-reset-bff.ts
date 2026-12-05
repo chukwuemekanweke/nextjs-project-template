@@ -4,7 +4,7 @@ import type {
   PasswordResetRequest,
 } from "@template/api-client/authentication";
 import { NextResponse } from "next/server";
-import { apiRouteError } from "./api-route-error";
+import { apiRouteError, bffProblem } from "./api-route-error";
 
 /**
  * Password-reset BFF helpers. Responses carry `no-store` because the
@@ -35,13 +35,15 @@ export function passwordResetRequestError(error: unknown): NextResponse {
 
 export function passwordResetCompletionError(error: unknown): NextResponse {
   if (isApiError(error) && error.status === 404) {
-    return passwordResetJson(
-      {
-        detail: "The code is invalid, expired, or has already been used.",
-        status: 400,
-        title: "Invalid code",
-      },
-      400,
+    // Same answer as a wrong code (`invalid_otp`), so the response never
+    // reveals whether the account exists.
+    return withNoStore(
+      bffProblem(
+        400,
+        "Invalid code",
+        "invalid_otp",
+        "The code is invalid, expired, or has already been used.",
+      ),
     );
   }
   return withNoStore(apiRouteError(error));

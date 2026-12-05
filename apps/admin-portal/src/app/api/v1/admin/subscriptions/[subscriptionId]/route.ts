@@ -1,4 +1,4 @@
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, notFoundProblem } from "@/lib/api-route-error";
 import { invalidRequestResponse, isGuid } from "@/lib/admin-step-up";
 import { createAppServerApiClient } from "@/lib/server-api";
 import { parseHistoryLimit } from "../subscription-request";
@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ subscriptionId: string }> },
 ) {
   const { subscriptionId } = await params;
-  if (!isGuid(subscriptionId)) return new Response(null, { status: 404 });
+  if (!isGuid(subscriptionId)) return notFoundProblem();
   const historyLimit = parseHistoryLimit(request.url);
   if (!historyLimit.ok) return invalidRequestResponse(historyLimit.title);
   try {

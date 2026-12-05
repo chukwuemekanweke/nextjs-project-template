@@ -1,7 +1,7 @@
 import { refreshSession } from "@template/api-client/authentication";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { apiRouteError } from "@/lib/api-route-error";
+import { apiRouteError, bffProblem } from "@/lib/api-route-error";
 import { createAppServerApiClient } from "@/lib/server-api";
 import {
   clearSessionCookies,
@@ -12,9 +12,10 @@ import {
 export async function POST() {
   const refreshToken = (await cookies()).get(REFRESH_TOKEN_COOKIE)?.value;
   if (!refreshToken) {
-    const response = NextResponse.json(
-      { title: "Authentication required", status: 401 },
-      { status: 401 },
+    const response = bffProblem(
+      401,
+      "Authentication required",
+      "authentication_required",
     );
     clearSessionCookies(response);
     return response;

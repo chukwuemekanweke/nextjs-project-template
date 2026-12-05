@@ -168,6 +168,39 @@ describe("subscription queries", () => {
     ).resolves.toBeNull();
   });
 
+  it("treats only subscription_not_found as empty among coded 404s", async () => {
+    const empty = createClient({
+      getCurrentSubscription: vi.fn().mockRejectedValue(
+        new ApiError({
+          code: "subscription_not_found",
+          kind: "not-found",
+          safeMessage: "Missing",
+          status: 404,
+        }),
+      ),
+    });
+    await expect(
+      quietClient().fetchQuery(
+        currentSubscriptionQueryOptions(empty, "Stakeholder"),
+      ),
+    ).resolves.toBeNull();
+
+    const failure = new ApiError({
+      code: "billing_account_owner_not_found",
+      kind: "not-found",
+      safeMessage: "Missing",
+      status: 404,
+    });
+    const client = createClient({
+      getCurrentSubscription: vi.fn().mockRejectedValue(failure),
+    });
+    await expect(
+      quietClient().fetchQuery(
+        currentSubscriptionQueryOptions(client, "Stakeholder"),
+      ),
+    ).rejects.toBe(failure);
+  });
+
   it("keeps other current-subscription failures as errors", async () => {
     const failure = new ApiError({
       kind: "server",
