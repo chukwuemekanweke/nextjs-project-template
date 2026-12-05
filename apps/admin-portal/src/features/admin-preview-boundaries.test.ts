@@ -82,7 +82,7 @@ const inventory: readonly RouteRecord[] = [
   },
   { route: "/subscriptions", status: "live" },
   { route: "/subscriptions/[subscriptionId]", status: "live" },
-  { route: "/subscriptions/allocate", sensitive: true, status: "demo" },
+  { route: "/subscriptions/allocate", status: "live" },
   { route: "/plans", status: "live" },
   { route: "/providers", sensitive: true, status: "demo" },
   { route: "/reference-data", status: "demo" },
@@ -123,10 +123,7 @@ const demoModules = productionFiles.filter(
 /** Live feature modules and server code that must never read sample data. */
 const liveModules = productionFiles.filter(
   (path) =>
-    /features[\\/]admin-(users|kyc|payments|payment-analytics|plans|registration-analytics|active-user-analytics)[\\/]/.test(
-      path,
-    ) ||
-    /features[\\/]admin-subscriptions[\\/]subscription(s-live|s-mappers|s-list|s-model|-detail)\.tsx?$/.test(
+    /features[\\/]admin-(users|kyc|payments|payment-analytics|plans|subscriptions|registration-analytics|active-user-analytics)[\\/]/.test(
       path,
     ) ||
     path.startsWith(join(app, "api")) ||

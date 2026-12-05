@@ -46,7 +46,11 @@ separate boundaries.
 
 Operations that require an idempotency key take it as an explicit argument and
 set the header themselves (for example `purchaseSubscription` and
-`Idempotency-Key`); callers own the key lifecycle.
+`Idempotency-Key`); callers own the key lifecycle. Body-keyed operations (admin
+allocation's `idempotencyKey`) work the same way. When a successful status
+carries meaning (allocation `201` created vs `200` replay), read it through the
+`onResponse` operation option (`ApiResponseMetadata`); it is called only for
+successful responses, never for errors.
 
 Google authentication operations are also handwritten: start the opaque flow,
 authenticate an ID credential with a flow token, link an existing password

@@ -2,6 +2,12 @@ import type {
   AdminListState,
   AdminOptionsState,
 } from "../admin-billing-shared/billing-model";
+import type { AllocationLookup } from "./allocate-screen";
+import type {
+  AllocationPlan,
+  AllocationTenant,
+  AllocationUser,
+} from "./allocation-model";
 import type {
   AdminSubscriptionDetail,
   AdminSubscriptionRow,
@@ -125,18 +131,45 @@ const ready = (
   options: readonly { label: string; value: string }[],
 ): AdminOptionsState => ({ options, state: "ready" });
 
-export const fixtureTenantOptions = ready([
-  { label: "Fixture Tenant", value: "tenant-1" },
-  { label: "Fixture Tenant Two", value: "tenant-2" },
-]);
 export const fixturePlanOptions = ready([
   { label: "Fixture Standard", value: "plan-standard" },
   { label: "Fixture Premium", value: "plan-premium" },
 ]);
-export const fixtureDurationOptions = ready([
-  { label: "1 month", value: "P1M" },
-  { label: "3 months", value: "P3M" },
-]);
-export const fixtureUserResults = ready([
-  { label: "Fixture User 1 · user1@fixture.test", value: "user-1" },
-]);
+
+/* Allocation lookups (GUIDs, as the BFF requires). */
+
+export const FIXTURE_TENANT_ID = "7d0f1c2b-3a4e-4f5a-8b6c-9d0e1f2a3b4c";
+export const FIXTURE_TENANT_TWO_ID = "8e1f2d3c-4b5f-4a6b-9c7d-0e1f2a3b4c5d";
+export const FIXTURE_STAKEHOLDER_ID = "3c2b1a0f-9e8d-4c7b-a6f5-e4d3c2b1a0f9";
+export const FIXTURE_PLAN_STANDARD_ID = "6a1f1b8e-6c1d-4f5e-9a1b-2c3d4e5f6a7b";
+export const FIXTURE_PLAN_PREMIUM_ID = "9b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e";
+
+export const fixtureAllocationTenants: readonly AllocationTenant[] = [
+  { id: FIXTURE_TENANT_ID, name: "Fixture Tenant" },
+  { id: FIXTURE_TENANT_TWO_ID, name: "Fixture Tenant Two" },
+];
+export const fixtureAllocationUsers: readonly AllocationUser[] = [
+  {
+    email: "user1@fixture.test",
+    name: "Fixture User 1",
+    stakeholderId: FIXTURE_STAKEHOLDER_ID,
+    tenantId: FIXTURE_TENANT_ID,
+  },
+];
+export const fixtureAllocationPlans: readonly AllocationPlan[] = [
+  {
+    id: FIXTURE_PLAN_STANDARD_ID,
+    intervals: ["Monthly"],
+    name: "Fixture Standard",
+  },
+  {
+    id: FIXTURE_PLAN_PREMIUM_ID,
+    intervals: ["Monthly", "Yearly"],
+    name: "Fixture Premium",
+  },
+];
+
+export const readyLookup = <T>(items: readonly T[]): AllocationLookup<T> => ({
+  items,
+  state: "ready",
+});

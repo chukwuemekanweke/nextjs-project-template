@@ -19,6 +19,7 @@ import {
   AdminDetailHeader,
   AdminKpiCard,
   AdminKpiGrid,
+  AdminReference,
   AdminStepUpDialog,
   compactMoneyMetric,
   describeAdminActionFailure,
@@ -282,6 +283,12 @@ export function SubscriptionDetailScreen({
                 {
                   label: "Owner type",
                   value: ownerTypeLabel(subscription.ownerType),
+                },
+                {
+                  label: "Billing account",
+                  value: (
+                    <AdminReference value={subscription.billingAccountId} />
+                  ),
                 },
                 {
                   label: "Tenant",

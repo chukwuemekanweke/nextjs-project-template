@@ -1,19 +1,29 @@
 "use client";
 
+import {
+  ValidatedForm,
+  applyBackendValidation,
+  useValidatedForm,
+} from "@template/forms";
 import Link from "next/link";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { AdminPageHeader } from "@/components/integration-status";
+import {
+  AdminForbidden,
+  AdminStepUpDialog,
+  type StepUpSubmission,
+} from "@/components/admin-patterns";
 import {
   Alert,
   ArrowLeftIcon,
+  Avatar,
   Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  ConfirmDialog,
-  Avatar,
   CheckIcon,
+  ConfirmDialog,
   FieldError,
   FieldHint,
   FormField,
@@ -26,120 +36,217 @@ import {
   Textarea,
 } from "@template/ui-core";
 import {
-  UNAVAILABLE_ACTION_DESCRIPTION,
-  optionsUnavailableText,
-  readyOptions,
-  type AdminOptionsState,
-} from "../admin-billing-shared/billing-model";
-import { UnavailableActionHint } from "../admin-billing-shared/billing-sections";
-import {
+  ALLOCATION_BACKEND_ALIASES,
+  ALLOCATION_FORM_FIELDS,
   ALLOCATION_REASON_MAX_LENGTH,
   EMPTY_ALLOCATION_DRAFT,
+  allocationFormSchema,
+  NOT_CHOSEN,
   allocationSummary,
   changeOwnerType,
+  changePlan,
   changeTenant,
   decideAllocation,
-  overlapWarning,
+  describeAllocationFailure,
+  intervalLabel,
+  utcToday,
   type AllocationDraft,
   type AllocationErrors,
   type AllocationIntent,
-  type AllocationOverlap,
+  type AllocationPlan,
   type AllocationSummaryRow,
+  type AllocationTenant,
+  type AllocationUser,
 } from "./allocation-model";
 
 /*
- * Allocate a subscription (reference `AdminAllocate*`). A preview form:
- * it validates locally, shows a summary, and after a confirmation reports
- * an `AllocationIntent` through `onAllocate`. Without a handler the review
- * button is disabled with a reason. The screen never says an allocation was
- * created; the page navigates to the backend's result when one exists.
+ * Allocate a subscription (reference `AdminAllocate*`, CAF-FE-016). The
+ * administrator picks the owner (a tenant, or a user in a tenant), an
+ * active plan and interval, optional UTC dates and an audit reason;
+ * reviews the exact request; then confirms with a fresh authenticator
+ * code. The draft is a `useValidatedForm` form validated by the model's
+ * rules. `onAllocate` performs the request and throws on failure: the draft
+ * is kept, backend field errors land on their fields, and verification
+ * failures keep the code dialog open. The screen never reports success itself; the
+ * caller navigates to the backend's subscription.
  */
 
 export const ALLOCATE_PAGE_TITLE = "Allocate a subscription";
+export const ALLOCATE_PERMISSION = "subscriptions.allocate";
+
+/** A backend read feeding one of the pickers. */
+export type AllocationLookup<T> =
+  | Readonly<{ state: "loading" }>
+  | Readonly<{ state: "error"; message: string; onRetry?: () => void }>
+  | Readonly<{ state: "forbidden" }>
+  | Readonly<{
+      state: "ready";
+      items: readonly T[];
+      /** Loads the next page, when the source has one. */
+      onLoadMore?: () => void;
+      loadingMore?: boolean;
+      /** The source has more matches than shown; refine the search. */
+      truncated?: boolean;
+    }>;
 
 export function AllocateScreen({
   backHref,
-  durationOptions,
-  error,
   initialDraft = EMPTY_ALLOCATION_DRAFT,
   notice,
   onAllocate,
+  onReloadChoices,
+  onTenantSearch,
   onUserSearch,
-  overlap,
-  pending = false,
-  planOptions,
-  tenantOptions,
-  userResults,
+  plans,
+  tenants,
+  today = utcToday(),
+  users,
 }: Readonly<{
   backHref?: string;
-  /** Durations the allocation contract offers. */
-  durationOptions?: AdminOptionsState;
-  /** Safe message from the caller's failed request. */
-  error?: string | null;
   initialDraft?: AllocationDraft;
-  /** Feedback from the caller (for example a simulated allocation). */
   notice?: ReactNode;
-  onAllocate?: (intent: AllocationIntent) => void;
-  /** Looks up users in a tenant; results arrive as `userResults`. */
-  onUserSearch?: (tenantId: string, query: string) => void;
-  /** Existing subscription the backend reported for the chosen owner. */
-  overlap?: AllocationOverlap | null;
-  pending?: boolean;
-  /** Active plans from the admin plans read. */
-  planOptions?: AdminOptionsState;
-  tenantOptions?: AdminOptionsState;
-  userResults?: AdminOptionsState;
+  /** Sends the confirmed request with the code; rejects on failure. */
+  onAllocate?: (intent: AllocationIntent, stepUpCode: string) => Promise<void>;
+  /** Re-reads plans after the backend reports a missing or inactive one. */
+  onReloadChoices?: () => void;
+  onTenantSearch?: (query: string) => void;
+  /** Searches users in `tenantId`; `null` when no user lookup is needed. */
+  onUserSearch?: (tenantId: string | null, query: string) => void;
+  plans: AllocationLookup<AllocationPlan>;
+  tenants: AllocationLookup<AllocationTenant>;
+  /** `YYYY-MM-DD` UTC; injectable for tests. */
+  today?: string;
+  users?: AllocationLookup<AllocationUser>;
 }>) {
   const id = useId();
-  const [draft, setDraft] = useState<AllocationDraft>(initialDraft);
-  const [errors, setErrors] = useState<AllocationErrors>({});
-  const [confirming, setConfirming] = useState<AllocationIntent | null>(null);
+  const planList = plans.state === "ready" ? plans.items : [];
+  const form = useValidatedForm<AllocationDraft>(
+    allocationFormSchema(planList, today),
+    { defaultValues: initialDraft },
+  );
+  const draft = form.watch();
+  const { errors: formErrors } = form.formState;
+  const errors: AllocationErrors = Object.fromEntries(
+    ALLOCATION_FORM_FIELDS.flatMap((name) => {
+      const error = formErrors[name]?.message;
+      return error ? [[name, error]] : [];
+    }),
+  );
+  const [reviewing, setReviewing] = useState<AllocationIntent | null>(null);
+  const [verifying, setVerifying] = useState<AllocationIntent | null>(null);
+  const [pending, setPending] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [tenantQuery, setTenantQuery] = useState("");
   const [userQuery, setUserQuery] = useState("");
+  const submitting = useRef(false);
   const formId = `${id}-form`;
   const hintId = `${id}-review-hint`;
   const field = (name: string) => `${id}-${name}`;
-  const message = (name: keyof AllocationErrors | string) =>
-    `${id}-${name}-message`;
+  const message = (name: string) => `${id}-${name}-message`;
 
-  const tenants = readyOptions(tenantOptions);
-  const users = readyOptions(userResults);
-  const plans = readyOptions(planOptions);
-  const durations = readyOptions(durationOptions);
-  const summary = allocationSummary(draft, {
-    durations,
-    plans,
-    tenants,
-    users,
-  });
-
-  const tenantReason = optionsUnavailableText(tenantOptions, "Tenants");
-  const planReason = optionsUnavailableText(planOptions, "Plans");
-  const durationReason = optionsUnavailableText(durationOptions, "Durations");
-  const searchReason = !onUserSearch
-    ? "User lookup is not available yet."
-    : !draft.tenantId
-      ? "Choose a tenant first."
-      : undefined;
-
-  function update(next: AllocationDraft) {
-    setDraft(next);
+  if (tenants.state === "forbidden") {
+    return (
+      <AdminForbidden
+        backHref={backHref ?? "/subscriptions"}
+        backLabel="Back to subscriptions"
+        permission={ALLOCATE_PERMISSION}
+        resourceLabel="Subscription allocation"
+      />
+    );
   }
 
-  function review(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!onAllocate) return;
-    const decision = decideAllocation(draft, pending);
-    if (decision.kind === "blocked") return;
-    if (decision.kind === "invalid") {
-      setErrors(decision.errors);
-      return;
+  const plan = planList.find((candidate) => candidate.id === draft.planId);
+  const stalePlan =
+    plans.state === "ready" && Boolean(draft.planId) && !plan
+      ? "This plan is no longer available. Choose an active plan."
+      : undefined;
+  const summary = allocationSummary(draft, planList);
+  const planReason = lookupReason(plans, "Plans", "subscriptions.read");
+  const canSubmit = Boolean(onAllocate) && plans.state === "ready";
+
+  /** Applies a new draft; dependent fields were cleared by the model. */
+  function update(next: AllocationDraft) {
+    const validate = form.formState.isSubmitted;
+    for (const key of Object.keys(next) as (keyof AllocationDraft)[]) {
+      if (next[key] === draft[key]) continue;
+      form.setValue(key, next[key], {
+        shouldDirty: true,
+        shouldValidate: validate,
+      });
+      if (!validate) form.clearErrors(key);
     }
-    setErrors({});
-    setConfirming(decision.intent);
+    setFailure(null);
+  }
+
+  function chooseOwnerType(ownerType: AllocationDraft["ownerType"]) {
+    const next = changeOwnerType(draft, ownerType);
+    if (next.ownerType === draft.ownerType) return;
+    update(next);
+    form.clearErrors("user");
+    setUserQuery("");
+    onUserSearch?.(
+      ownerType === "Stakeholder" && next.tenant ? next.tenant.id : null,
+      "",
+    );
+  }
+
+  function chooseTenant(tenant: AllocationTenant) {
+    const next = changeTenant(draft, tenant);
+    update(next);
+    form.clearErrors(["tenant", "user"]);
+    if (tenant.id !== draft.tenant?.id) {
+      setUserQuery("");
+      if (next.ownerType === "Stakeholder") onUserSearch?.(tenant.id, "");
+    }
+  }
+
+  function review(values: AllocationDraft) {
+    if (!canSubmit) return;
+    const decision = decideAllocation(values, planList, pending, today);
+    if (decision.kind !== "confirm") return;
+    setFailure(null);
+    setReviewing(decision.intent);
+  }
+
+  async function submit(intent: AllocationIntent, stepUp: StepUpSubmission) {
+    if (!onAllocate || submitting.current) return;
+    submitting.current = true;
+    setPending(true);
+    setVerifyError(null);
+    try {
+      await onAllocate(intent, stepUp.code);
+      setVerifying(null);
+    } catch (error) {
+      const result = describeAllocationFailure(error);
+      if (result.reloadChoices) onReloadChoices?.();
+      if (result.verifyAgain) {
+        setVerifyError(result.message);
+      } else {
+        setVerifying(null);
+        const unmapped = result.invalidFields
+          ? applyBackendValidation<AllocationDraft>(
+              error,
+              form.setError,
+              ALLOCATION_FORM_FIELDS,
+              ALLOCATION_BACKEND_ALIASES,
+            )
+          : [];
+        setFailure(
+          unmapped.length > 0
+            ? `${result.message} ${unmapped.join(" ")}`
+            : result.message,
+        );
+      }
+    } finally {
+      submitting.current = false;
+      setPending(false);
+    }
   }
 
   const describedBy = (name: keyof AllocationErrors, hint?: unknown) =>
     errors[name] || hint ? message(name) : undefined;
+  const busy = pending || Boolean(verifying);
 
   return (
     <section className="grid gap-5 md:gap-6">
@@ -153,7 +260,7 @@ export function AllocateScreen({
         </Link>
       ) : null}
       <AdminPageHeader
-        description="Grant a plan without a payment. Allocations are complimentary and never count as revenue."
+        description="Grant a plan without a payment. Allocations are complimentary, never renew and never count as revenue."
         title={ALLOCATE_PAGE_TITLE}
       />
       {notice}
@@ -163,10 +270,10 @@ export function AllocateScreen({
             <CardTitle as="h2">Allocation</CardTitle>
           </CardHeader>
           <CardContent>
-            <form
+            <ValidatedForm
               className="grid gap-5"
+              form={form}
               id={formId}
-              noValidate
               onSubmit={review}
             >
               <div className="grid gap-1.5">
@@ -178,63 +285,86 @@ export function AllocateScreen({
                 </p>
                 <SegmentedControl
                   aria-label="Allocate to"
-                  disabled={pending}
-                  onValueChange={(ownerType) =>
-                    update(changeOwnerType(draft, ownerType))
-                  }
+                  disabled={busy}
+                  onValueChange={chooseOwnerType}
                   options={[
-                    { label: "User", value: "Stakeholder" },
                     { label: "Tenant", value: "Tenant" },
+                    { label: "User", value: "Stakeholder" },
                   ]}
                   value={draft.ownerType}
                 />
               </div>
-              <FormField
-                descriptionId={describedBy("tenantId", tenantReason)}
-                error={errors.tenantId}
-                hint={tenantReason}
-                inputId={field("tenant")}
-                label="Tenant"
-                required
-              >
-                <Select
-                  aria-describedby={describedBy("tenantId", tenantReason)}
-                  aria-invalid={errors.tenantId ? true : undefined}
-                  disabled={pending || Boolean(tenantReason)}
-                  id={field("tenant")}
-                  onChange={(event) =>
-                    update(changeTenant(draft, event.target.value))
+              <div className="grid gap-3" data-tenant-lookup="">
+                <FormField
+                  descriptionId={describedBy("tenant", true)}
+                  error={errors.tenant}
+                  hint={
+                    draft.tenant
+                      ? `Selected: ${draft.tenant.name}`
+                      : "Search tenants by name."
                   }
-                  value={draft.tenantId}
+                  inputId={field("tenant-search")}
+                  label="Tenant"
+                  required
                 >
-                  <option value="">Choose a tenant</option>
-                  {tenants.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
+                  <SearchInput
+                    aria-describedby={describedBy("tenant", true)}
+                    aria-invalid={errors.tenant ? true : undefined}
+                    className="md:max-w-none"
+                    disabled={busy}
+                    id={field("tenant-search")}
+                    onChange={(event) => {
+                      setTenantQuery(event.target.value);
+                      onTenantSearch?.(event.target.value.trim());
+                    }}
+                    placeholder="Search tenants"
+                    value={tenantQuery}
+                  />
+                </FormField>
+                <LookupResults
+                  disabled={busy}
+                  emptyText="No tenants match this search."
+                  forbiddenText="Your role can't look up tenants."
+                  label="Matching tenants"
+                  lookup={tenants}
+                  name={field("tenant")}
+                  noun="Tenants"
+                  onSelect={(tenant) => chooseTenant(tenant)}
+                  option={(tenant) => ({
+                    primary: tenant.name,
+                    value: tenant.id,
+                  })}
+                  selected={draft.tenant?.id ?? ""}
+                />
+              </div>
               {draft.ownerType === "Stakeholder" ? (
                 <div className="grid gap-3" data-owner-lookup="">
                   <FormField
-                    descriptionId={searchReason ? message("search") : undefined}
-                    hint={searchReason}
+                    descriptionId={message("user")}
+                    error={errors.user}
+                    hint={
+                      !draft.tenant
+                        ? "Choose a tenant first."
+                        : draft.user
+                          ? `Selected: ${draft.user.name}`
+                          : "Search by name or email within the tenant."
+                    }
                     inputId={field("user-search")}
                     label="User in this tenant"
                     required
                   >
                     <SearchInput
-                      aria-describedby={
-                        searchReason ? message("search") : undefined
-                      }
+                      aria-describedby={message("user")}
+                      aria-invalid={errors.user ? true : undefined}
                       className="md:max-w-none"
-                      disabled={pending || Boolean(searchReason)}
+                      disabled={
+                        busy || !draft.tenant || users?.state === "forbidden"
+                      }
                       id={field("user-search")}
                       onChange={(event) => {
                         setUserQuery(event.target.value);
                         onUserSearch?.(
-                          draft.tenantId,
+                          draft.tenant?.id ?? null,
                           event.target.value.trim(),
                         );
                       }}
@@ -242,39 +372,91 @@ export function AllocateScreen({
                       value={userQuery}
                     />
                   </FormField>
-                  <UserResults
-                    disabled={pending}
-                    error={errors.userId}
-                    name={field("user")}
-                    onSelect={(userId) => update({ ...draft, userId })}
-                    results={userResults}
-                    searched={Boolean(onUserSearch && draft.tenantId)}
-                    selected={draft.userId}
-                  />
+                  {draft.tenant && users ? (
+                    <LookupResults
+                      disabled={busy}
+                      emptyText="No users in this tenant match this search."
+                      forbiddenText="Looking up users needs the users.read permission. You can still allocate to the tenant."
+                      label="Matching users"
+                      lookup={users}
+                      name={field("user")}
+                      noun="Users"
+                      onSelect={(user) => {
+                        update({ ...draft, user });
+                        form.clearErrors("user");
+                      }}
+                      option={(user) => ({
+                        primary: user.name,
+                        secondary: user.email,
+                        value: user.stakeholderId,
+                      })}
+                      selected={draft.user?.stakeholderId ?? ""}
+                    />
+                  ) : null}
                 </div>
               ) : null}
               <FormField
-                descriptionId={describedBy("planId", planReason ?? true)}
-                error={errors.planId}
+                descriptionId={describedBy("planId", true)}
+                error={errors.planId ?? stalePlan}
                 hint={planReason ?? "Active plans only."}
                 inputId={field("plan")}
                 label="Plan"
                 required
               >
                 <Select
-                  aria-describedby={describedBy("planId", planReason ?? true)}
-                  aria-invalid={errors.planId ? true : undefined}
-                  disabled={pending || Boolean(planReason)}
+                  aria-describedby={describedBy("planId", true)}
+                  aria-invalid={errors.planId || stalePlan ? true : undefined}
+                  disabled={busy || Boolean(planReason)}
                   id={field("plan")}
                   onChange={(event) =>
-                    update({ ...draft, planId: event.target.value })
+                    update(changePlan(draft, event.target.value, planList))
                   }
                   value={draft.planId}
                 >
                   <option value="">Choose a plan</option>
-                  {plans.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
+                  {planList.map((option) => (
+                    <option key={option.id} value={option.id}>
+                      {option.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+              {plans.state === "error" && plans.onRetry ? (
+                <Button
+                  className="w-fit"
+                  onClick={plans.onRetry}
+                  size="sm"
+                  variant="secondary"
+                >
+                  Retry loading plans
+                </Button>
+              ) : null}
+              <FormField
+                descriptionId={describedBy("billingInterval", true)}
+                error={errors.billingInterval}
+                hint={
+                  plan
+                    ? "Intervals this plan offers. Sets the default length."
+                    : "Choose a plan first."
+                }
+                inputId={field("interval")}
+                label="Billing interval"
+                required
+              >
+                <Select
+                  aria-describedby={describedBy("billingInterval", true)}
+                  aria-invalid={errors.billingInterval ? true : undefined}
+                  disabled={busy || !plan}
+                  id={field("interval")}
+                  onChange={(event) =>
+                    update({ ...draft, billingInterval: event.target.value })
+                  }
+                  value={draft.billingInterval}
+                >
+                  <option value="">Choose an interval</option>
+                  {(plan?.intervals ?? []).map((interval) => (
+                    <option key={interval} value={interval}>
+                      {intervalLabel(interval)}
                     </option>
                   ))}
                 </Select>
@@ -283,15 +465,14 @@ export function AllocateScreen({
                 <FormField
                   descriptionId={describedBy("startDate", true)}
                   error={errors.startDate}
-                  hint="UTC day."
+                  hint="UTC day. Leave empty to start immediately."
                   inputId={field("start")}
                   label="Start date"
-                  required
                 >
                   <Input
                     aria-describedby={describedBy("startDate", true)}
                     aria-invalid={errors.startDate ? true : undefined}
-                    disabled={pending}
+                    disabled={busy}
                     id={field("start")}
                     onChange={(event) =>
                       update({ ...draft, startDate: event.target.value })
@@ -301,30 +482,23 @@ export function AllocateScreen({
                   />
                 </FormField>
                 <FormField
-                  descriptionId={describedBy("durationId", durationReason)}
-                  error={errors.durationId}
-                  hint={durationReason}
-                  inputId={field("duration")}
-                  label="Duration"
-                  required
+                  descriptionId={describedBy("endDate", true)}
+                  error={errors.endDate}
+                  hint="UTC day. Leave empty for one billing interval."
+                  inputId={field("end")}
+                  label="End date"
                 >
-                  <Select
-                    aria-describedby={describedBy("durationId", durationReason)}
-                    aria-invalid={errors.durationId ? true : undefined}
-                    disabled={pending || Boolean(durationReason)}
-                    id={field("duration")}
+                  <Input
+                    aria-describedby={describedBy("endDate", true)}
+                    aria-invalid={errors.endDate ? true : undefined}
+                    disabled={busy}
+                    id={field("end")}
                     onChange={(event) =>
-                      update({ ...draft, durationId: event.target.value })
+                      update({ ...draft, endDate: event.target.value })
                     }
-                    value={draft.durationId}
-                  >
-                    <option value="">Choose a duration</option>
-                    {durations.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </Select>
+                    type="date"
+                    value={draft.endDate}
+                  />
                 </FormField>
               </div>
               <div className="flex items-center justify-between gap-4">
@@ -336,24 +510,21 @@ export function AllocateScreen({
                     Renew automatically
                   </label>
                   <p className="text-small text-fg-muted" id={message("renew")}>
-                    Renewal without a payment method is checked when you
-                    confirm.
+                    Always off. Complimentary allocations end on their end date
+                    and never renew; extend with a new allocation.
                   </p>
                 </div>
                 <Switch
                   aria-describedby={message("renew")}
-                  checked={draft.autoRenew}
-                  disabled={pending}
+                  checked={false}
+                  disabled
                   id={field("renew")}
-                  onCheckedChange={(autoRenew) =>
-                    update({ ...draft, autoRenew })
-                  }
                 />
               </div>
               <FormField
                 descriptionId={describedBy("reason", true)}
                 error={errors.reason}
-                hint="Recorded in audit history."
+                hint={`Recorded in audit history. Up to ${ALLOCATION_REASON_MAX_LENGTH} characters.`}
                 inputId={field("reason")}
                 label="Reason"
                 required
@@ -362,7 +533,7 @@ export function AllocateScreen({
                   aria-describedby={describedBy("reason", true)}
                   aria-invalid={errors.reason ? true : undefined}
                   aria-required
-                  disabled={pending}
+                  disabled={busy}
                   id={field("reason")}
                   maxLength={ALLOCATION_REASON_MAX_LENGTH}
                   onChange={(event) =>
@@ -372,7 +543,7 @@ export function AllocateScreen({
                   value={draft.reason}
                 />
               </FormField>
-            </form>
+            </ValidatedForm>
           </CardContent>
         </Card>
         <Card>
@@ -381,16 +552,19 @@ export function AllocateScreen({
           </CardHeader>
           <CardContent className="grid gap-4">
             <AllocationSummaryList rows={summary} />
-            {overlap ? (
-              <Alert title="Existing subscription" variant="warning">
-                {overlapWarning(overlap)}
+            <p className="text-small text-fg-muted">
+              No payment is collected and no invoice or receipt is issued. The
+              backend sets the final entitlement dates and status.
+            </p>
+            {failure ? (
+              <Alert data-allocation-failure="" variant="error">
+                {failure}
               </Alert>
             ) : null}
-            {error ? <Alert variant="error">{error}</Alert> : null}
             <Button
-              aria-describedby={onAllocate ? undefined : hintId}
+              aria-describedby={canSubmit ? undefined : hintId}
               data-intent="allocate"
-              disabled={!onAllocate}
+              disabled={!canSubmit || busy}
               form={formId}
               fullWidth
               loading={pending}
@@ -398,33 +572,73 @@ export function AllocateScreen({
             >
               Review allocation
             </Button>
-            {onAllocate ? null : (
-              <UnavailableActionHint id={hintId}>
-                {UNAVAILABLE_ACTION_DESCRIPTION}
-              </UnavailableActionHint>
+            {canSubmit ? null : (
+              <FieldHint id={hintId}>
+                {onAllocate
+                  ? "Plans must load before you can review the allocation."
+                  : "Allocation is not available."}
+              </FieldHint>
             )}
           </CardContent>
         </Card>
       </div>
-      {confirming ? (
+      {reviewing ? (
         <ConfirmDialog
-          confirmLabel="Request allocation"
-          description="Check the details. Eligibility is checked and the period end is set when you confirm."
-          onCancel={() => setConfirming(null)}
+          confirmLabel="Continue"
+          description="This is a complimentary administrative allocation. No payment is collected and it never renews."
+          onCancel={() => setReviewing(null)}
           onConfirm={() => {
-            const intent = confirming;
-            setConfirming(null);
-            onAllocate?.(intent);
+            setVerifyError(null);
+            setVerifying(reviewing);
+            setReviewing(null);
           }}
           open
-          title="Confirm allocation"
+          title="Review allocation"
           tone="primary"
         >
-          <AllocationConfirmContent overlap={overlap} rows={summary} />
+          <AllocationConfirmContent rows={reviewing.summary} />
         </ConfirmDialog>
+      ) : null}
+      {verifying ? (
+        <AdminStepUpDialog
+          action={{
+            description:
+              "Complimentary administrative allocation · no payment is collected.",
+            title: verifying.title,
+          }}
+          confirmLabel="Allocate subscription"
+          confirmTone="primary"
+          description="Allocating a subscription needs a fresh check."
+          error={verifyError}
+          onCancel={() => {
+            if (!pending) setVerifying(null);
+          }}
+          onSubmit={(stepUp) => void submit(verifying, stepUp)}
+          open
+          pending={pending}
+        />
       ) : null}
     </section>
   );
+}
+
+function lookupReason<T>(
+  lookup: AllocationLookup<T>,
+  noun: string,
+  permission: string,
+): string | undefined {
+  switch (lookup.state) {
+    case "loading":
+      return `Loading ${noun.toLowerCase()}…`;
+    case "error":
+      return lookup.message;
+    case "forbidden":
+      return `${noun} need the ${permission} permission.`;
+    case "ready":
+      return lookup.items.length === 0
+        ? `No active ${noun.toLowerCase()} to choose from.`
+        : undefined;
+  }
 }
 
 export function AllocationSummaryList({
@@ -435,96 +649,112 @@ export function AllocationSummaryList({
       items={rows.map((row) => ({
         label: row.label,
         value:
-          row.value === "Not chosen" || row.value === "Set on confirmation" ? (
+          row.value === NOT_CHOSEN ? (
             <span className="text-fg-subtle font-normal">{row.value}</span>
           ) : (
-            row.value
+            <span className="break-words">{row.value}</span>
           ),
       }))}
     />
   );
 }
 
-/** Body of the confirmation dialog; exported for tests (portalled dialog). */
+/** Body of the review dialog; exported for tests (portalled dialog). */
 export function AllocationConfirmContent({
-  overlap,
   rows,
-}: Readonly<{
-  overlap?: AllocationOverlap | null;
-  rows: readonly AllocationSummaryRow[];
-}>) {
+}: Readonly<{ rows: readonly AllocationSummaryRow[] }>) {
   return (
     <div className="grid gap-4" data-allocation-confirm="">
       <AllocationSummaryList rows={rows} />
-      {overlap ? (
-        <Alert variant="warning">{overlapWarning(overlap)}</Alert>
-      ) : null}
+      <p className="text-small text-fg-muted">
+        Next, confirm with a code from your authenticator app.
+      </p>
     </div>
   );
 }
 
-function UserResults({
+type LookupOption = Readonly<{
+  value: string;
+  primary: string;
+  secondary?: string;
+}>;
+
+/** Selectable result rows (reference person picker) for a lookup. */
+export function LookupResults<T>({
   disabled,
-  error,
+  emptyText,
+  forbiddenText,
+  label,
+  lookup,
   name,
+  noun,
   onSelect,
-  results,
-  searched,
+  option,
   selected,
 }: Readonly<{
   disabled: boolean;
-  error?: string;
+  emptyText: string;
+  forbiddenText: string;
+  label: string;
+  lookup: AllocationLookup<T>;
   name: string;
-  onSelect: (userId: string) => void;
-  results?: AdminOptionsState;
-  searched: boolean;
+  noun: string;
+  onSelect: (item: T) => void;
+  option: (item: T) => LookupOption;
   selected: string;
 }>) {
-  if (!searched || !results) {
-    return error ? <FieldError>{error}</FieldError> : null;
+  if (lookup.state === "loading") {
+    return <FieldHint>{`Loading ${noun.toLowerCase()}…`}</FieldHint>;
   }
-  const reason = optionsUnavailableText(results, "Users");
-  if (reason) {
+  if (lookup.state === "forbidden") {
+    return <Alert variant="warning">{forbiddenText}</Alert>;
+  }
+  if (lookup.state === "error") {
     return (
-      <div className="grid gap-1">
-        <FieldHint>
-          {results.state === "ready" ? "No users match this search." : reason}
-        </FieldHint>
-        {error ? <FieldError>{error}</FieldError> : null}
+      <div className="flex flex-wrap items-center gap-2" role="alert">
+        <FieldError>{lookup.message}</FieldError>
+        {lookup.onRetry ? (
+          <Button onClick={lookup.onRetry} size="sm" variant="secondary">
+            Retry
+          </Button>
+        ) : null}
       </div>
     );
   }
+  if (lookup.items.length === 0) {
+    return <FieldHint>{emptyText}</FieldHint>;
+  }
   return (
-    // Reference picker: selectable person rows; native radios keep arrow-key
+    // Reference picker: selectable rows; native radios keep arrow-key
     // navigation and the group's accessible name.
-    <fieldset aria-describedby={error ? `${name}-error` : undefined}>
-      <legend className="sr-only">Matching users</legend>
-      <div className="border-border grid gap-1 rounded-lg border p-1.5">
-        {readyOptions(results).map((option) => {
-          const [person, email] = option.label.split(" · ");
-          const checked = selected === option.value;
+    <fieldset className="grid gap-2">
+      <legend className="sr-only">{label}</legend>
+      <div className="border-border grid max-h-72 gap-1 overflow-y-auto rounded-lg border p-1.5">
+        {lookup.items.map((item) => {
+          const row = option(item);
+          const checked = selected === row.value;
           return (
             <label
-              className="has-[:focus-visible]:outline-focus has-[:checked]:bg-brand-soft hover:bg-surface-2 flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
-              key={option.value}
+              className="has-[:focus-visible]:outline-focus has-[:checked]:bg-brand-soft hover:bg-surface-2 relative flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2"
+              key={row.value}
             >
               <input
                 checked={checked}
                 className="sr-only"
                 disabled={disabled}
                 name={name}
-                onChange={() => onSelect(option.value)}
+                onChange={() => onSelect(item)}
                 type="radio"
-                value={option.value}
+                value={row.value}
               />
-              <Avatar decorative name={person ?? option.label} size="sm" />
+              <Avatar decorative name={row.primary} size="sm" />
               <span className="grid min-w-0 flex-1">
                 <span className="text-small text-fg font-semibold break-words">
-                  {person}
+                  {row.primary}
                 </span>
-                {email ? (
+                {row.secondary ? (
                   <span className="text-caption text-fg-subtle truncate">
-                    {email}
+                    {row.secondary}
                   </span>
                 ) : null}
               </span>
@@ -535,10 +765,20 @@ function UserResults({
           );
         })}
       </div>
-      {error ? (
-        <FieldError className="mt-1.5" id={`${name}-error`}>
-          {error}
-        </FieldError>
+      {lookup.truncated ? (
+        <FieldHint>Showing the first matches. Refine the search.</FieldHint>
+      ) : null}
+      {lookup.onLoadMore ? (
+        <Button
+          className="w-fit"
+          disabled={disabled}
+          loading={lookup.loadingMore}
+          onClick={lookup.onLoadMore}
+          size="sm"
+          variant="secondary"
+        >
+          {`Load more ${noun.toLowerCase()}`}
+        </Button>
       ) : null}
     </fieldset>
   );

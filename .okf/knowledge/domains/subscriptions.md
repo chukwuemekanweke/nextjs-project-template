@@ -27,12 +27,15 @@ code_refs:
     apps/admin-portal/src/features/admin-invoices/**,
     packages/api-client/src/admin-subscription-plans/**,
     packages/api-client/src/admin-subscriptions/**,
+    packages/api-client/src/admin-tenants/**,
     packages/api-react/src/admin-subscription-plans/**,
     packages/api-react/src/admin-subscriptions/**,
+    packages/api-react/src/admin-tenants/**,
     apps/admin-portal/src/features/admin-plans/**,
     apps/admin-portal/src/features/admin-subscriptions/**,
     apps/admin-portal/src/app/api/v1/admin/subscription-plans/**,
     apps/admin-portal/src/app/api/v1/admin/subscriptions/**,
+    apps/admin-portal/src/app/api/v1/admin/tenants/**,
   ]
 sources:
   - kind: file
@@ -143,12 +146,25 @@ minor units on the wire; format them only with `formatMinorUnits`
   `subscriptions.plans.manage`) and `/subscriptions`,
   `/subscriptions/[subscriptionId]` (CAF-FE-015, `subscriptions.read` /
   `subscriptions.manage`) are live on `api/v1/admin/subscription-plans` and
-  `api/v1/admin/subscriptions`. `/subscriptions/allocate` (CAF-FE-016),
-  `/invoices`, `/invoices/[invoiceId]` and its `/receipt` stay on watermarked
-  sample data (`admin-demo-data`).
+  `api/v1/admin/subscriptions`; `/subscriptions/allocate` (CAF-FE-016,
+  `subscriptions.allocate`) is live on `api/v1/admin/subscriptions/allocations`
+  and the tenant directory `api/v1/admin/tenants`. `/invoices`,
+  `/invoices/[invoiceId]` and its `/receipt` stay on watermarked sample data
+  (`admin-demo-data`).
+- Allocation picks a tenant from the directory (search, opaque cursor), a
+  user only inside that tenant (send the backend `stakeholderId`, never the
+  `userId`), an active plan and an interval it offers; dates are optional UTC
+  and the period end is backend-computed. `autoRenew` is always `false` and
+  `allocationSource` `AdminAllocation` (the BFF rejects anything else); the
+  reason is required and trimmed (max 1000). The `idempotencyKey` (body) is
+  reused for a retry of the unchanged request and replaced when it changes;
+  never retry automatically. `201` created and `200` replay both navigate to
+  `/subscriptions/{subscriptionId}` with distinct copy. Errors carry no stable
+  codes: map by status and validation field. A tenant-directory `403` hides
+  the Allocate entry point (tokens carry no permissions).
 - Every admin plan/subscription write (plan create, update, activation;
   immediate cancellation; cancellation at period end; purchase fulfillment
-  retry) goes through `withAdminStepUp` (see `authentication`) with the step-up
+  retry; allocation) goes through `withAdminStepUp` (see `authentication`) with the step-up
   operation names exported by the api-client; BFF routes allowlist and
   re-validate the exact backend body and never forward the code. Plan forms
   use `useValidatedForm` + `parseMoneyInput` (whole minor units, safe integer);

@@ -3,10 +3,12 @@ import type {
   AdminSubscriptionCancellationRequest,
   AdminSubscriptionDetailQuery,
   AdminSubscriptionPathParams,
+  AllocateAdminSubscriptionRequest,
   ListAdminSubscriptionsQuery,
   RetryPurchaseFulfillmentRequest,
 } from "./contracts";
 import {
+  allocateAdminSubscription,
   cancelAdminSubscriptionAtPeriodEnd,
   cancelAdminSubscriptionImmediately,
   getAdminSubscription,
@@ -20,6 +22,10 @@ export function createAdminSubscriptionsClient(transport: ApiTransport) {
       query?: ListAdminSubscriptionsQuery,
       options?: ApiOperationOptions,
     ) => listAdminSubscriptions(transport, query, options),
+    allocate: (
+      request: AllocateAdminSubscriptionRequest,
+      options?: ApiOperationOptions,
+    ) => allocateAdminSubscription(transport, request, options),
     detail: (
       pathParams: AdminSubscriptionPathParams,
       query?: AdminSubscriptionDetailQuery,

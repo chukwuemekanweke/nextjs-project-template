@@ -554,7 +554,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@1fcad50",
       "inCheckedInOpenApi": false,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscriptions allocateAdminSubscription",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions/analytics/plans": {
@@ -640,6 +640,26 @@
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:37@1fcad50",
       "inCheckedInOpenApi": false,
       "frontendOperation": null,
+      "webhook": false
+    },
+    "GET /api/v1/admin/tenants": {
+      "method": "GET",
+      "path": "/api/v1/admin/tenants",
+      "authorization": "permission subscriptions.allocate (active session required)",
+      "stepUpOperation": null,
+      "rateLimitPolicy": null,
+      "declaredStatuses": [
+        200,
+        400,
+        401,
+        403
+      ],
+      "declaredResponses": [
+        "200:ListAdminTenantsResult"
+      ],
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs:27@2b917ff",
+      "inCheckedInOpenApi": false,
+      "frontendOperation": "@template/api-client/admin-tenants listAdminTenants",
       "webhook": false
     },
     "GET /api/v1/admin/users": {
@@ -2487,56 +2507,63 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/subscriptions/allocate",
-        "previewOnly": true
+        "existing": "/subscriptions/allocate",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
         "apps/admin-portal/src/features/admin-subscriptions/allocate-screen.tsx",
-        "apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts"
+        "apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts",
+        "apps/admin-portal/src/features/admin-subscriptions/allocation-mappers.ts",
+        "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
+        "apps/admin-portal/src/app/subscriptions/allocate/page.tsx",
+        "apps/admin-portal/src/app/api/v1/admin/subscriptions/allocations/route.ts",
+        "apps/admin-portal/src/app/api/v1/admin/tenants/route.ts"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-ALLOCATE.search-tenant",
           "screenId": "ADM-ALLOCATE",
           "verb": "filter",
           "name": "Choose the tenant",
-          "classification": "unavailable",
-          "backendCapability": "missing",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
-            "value": null,
-            "reason": "No tenant directory endpoint exists in the backend."
+            "endpoint": "GET /api/v1/admin/tenants",
+            "method": "GET",
+            "path": "/api/v1/admin/tenants",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "apps/admin-portal/src/app/api/v1/admin/tenants/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "@template/api-client/admin-tenants listAdminTenants",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "@template/api-react/admin-tenants useAdminTenants",
+            "reason": null
           },
           "dto": {
-            "value": null,
-            "reason": "Not applicable: no wire contract."
+            "summary": "Query {Search? (<=200), Cursor?, Limit (1-100)} -> {items: [{id, name}], nextCursor}."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Preview form field; blocked without a source.",
+          "authPolicy": "permission subscriptions.allocate (active session required)",
+          "statusSemantics": "Declared: 200, 400, 401, 403.",
+          "uiBehavior": "Debounced search (limit 20) with opaque cursor 'Load more'; a 403 shows the forbidden page and hides the Allocate entry point.",
           "backendAuthoritativeFields": [],
-          "evidence": [],
-          "gapIds": [
-            "GAP-017-009"
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs:27@2b917ff"
           ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -2544,8 +2571,8 @@
           "screenId": "ADM-ALLOCATE",
           "verb": "filter",
           "name": "Find the user inside the tenant",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/users",
             "method": "GET",
@@ -2554,29 +2581,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/users/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-users listAdminUsers",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-users useAdminUsers",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:AdminUserListPage (backend record names; fields not copied)."
           },
           "authPolicy": "permission users.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Could reuse the admin users list (search, tenantId); stakeholder id must come from the backend, never be derived.",
+          "uiBehavior": "Enabled only after a tenant is chosen; searches with TenantId (first 20 matches) and keeps only stakeholders in that tenant. Sends the backend stakeholderId, never the userId. A 403 explains users.read and leaves tenant allocation available.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:29@1fcad50"
           ],
           "gapIds": [
-            "GAP-017-006",
             "GAP-017-009"
           ],
           "followUp": null
@@ -2586,8 +2612,8 @@
           "screenId": "ADM-ALLOCATE",
           "verb": "create",
           "name": "Allocate a complimentary subscription",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "POST /api/v1/admin/subscriptions/allocations",
             "method": "POST",
@@ -2596,23 +2622,23 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF route; must attach bearer token and X-Step-Up-Authorization server-side."
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/allocations/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-subscriptions allocateAdminSubscription",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-subscriptions useAllocateAdminSubscription",
+            "reason": null
           },
           "dto": {
             "summary": "AllocateSubscriptionRequest {tenantId, billingAccountOwnerType, stakeholderId?, planId, startAtUtc?, endAtUtc?, allocationSource, reason, idempotencyKey: Guid, autoRenew?, billingInterval?} -> AllocateSubscriptionResponse (201/200)."
           },
           "authPolicy": "permission subscriptions.allocate (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation AllocateSubscription)",
           "statusSemantics": "Declared: 201, 200, 400, 401, 403, 404, 409, 422.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification. Idempotency is in the body (idempotencyKey: Guid); 201 created vs 200 replay.",
+          "uiBehavior": "Review summary, then AdminStepUpDialog (operation admin.subscriptions.allocate) bound to the exact body. autoRenew is always false and allocationSource AdminAllocation. The idempotency key is reused for an unchanged retry and replaced when the request changes; no automatic retry. 201 created and 200 replay are both navigated to /subscriptions/{subscriptionId} with distinct notices.",
           "backendAuthoritativeFields": [
             "period end",
             "price",
@@ -2620,14 +2646,12 @@
             "subscription id"
           ],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@2b917ff"
           ],
           "gapIds": [
-            "GAP-017-002",
-            "GAP-017-003",
             "GAP-017-009"
           ],
-          "followUp": "CAF-FE-016 (referenced in code; status unverified)"
+          "followUp": null
         },
         {
           "id": "ADM-ALLOCATE.cancel",
@@ -2658,7 +2682,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Discards the local draft.",
+          "uiBehavior": "Returns to /subscriptions without sending anything.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [],
@@ -13479,13 +13503,14 @@
       "id": "GAP-017-009",
       "severity": "medium",
       "kind": "missing-integration",
-      "title": "Admin plans and subscriptions are integrated; allocation lacks a tenant directory",
-      "owner": "frontend (adapters) / backend (tenant directory)",
-      "observed": "CAF-FE-014 (plans list/create/update/activation) and CAF-FE-015 (subscriptions list/detail/cancel/retry) are live against backend a4d3274 with shared step-up. Allocation (CAF-FE-016) remains a demo: it requires tenantId and no tenant listing endpoint exists. There is no currency directory, subscriber count, subscription search or reactivation endpoint.",
-      "desired": "CAF-FE-016 adapter; backend tenant and currency directories (or product decisions).",
+      "title": "Admin plans, subscriptions and allocation are integrated; directory and search gaps remain",
+      "owner": "backend (directories, search) / product",
+      "observed": "CAF-FE-014 (plans), CAF-FE-015 (subscriptions) and CAF-FE-016 (allocation, backend 2b917ff, tenant directory GET /api/v1/admin/tenants) are live with shared step-up. Allocation failures carry no stable error codes, so the UI maps by status and field. Tokens carry no permission claims, so the Allocate entry point is shown only after the tenant directory answers. Admin user search is page-based, so allocation shows the first 20 matches in a tenant. There is no currency directory, subscriber count, subscription search or reactivation endpoint.",
+      "desired": "Stable allocation error codes; backend currency directory and subscription search (or product decisions).",
       "evidence": [
-        "apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts",
-        "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs@a4d3274"
+        "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
+        "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@2b917ff",
+        "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs:27@2b917ff"
       ],
       "prerequisite": "GAP-017-002/003 for mutations.",
       "acceptanceCriteria": [
@@ -13493,7 +13518,7 @@
         "Plan prices converted exactly between editor and wire units."
       ],
       "tests": [
-        "Operation tests incl. idempotency; editor conversion tests."
+        "Operation tests incl. idempotency and 201/200; BFF boundary tests; allocation browser tests; editor conversion tests."
       ],
       "sequencing": "After users.",
       "relatedTickets": [
@@ -13957,24 +13982,24 @@
     "sharedActions": 8,
     "actionsBySharedRef": 15,
     "actionsByClassification": {
-      "live": 103,
-      "unavailable": 33,
-      "mock-preview-only": 50,
+      "live": 106,
+      "unavailable": 32,
+      "mock-preview-only": 48,
       "local-static": 37,
       "partial": 1,
       "unverified": 1
     },
     "actionsByBackendCapability": {
       "verified-existing": 79,
-      "missing": 28,
-      "verified-existing-not-integrated": 45,
+      "missing": 27,
+      "verified-existing-not-integrated": 43,
       "not-required": 45,
-      "integrated": 21,
+      "integrated": 24,
       "partial": 7
     },
     "screensByMappedClassification": {
-      "live": 29,
-      "mock-preview-only": 20,
+      "live": 30,
+      "mock-preview-only": 19,
       "partial": 3,
       "local-static": 10
     },
@@ -13985,12 +14010,12 @@
       "medium": 11,
       "low": 9
     },
-    "backendEndpoints": 100,
-    "backendNonWebhookEndpoints": 95,
-    "backendNonWebhookEndpointsReferenced": 95,
+    "backendEndpoints": 101,
+    "backendNonWebhookEndpoints": 96,
+    "backendNonWebhookEndpointsReferenced": 96,
     "backendNonWebhookEndpointsUnreferenced": [],
-    "frontendOperations": 48,
-    "frontendOperationsMatchingBackend": 48,
+    "frontendOperations": 50,
+    "frontendOperationsMatchingBackend": 50,
     "frontendOperationsInCheckedInOpenApi": 17,
     "checkedInOpenApiOperations": 21,
     "checkedInOpenApiOperationsNotInBackend": [

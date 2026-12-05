@@ -112,7 +112,7 @@ When an integration ticket lands:
 | `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Demo, watermarked                            | demo               | BE-DS-007 (no invoice API, DR-160) |
 | `/subscriptions`                  | `AdminSubscriptions`         | Published          | Live API                                     | live               | CAF-FE-015 (done)                  |
 | `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions                    | live               | CAF-FE-015 (done)                  |
-| `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Demo, simulated allocation                   | demo               | CAF-FE-016                         |
+| `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Live API, step-up allocation                 | live               | CAF-FE-016 (done)                  |
 | `/plans`                          | `AdminPlans`                 | Published          | Live API, step-up writes                     | live               | CAF-FE-014 (done)                  |
 | `/providers`                      | `AdminProviders`             | Published          | Demo, simulated switch                       | demo               | CAF-FE-023                         |
 | `/reference-data`                 | `AdminReferenceData`         | Published          | Demo (`reference-data-demo-data.ts`)         | demo               | None: no admin reference-data read |

@@ -289,30 +289,33 @@
         "classification": "D",
         "files": [
           "apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts",
+          "apps/admin-portal/src/features/admin-subscriptions/allocation-mappers.ts",
           "apps/admin-portal/src/features/admin-subscriptions/allocate-screen.tsx",
-          "apps/admin-portal/src/features/admin-subscriptions/subscriptions-preview.fixtures.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
+          "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
+          "apps/admin-portal/src/app/subscriptions/allocate/page.tsx",
+          "apps/admin-portal/src/app/api/v1/admin/subscriptions/allocations/route.ts",
+          "apps/admin-portal/src/app/api/v1/admin/tenants/route.ts"
         ],
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): User/Tenant segmented control, tenant select, user lookup (user allocations only), active-plan select, UTC start date, duration from the contract, auto-renew switch, required audited reason, summary and overlap warning; conditional validation; Review opens a confirmation that reports an allocation intent.",
-          "Preview-only: no submission without a handler; the period end and eligibility are left to the backend and the overlap warning is a reported state, not an eligibility decision."
+          "CAF-FE-016 (backend 2b917ff): live tenant directory search, tenant-scoped user search (stakeholderId), active plans and their offered intervals, optional UTC start/end dates, auto-renew fixed off, required reason (max 1000), review summary, step-up MFA bound to the exact request, idempotency key kept for unchanged retries, 201 created vs 200 replay, navigation to the created subscription."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
           "integrationTicket": "CAF-FE-016",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": [
-          "Complimentary allocation endpoint",
-          "Tenant list",
-          "User lookup"
-        ]
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/tenants",
+          "GET /api/v1/admin/users",
+          "GET /api/v1/admin/subscription-plans",
+          "POST /api/v1/admin/subscriptions/allocations"
+        ],
+        "missingCapabilities": ["Stable allocation error codes"]
       },
       "uiGaps": [
         "Form with owner type segmented control, plan, start, duration, auto-renew, required reason; summary + overlap warning."
@@ -2700,7 +2703,7 @@
         ],
         "existingFunctionality": [
           "Trello FE-UI-014 (design ad9386e): search plus four filters (status, plan, owner type, renewal) with URL helpers, owner-type chips, eight-column table with stacked phone rows, pager; owner and tenant shown only as returned (never inferred); loading/error/empty/filtered-empty/unavailable/forbidden states.",
-          "CAF-FE-015 (backend a4d3274): live subscriptions.read list with URL status, plan, owner type and renewal filters and opaque cursor 'Load more'. Search is disabled with a reason (no backend parameter). Allocate links to the demo allocation route (CAF-FE-016)."
+          "CAF-FE-015 (backend a4d3274): live subscriptions.read list with URL status, plan, owner type and renewal filters and opaque cursor 'Load more'. Search is disabled with a reason (no backend parameter). Allocate links to the live allocation route (CAF-FE-016) once the tenant directory answers."
         ],
         "publication": {
           "integrationStatus": "live",

@@ -82,7 +82,9 @@ describe("RegistrationAnalyticsScreen", () => {
     const onFiltersChange = vi.fn();
     const screen = await render(<Harness onFiltersChange={onFiltersChange} />);
 
-    await screen.getByLabelText("Reporting period").selectOptions("custom");
+    await screen
+      .getByLabelText("Reporting period", { exact: true })
+      .selectOptions("custom");
     expect(onFiltersChange).toHaveBeenLastCalledWith({
       ...initialFilters,
       range: "custom",

@@ -9,7 +9,8 @@ import type { AdminSubscriptionPlanResponse } from "../admin-subscription-plans/
  * request. Money is whole minor units (`decimal` on the wire) and is never
  * converted here. Enumerated strings stay `string` because the backend may
  * add values; the literal lists document the known ones. Allocation
- * (`POST allocations`) belongs to CAF-FE-016 and is not part of this module.
+ * (`POST allocations`, CAF-FE-016) needs `subscriptions.allocate` and its own
+ * step-up proof.
  */
 
 export const adminSubscriptionStatuses = [
@@ -246,7 +247,62 @@ export type RetryPurchaseFulfillmentResponse = {
 
 export const adminSubscriptionReasonMaxLength = 1000;
 
+/**
+ * Complimentary allocation (backend `AllocateSubscriptionRequest`). The
+ * backend resolves the owner's BillingAccount; the client never sends one.
+ *
+ * - `stakeholderId` is required for `Stakeholder` and must be omitted (or
+ *   `null`) for `Tenant`; the stakeholder must belong to `tenantId`.
+ * - `startAtUtc` omitted starts the entitlement now; a past value is
+ *   rejected. `endAtUtc` omitted ends after one `billingInterval` of the
+ *   plan; when both are sent the end must be later.
+ * - `billingInterval` may be omitted only for a single-interval plan.
+ * - `autoRenew` must be omitted or `false`: allocations never renew.
+ * - `idempotencyKey` is one UUID per logical allocation. Resending the same
+ *   key with the same fields replays the original (`200`); the same key with
+ *   different fields is a `409`.
+ */
+export type AllocateAdminSubscriptionRequest = {
+  tenantId: string;
+  billingAccountOwnerType: AdminBillingAccountOwnerType;
+  stakeholderId?: string | null;
+  planId: string;
+  /** ISO 8601 timestamp. */
+  startAtUtc?: string | null;
+  /** ISO 8601 timestamp. */
+  endAtUtc?: string | null;
+  allocationSource: AdminAllocationSource;
+  /** Required, at most 1000 characters. */
+  reason: string;
+  idempotencyKey: string;
+  autoRenew?: false | null;
+  /** Documented values are `Monthly` and `Yearly`. */
+  billingInterval?: string | null;
+};
+
+/**
+ * The allocation as recorded. `status` is the subscription's status
+ * (`Scheduled` for a future start, otherwise `Active`); the entitlement
+ * dates are the backend's, never computed by the client.
+ */
+export type AllocateAdminSubscriptionResponse = {
+  subscriptionId: string;
+  allocationId: string;
+  tenantId: string;
+  billingAccountId: string;
+  planId: string;
+  status: string;
+  allocationSource: string;
+  entitlementStartUtc: string;
+  entitlementEndUtc: string;
+  autoRenew: boolean;
+};
+
+/** Backend `SubscriptionAllocation.MaxReasonLength`. */
+export const adminAllocationReasonMaxLength = 1000;
+
 export const adminSubscriptionStepUpOperations = {
+  allocate: "admin.subscriptions.allocate",
   cancelImmediately: "admin.subscriptions.cancel-immediately",
   cancelAtPeriodEnd: "admin.subscriptions.cancel-at-period-end",
   retryPurchaseFulfillment: "admin.subscriptions.retry-purchase-fulfillment",
@@ -254,6 +310,7 @@ export const adminSubscriptionStepUpOperations = {
 
 export const adminSubscriptionsOperations = {
   list: { method: "GET", path: "/api/v1/admin/subscriptions" },
+  allocate: { method: "POST", path: "/api/v1/admin/subscriptions/allocations" },
   detail: {
     method: "GET",
     path: "/api/v1/admin/subscriptions/{subscriptionId}",

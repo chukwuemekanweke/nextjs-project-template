@@ -4,18 +4,6 @@ import { fileURLToPath } from "node:url";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AllocateScreen, AllocationConfirmContent } from "./allocate-screen";
-import {
-  EMPTY_ALLOCATION_DRAFT,
-  allocationSummary,
-  changeOwnerType,
-  changeTenant,
-  decideAllocation,
-  isIsoDate,
-  overlapWarning,
-  validateAllocation,
-  type AllocationDraft,
-} from "./allocation-model";
 import { SubscriptionDetailScreen } from "./subscription-detail";
 import { SubscriptionsScreen } from "./subscriptions-list";
 import {
@@ -29,20 +17,17 @@ import {
   subscriptionFiltersToSearchParams,
 } from "./subscriptions-model";
 import {
-  fixtureDurationOptions,
   fixturePlanOptions,
   fixtureSubscriptionDetail,
   fixtureSubscriptionList,
   fixtureSubscriptionRows,
-  fixtureTenantOptions,
-  fixtureUserResults,
 } from "./subscriptions-preview.fixtures";
 
 /*
- * Preview harness for ADM-SUBSCRIPTIONS, ADM-SUBSCRIPTION-DETAIL and
- * ADM-ALLOCATE (no routes, DR-070). Confirmation dialogs are portalled, so
- * their copy and content are asserted through the pure copy helpers and
- * `AllocationConfirmContent`; dialog semantics are covered by ui-core.
+ * Preview harness for ADM-SUBSCRIPTIONS and ADM-SUBSCRIPTION-DETAIL.
+ * Confirmation dialogs are portalled, so their copy is asserted through the
+ * pure copy helpers; dialog semantics are covered by ui-core. Allocation
+ * (ADM-ALLOCATE) is covered by `allocation.test.tsx` and its browser tests.
  */
 
 const render = (node: ReactNode) => renderToStaticMarkup(node);
@@ -390,183 +375,6 @@ describe("SubscriptionDetailScreen", () => {
   });
 });
 
-describe("allocation validation", () => {
-  const valid: AllocationDraft = {
-    ...EMPTY_ALLOCATION_DRAFT,
-    durationId: "P3M",
-    planId: "plan-premium",
-    reason: "  Partner onboarding  ",
-    startDate: "2026-02-01",
-    tenantId: "tenant-1",
-    userId: "user-1",
-  };
-
-  it("requires a user for a user allocation but not for a tenant", () => {
-    expect(validateAllocation({ ...valid, userId: "" }).userId).toBe(
-      "Choose a user in this tenant.",
-    );
-    expect(
-      validateAllocation({ ...valid, ownerType: "Tenant", userId: "" }),
-    ).toEqual({});
-    expect(validateAllocation({ ...valid, tenantId: "" }).tenantId).toBe(
-      "Choose a tenant.",
-    );
-  });
-
-  it("requires a reason and valid date, plan and duration", () => {
-    expect(validateAllocation(EMPTY_ALLOCATION_DRAFT)).toEqual({
-      durationId: "Choose a duration.",
-      planId: "Choose a plan.",
-      reason: "Enter a reason. It is recorded in audit history.",
-      startDate: "Enter a start date.",
-      tenantId: "Choose a tenant.",
-      userId: "Choose a user in this tenant.",
-    });
-    expect(validateAllocation({ ...valid, reason: "   " }).reason).toMatch(
-      /reason/,
-    );
-    expect(
-      validateAllocation({ ...valid, startDate: "2026-02-30" }).startDate,
-    ).toBe("Enter a valid date.");
-    expect(isIsoDate("2028-02-29")).toBe(true);
-  });
-
-  it("produces a trimmed intent and drops the user for tenants", () => {
-    const decision = decideAllocation(valid, false);
-    expect(decision.kind === "confirm" && decision.intent).toMatchObject({
-      reason: "Partner onboarding",
-      type: "allocate",
-      userId: "user-1",
-    });
-    const tenant = decideAllocation({ ...valid, ownerType: "Tenant" }, false);
-    expect(tenant.kind === "confirm" && tenant.intent.userId).toBeNull();
-    expect(decideAllocation(valid, true)).toEqual({ kind: "blocked" });
-  });
-
-  it("clears the user when owner type or tenant changes", () => {
-    expect(changeOwnerType(valid, "Tenant").userId).toBe("");
-    expect(changeTenant(valid, "tenant-2").userId).toBe("");
-    expect(changeTenant(valid, "tenant-1").userId).toBe("user-1");
-  });
-
-  it("summarises without computing a period end or charge", () => {
-    const rows = allocationSummary(valid, {
-      durations: [{ label: "3 months", value: "P3M" }],
-      plans: [{ label: "Fixture Premium", value: "plan-premium" }],
-      tenants: [{ label: "Fixture Tenant", value: "tenant-1" }],
-      users: [{ label: "Fixture User 1", value: "user-1" }],
-    });
-    expect(
-      Object.fromEntries(rows.map((row) => [row.label, row.value])),
-    ).toEqual({
-      "Auto-renew": "Off",
-      Charge: "None · complimentary",
-      Duration: "3 months",
-      Owner: "Fixture User 1 (User)",
-      "Period end": "Set on confirmation",
-      Plan: "Fixture Premium",
-      Starts: "2026-02-01 (UTC)",
-      Tenant: "Fixture Tenant",
-    });
-  });
-});
-
-describe("AllocateScreen", () => {
-  const options = {
-    durationOptions: fixtureDurationOptions,
-    planOptions: fixturePlanOptions,
-    tenantOptions: fixtureTenantOptions,
-  };
-
-  it("renders the user form with lookup, required reason and summary", () => {
-    const markup = render(
-      <AllocateScreen
-        {...options}
-        initialDraft={{ ...EMPTY_ALLOCATION_DRAFT, tenantId: "tenant-1" }}
-        onAllocate={noop}
-        onUserSearch={noop}
-        userResults={fixtureUserResults}
-      />,
-    );
-    expect(markup).toMatch(/<h1[^>]*>Allocate a subscription<\/h1>/);
-    expect(markup).toContain('aria-label="Allocate to"');
-    expect(markup).toContain("data-owner-lookup");
-    expect(markup).toContain("Matching users");
-    expect(markup).toContain("Fixture User 1");
-    expect(markup).toContain("user1@fixture.test");
-    expect(markup).toContain('<legend class="sr-only">Matching users</legend>');
-    expect(markup).toMatch(/<textarea[^>]*aria-required="true"/);
-    expect(markup).toContain("Recorded in audit history.");
-    expect(markup).toContain('type="date"');
-    expect(markup).toContain("Set on confirmation");
-    expect(markup).toContain("None · complimentary");
-    expect(markup).not.toMatch(
-      /<button[^>]*data-intent="allocate"[^>]*disabled=""/,
-    );
-  });
-
-  it("hides the user lookup for a tenant allocation", () => {
-    const markup = render(
-      <AllocateScreen
-        {...options}
-        initialDraft={{ ...EMPTY_ALLOCATION_DRAFT, ownerType: "Tenant" }}
-        onAllocate={noop}
-      />,
-    );
-    expect(markup).not.toContain("data-owner-lookup");
-  });
-
-  it("disables lookups and review without sources or handlers", () => {
-    const markup = render(<AllocateScreen />);
-    expect(markup).toContain("Tenants are not available yet.");
-    expect(markup).toContain("Plans are not available yet.");
-    expect(markup).toContain("Durations are not available yet.");
-    expect(markup).toContain("User lookup is not available yet.");
-    expect(markup).toMatch(
-      /<button[^>]*data-intent="allocate"[^>]*disabled=""/,
-    );
-    expect(markup).toContain("This action is not available yet.");
-  });
-
-  it("shows the overlap warning as a preview, not an eligibility decision", () => {
-    const overlap = { planName: "Fixture Standard", statusLabel: "Active" };
-    const markup = render(<AllocateScreen {...options} overlap={overlap} />);
-    expect(markup).toContain("Existing subscription");
-    expect(markup).toContain(overlapWarning(overlap));
-    expect(overlapWarning(overlap)).toMatch(/may be rejected/);
-    expect(render(<AllocateScreen {...options} />)).not.toContain(
-      "Existing subscription",
-    );
-  });
-
-  it("confirms with the summary and never reports success", () => {
-    const rows = allocationSummary(EMPTY_ALLOCATION_DRAFT, {
-      durations: [],
-      plans: [],
-      tenants: [],
-      users: [],
-    });
-    const markup = render(
-      <AllocationConfirmContent
-        overlap={{ planName: "Fixture Standard", statusLabel: "Active" }}
-        rows={rows}
-      />,
-    );
-    expect(markup).toContain("data-allocation-confirm");
-    expect(markup).toContain("Not chosen");
-    expect(markup).toContain('role="alert"');
-    const screen = render(
-      <AllocateScreen
-        {...options}
-        error="The allocation was rejected."
-        onAllocate={noop}
-      />,
-    );
-    expect(screen).toContain("The allocation was rejected.");
-    expect(screen).not.toMatch(/allocated successfully|allocation created/i);
-  });
-});
-
 describe("production boundary", () => {
   const sourceRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -588,7 +396,7 @@ describe("production boundary", () => {
     }
   });
 
-  it("publishes the list and detail live and allocation as a demo", () => {
+  it("publishes the list, detail and allocation live", () => {
     const live = [
       ["subscriptions", "page.tsx"],
       ["subscriptions", "[subscriptionId]", "page.tsx"],
@@ -600,7 +408,7 @@ describe("production boundary", () => {
     }
     const allocate = ["subscriptions", "allocate", "page.tsx"];
     expect(readFileSync(join(sourceRoot, "app", ...allocate), "utf8")).toMatch(
-      /features\/admin-subscriptions\/allocate-demo"/,
+      /features\/admin-subscriptions\/allocate-live"/,
     );
     expect(
       readFileSync(join(sourceRoot, "config", "navigation.ts"), "utf8"),
@@ -624,30 +432,24 @@ describe("production boundary", () => {
       expect(source, file).not.toMatch(
         /(?<![A-Za-z])fetch\(|\/api\/v1|server-api|NEXT_PUBLIC/,
       );
-      if (
-        /subscription(s-live|s-mappers|-detail|s-list|s-model)\.tsx?$/.test(
-          file,
-        )
-      ) {
-        expect(source, file).not.toMatch(/-demo(-data)?"|DemoDataScope/);
-      }
+      expect(source, file).not.toMatch(/-demo(-data)?"|DemoDataScope/);
     }
   });
 
-  it("keeps the allocation demo free of API calls (CAF-FE-016)", () => {
+  it("keeps the allocation screen and model free of API hooks (CAF-FE-016)", () => {
     for (const name of [
-      "allocate-demo.tsx",
-      "allocate-demo-data.ts",
       "allocate-screen.tsx",
       "allocation-model.ts",
+      "allocation-mappers.ts",
     ]) {
       const source = readFileSync(
         join(sourceRoot, "features", "admin-subscriptions", name),
         "utf8",
       );
-      expect(source, name).not.toMatch(
-        /@template\/api-react|from "@template\/api-client"/,
-      );
+      expect(source, name).not.toMatch(/@template\/api-react/);
     }
+    expect(
+      readdirSync(join(sourceRoot, "features", "admin-subscriptions")),
+    ).not.toContain("allocate-demo.tsx");
   });
 });

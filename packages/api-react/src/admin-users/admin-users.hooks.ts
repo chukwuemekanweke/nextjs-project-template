@@ -9,8 +9,14 @@ import {
   adminUsersListQueryOptions,
 } from "./admin-users.queries";
 
-export const useAdminUsers = (query: ListAdminUsersQuery) =>
-  useQuery(adminUsersListQueryOptions(useApiClient().adminUsers, query));
+export const useAdminUsers = (
+  query: ListAdminUsersQuery,
+  options: Readonly<{ enabled?: boolean }> = {},
+) =>
+  useQuery({
+    ...adminUsersListQueryOptions(useApiClient().adminUsers, query),
+    enabled: options.enabled ?? true,
+  });
 
 export const useAdminUser = (userId: string) =>
   useQuery(adminUserDetailQueryOptions(useApiClient().adminUsers, userId));

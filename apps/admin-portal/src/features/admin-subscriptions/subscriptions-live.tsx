@@ -1,6 +1,8 @@
 "use client";
 
+import { isApiError } from "@template/api-client";
 import { useAdminSubscriptionPlans } from "@template/api-react/admin-subscription-plans";
+import { useAdminTenants } from "@template/api-react/admin-tenants";
 import {
   useAdminSubscription,
   useAdminSubscriptionsList,
@@ -16,6 +18,7 @@ import {
   SubscriptionDetailScreen,
   type SubscriptionActionHandler,
 } from "./subscription-detail";
+import { ALLOCATION_LOOKUP_PAGE_SIZE } from "./allocation-model";
 import {
   mapSubscriptionRow,
   subscriptionDetailState,
@@ -34,7 +37,7 @@ import {
  * Filters live in the URL and are sent to the backend; the list pages with
  * the backend cursor. Lifecycle actions need `subscriptions.manage` and a
  * fresh authenticator code each; the detail is re-read after the backend
- * responds. Allocation (CAF-FE-016) stays a separate demo page.
+ * responds. Allocation (CAF-FE-016) is its own live page.
  */
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,8 +58,21 @@ function usePlanOptions(): AdminOptionsState {
   };
 }
 
+/**
+ * The allocate entry point is hidden once the tenant directory (the first
+ * read of the allocation page, under the same subscriptions.allocate
+ * permission) answers 403. No endpoint reports the caller's permissions
+ * (GAP-017-004); the backend still enforces every request. The read shares
+ * the allocation page's first tenant page in the cache.
+ */
+function useCanAllocate(): boolean {
+  const tenants = useAdminTenants({ limit: ALLOCATION_LOOKUP_PAGE_SIZE });
+  return !(isApiError(tenants.error) && tenants.error.kind === "forbidden");
+}
+
 export function SubscriptionsLive() {
   const router = useRouter();
+  const canAllocate = useCanAllocate();
   const pathname = usePathname();
   const params = useSearchParams();
   const filters = parseSubscriptionFilters(params);
@@ -84,7 +100,7 @@ export function SubscriptionsLive() {
 
   return (
     <SubscriptionsScreen
-      allocateHref="/subscriptions/allocate"
+      allocateHref={canAllocate ? "/subscriptions/allocate" : undefined}
       detailHref={(row) => detailHref(row.id)}
       filters={filters}
       hasNextPage={list.hasNextPage}
@@ -108,15 +124,29 @@ export function SubscriptionsLive() {
   );
 }
 
+const ALLOCATION_NOTICES = {
+  created:
+    "Allocation recorded. No payment was taken. The subscription below shows the backend's status and entitlement dates.",
+  replayed:
+    "This allocation had already been recorded, so nothing new was created. The subscription below is the existing one.",
+} as const;
+
 export function SubscriptionDetailLive({
+  allocation,
   subscriptionId,
-}: Readonly<{ subscriptionId: string }>) {
+}: Readonly<{
+  /** Arrived from the allocation page (`?allocation=`). */
+  allocation?: keyof typeof ALLOCATION_NOTICES;
+  subscriptionId: string;
+}>) {
   const validId = GUID.test(subscriptionId);
   const detail = useAdminSubscription(subscriptionId);
   const cancelNow = useCancelAdminSubscriptionImmediately();
   const cancelAtPeriodEnd = useCancelAdminSubscriptionAtPeriodEnd();
   const retry = useRetryAdminSubscriptionFulfillment();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(
+    allocation ? ALLOCATION_NOTICES[allocation] : null,
+  );
   const state = subscriptionDetailState(detail, validId);
 
   const onAction: SubscriptionActionHandler = async (action, stepUp) => {
