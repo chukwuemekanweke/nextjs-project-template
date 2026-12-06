@@ -1,88 +1,149 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { AuditFilters } from "./audit-model";
+import { DEFAULT_AUDIT_FILTERS } from "./audit-model";
 import { auditPreview } from "./audit-preview.fixtures";
 import { AuditScreen } from "./audit-screen";
 
-const filters: AuditFilters = {
-  action: "",
-  actor: "",
-  query: "",
-  range: "30d",
-};
 const noop = () => undefined;
-const available = { state: "available" } as const;
+const unavailableExport = {
+  reason: "Export is not available yet.",
+  state: "unavailable",
+} as const;
 
 describe("AuditScreen", () => {
-  it("renders events with honest missing values", () => {
+  it("renders backend records without inventing missing values", () => {
     const markup = renderToStaticMarkup(
       <AuditScreen
-        exportAction={available}
-        filters={filters}
+        exportAction={unavailableExport}
+        filters={DEFAULT_AUDIT_FILTERS}
         model={auditPreview}
       />,
     );
     expect(markup).toContain("Audit history");
     expect(markup).toContain("Ada Fixture");
-    expect(markup).toContain("Not reported");
-    expect(markup).toContain("Unknown");
-    expect(markup).toContain("Not available");
+    expect(markup).toContain("Account locked");
+    expect(markup).toContain("Grace Fixture");
+    // A global target is labelled; a tenant-scoped one is not.
+    expect(markup).toContain("User · Global");
+    // A missing reason and target name are not fabricated.
+    expect(markup).toContain("Not recorded");
+    expect(markup).toContain("0f0e0d0c-0000-4000-8000-000000000014");
+    // There is no outcome column: the journal records successful actions only.
+    expect(markup).not.toContain("Outcome");
   });
 
-  it("does not let a handler enable export or details the source refuses", () => {
+  it("shows an unfamiliar action and target type verbatim", () => {
     const markup = renderToStaticMarkup(
       <AuditScreen
-        exportAction={{
-          reason: "Export needs the audit API.",
-          state: "unavailable",
-        }}
-        filters={filters}
+        exportAction={unavailableExport}
+        filters={DEFAULT_AUDIT_FILTERS}
+        model={auditPreview}
+      />,
+    );
+    expect(markup).toMatch(/title="Unrecognized action"[^>]*>users\.archived</);
+    expect(markup).toContain("Workspace");
+  });
+
+  it("keeps export unavailable with its reason even with a handler", () => {
+    const markup = renderToStaticMarkup(
+      <AuditScreen
+        exportAction={unavailableExport}
+        filters={DEFAULT_AUDIT_FILTERS}
         model={auditPreview}
         onAction={noop}
       />,
     );
-    expect(markup).toContain("Export needs the audit API.");
-    expect(markup).toContain("Details were not retained for this event.");
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*Export CSV/);
+    expect(markup).toContain("Export is not available yet.");
   });
 
-  it("shows actor and action options from their reads", () => {
+  it("offers backend catalog actions and target types as filters", () => {
     const markup = renderToStaticMarkup(
       <AuditScreen
-        actionOptions={{
-          options: [{ label: "Role assigned", value: "role.assigned" }],
-          state: "ready",
-        }}
-        actorOptions={{ state: "loading" }}
-        exportAction={available}
-        filters={{ ...filters, action: "role.assigned" }}
+        exportAction={unavailableExport}
+        filters={{ ...DEFAULT_AUDIT_FILTERS, action: "users.roles.assigned" }}
         model={auditPreview}
         onFiltersChange={noop}
       />,
     );
-    expect(markup).toContain("Any action");
     expect(markup).toMatch(
-      /<option value="role.assigned" selected="">Role assigned/,
+      /<option value="users.roles.assigned" selected="">Role assigned/,
     );
-    expect(markup).toContain("Loading actors…");
+    expect(markup).toContain(
+      '<option value="subscriptions.purchase-fulfillment-retry-requested">',
+    );
+    expect(markup).toMatch(/<option value="SubscriptionPlan">Plan/);
+    expect(markup).toContain("Clear filters");
   });
 
-  it("renders error and forbidden states", () => {
+  it("distinguishes an empty period from no matches", () => {
+    const empty = {
+      page: 1,
+      pageSize: 20,
+      rows: [],
+      state: "ready",
+      totalItems: 0,
+      totalPages: 0,
+    } as const;
     expect(
       renderToStaticMarkup(
         <AuditScreen
-          exportAction={available}
-          filters={filters}
+          exportAction={unavailableExport}
+          filters={DEFAULT_AUDIT_FILTERS}
+          model={empty}
+        />,
+      ),
+    ).toContain("No audit records yet");
+    expect(
+      renderToStaticMarkup(
+        <AuditScreen
+          exportAction={unavailableExport}
+          filters={{ ...DEFAULT_AUDIT_FILTERS, action: "users.locked" }}
+          model={empty}
+        />,
+      ),
+    ).toContain("No matching audit records");
+  });
+
+  it("explains filters that cannot be sent", () => {
+    const markup = renderToStaticMarkup(
+      <AuditScreen
+        errors={{ actorUserId: "Administrator ID must be a non-empty GUID." }}
+        exportAction={unavailableExport}
+        filters={{ ...DEFAULT_AUDIT_FILTERS, actorUserId: "nope" }}
+        model={{
+          reason: "Fix the filters above to load audit records.",
+          state: "unavailable",
+        }}
+        onFiltersChange={noop}
+      />,
+    );
+    expect(markup).toContain("Fix these filters to load audit records");
+    expect(markup).toContain(
+      "Administrator ID: Administrator ID must be a non-empty GUID.",
+    );
+    expect(markup).toContain('aria-invalid="true"');
+    expect(markup).toContain('aria-expanded="true"');
+  });
+
+  it("renders error and forbidden states without records", () => {
+    expect(
+      renderToStaticMarkup(
+        <AuditScreen
+          exportAction={unavailableExport}
+          filters={DEFAULT_AUDIT_FILTERS}
           model={{ message: "Audit read failed.", state: "error" }}
         />,
       ),
     ).toContain("Audit read failed.");
     const forbidden = renderToStaticMarkup(
       <AuditScreen
-        exportAction={available}
-        filters={filters}
+        exportAction={unavailableExport}
+        filters={DEFAULT_AUDIT_FILTERS}
         model={{ permission: "audit.read", state: "forbidden" }}
       />,
     );
     expect(forbidden).toContain("audit.read");
+    expect(forbidden).not.toContain("Audit events");
   });
 });
