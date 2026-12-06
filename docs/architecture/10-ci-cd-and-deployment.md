@@ -72,11 +72,11 @@ Each Dockerfile builds from the repository root in two stages:
 
 Next.js inlines `NEXT_PUBLIC_*` values into the JavaScript bundle at build time. Those values must come from the image build, so they are public and identical for every container started from that image.
 
-| Kind                                                                                                               | Source                                                                                                                                | Reaches the browser |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| Browser configuration (`NEXT_PUBLIC_*`: API origin, tenant, environment, branding, public URLs)                    | `apps/<portal>/.env.production`, committed and reviewed, loaded automatically by `next build`                                         | Yes, by design      |
-| Server-only configuration (`API_BASE_URL`, `TENANT_ID`, `APP_ENVIRONMENT`, `APPLICATION_*`, `ADMIN_REQUIRED_ROLE`) | Container environment at runtime: `deploy/compose.production.yml`, with host-specific values interpolated from the host's `stack.env` | No                  |
-| Server-only secrets (none today)                                                                                   | DEVOPS-007 runtime-secret files, see [Runtime secrets](#runtime-secrets-and-doppler)                                                  | No                  |
+| Kind                                                                                            | Source                                                                                                                                | Reaches the browser |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Browser configuration (`NEXT_PUBLIC_*`: API origin, tenant, environment, branding, public URLs) | `apps/<portal>/.env.production`, committed and reviewed, loaded automatically by `next build`                                         | Yes, by design      |
+| Server-only configuration (`API_BASE_URL`, `TENANT_ID`, `APP_ENVIRONMENT`, `APPLICATION_*`)     | Container environment at runtime: `deploy/compose.production.yml`, with host-specific values interpolated from the host's `stack.env` | No                  |
+| Server-only secrets (none today)                                                                | DEVOPS-007 runtime-secret files, see [Runtime secrets](#runtime-secrets-and-doppler)                                                  | No                  |
 
 Rules:
 
@@ -99,7 +99,7 @@ Each service:
 - uses `restart: unless-stopped` and rotated `json-file` logs;
 - has a Docker health check on `GET /api/health`.
 
-Host-specific, non-secret values are interpolated from `<deployment-path>/stack.env` (required: `API_BASE_URL`, `TENANT_ID`; optional: `APP_ENVIRONMENT`, `ADMIN_REQUIRED_ROLE`). `deploy/stack.env.example` documents them and stands in for the host file in `check-release-config`. `API_BASE_URL` must be reachable from inside the containers. Typically this is the public HTTPS API origin, because `127.0.0.1` inside a container is not the host.
+Host-specific, non-secret values are interpolated from `<deployment-path>/stack.env` (required: `API_BASE_URL`, `TENANT_ID`; optional: `APP_ENVIRONMENT`). `deploy/stack.env.example` documents them and stands in for the host file in `check-release-config`. `API_BASE_URL` must be reachable from inside the containers. Typically this is the public HTTPS API origin, because `127.0.0.1` inside a container is not the host.
 
 No migration service is configured. The portals have no database.
 

@@ -6,28 +6,43 @@ import {
   type SessionTokenResponse,
 } from "@template/api-client/authentication";
 import type { NextResponse } from "next/server";
-import { serverEnv } from "@/config/server-env";
-import { hasRequiredAdminRole } from "./admin-authorization";
+import { isAdminPortalAccessToken } from "./admin-admission";
 import { bffProblem } from "./api-route-error";
 import { clearSessionCookies } from "./session-cookies";
 
-export async function rejectUnauthorizedAdminSession(
+/**
+ * Ends a backend session that was issued but not admitted, best effort. The
+ * rejected tokens are never persisted or returned to the browser, so a failed
+ * logout call leaves nothing usable behind on the client.
+ */
+export async function logoutRejectedAdminSession(
   client: ApiTransport,
-  session: SessionTokenResponse,
-): Promise<NextResponse | undefined> {
-  if (
-    hasRequiredAdminRole(session.accessToken, serverEnv.ADMIN_REQUIRED_ROLE)
-  ) {
-    return undefined;
-  }
-
+  accessToken: string,
+): Promise<void> {
   try {
     await logout(client, {
-      headers: { authorization: `Bearer ${session.accessToken}` },
+      headers: { authorization: `Bearer ${accessToken}` },
     });
   } catch {
     // The rejected session is never persisted or returned to the browser.
   }
+}
+
+/**
+ * Admission for a newly issued session (password, Google or two-factor
+ * sign-in, and BFF refresh). Returns `undefined` when the session may be
+ * stored, otherwise a 403 that clears the session cookies. Admission is the
+ * same decision the proxy applies (`admin-admission.ts`).
+ */
+export async function rejectUnauthorizedAdminSession(
+  client: ApiTransport,
+  session: SessionTokenResponse,
+): Promise<NextResponse | undefined> {
+  if (isAdminPortalAccessToken(session.accessToken)) {
+    return undefined;
+  }
+
+  await logoutRejectedAdminSession(client, session.accessToken);
 
   const response = bffProblem(
     403,

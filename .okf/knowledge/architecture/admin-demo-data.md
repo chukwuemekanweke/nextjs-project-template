@@ -61,7 +61,7 @@ both kinds.
 - **Disclosures.** Sensitive pages add a sample-data disclosure.
   `BillingDocument` `watermark` prints "SAMPLE — NOT A VALID INVOICE OR
   RECEIPT".
-- **Security.** Routes stay behind `proxy.ts` and the admin role. No backend
+- **Security.** Routes stay behind `proxy.ts` and administrative-role admission. No backend
   endpoint is faked.
 
 ## Replacing demo data

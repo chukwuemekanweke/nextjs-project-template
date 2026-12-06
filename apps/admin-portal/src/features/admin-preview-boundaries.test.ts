@@ -327,7 +327,8 @@ describe("authentication", () => {
     expect(proxy).toMatch(
       /if \(request\.nextUrl\.pathname === SIGN_IN_PATH\) \{\s*return NextResponse\.next\(\);/,
     );
-    expect(proxy).toContain("hasRequiredAdminRole(accessToken, requiredRole)");
+    expect(proxy).toContain("isAdminPortalAccessToken(accessToken)");
+    expect(proxy).toContain("isAdminPortalAccessToken(session.accessToken)");
   });
 
   it.each(inventory)("runs the admin proxy for $route", ({ params, route }) => {

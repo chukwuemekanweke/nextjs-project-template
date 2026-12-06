@@ -8,6 +8,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("@template/api-react/query-client", () => ({
   useApiQueryClient: () => ({ cancelQueries: vi.fn(), clear: vi.fn() }),
 }));
+vi.mock("@template/api-react/authentication", () => ({
+  useCurrentPermissions: () => ({ isSuccess: false }),
+}));
 vi.mock("@/config/env", () => ({
   branding: { portals: { admin: "Admin Portal" }, productName: "Template" },
 }));

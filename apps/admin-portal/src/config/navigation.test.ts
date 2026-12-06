@@ -2,7 +2,11 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolveActiveNavHref } from "@template/dashboard-ui";
 import { describe, expect, it } from "vitest";
-import { adminBreadcrumbs, adminNavigation } from "./navigation";
+import {
+  adminBreadcrumbs,
+  adminNavigation,
+  visibleAdminNavigation,
+} from "./navigation";
 import { adminNavigationIcons } from "./navigation-icons";
 
 const items = adminNavigation.flatMap((group) => group.items);
@@ -99,6 +103,98 @@ describe("admin navigation", () => {
         pathname,
       ),
     ).toBe(parent);
+  });
+});
+
+/** Backend `ApplicationPermissions.All` (BackendProjectTemplate). */
+const BACKEND_PERMISSIONS = new Set([
+  "users.read",
+  "users.manage",
+  "users.analytics.read",
+  "kyc.read",
+  "kyc.manage",
+  "payments.read",
+  "payments.manage",
+  "payments.analytics.read",
+  "subscriptions.read",
+  "subscriptions.analytics.read",
+  "subscriptions.manage",
+  "subscriptions.allocate",
+  "subscriptions.plans.manage",
+  "tenants.read",
+  "providers.manage",
+  "audit.read",
+  "audit.export",
+]);
+
+describe("permission-aware navigation", () => {
+  const hrefs = (groups: ReturnType<typeof visibleAdminNavigation>) =>
+    groups.flatMap((group) => group.items.map((item) => item.href));
+
+  it("names only permissions from the backend catalogue", () => {
+    for (const item of items) {
+      if (item.permission) {
+        expect(BACKEND_PERMISSIONS, item.href).toContain(item.permission);
+      }
+    }
+  });
+
+  it("gates exactly the pages whose primary read is live", () => {
+    expect(
+      Object.fromEntries(
+        items
+          .filter((item) => item.permission)
+          .map((item) => [item.href, item.permission]),
+      ),
+    ).toEqual({
+      "/analytics/active-users": "users.analytics.read",
+      "/analytics/payments": "payments.analytics.read",
+      "/analytics/registrations": "users.analytics.read",
+      "/analytics/subscriptions": "subscriptions.analytics.read",
+      "/audit": "audit.read",
+      "/kyc": "kyc.read",
+      "/payments": "payments.read",
+      "/plans": "subscriptions.read",
+      "/subscriptions": "subscriptions.read",
+      "/users": "users.read",
+    });
+  });
+
+  it("shows everything when the caller's permissions are unknown", () => {
+    expect(visibleAdminNavigation(undefined)).toBe(adminNavigation);
+  });
+
+  it("shows everything to a caller holding the whole catalogue (Administrator)", () => {
+    expect(hrefs(visibleAdminNavigation([...BACKEND_PERMISSIONS]))).toEqual(
+      items.map((item) => item.href),
+    );
+  });
+
+  it("hides ungranted destinations and keeps their ungated neighbours", () => {
+    // ComplianceOfficer as the backend reports it.
+    const visible = hrefs(
+      visibleAdminNavigation(["kyc.manage", "kyc.read", "users.read"]),
+    );
+    expect(visible).toContain("/kyc");
+    expect(visible).toContain("/users");
+    expect(visible).toContain("/roles");
+    expect(visible).not.toContain("/payments");
+    expect(visible).not.toContain("/audit");
+    expect(visible).not.toContain("/analytics/payments");
+  });
+
+  it("drops a group left without destinations", () => {
+    const groups = visibleAdminNavigation(
+      [],
+      [
+        { items: [{ href: "/", label: "Dashboard" }] },
+        {
+          items: [{ href: "/audit", label: "Audit", permission: "audit.read" }],
+          label: "Platform",
+        },
+      ],
+    );
+    expect(groups).toEqual([{ items: [{ href: "/", label: "Dashboard" }] }]);
   });
 });
 

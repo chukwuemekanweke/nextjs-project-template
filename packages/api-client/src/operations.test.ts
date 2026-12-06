@@ -6,7 +6,9 @@ import {
   checkEmailExistence,
   completeTwoFactorChallenge,
   confirmEmail,
+  createAuthenticationClient,
   disableTwoFactor,
+  getCurrentPermissions,
   getSecurityActivity,
   getTwoFactorStatus,
   linkGoogleAccount,
@@ -305,6 +307,46 @@ describe("handwritten API operations", () => {
       recoveryCodes: ["code-two"],
     });
     await expect(disableTwoFactor(client, proof)).resolves.toBeUndefined();
+  });
+
+  it("reads the caller's current administrative permissions", async () => {
+    const permissions = {
+      isAdminPortalEligible: true,
+      permissions: ["subscriptions.read", "users.read"],
+      roles: ["SupportAgent"],
+    };
+    server.use(
+      http.get("http://api.test/api/v1/authentication/me/permissions", () =>
+        HttpResponse.json(permissions),
+      ),
+    );
+
+    await expect(
+      getCurrentPermissions(createApiClient({ baseUrl: "http://api.test" })),
+    ).resolves.toEqual(permissions);
+    await expect(
+      createAuthenticationClient(
+        createApiClient({ baseUrl: "http://api.test" }),
+      ).getCurrentPermissions(),
+    ).resolves.toEqual(permissions);
+  });
+
+  it("surfaces a current-permissions failure as an error, never an empty grant", async () => {
+    server.use(
+      http.get("http://api.test/api/v1/authentication/me/permissions", () =>
+        HttpResponse.json(
+          { code: "internal_error", status: 500, title: "Unavailable" },
+          {
+            headers: { "content-type": "application/problem+json" },
+            status: 500,
+          },
+        ),
+      ),
+    );
+
+    await expect(
+      getCurrentPermissions(createApiClient({ baseUrl: "http://api.test" })),
+    ).rejects.toMatchObject({ code: "internal_error", status: 500 });
   });
 
   it("starts and continues the Google authentication flow", async () => {

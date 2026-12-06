@@ -160,11 +160,14 @@ route, navigation item or production fixture import.
   accepts a period; keep the disabled state otherwise. Custom ranges use
   native `type="date"` inputs (UTC calendar dates) until a date-picker
   decision is made.
-- Forbidden: there is no live consumer yet. The proxy redirects sessions
-  without the admin role to `/sign-in` and the sign-in BFF returns 403 there,
-  so the in-shell state applies only to backend 403s on admin reads, which do
-  not exist yet (DR-070, DR-073). `/` has no backend reads, so "Back to
-  dashboard" cannot loop.
+- Forbidden: the proxy redirects sessions without any administrative role to
+  `/sign-in` and the sign-in BFF returns 403 there, so the in-shell states
+  apply only to backend 403s inside an admitted session (CAF-FE-020). A
+  denied page read renders `AdminForbidden`; a denied region of a screen
+  (an `AdminSection` in state `forbidden`, or a drill-down list) renders the
+  compact `AdminSectionForbidden` while independent regions keep rendering.
+  Map failed reads with `adminReadFailure` (only 403 is `forbidden`). `/`
+  has no backend reads, so "Back to dashboard" cannot loop.
 - Step-up: no step-up endpoint or admin MFA exists (DR-041, DR-072). Do not
   show a validity window, permission names or success until the backend
   contract defines them; `validityHint` exists for that copy.

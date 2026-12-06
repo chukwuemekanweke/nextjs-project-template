@@ -29,6 +29,7 @@ import {
 } from "./authentication.mutations";
 import {
   activeSessionsQueryOptions,
+  currentPermissionsQueryOptions,
   securityActivityQueryOptions,
   passkeysQueryOptions,
   twoFactorStatusQueryOptions,
@@ -38,6 +39,8 @@ export const useChangePassword = () =>
   useMutation(changePasswordMutationOptions(useApiClient().authentication));
 export const useTwoFactorStatus = () =>
   useQuery(twoFactorStatusQueryOptions(useApiClient().authentication));
+export const useCurrentPermissions = () =>
+  useQuery(currentPermissionsQueryOptions(useApiClient().authentication));
 export const useSetupTwoFactor = () =>
   useMutation(setupTwoFactorMutationOptions(useApiClient().authentication));
 export function useVerifyTwoFactorEnrollment() {

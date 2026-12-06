@@ -51,6 +51,7 @@ import type {
   StartGoogleAuthenticationFlowMutationResponse,
   SetupTwoFactorMutationResponse,
   TwoFactorStatusQueryResponse,
+  CurrentPermissionsQueryResponse,
   VerifyTwoFactorEnrollmentMutationRequest,
   VerifyTwoFactorEnrollmentMutationResponse,
 } from "./contracts";
@@ -70,6 +71,7 @@ import {
   disableTwoFactor,
   getSecurityActivity,
   getTwoFactorStatus,
+  getCurrentPermissions,
   listActiveSessions,
   logout,
   linkGoogleAccount,
@@ -112,6 +114,9 @@ export interface AuthenticationClient {
   getTwoFactorStatus(
     options?: ApiOperationOptions,
   ): Promise<TwoFactorStatusQueryResponse>;
+  getCurrentPermissions(
+    options?: ApiOperationOptions,
+  ): Promise<CurrentPermissionsQueryResponse>;
   setupTwoFactor(
     options?: ApiOperationOptions,
   ): Promise<SetupTwoFactorMutationResponse>;
@@ -220,6 +225,8 @@ export function createAuthenticationClient(
     completeTwoFactorChallenge: (request, options) =>
       completeTwoFactorChallenge(transport, request, options),
     getTwoFactorStatus: (options) => getTwoFactorStatus(transport, options),
+    getCurrentPermissions: (options) =>
+      getCurrentPermissions(transport, options),
     setupTwoFactor: (options) => setupTwoFactor(transport, options),
     verifyTwoFactorEnrollment: (request, options) =>
       verifyTwoFactorEnrollment(transport, request, options),

@@ -1,9 +1,8 @@
-import { TENANT_ID_HEADER, type ApiTransport } from "@template/api-client";
+import { TENANT_ID_HEADER } from "@template/api-client";
 import {
   createSignInRedirectUrl,
   createSessionRefreshCoordinator,
   hasActiveAccessToken,
-  logout,
   refreshSession,
   resolveRouteSession,
   type RefreshSessionMutationResponse,
@@ -15,7 +14,8 @@ import {
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { serverEnv } from "@/config/server-env";
-import { hasRequiredAdminRole } from "@/lib/admin-authorization";
+import { isAdminPortalAccessToken } from "@/lib/admin-admission";
+import { logoutRejectedAdminSession } from "@/lib/admin-session-authorization";
 import {
   ACCESS_TOKEN_COOKIE,
   clearSessionCookies,
@@ -40,16 +40,21 @@ export async function proxy(request: NextRequest) {
       ...createForwardedRequestHeaders(request.headers),
     },
   });
-  const requiredRole = serverEnv.ADMIN_REQUIRED_ROLE;
+  // Admission (any seeded administrative role) is checked on the existing
+  // access token and again on every refreshed one; the backend still
+  // authorizes each request from current role membership.
   const resolution = await resolveRouteSession({
     accessToken: request.cookies.get(ACCESS_TOKEN_COOKIE)?.value,
     isAccessTokenValid: (accessToken) =>
       hasActiveAccessToken(accessToken) &&
-      hasRequiredAdminRole(accessToken, requiredRole),
+      isAdminPortalAccessToken(accessToken),
     refreshSession: (refreshToken) =>
       coordinateSessionRefresh(refreshToken, async () => {
         const session = await refreshSession(client, { refreshToken });
-        await requireAdminSession(client, session, requiredRole);
+        if (!isAdminPortalAccessToken(session.accessToken)) {
+          await logoutRejectedAdminSession(client, session.accessToken);
+          throw new Error("Admin access required.");
+        }
         return session;
       }),
     refreshToken: request.cookies.get(REFRESH_TOKEN_COOKIE)?.value,
@@ -69,25 +74,6 @@ export async function proxy(request: NextRequest) {
   );
   clearSessionCookies(response);
   return response;
-}
-
-async function requireAdminSession(
-  client: ApiTransport,
-  session: RefreshSessionMutationResponse,
-  requiredRole: string,
-): Promise<void> {
-  if (hasRequiredAdminRole(session.accessToken, requiredRole)) {
-    return;
-  }
-
-  try {
-    await logout(client, {
-      headers: { authorization: `Bearer ${session.accessToken}` },
-    });
-  } catch {
-    // The rejected session is not persisted or returned to the browser.
-  }
-  throw new Error("Admin access required.");
 }
 
 export const config = {

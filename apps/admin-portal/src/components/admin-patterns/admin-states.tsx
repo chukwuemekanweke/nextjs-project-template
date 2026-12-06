@@ -14,7 +14,7 @@ import {
   type TableColumn,
 } from "@template/ui-core";
 import type { ReactNode } from "react";
-import { AdminForbidden } from "./forbidden";
+import { AdminForbidden, AdminSectionForbidden } from "./forbidden";
 import {
   isPageBeyondResults,
   type AdminDetailState,
@@ -188,7 +188,8 @@ export function AdminListPager({
 }
 
 /**
- * Body of an independently loaded card: skeleton, error, "Not available"
+ * Body of an independently loaded card: skeleton, error, a compact
+ * "Restricted" state for a backend 403 on this card only, "Not available"
  * with its reason, or the ready content.
  */
 export function AdminSectionBody<T>({
@@ -219,6 +220,14 @@ export function AdminSectionBody<T>({
           description={section.message ?? `The ${label} could not be loaded.`}
           onRetry={onRetry}
           title={`Couldn't load ${label}`}
+        />
+      );
+    case "forbidden":
+      return (
+        <AdminSectionForbidden
+          permission={section.permission}
+          requestDetails={section.requestDetails}
+          resourceLabel={capitalize(label)}
         />
       );
     case "unavailable":
@@ -311,4 +320,8 @@ export function AdminDetailFallback<Item>({
         </Card>
       );
   }
+}
+
+function capitalize(label: string): string {
+  return label.charAt(0).toUpperCase() + label.slice(1);
 }

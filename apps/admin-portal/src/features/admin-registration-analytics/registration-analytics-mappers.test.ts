@@ -77,7 +77,7 @@ describe("registration analytics mappers", () => {
       }),
     );
     expect(result).toEqual({
-      permission: "user-analytics.read",
+      permission: "users.analytics.read",
       requestDetails: {
         path: "/api/v1/admin/users/registrations",
         requestId: "req-1",

@@ -23,6 +23,7 @@ import {
   shouldRetryQuery,
   updateProfileMutationOptions,
   twoFactorStatusQueryOptions,
+  currentPermissionsQueryOptions,
   authenticationKeys,
   walletTopUpQueryOptions,
   walletTransactionsQueryOptions,
@@ -36,6 +37,11 @@ const createClient = () =>
       getTwoFactorStatus: vi
         .fn()
         .mockResolvedValue({ enabled: true, recoveryCodesRemaining: 8 }),
+      getCurrentPermissions: vi.fn().mockResolvedValue({
+        isAdminPortalEligible: true,
+        permissions: ["kyc.read"],
+        roles: ["ComplianceOfficer"],
+      }),
       regenerateRecoveryCodes: vi
         .fn()
         .mockResolvedValue({ recoveryCodes: ["new-code"] }),
@@ -149,6 +155,26 @@ describe("API React integration", () => {
     );
 
     expect(client.authentication.getTwoFactorStatus).toHaveBeenCalledWith({
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it("loads the caller's current permissions under a caller-level key", async () => {
+    const client = createClient();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    await expect(
+      queryClient.fetchQuery(
+        currentPermissionsQueryOptions(client.authentication),
+      ),
+    ).resolves.toMatchObject({ roles: ["ComplianceOfficer"] });
+    expect(authenticationKeys.currentPermissions()).toEqual([
+      "authentication",
+      "current-permissions",
+    ]);
+    expect(client.authentication.getCurrentPermissions).toHaveBeenCalledWith({
       signal: expect.any(AbortSignal),
     });
   });
