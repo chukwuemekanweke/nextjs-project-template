@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
-import { AuditDemo } from "@/features/admin-audit/audit-demo";
+import { Suspense } from "react";
+import { AuditLive } from "@/features/admin-audit/audit-live";
 
 export const metadata: Metadata = { title: "Audit history" };
 
-// Integration status: demo (synthetic events until CAF-FE-022).
+// Integration status: live (CAF-FE-022, administrative audit history).
 export default function AuditPage() {
-  return <AuditDemo />;
+  return (
+    <Suspense fallback={null}>
+      <AuditLive />
+    </Suspense>
+  );
 }

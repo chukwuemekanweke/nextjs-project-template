@@ -1,87 +1,118 @@
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
-import type { AuditAction, AuditFilters } from "./audit-model";
+import {
+  DEFAULT_AUDIT_FILTERS,
+  type AuditAction,
+  type AuditFilters,
+} from "./audit-model";
 import { auditPreview } from "./audit-preview.fixtures";
 import { AuditScreen } from "./audit-screen";
 
-const initialFilters: AuditFilters = {
-  action: "",
-  actor: "",
-  query: "",
-  range: "30d",
-};
+const GUID = "0f0e0d0c-0000-4000-8000-000000000002";
 
 function Harness({
-  onAction,
+  onAction = vi.fn(),
   onFiltersChange,
 }: Readonly<{
-  onAction: (action: AuditAction) => void;
+  onAction?: (action: AuditAction) => void;
   onFiltersChange: (filters: AuditFilters) => void;
 }>) {
-  const [filters, setFilters] = useState(initialFilters);
+  const [filters, setFilters] = useState(DEFAULT_AUDIT_FILTERS);
   function change(next: AuditFilters) {
     onFiltersChange(next);
     setFilters(next);
   }
   return (
     <AuditScreen
-      actionOptions={{
-        options: [{ label: "Role assigned", value: "role.assigned" }],
-        state: "ready",
+      exportAction={{
+        reason: "Export is not available yet.",
+        state: "unavailable",
       }}
-      actorOptions={{
-        options: [{ label: "Ada Fixture", value: "fixture-admin-1" }],
-        state: "ready",
-      }}
-      exportAction={{ state: "available" }}
       filters={filters}
       model={auditPreview}
       onAction={onAction}
       onFiltersChange={change}
+      range={{ end: "2026-11-30", start: "2026-11-01" }}
     />
   );
 }
 
 describe("AuditScreen", () => {
-  it("reports actor and action filter changes from source options", async () => {
+  it("reports action and target type filters with backend identifiers", async () => {
     const onFiltersChange = vi.fn();
-    const screen = await render(
-      <Harness onAction={vi.fn()} onFiltersChange={onFiltersChange} />,
-    );
+    const screen = await render(<Harness onFiltersChange={onFiltersChange} />);
 
-    await screen.getByLabelText("Action").selectOptions("role.assigned");
-    await screen.getByLabelText("Actor").selectOptions("fixture-admin-1");
+    await screen.getByLabelText("Action").selectOptions("users.roles.assigned");
+    await screen
+      .getByLabelText("Target type")
+      .selectOptions("SubscriptionPlan");
     expect(onFiltersChange).toHaveBeenLastCalledWith({
-      ...initialFilters,
-      action: "role.assigned",
-      actor: "fixture-admin-1",
+      ...DEFAULT_AUDIT_FILTERS,
+      action: "users.roles.assigned",
+      targetType: "SubscriptionPlan",
     });
-    await screen.getByLabelText("Action").selectOptions("");
-    expect(onFiltersChange).toHaveBeenLastCalledWith({
-      ...initialFilters,
-      actor: "fixture-admin-1",
-    });
+
+    await screen.getByRole("button", { name: "Clear filters" }).click();
+    expect(onFiltersChange).toHaveBeenLastCalledWith(DEFAULT_AUDIT_FILTERS);
   });
 
-  it("reports export and only eligible detail intents", async () => {
+  it("starts a custom range from the period on screen", async () => {
+    const onFiltersChange = vi.fn();
+    const screen = await render(<Harness onFiltersChange={onFiltersChange} />);
+
+    await screen.getByLabelText("Occurred").selectOptions("custom");
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      ...DEFAULT_AUDIT_FILTERS,
+      from: "2026-11-01",
+      range: "custom",
+      to: "2026-11-30",
+    });
+    await expect
+      .element(screen.getByLabelText("End date (UTC), included"))
+      .toHaveValue("2026-11-30");
+  });
+
+  it("applies identifier filters together on submit, trimmed", async () => {
+    const onFiltersChange = vi.fn();
+    const screen = await render(<Harness onFiltersChange={onFiltersChange} />);
+
+    const toggle = screen.getByRole("button", { name: "More filters" });
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await screen.getByLabelText("Administrator ID").fill(`  ${GUID} `);
+    await screen.getByLabelText("Correlation ID").fill("corr-1");
+    expect(onFiltersChange).not.toHaveBeenCalled();
+
+    await screen.getByRole("button", { name: "Apply" }).click();
+    expect(onFiltersChange).toHaveBeenLastCalledWith({
+      ...DEFAULT_AUDIT_FILTERS,
+      actorUserId: GUID,
+      correlationId: "corr-1",
+    });
+    await expect
+      .element(screen.getByRole("button", { name: "Fewer filters (2)" }))
+      .toBeVisible();
+  });
+
+  it("keeps export disabled and reports details for a record", async () => {
     const onAction = vi.fn();
     const screen = await render(
       <Harness onAction={onAction} onFiltersChange={vi.fn()} />,
     );
 
-    await screen.getByRole("button", { name: "Export CSV" }).click();
-    expect(onAction).toHaveBeenCalledWith({ type: "exportCsv" });
+    await expect
+      .element(screen.getByRole("button", { name: "Export CSV" }))
+      .toBeDisabled();
+    await expect
+      .element(screen.getByText("Export is not available yet."))
+      .toBeVisible();
 
-    const details = screen.getByRole("button", { name: "Details" });
-    await details.first().click();
+    await screen.getByRole("button", { name: "Details" }).first().click();
+    expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction).toHaveBeenLastCalledWith({
-      eventId: "fixture-audit-1",
+      eventId: "0f0e0d0c-0000-4000-8000-000000000001",
       type: "viewDetails",
     });
-    await expect.element(details.nth(1)).toBeDisabled();
-    await expect
-      .element(screen.getByText("Details were not retained for this event."))
-      .toBeVisible();
   });
 });

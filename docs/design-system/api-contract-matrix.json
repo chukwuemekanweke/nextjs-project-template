@@ -132,9 +132,9 @@
       "declaredResponses": [
         "200:AdministrativeAuditListPage"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@13ccbcd",
       "inCheckedInOpenApi": false,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-audit-logs listAdminAuditLogs",
       "webhook": false
     },
     "GET /api/v1/admin/audit-logs/export": {
@@ -2743,27 +2743,33 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/audit",
-        "previewOnly": true
+        "existing": "/audit",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-audit"
+        "apps/admin-portal/src/features/admin-audit/audit-live.tsx",
+        "apps/admin-portal/src/features/admin-audit/audit-screen.tsx",
+        "apps/admin-portal/src/features/admin-audit/audit-event-dialog.tsx",
+        "apps/admin-portal/src/features/admin-audit/audit-model.ts",
+        "apps/admin-portal/src/features/admin-audit/audit-mappers.ts",
+        "apps/admin-portal/src/app/audit/page.tsx",
+        "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "partial",
       "actions": [
         {
           "id": "ADM-AUDIT.read-audit-log",
           "screenId": "ADM-AUDIT",
           "verb": "read",
           "name": "Read administrative audit history",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/audit-logs",
             "method": "GET",
@@ -2772,39 +2778,37 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-audit-logs listAdminAuditLogs",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-audit-logs useAdminAuditLogs",
+            "reason": null
           },
           "dto": {
-            "summary": "ListAdministrativeAuditLogsRequest {search?, action?, actorUserId?, targetType?, targetId?, tenantId?, correlationId?, fromUtc?, toUtc?, page=1, pageSize=20} -> AdministrativeAuditListPage."
+            "summary": "Query {Search?, Action?, ActorUserId?, TargetType?, TargetId?, TenantId?, CorrelationId?, FromUtc? (inclusive), ToUtc? (exclusive), Page=1, PageSize=20 (1-100)} -> {items: [{id, occurredAtUtc, actor {userId, stakeholderId?, displayName}, action, target {type, id, displayName?}, reason?, actorTenantId?, targetTenantId?, correlationId, flowId?, changes? (JSON object)}], page, pageSize, totalCount}; ordered occurredAtUtc desc, id desc."
           },
           "authPolicy": "permission audit.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Live list (CAF-FE-022): When, Actor, Action (backend id mapped to a label; unknown ids shown verbatim), Target (name or id; global when targetTenantId is null), Reason; Details dialog shows correlation/flow ids, actor vs target tenant, and changes rendered as typed JSON text. 403 shows access denied; errors never fall back to sample data.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@13ccbcd"
           ],
-          "gapIds": [
-            "GAP-017-011"
-          ],
-          "followUp": "FE-UI-030 (roadmap)"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-AUDIT.filter-audit-log",
           "screenId": "ADM-AUDIT",
           "verb": "filter",
           "name": "Filter by action, actor, target, tenant, correlation and UTC range",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/audit-logs",
             "method": "GET",
@@ -2813,30 +2817,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-audit-logs listAdminAuditLogs",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-audit-logs useAdminAuditLogs",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:AdministrativeAuditListPage (backend record names; fields not copied)."
           },
           "authPolicy": "permission audit.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Query parameters of the same read.",
+          "uiBehavior": "Backend filtering only: debounced search (2-100), action and target type from the backend catalog, identifier inputs (administrator, target, target tenant, correlation) applied on submit, UTC calendar-day range sent as [start 00:00Z, day after end 00:00Z). Invalid filters are reported and not sent; filters live in the URL.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@13ccbcd"
           ],
-          "gapIds": [
-            "GAP-017-011"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -2844,8 +2846,8 @@
           "screenId": "ADM-AUDIT",
           "verb": "paginate",
           "name": "Page through audit history (page/pageSize)",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/audit-logs",
             "method": "GET",
@@ -2854,30 +2856,28 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "@template/api-client/admin-audit-logs listAdminAuditLogs",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "@template/api-react/admin-audit-logs useAdminAuditLogs",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:AdministrativeAuditListPage (backend record names; fields not copied)."
           },
           "authPolicy": "permission audit.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Offset pagination (page, pageSize).",
+          "uiBehavior": "Offset pagination from page/pageSize/totalCount (pageSize 20, backend default); filter changes reset to page 1; previous page kept while the next loads.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@1fcad50"
+            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@13ccbcd"
           ],
-          "gapIds": [
-            "GAP-017-011"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -2885,7 +2885,7 @@
           "screenId": "ADM-AUDIT",
           "verb": "export",
           "name": "Export filtered audit history",
-          "classification": "mock-preview-only",
+          "classification": "unavailable",
           "backendCapability": "verified-existing-not-integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/audit-logs/export",
@@ -2896,22 +2896,22 @@
           },
           "bff": {
             "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "reason": "Out of scope for CAF-FE-022: export moves to an asynchronous, emailed export (BE-EXPORT-01 / FE-EXPORT-01)."
           },
           "apiClient": {
             "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "reason": "Not integrated by design (FE-EXPORT-01)."
           },
           "apiReact": {
             "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "reason": "Not integrated by design (FE-EXPORT-01)."
           },
           "dto": {
             "summary": "See backend source; no response type declared via ProducesResponseType."
           },
           "authPolicy": "permission audit.export (Administrator only)",
           "statusSemantics": "Declared: 400, 401, 403, 422.",
-          "uiBehavior": "Server-side export; 200 media type is not declared via ProducesResponseType (declared 400/401/403/422) — verify before integrating.",
+          "uiBehavior": "Export CSV button is disabled with a reason on the live page; the synchronous export endpoint is never called. Replaced by the asynchronous export of BE-EXPORT-01 / FE-EXPORT-01.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:57@1fcad50"
@@ -2919,7 +2919,7 @@
           "gapIds": [
             "GAP-017-011"
           ],
-          "followUp": null
+          "followUp": "FE-EXPORT-01 (https://trello.com/c/rNEibr53); backend BE-EXPORT-01 (https://trello.com/c/qz49op6g)"
         }
       ]
     },
@@ -13568,7 +13568,7 @@
       "id": "GAP-017-010",
       "severity": "medium",
       "kind": "resolved-integration",
-      "title": "Resolved \u2014 admin analytics screens are live",
+      "title": "Resolved — admin analytics screens are live",
       "owner": "frontend",
       "observed": "Registration and active-user analytics (CAF-FE-010/011), payment analytics (CAF-FE-013, backend a4d3274) and subscription analytics (CAF-FE-017, backend 2b917ff) are integrated. Requests use inclusive UTC DateOnly from/to; amounts are never combined across currencies and rates without data read 'not available'.",
       "desired": "Keep the analytics adapters, URL filters and tests aligned with the backend contracts.",
@@ -13601,23 +13601,28 @@
       "id": "GAP-017-011",
       "severity": "medium",
       "kind": "missing-integration",
-      "title": "Admin audit history and export exist; frontend preview-only",
+      "title": "Admin audit history integrated; asynchronous export tracked separately",
       "owner": "frontend",
-      "observed": "GET /admin/audit-logs (audit.read, page/pageSize) and /admin/audit-logs/export (audit.export) added in 1fcad50. Export success media type is not declared.",
-      "desired": "Adapter; export through a BFF streaming download.",
+      "observed": "GET /admin/audit-logs (audit.read, page/pageSize) is integrated by CAF-FE-022 (handwritten operation, allowlisted no-store BFF, live /audit). The synchronous GET /admin/audit-logs/export (audit.export) is deliberately not integrated: export moves to an asynchronous, emailed export.",
+      "desired": "History: done (CAF-FE-022). Export: asynchronous request generated in the Consumer project and emailed to the requester (BE-EXPORT-01, FE-EXPORT-01); no BFF download, Blob or polling in the history feature.",
       "evidence": [
-        "docs/architecture/administrative-audit.md@1fcad50 (backend)"
+        "docs/architecture/administrative-audit.md@13ccbcd (backend)",
+        "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts"
       ],
       "prerequisite": "None.",
       "acceptanceCriteria": [
-        "Export never exposes bearer tokens; filename/media type from backend."
+        "History: backend filtering and paging, 403 shown as access denied, no sample-data fallback (done).",
+        "Export: never exposes bearer tokens; delivered asynchronously by email (FE-EXPORT-01)."
       ],
       "tests": [
-        "Operation + BFF download tests."
+        "History: operation, BFF and live-page tests (done).",
+        "Export: covered by FE-EXPORT-01."
       ],
       "sequencing": "Any time after GAP-017-004.",
       "relatedTickets": [
-        "CAF-FE-022 — Integrate admin audit history and export (https://trello.com/c/WOcgyG3l/43-caf-fe-022-integrate-admin-audit-history-and-export)"
+        "CAF-FE-022 — Integrate live admin audit history (https://trello.com/c/WOcgyG3l)",
+        "BE-EXPORT-01 — Asynchronous export backend (https://trello.com/c/qz49op6g)",
+        "FE-EXPORT-01 — Asynchronous export frontend (https://trello.com/c/rNEibr53)"
       ],
       "blocker": false,
       "ticketStatusVerified": true
@@ -14019,9 +14024,9 @@
     "sharedActions": 8,
     "actionsBySharedRef": 15,
     "actionsByClassification": {
-      "live": 111,
-      "unavailable": 32,
-      "mock-preview-only": 42,
+      "live": 114,
+      "unavailable": 33,
+      "mock-preview-only": 38,
       "local-static": 37,
       "partial": 2,
       "unverified": 1
@@ -14029,15 +14034,15 @@
     "actionsByBackendCapability": {
       "verified-existing": 79,
       "missing": 27,
-      "verified-existing-not-integrated": 37,
+      "verified-existing-not-integrated": 34,
       "not-required": 46,
-      "integrated": 29,
+      "integrated": 32,
       "partial": 7
     },
     "screensByMappedClassification": {
       "live": 31,
-      "mock-preview-only": 18,
-      "partial": 3,
+      "mock-preview-only": 17,
+      "partial": 4,
       "local-static": 10
     },
     "gaps": 27,
@@ -14051,8 +14056,8 @@
     "backendNonWebhookEndpoints": 96,
     "backendNonWebhookEndpointsReferenced": 96,
     "backendNonWebhookEndpointsUnreferenced": [],
-    "frontendOperations": 50,
-    "frontendOperationsMatchingBackend": 50,
+    "frontendOperations": 51,
+    "frontendOperationsMatchingBackend": 51,
     "frontendOperationsInCheckedInOpenApi": 17,
     "checkedInOpenApiOperations": 21,
     "checkedInOpenApiOperationsNotInBackend": [

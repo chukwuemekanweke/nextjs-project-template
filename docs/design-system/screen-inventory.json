@@ -402,26 +402,35 @@
       "implementation": {
         "status": "Implemented",
         "classification": "D",
-        "files": ["apps/admin-portal/src/features/admin-audit"],
+        "files": [
+          "apps/admin-portal/src/features/admin-audit/audit-live.tsx",
+          "apps/admin-portal/src/features/admin-audit/audit-screen.tsx",
+          "apps/admin-portal/src/features/admin-audit/audit-event-dialog.tsx",
+          "apps/admin-portal/src/features/admin-audit/audit-model.ts",
+          "apps/admin-portal/src/features/admin-audit/audit-mappers.ts",
+          "apps/admin-portal/src/app/audit/page.tsx",
+          "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts"
+        ],
         "existingFunctionality": [
-          "Responsive immutable-event preview composition with UTC dates, actor/action/resource/outcome presentation, controlled filters, paging and disabled detail/export intents; no route or production data source."
+          "CAF-FE-022 (backend 13ccbcd): live audit.read journal with backend search, action and target type (backend catalog), identifier filters (administrator, target, target tenant, correlation), UTC calendar-day range sent as inclusive FromUtc / exclusive ToUtc, server-side page/pageSize/totalCount paging, a details dialog with typed change values rendered as text, and Export CSV disabled with a reason (asynchronous export: BE-EXPORT-01 / FE-EXPORT-01)."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
           "integrationTicket": "CAF-FE-022",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
+        "support": "Existing",
+        "operations": ["GET /api/v1/admin/audit-logs"],
         "missingCapabilities": [
-          "Audit-log API (reference itself says 'Proposed screen - needs an audit-log API')"
+          "Administrator, tenant and resource lookups for filters (identifier inputs are used)",
+          "Asynchronous export (BE-EXPORT-01)"
         ]
       },
-      "uiGaps": ["Search, action/actor/date filters, table, CSV export."],
-      "dependencies": ["audit API"],
+      "uiGaps": ["CSV export (FE-EXPORT-01)."],
+      "dependencies": ["GET /api/v1/admin/audit-logs (audit.read)"],
       "priority": "P3",
       "roadmapTicket": "FE-UI-030",
       "discrepancies": ["DR-071"],

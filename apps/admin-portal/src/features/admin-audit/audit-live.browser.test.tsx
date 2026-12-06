@@ -1,0 +1,322 @@
+import { createBrowserApiClient } from "@template/api-client/browser";
+import {
+  ApiProvider,
+  createApiQueryClient,
+} from "@template/api-react/query-client";
+import { useSyncExternalStore } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import { AuditLive } from "./audit-live";
+
+/*
+ * Live audit history (CAF-FE-022) through the real browser API client:
+ * only same-origin `fetch` is stubbed, so the test sees the exact BFF
+ * requests the page sends. The URL is an in-memory search string.
+ */
+
+const url = vi.hoisted(() => {
+  let search = "";
+  const listeners = new Set<() => void>();
+  return {
+    get: () => search,
+    reset: () => {
+      search = "";
+    },
+    set: (next: string) => {
+      search = next.includes("?") ? next.slice(next.indexOf("?") + 1) : "";
+      listeners.forEach((listener) => listener());
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+});
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/audit",
+  useRouter: () => ({ replace: (href: string) => url.set(href) }),
+  useSearchParams: () =>
+    new URLSearchParams(useSyncExternalStore(url.subscribe, url.get, url.get)),
+}));
+
+const PATH = "/api/v1/admin/audit-logs";
+const NOW = new Date("2026-11-30T12:00:00Z");
+const GUID = "019abc00-0000-7000-8000-000000000004";
+
+type Reply = Readonly<{ status: number; body?: unknown }>;
+
+const record = (index: number, overrides: Record<string, unknown> = {}) => ({
+  action: "users.locked",
+  actor: {
+    displayName: `Administrator ${index}`,
+    stakeholderId: null,
+    userId: "019abc00-0000-7000-8000-000000000002",
+  },
+  actorTenantId: "019abc00-0000-7000-8000-000000000005",
+  changes: {
+    isAdministrativelyLocked: { current: true, previous: false },
+    label: { current: "<b>not bold</b>", previous: null },
+  },
+  correlationId: `corr-${index}`,
+  flowId: null,
+  id: `019abc00-0000-7000-8000-${String(index).padStart(12, "0")}`,
+  occurredAtUtc: "2026-11-24T16:02:00+00:00",
+  reason: "Suspected account takeover",
+  target: { displayName: `User ${index}`, id: GUID, type: "User" },
+  targetTenantId: null,
+  ...overrides,
+});
+
+const pageOf = (
+  items: unknown[],
+  page = 1,
+  totalCount = items.length,
+): Reply => ({
+  body: { items, page, pageSize: 20, totalCount },
+  status: 200,
+});
+
+function stubFetch(reply: (search: URLSearchParams) => Reply) {
+  const calls: URL[] = [];
+  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(input, init);
+    const requestUrl = new URL(request.url);
+    calls.push(requestUrl);
+    const { body, status } = reply(requestUrl.searchParams);
+    return new Response(body === undefined ? null : JSON.stringify(body), {
+      headers: {
+        "content-type":
+          status >= 400 ? "application/problem+json" : "application/json",
+      },
+      status,
+    });
+  });
+  return { calls, fetch };
+}
+
+function renderLive(fetch: typeof globalThis.fetch) {
+  const apiClient = createBrowserApiClient({
+    baseUrl: window.location.origin,
+    fetch,
+  });
+  // The app's client, without retry delays (retry policy: api-react tests).
+  const queryClient = createApiQueryClient();
+  queryClient.setDefaultOptions({
+    ...queryClient.getDefaultOptions(),
+    queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+  });
+  return render(
+    <ApiProvider apiClient={apiClient} queryClient={queryClient}>
+      <AuditLive now={NOW} />
+    </ApiProvider>,
+  );
+}
+
+const params = (call: URL | undefined) =>
+  Object.fromEntries(call?.searchParams ?? []);
+
+beforeEach(() => url.reset());
+afterEach(() => vi.restoreAllMocks());
+
+describe("AuditLive", () => {
+  it("loads the first page for the default period and shows backend records", async () => {
+    const { calls, fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch);
+
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.pathname).toBe(PATH);
+    expect(params(calls[0])).toEqual({
+      FromUtc: "2026-11-01T00:00:00.000Z",
+      Page: "1",
+      PageSize: "20",
+      ToUtc: "2026-12-01T00:00:00.000Z",
+    });
+    await expect
+      .element(screen.getByRole("cell", { name: "Account locked" }))
+      .toBeVisible();
+    // Export stays unavailable and is never requested.
+    await expect
+      .element(screen.getByRole("button", { name: "Export CSV" }))
+      .toBeDisabled();
+    expect(calls.some((call) => call.pathname.includes("export"))).toBe(false);
+  });
+
+  it("opens a record's details and renders changed values as text", async () => {
+    const { fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch);
+
+    await screen.getByRole("button", { name: "Details" }).click();
+    const dialog = screen.getByRole("dialog");
+    await expect.element(dialog.getByText("corr-1")).toBeVisible();
+    await expect
+      .element(dialog.getByText("Global (not tenant-scoped)"))
+      .toBeVisible();
+    await expect
+      .element(dialog.getByText('"<b>not bold</b>"', { exact: true }))
+      .toBeVisible();
+    expect(document.querySelector("[role=dialog] b")).toBeNull();
+    await expect
+      .element(dialog.getByText("false", { exact: true }))
+      .toBeVisible();
+  });
+
+  it("pages with the backend total and resets to page 1 when a filter changes", async () => {
+    const items = Array.from({ length: 20 }, (_, index) => record(index + 1));
+    const { calls, fetch } = stubFetch((search) =>
+      pageOf(
+        search.get("Page") === "2" ? [record(21)] : items,
+        Number(search.get("Page") ?? 1),
+        21,
+      ),
+    );
+    const screen = await renderLive(fetch);
+
+    await expect.element(screen.getByText("Administrator 20")).toBeVisible();
+    await screen.getByRole("button", { name: "Next" }).click();
+    await expect.element(screen.getByText("Administrator 21")).toBeVisible();
+    expect(params(calls.at(-1)).Page).toBe("2");
+    expect(url.get()).toBe("page=2");
+
+    await screen.getByLabelText("Action").selectOptions("users.roles.assigned");
+    await vi.waitFor(() =>
+      expect(params(calls.at(-1))).toMatchObject({
+        Action: "users.roles.assigned",
+        Page: "1",
+      }),
+    );
+    expect(url.get()).toBe("action=users.roles.assigned");
+  });
+
+  it("debounces search and sends only the settled value", async () => {
+    const { calls, fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch);
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+
+    await userEvent.type(
+      screen.getByLabelText("Search audit history"),
+      "takeover",
+    );
+    await vi.waitFor(() =>
+      expect(params(calls.at(-1)).Search).toBe("takeover"),
+    );
+    expect(
+      calls.filter((call) => call.searchParams.has("Search")),
+    ).toHaveLength(1);
+  });
+
+  it("applies a custom range with the end day included", async () => {
+    url.set("?range=custom&from=2024-02-28&to=2024-02-29");
+    const { calls, fetch } = stubFetch(() => pageOf([]));
+    const screen = await renderLive(fetch);
+
+    await expect
+      .element(screen.getByText("No matching audit records"))
+      .toBeVisible();
+    expect(params(calls[0])).toMatchObject({
+      FromUtc: "2024-02-28T00:00:00.000Z",
+      ToUtc: "2024-03-01T00:00:00.000Z",
+    });
+  });
+
+  it("does not request invalid identifier filters and explains why", async () => {
+    url.set("?actor=not-a-guid");
+    const { calls, fetch } = stubFetch(() => pageOf([]));
+    const screen = await renderLive(fetch);
+
+    await expect
+      .element(screen.getByText("Fix these filters to load audit records"))
+      .toBeVisible();
+    expect(calls).toHaveLength(0);
+
+    await screen.getByRole("button", { name: "Clear identifiers" }).click();
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+  });
+
+  it("applies identifier filters from the form and clears all filters", async () => {
+    const { calls, fetch } = stubFetch(() => pageOf([]));
+    const screen = await renderLive(fetch);
+    await expect
+      .element(screen.getByText("No audit records yet"))
+      .toBeVisible();
+
+    await screen.getByRole("button", { name: "More filters" }).click();
+    await screen.getByLabelText("Target tenant ID").fill(GUID);
+    await screen.getByRole("button", { name: "Apply" }).click();
+    await vi.waitFor(() => expect(params(calls.at(-1)).TenantId).toBe(GUID));
+    await expect
+      .element(screen.getByText("No matching audit records"))
+      .toBeVisible();
+
+    await screen.getByRole("button", { name: "Clear filters" }).click();
+    await vi.waitFor(() => expect(url.get()).toBe(""));
+    // Back to the unfiltered list (served from its cache entry).
+    await expect
+      .element(screen.getByText("No audit records yet"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByLabelText("Target tenant ID"))
+      .toHaveValue("");
+  });
+
+  it("shows access denied for 403 instead of an empty history", async () => {
+    const { fetch } = stubFetch(() => ({
+      body: { code: "forbidden", status: 403, title: "Forbidden" },
+      status: 403,
+    }));
+    const screen = await renderLive(fetch);
+
+    await expect.element(screen.getByText(/audit\.read/)).toBeVisible();
+    expect(screen.container.textContent).not.toContain("No audit records");
+  });
+
+  it("reports a rejected filter (400) with the backend's message", async () => {
+    const { fetch } = stubFetch(() => ({
+      body: {
+        code: "validation_failed",
+        errors: {
+          Search: ["Search must contain between 2 and 100 characters."],
+        },
+        status: 400,
+        title: "Validation failed",
+      },
+      status: 400,
+    }));
+    const screen = await renderLive(fetch);
+
+    await expect
+      .element(screen.getByText(/The audit filters were rejected/))
+      .toBeVisible();
+  });
+
+  it("shows a server error with retry and never falls back to sample data", async () => {
+    let fail = true;
+    const { calls, fetch } = stubFetch(() =>
+      fail
+        ? { body: { status: 503, title: "Unavailable" }, status: 503 }
+        : pageOf([record(7)]),
+    );
+    const screen = await renderLive(fetch);
+
+    await expect
+      .element(screen.getByText("Couldn't load this list"))
+      .toBeVisible();
+    expect(screen.container.textContent).not.toMatch(/demo|sample/i);
+
+    fail = false;
+    await screen.getByRole("button", { name: /retry|try again/i }).click();
+    await expect.element(screen.getByText("Administrator 7")).toBeVisible();
+    expect(calls).toHaveLength(2);
+  });
+
+  it("shows an unfamiliar action identifier verbatim", async () => {
+    const { fetch } = stubFetch(() =>
+      pageOf([record(1, { action: "workspaces.archived" })]),
+    );
+    const screen = await renderLive(fetch);
+
+    await expect.element(screen.getByText("workspaces.archived")).toBeVisible();
+  });
+});

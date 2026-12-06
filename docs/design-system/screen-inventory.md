@@ -107,7 +107,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 | ----------------------------------------------------------- | -------------------------------------------- | -------------- | ------------ | ------------------------------------------------------ | ----------------------------------------------- | ------------ | ----------- | ------------ | -------- | --------- |
 | [`ADM-ACTIVE-USERS`](#adm-active-users)                     | Active-user analytics                        | page           | admin-portal | `/analytics/active-users`                              | `/analytics/active-users`                       | Implemented  | D           | Live         | P3       | FE-UI-031 |
 | [`ADM-ALLOCATE`](#adm-allocate)                             | Allocate subscription                        | page           | admin-portal | `/subscriptions/allocate`                              | `/subscriptions/allocate`                       | Implemented  | D           | Existing     | P3       | FE-UI-026 |
-| [`ADM-AUDIT`](#adm-audit)                                   | Audit history                                | page           | admin-portal | `/audit`                                               | `/audit`                                        | Implemented  | D           | Missing      | P3       | FE-UI-030 |
+| [`ADM-AUDIT`](#adm-audit)                                   | Audit history                                | page           | admin-portal | `/audit`                                               | `/audit`                                        | Implemented  | D           | Existing     | P3       | FE-UI-030 |
 | [`ADM-DASHBOARD`](#adm-dashboard)                           | Operations overview                          | page           | admin-portal | `/`                                                    | —                                               | Implemented  | C           | Missing      | P2       | FE-UI-023 |
 | [`ADM-FORBIDDEN`](#adm-forbidden)                           | 403 forbidden state                          | state-flow     | admin-portal | —                                                      | `(in-place state on any admin route)`           | Partial      | C           | Partial      | P2       | FE-UI-023 |
 | [`ADM-INVOICE-DETAIL`](#adm-invoice-detail)                 | Invoice detail (admin)                       | page           | admin-portal | `/invoices/[invoiceId], /invoices/[invoiceId]/receipt` | `/invoices/[invoiceId]`                         | Implemented  | D           | Missing      | P3       | FE-UI-018 |
@@ -718,12 +718,13 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Audit history** — page; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminAudit` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-030.
+- **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-030; **integration:** live (CAF-FE-022, backend `13ccbcd`).
 - **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
 - **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-audit/` — immutable event table, UTC dates, actor/action/resource/outcome presentation, controlled search, range and source-supplied actor/action options, paging, and export/detail intents gated by their own availability. No route, navigation item or production source.
-- **Unsupported / missing backend:** Audit-log API (reference itself says 'Proposed screen - needs an audit-log API')
-- **Gap:** Search, action/actor/date filters, table, CSV export.
-- **Depends on:** audit API
+- **Live (CAF-FE-022):** `audit-live.tsx` reads `GET /api/v1/admin/audit-logs` through an allowlisted `no-store` BFF. Search, action, target type, identifier and UTC-range filters are applied by the backend and kept in the URL; paging uses the backend total; the actor column and Outcome were replaced by backend fields (the journal records successful actions only). Export CSV stays disabled.
+- **Unsupported / missing backend:** Administrator, tenant and resource lookups (identifier inputs are used); asynchronous export (BE-EXPORT-01)
+- **Gap:** CSV export (FE-EXPORT-01).
+- **Depends on:** `GET /api/v1/admin/audit-logs` (`audit.read`)
 - **Discrepancies:** [DR-071](./discrepancy-register.md#dr-071)
 
 ### ADM-DASHBOARD
@@ -1008,7 +1009,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **System health** — page; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminSystemHealth` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-030.
+- **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-030; **integration:** live (CAF-FE-022, backend `13ccbcd`).
 - **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
 - **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-system-health/` — supplied overall/service states, latency, uptime, check timestamps, screen-level forbidden/retry states and a refresh intent gated by its own availability and pending state. Unknown never reads as healthy; no Grafana link, polling, route or production source.
 - **Unsupported / missing backend:** Aggregated health-check read API (reference marks the screen 'Proposed'); Grafana URL configuration

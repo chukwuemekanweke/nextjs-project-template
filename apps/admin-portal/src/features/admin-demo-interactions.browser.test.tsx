@@ -7,7 +7,6 @@ import {
   DemoDataScope,
   integrationStatusCopy,
 } from "@/components/integration-status";
-import { AuditDemo } from "./admin-audit/audit-demo";
 import { ProvidersDemo } from "./admin-providers/providers-demo";
 
 /*
@@ -115,16 +114,6 @@ describe("demo interactions", () => {
       .click();
     await expect
       .element(screen.getByText(/No real provider setting was changed/))
-      .toBeVisible();
-  });
-
-  it("opens a synthetic audit event and keeps export disabled", async () => {
-    const screen = await render(<AuditDemo />);
-    await screen.getByRole("button", { name: "Details" }).first().click();
-    await expect
-      .element(
-        screen.getByRole("dialog").getByText("Demonstration audit event"),
-      )
       .toBeVisible();
   });
 });
