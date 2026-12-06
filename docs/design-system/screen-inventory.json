@@ -632,7 +632,7 @@
           "apps/admin-portal/src/components/admin-patterns/forbidden.tsx",
           "apps/admin-portal/src/components/admin-patterns/forbidden-details.ts",
           "apps/admin-portal/src/proxy.ts",
-          "apps/admin-portal/src/lib/admin-authorization.ts"
+          "apps/admin-portal/src/lib/admin-admission.ts"
         ],
         "existingFunctionality": [
           "Non-admin sessions are still redirected to sign-in by the proxy (unchanged).",
@@ -2274,7 +2274,7 @@
           "apps/admin-portal/src/app/sign-in/sign-in-form.tsx",
           "apps/admin-portal/src/lib/sign-in-feedback.ts",
           "packages/dashboard-ui/src/components/auth-layout.tsx",
-          "apps/admin-portal/src/lib/admin-authorization.ts"
+          "apps/admin-portal/src/lib/admin-admission.ts"
         ],
         "existingFunctionality": [
           "Trello FE-UI-006 (design ad9386e): AuthLayout with 'Operations console' panel and 'Admin portal' chip; password flow unchanged; passkey button and authenticator notice omitted (DR-017, DR-041)."

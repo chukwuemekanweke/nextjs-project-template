@@ -112,6 +112,49 @@ export function AdminForbidden({
   );
 }
 
+/**
+ * Compact 403 for one region of a screen (a card, chart or table) when only
+ * that region's backend read was denied: the rest of the screen keeps
+ * rendering and the session is untouched. Unlike `AdminForbidden` it has no
+ * page heading or navigation, and it never shows the denied content or a
+ * retry (a 403 does not change by retrying).
+ */
+export function AdminSectionForbidden({
+  permission,
+  requestDetails,
+  resourceLabel,
+}: Readonly<{
+  /** Required permission, only when known from the backend policy. */
+  permission?: string;
+  requestDetails?: ForbiddenRequestDetails;
+  /** What was denied, for example "Registered users". */
+  resourceLabel: string;
+}>) {
+  const safePermission = safePermissionName(permission);
+  const details = requestDetails
+    ? sanitizeForbiddenDetails(requestDetails)
+    : undefined;
+  return (
+    <div
+      className="grid justify-items-center gap-2 py-2 text-center"
+      data-state="forbidden"
+    >
+      <IconTile size="sm" tone="danger">
+        <LockIcon />
+      </IconTile>
+      <p className="text-fg font-semibold">Restricted</p>
+      <p className="text-small text-fg-muted max-w-md">
+        {describeDenial(resourceLabel, safePermission)}
+      </p>
+      {details?.requestId ? (
+        <p className="text-small text-fg-subtle">
+          Request ID: <span className="font-mono">{details.requestId}</span>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function describeDenial(
   resourceLabel: string | undefined,
   permission: string | undefined,

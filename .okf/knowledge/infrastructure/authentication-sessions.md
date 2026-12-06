@@ -20,7 +20,10 @@ code_refs:
     apps/user-portal/src/lib/user-layout.ts,
     apps/user-portal/src/app/api/auth/session/**,
     apps/admin-portal/src/lib/session-*.ts,
+    apps/admin-portal/src/lib/admin-admission.ts,
+    apps/admin-portal/src/lib/admin-session-authorization.ts,
     apps/admin-portal/src/proxy.ts,
+    apps/admin-portal/src/app/api/v1/authentication/me/**,
     apps/admin-portal/src/app/api/auth/session/**,
   ]
 sources:
@@ -73,9 +76,20 @@ reset BFF routes are anonymous, `no-store`, and never set or clear cookies.
 Protected-route proxies validate access-token time claims and refresh from the
 refresh cookie when needed. Refreshes are deduplicated per refresh token.
 Unauthenticated results clear cookies and redirect to sign-in with `returnTo`.
-Admin sessions also require the configured role on initial admission and every
-protected-route/refresh decision; rejected sessions are logged out best-effort
-and never persisted. Backend authorization is still authoritative.
+Admin sessions also require admission on initial sign-in and every
+protected-route/refresh decision: any of the backend's four seeded roles
+(`Administrator`, `ComplianceOfficer`, `FinanceOfficer`, `SupportAgent`) in the
+access token's role claims, decided only by `lib/admin-admission.ts`
+(`evaluateAdminAdmission`/`isAdminPortalAccessToken`; fails closed on a
+missing or malformed claim; exact role names). Never re-add a role list or a
+role setting elsewhere (`ADMIN_REQUIRED_ROLE` was removed in CAF-FE-020) and
+never map roles to permissions in the frontend. Rejected sessions are logged
+out best-effort (`logoutRejectedAdminSession`) and never persisted. Admission
+is not authorization: the backend authorizes every request from current role
+membership, and a 403 inside an admitted session never refreshes, retries or
+signs out. Effective permissions come only from `GET
+/api/v1/authentication/me/permissions` (no-store BFF, `useCurrentPermissions`,
+read once by the shell), never from JWT role claims.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code

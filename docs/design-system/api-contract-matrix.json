@@ -1190,6 +1190,25 @@
       "frontendOperation": null,
       "webhook": false
     },
+    "GET /api/v1/authentication/me/permissions": {
+      "method": "GET",
+      "path": "/api/v1/authentication/me/permissions",
+      "authorization": "authenticated customer/admin bearer token with an active session (RequireActiveSession); no permission policy, no step-up",
+      "stepUpOperation": null,
+      "rateLimitPolicy": null,
+      "declaredStatuses": [
+        200,
+        400,
+        401,
+        403,
+        500
+      ],
+      "declaredResponses": null,
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Permissions/CurrentPermissionsController.cs@7977d3c",
+      "inCheckedInOpenApi": false,
+      "frontendOperation": "authentication.getCurrentPermissions",
+      "webhook": false
+    },
     "GET /api/v1/authentication/security/two-factor": {
       "method": "GET",
       "path": "/api/v1/authentication/security/two-factor",
@@ -2254,13 +2273,13 @@
       "dto": {
         "summary": "Response 200:RefreshSessionResponse (backend record names; fields not copied)."
       },
-      "authPolicy": "Refresh cookie; role claim checked by hasRequiredAdminRole (admission only — backend re-evaluates permissions from current role membership and does not trust JWT role claims).",
+      "authPolicy": "Refresh cookie; admission requires any seeded administrative role claim (admin-admission.ts; admission only — backend re-evaluates permissions from current role membership and does not trust JWT role claims).",
       "statusSemantics": "Declared: 200, 400, 401, 403, 423.",
-      "uiBehavior": "Transparent; a refreshed token without the configured ADMIN_REQUIRED_ROLE claim is logged out and redirected to sign-in, never shown AdminForbidden.",
+      "uiBehavior": "Transparent; a refreshed token without an administrative role is logged out and redirected to sign-in, never shown AdminForbidden.",
       "backendAuthoritativeFields": [],
       "evidence": [
         "apps/admin-portal/src/proxy.ts",
-        "apps/admin-portal/src/lib/admin-authorization.ts",
+        "apps/admin-portal/src/lib/admin-admission.ts",
         "apps/admin-portal/src/lib/admin-session-authorization.ts",
         "docs/architecture/authorization.md@1fcad50 (backend)",
         "src/BackendProjectTemplate.WebAPI/Features/Authentication/Sessions/SessionsController.cs:279@1fcad50"
@@ -5662,7 +5681,7 @@
           "dto": {
             "summary": "Response 200:SignInResponse (backend record names; fields not copied)."
           },
-          "authPolicy": "Anonymous; SignInPolicy rate limit; BFF then requires ADMIN_REQUIRED_ROLE claim before setting cookies.",
+          "authPolicy": "Anonymous; SignInPolicy rate limit; BFF then requires any seeded administrative role claim (Administrator, ComplianceOfficer, FinanceOfficer, SupportAgent) before setting cookies.",
           "statusSemantics": "Declared 200, 400, 401, 403, 423.",
           "uiBehavior": "Pending button; 401/403/423/429 mapped by admin sign-in-feedback.ts; success redirects to validated destination.",
           "backendAuthoritativeFields": [],
@@ -5718,12 +5737,12 @@
           "id": "ADM-SIGN-IN.admission-check",
           "screenId": "ADM-SIGN-IN",
           "verb": "authorize",
-          "name": "Admit only sessions holding the configured admin role",
+          "name": "Admit only sessions holding a seeded administrative role",
           "classification": "live",
           "backendCapability": "not-required",
           "backend": {
             "value": null,
-            "reason": "Frontend admission on the JWT role claim (ADMIN_REQUIRED_ROLE); backend permissions remain authoritative per request."
+            "reason": "Frontend admission on the JWT role claim: any of Administrator, ComplianceOfficer, FinanceOfficer, SupportAgent (admin-admission.ts, CAF-FE-020); backend permissions remain authoritative per request."
           },
           "bff": {
             "value": null,
@@ -5746,7 +5765,7 @@
           "uiBehavior": "Rejected sessions are logged out best-effort and never stored.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "apps/admin-portal/src/lib/admin-authorization.ts",
+            "apps/admin-portal/src/lib/admin-admission.ts",
             "apps/admin-portal/src/lib/admin-session-authorization.ts"
           ],
           "gapIds": [
@@ -13403,15 +13422,17 @@
       "kind": "security",
       "title": "Admin admission and per-permission UX do not reflect backend roles",
       "owner": "frontend+product",
-      "observed": "Admission checks one JWT role claim (ADMIN_REQUIRED_ROLE). Backend has four seeded roles (Administrator, ComplianceOfficer, FinanceOfficer, SupportAgent) and evaluates permissions per request from current Identity membership, ignoring JWT role claims. No endpoint returns the caller's effective permissions, so UI must treat a 403 per section as hide/disable (BE-DS-002 rule).",
+      "observed": "Resolved (2026-12-06, CAF-FE-020, backend 7977d3c): admission admits any of the four seeded roles (Administrator, ComplianceOfficer, FinanceOfficer, SupportAgent) through one policy (apps/admin-portal/src/lib/admin-admission.ts) on sign-in, two-factor, BFF refresh, the proxy's token check and every proxy refresh; ADMIN_REQUIRED_ROLE is removed. Backend BE-AUTH-02 added GET /api/v1/authentication/me/permissions; the shell reads it once and hides navigation items whose primary read the caller lacks, showing everything when the read fails. A 403 inside an admitted session never refreshes or signs out; a denied section renders AdminSectionForbidden (AdminSection state 'forbidden') while independent sections render.",
       "desired": "Decide admission (any admin role vs one); per-section 403 handling via AdminForbidden/section states; optional backend 'my permissions' read to avoid probing.",
       "evidence": [
-        "apps/admin-portal/src/lib/admin-authorization.ts",
+        "apps/admin-portal/src/lib/admin-admission.ts",
         "apps/admin-portal/src/lib/admin-session-authorization.ts",
-        "docs/architecture/authorization.md@1fcad50 (backend)",
-        "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)"
+        "apps/admin-portal/src/proxy.ts",
+        "apps/admin-portal/src/config/navigation.ts",
+        "apps/admin-portal/src/components/admin-patterns/forbidden.tsx",
+        "docs/architecture/authorization.md@7977d3c (backend)"
       ],
-      "prerequisite": "Product decision.",
+      "prerequisite": "None (product decision taken: any administrative role is admitted).",
       "acceptanceCriteria": [
         "Non-Administrator roles can be admitted when intended.",
         "A 403 on one section never fails the whole page."

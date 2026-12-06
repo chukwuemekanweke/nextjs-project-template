@@ -10,6 +10,12 @@ export const twoFactorStatusQueryOptions = (client: AuthenticationClient) =>
     queryFn: ({ signal }) => client.getTwoFactorStatus({ signal }),
   });
 
+export const currentPermissionsQueryOptions = (client: AuthenticationClient) =>
+  getQueryOptions(authenticationOperations.getCurrentPermissions, {
+    queryKey: authenticationKeys.currentPermissions(),
+    queryFn: ({ signal }) => client.getCurrentPermissions({ signal }),
+  });
+
 export const activeSessionsQueryOptions = (client: AuthenticationClient) =>
   getQueryOptions(authenticationOperations.listActiveSessions, {
     queryKey: authenticationKeys.sessions(),

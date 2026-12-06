@@ -20,6 +20,7 @@ import {
 } from "./chart-geometry";
 import { chartSummary, formatAxisNumber } from "./chart-section";
 import { donutArcs } from "./donut-chart";
+import { adminReadFailure } from "./admin-read-state";
 import { copyForbiddenDetails } from "./forbidden";
 import {
   forbiddenDetailsFromError,
@@ -332,6 +333,66 @@ describe("forbidden details", () => {
       }),
     ).resolves.toBe("failed");
     await expect(copyForbiddenDetails("x", undefined)).resolves.toBe("failed");
+  });
+});
+
+describe("adminReadFailure", () => {
+  const problem = (
+    kind: ConstructorParameters<typeof ApiError>[0]["kind"],
+    status: number,
+  ) =>
+    new ApiError({
+      correlationId: "0HN8:00000003",
+      kind,
+      safeMessage: `${kind} message`,
+      status,
+    });
+
+  it("classifies only a 403 as forbidden, with the endpoint permission and support details", () => {
+    expect(
+      adminReadFailure(problem("forbidden", 403), {
+        fallback: "x",
+        permission: "kyc.read",
+      }),
+    ).toEqual({
+      permission: "kyc.read",
+      requestDetails: { requestId: "0HN8:00000003" },
+      state: "forbidden",
+    });
+  });
+
+  it("omits a permission the caller does not know", () => {
+    expect(
+      adminReadFailure(
+        new ApiError({ kind: "forbidden", safeMessage: "x", status: 403 }),
+        { fallback: "x" },
+      ),
+    ).toEqual({ state: "forbidden" });
+  });
+
+  it.each([
+    ["unauthorized", 401],
+    ["not-found", 404],
+    ["server", 500],
+    ["network", 0],
+  ] as const)(
+    "keeps a %s failure as an error, not a denial",
+    (kind, status) => {
+      const failure = adminReadFailure(problem(kind, status), {
+        fallback: "Section could not be loaded.",
+        permission: "kyc.read",
+      });
+      expect(failure.state).toBe("error");
+      expect(failure).toMatchObject({
+        message: `${kind} message Request ID: 0HN8:00000003.`,
+      });
+    },
+  );
+
+  it("uses the fallback for a non-API failure", () => {
+    expect(
+      adminReadFailure(new TypeError("boom"), { fallback: "Not loaded." }),
+    ).toEqual({ message: "Not loaded.", state: "error" });
   });
 });
 

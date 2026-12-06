@@ -40,6 +40,32 @@ describe("createPortalSessionFetch", () => {
     },
   );
 
+  it.each([
+    ["a section-level permission denial", "forbidden"],
+    ["an uncoded denial", undefined],
+  ])(
+    "returns a 403 for %s to the caller without refreshing or signing out",
+    async (_, code) => {
+      const denied = Response.json(
+        { ...(code ? { code } : {}), status: 403 },
+        { status: 403 },
+      );
+      const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(denied);
+      const redirect = vi.fn();
+      const sessionFetch = createPortalSessionFetch({
+        fetch,
+        getLocation: () => location,
+        redirect,
+      });
+
+      await expect(
+        sessionFetch("http://portal.test/api/v1/admin/audit-logs"),
+      ).resolves.toBe(denied);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(redirect).not.toHaveBeenCalled();
+    },
+  );
+
   it("leaves a domain 401 code with the caller", async () => {
     const rejected = Response.json(
       { code: "mfa_verification_failed", status: 401 },

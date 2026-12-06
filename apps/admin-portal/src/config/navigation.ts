@@ -3,6 +3,24 @@ import {
   type BreadcrumbItem,
 } from "@template/dashboard-ui";
 
+export type AdminNavigationItem = Readonly<{
+  label: string;
+  href: string;
+  /**
+   * The backend permission that authorizes the page's primary read, taken
+   * from the backend's endpoint policy (only for pages with a live read).
+   * It only hides the link when the caller's effective permissions are
+   * known; the backend still authorizes every request, so a direct URL is
+   * answered with its 403.
+   */
+  permission?: string;
+}>;
+
+export type AdminNavigationGroup = Readonly<{
+  label?: string;
+  items: readonly AdminNavigationItem[];
+}>;
+
 /**
  * Admin portal navigation: the 16 destinations of the reference sidebar, in
  * reference order and groups (Analytics, Operations, Platform). Every item
@@ -11,30 +29,47 @@ import {
  * integration indicator (docs/design-system/admin-demo-data-policy.md).
  * Tests check that each item has a `page.tsx`.
  */
-export const adminNavigation: readonly {
-  label?: string;
-  items: readonly { label: string; href: string }[];
-}[] = [
+export const adminNavigation: readonly AdminNavigationGroup[] = [
   { items: [{ label: "Dashboard", href: "/" }] },
   {
     label: "Analytics",
     items: [
-      { label: "Registrations", href: "/analytics/registrations" },
-      { label: "Active users", href: "/analytics/active-users" },
-      { label: "Payment analytics", href: "/analytics/payments" },
-      { label: "Subscription analytics", href: "/analytics/subscriptions" },
+      {
+        label: "Registrations",
+        href: "/analytics/registrations",
+        permission: "users.analytics.read",
+      },
+      {
+        label: "Active users",
+        href: "/analytics/active-users",
+        permission: "users.analytics.read",
+      },
+      {
+        label: "Payment analytics",
+        href: "/analytics/payments",
+        permission: "payments.analytics.read",
+      },
+      {
+        label: "Subscription analytics",
+        href: "/analytics/subscriptions",
+        permission: "subscriptions.analytics.read",
+      },
     ],
   },
   {
     label: "Operations",
     items: [
-      { label: "Users", href: "/users" },
+      { label: "Users", href: "/users", permission: "users.read" },
       { label: "Roles & permissions", href: "/roles" },
-      { label: "KYC monitoring", href: "/kyc" },
-      { label: "Payments", href: "/payments" },
+      { label: "KYC monitoring", href: "/kyc", permission: "kyc.read" },
+      { label: "Payments", href: "/payments", permission: "payments.read" },
       { label: "Invoices", href: "/invoices" },
-      { label: "Subscriptions", href: "/subscriptions" },
-      { label: "Plans", href: "/plans" },
+      {
+        label: "Subscriptions",
+        href: "/subscriptions",
+        permission: "subscriptions.read",
+      },
+      { label: "Plans", href: "/plans", permission: "subscriptions.read" },
     ],
   },
   {
@@ -42,11 +77,34 @@ export const adminNavigation: readonly {
     items: [
       { label: "Providers", href: "/providers" },
       { label: "Reference data", href: "/reference-data" },
-      { label: "Audit history", href: "/audit" },
+      { label: "Audit history", href: "/audit", permission: "audit.read" },
       { label: "System health", href: "/system-health" },
     ],
   },
 ];
+
+/**
+ * The navigation an administrator is shown. With the caller's effective
+ * permissions (a successful `GET /authentication/me/permissions`), items
+ * whose permission is missing are hidden and emptied groups dropped. Without
+ * them (loading, failed, unavailable) every item is shown and the backend's
+ * 403 remains the answer: navigation is never narrowed on a guess.
+ */
+export function visibleAdminNavigation(
+  permissions: readonly string[] | undefined,
+  groups: readonly AdminNavigationGroup[] = adminNavigation,
+): readonly AdminNavigationGroup[] {
+  if (!permissions) return groups;
+  const granted = new Set(permissions);
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter(
+        (item) => !item.permission || granted.has(item.permission),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+}
 
 /** Top-bar breadcrumb trail for each navigation item: group, then page. */
 const adminBreadcrumbTrails: Readonly<

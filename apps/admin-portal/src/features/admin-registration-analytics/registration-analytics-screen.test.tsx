@@ -59,25 +59,37 @@ describe("RegistrationAnalyticsScreen", () => {
     expect(markup).not.toContain("aria-pressed");
   });
 
-  it("preserves aggregate data and the backend permission when the user read is forbidden", () => {
+  it("keeps the aggregate sections and restricts only the user list on its 403", () => {
     const markup = renderToStaticMarkup(
       <RegistrationAnalyticsScreen
         filters={filters}
         model={{
           ...registrationAnalyticsPreview,
           users: {
-            permission: "analytics.registrations.read",
+            permission: "users.analytics.read",
             requestDetails: { requestId: "req-7" },
             state: "forbidden",
           },
         }}
       />,
     );
+    // Independent sections still render their data.
     expect(markup).toContain("New registrations");
     expect(markup).toContain("12,480");
-    expect(markup).toContain("Error 403");
-    expect(markup).toContain("analytics.registrations.read");
-    expect(markup).toContain("Copy request details");
+    // The denied section is a compact in-place state, not a second page.
+    expect(markup).toContain('data-state="forbidden"');
+    expect(markup).toContain("Restricted");
+    expect(markup).toContain("users.analytics.read");
+    expect(markup).toContain("req-7");
+    expect(markup).not.toContain("Error 403");
+    expect(markup).not.toContain("Back to dashboard");
+    expect(markup.match(/<h1/g)).toHaveLength(1);
+    // No protected rows are shown for the denied section.
+    for (const user of registrationAnalyticsPreview.users.state === "ready"
+      ? registrationAnalyticsPreview.users.rows
+      : []) {
+      expect(markup).not.toContain(user.email);
+    }
   });
 
   it("omits user search when the source cannot search", () => {

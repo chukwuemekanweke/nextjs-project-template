@@ -36,7 +36,8 @@ vi.mock("@template/ui-core", async (importOriginal) => ({
 
 import { AdminChartSection } from "./chart-section";
 import { AdminRangeFilter, AdminSearchFilter } from "./filter-bar";
-import { AdminForbidden } from "./forbidden";
+import { AdminSectionBody } from "./admin-states";
+import { AdminForbidden, AdminSectionForbidden } from "./forbidden";
 import { AdminKpiCard } from "./kpi-card";
 import { AdminDetailHeader, AdminListCard } from "./list-detail";
 import { AdminStepUpDialog } from "./step-up-dialog";
@@ -262,6 +263,73 @@ describe("AdminForbidden", () => {
       <AdminForbidden permission="<img src=x>" />,
     );
     expect(markup).not.toContain("img");
+  });
+});
+
+describe("section-level 403", () => {
+  it("restricts one section in place without a page heading or retry", () => {
+    const markup = renderToStaticMarkup(
+      <AdminSectionForbidden
+        permission="kyc.read"
+        requestDetails={{ requestId: "0HN8:00000002" }}
+        resourceLabel="KYC summary"
+      />,
+    );
+    expect(markup).toContain('data-state="forbidden"');
+    expect(markup).toContain("Restricted");
+    expect(markup).toContain("<code");
+    expect(markup).toContain("kyc.read");
+    expect(markup).toContain("0HN8:00000002");
+    expect(markup).not.toContain("<h1");
+    expect(markup).not.toContain("Error 403");
+    expect(markup).not.toContain("Try again");
+  });
+
+  it("never displays an unsafe permission name", () => {
+    const markup = renderToStaticMarkup(
+      <AdminSectionForbidden
+        permission={'<script>alert("x")</script>'}
+        resourceLabel="Audit history"
+      />,
+    );
+    expect(markup).not.toContain("<script>");
+    expect(markup).not.toContain("<code");
+  });
+
+  it("renders independent sections side by side when only one is denied", () => {
+    const markup = renderToStaticMarkup(
+      <>
+        <AdminSectionBody
+          label="subscription"
+          section={{ data: "Gold plan", state: "ready" }}
+        >
+          {(plan) => <p>{plan}</p>}
+        </AdminSectionBody>
+        <AdminSectionBody<string>
+          label="KYC summary"
+          onRetry={() => undefined}
+          section={{ permission: "kyc.read", state: "forbidden" }}
+        >
+          {(secret) => <p>{secret}</p>}
+        </AdminSectionBody>
+        <AdminSectionBody<string>
+          label="active sessions"
+          onRetry={() => undefined}
+          section={{
+            message: "Sessions are temporarily unavailable.",
+            state: "error",
+          }}
+        >
+          {(secret) => <p>{secret}</p>}
+        </AdminSectionBody>
+      </>,
+    );
+    expect(markup).toContain("<p>Gold plan</p>");
+    expect(markup.match(/data-state="forbidden"/g)).toHaveLength(1);
+    expect(markup).toContain("KYC summary needs the");
+    // The error section keeps its own retryable state; the 403 does not.
+    expect(markup).toContain("Couldn&#x27;t load active sessions");
+    expect(markup).toContain("Sessions are temporarily unavailable.");
   });
 });
 

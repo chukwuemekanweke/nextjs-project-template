@@ -10,7 +10,7 @@ import {
 import {
   ADMIN_FILTERS_UNAVAILABLE,
   AdminDateTime,
-  AdminForbidden,
+  AdminSectionForbidden,
   AdminListCard,
   AdminListPager,
   AdminListTable,
@@ -169,7 +169,7 @@ export function ActiveUserAnalyticsScreen({
         }
       >
         {model.users.state === "forbidden" ? (
-          <AdminForbidden
+          <AdminSectionForbidden
             permission={model.users.permission}
             requestDetails={model.users.requestDetails}
             resourceLabel="Active-user list"

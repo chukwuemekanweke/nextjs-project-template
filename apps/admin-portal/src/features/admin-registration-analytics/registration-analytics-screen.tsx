@@ -13,7 +13,7 @@ import {
   ADMIN_FILTERS_UNAVAILABLE,
   AdminDateTime,
   AdminFilterBar,
-  AdminForbidden,
+  AdminSectionForbidden,
   AdminListCard,
   AdminListPager,
   AdminListTable,
@@ -182,7 +182,7 @@ export function RegistrationAnalyticsScreen({
         }
       >
         {model.users.state === "forbidden" ? (
-          <AdminForbidden
+          <AdminSectionForbidden
             permission={model.users.permission}
             requestDetails={model.users.requestDetails}
             resourceLabel="Registered users"

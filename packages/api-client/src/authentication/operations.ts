@@ -51,6 +51,7 @@ import type {
   StartGoogleAuthenticationFlowMutationResponse,
   SetupTwoFactorMutationResponse,
   TwoFactorStatusQueryResponse,
+  CurrentPermissionsQueryResponse,
   VerifyTwoFactorEnrollmentMutationRequest,
   VerifyTwoFactorEnrollmentMutationResponse,
 } from "./contracts";
@@ -118,6 +119,15 @@ export const getTwoFactorStatus = (
 ) =>
   client.request<TwoFactorStatusQueryResponse>({
     ...authenticationOperations.getTwoFactorStatus,
+    ...options,
+  });
+
+export const getCurrentPermissions = (
+  client: ApiTransport,
+  options?: ApiOperationOptions,
+) =>
+  client.request<CurrentPermissionsQueryResponse>({
+    ...authenticationOperations.getCurrentPermissions,
     ...options,
   });
 

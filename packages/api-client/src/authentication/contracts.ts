@@ -84,6 +84,18 @@ export type CompleteTwoFactorChallengeRequest = {
   code: string;
   verificationMethod: TwoFactorVerificationMethod;
 };
+/**
+ * The caller's current administrative authorization, resolved by the backend
+ * from Identity role membership on every request (never from token claims).
+ * Arrays are sorted, deduplicated and never null; an ordinary customer gets
+ * `false` with empty arrays. It drives navigation only: every protected
+ * endpoint still authorizes itself.
+ */
+export type CurrentPermissionsResponse = {
+  isAdminPortalEligible: boolean;
+  permissions: string[];
+  roles: string[];
+};
 export type TwoFactorStatusResponse = {
   enabled: boolean;
   recoveryCodesRemaining: number;
@@ -281,6 +293,7 @@ export type CompleteTwoFactorChallengeMutationRequest =
 export type CompleteTwoFactorChallengeMutationResponse =
   AuthenticatedSessionResponse;
 export type TwoFactorStatusQueryResponse = TwoFactorStatusResponse;
+export type CurrentPermissionsQueryResponse = CurrentPermissionsResponse;
 export type SetupTwoFactorMutationResponse = TwoFactorSetupResponse;
 export type VerifyTwoFactorEnrollmentMutationRequest =
   VerifyTwoFactorEnrollmentRequest;
@@ -385,6 +398,10 @@ export const authenticationOperations = {
   getTwoFactorStatus: {
     method: "GET",
     path: "/api/v1/authentication/security/two-factor",
+  },
+  getCurrentPermissions: {
+    method: "GET",
+    path: "/api/v1/authentication/me/permissions",
   },
   setupTwoFactor: {
     method: "POST",

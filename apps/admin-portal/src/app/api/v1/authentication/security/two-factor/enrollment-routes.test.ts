@@ -8,7 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("@/config/server-env", () => ({
   serverEnv: {
-    ADMIN_REQUIRED_ROLE: "Administrator",
     API_BASE_URL: "http://backend.test",
     APP_ENVIRONMENT: "test",
     TENANT_ID: "1203d9d1-2a6b-48ef-9cc1-e561a23aff72",
