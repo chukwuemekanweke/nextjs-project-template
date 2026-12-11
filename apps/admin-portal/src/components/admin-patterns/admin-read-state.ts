@@ -1,4 +1,9 @@
-import type { ForbiddenRequestDetails } from "./forbidden-details";
+import { isApiError } from "@template/api-client";
+import {
+  forbiddenRequestDetails,
+  readErrorMessage,
+  type ForbiddenRequestDetails,
+} from "./forbidden-details";
 
 /*
  * Read states for admin screens. Only a real, wired read produces `ready`;
@@ -14,12 +19,46 @@ export type AdminForbiddenState = Readonly<{
   requestDetails?: ForbiddenRequestDetails;
 }>;
 
-/** One independently loaded region of a screen (card, summary, table). */
+/**
+ * One independently loaded region of a screen (card, summary, table). A
+ * `forbidden` section is a backend 403 for that region only: the rest of the
+ * screen and the session are unaffected (`AdminSectionBody` renders it as
+ * `AdminSectionForbidden`).
+ */
 export type AdminSection<T> =
   | Readonly<{ state: "loading" }>
   | Readonly<{ state: "error"; message?: string }>
+  | AdminForbiddenState
   | Readonly<{ state: "unavailable"; reason: string }>
   | Readonly<{ state: "ready"; data: T }>;
+
+/** A failed admin read: a backend 403, or any other failure as an error. */
+export type AdminReadFailure =
+  AdminForbiddenState | Readonly<{ state: "error"; message: string }>;
+
+/**
+ * Classifies a failed backend read for a section, list or detail. Only a 403
+ * becomes `forbidden` (with the permission the endpoint requires, when the
+ * caller knows it from the backend policy, and safe support details).
+ * Everything else — 401 after the session transport gave up, 404 the caller
+ * did not handle, 5xx, network and timeouts — is an `error` with the fixed
+ * safe message for its class and the backend's support ids, never sample data
+ * and never a sign-out.
+ */
+export function adminReadFailure(
+  error: unknown,
+  options: Readonly<{ fallback: string; permission?: string }>,
+): AdminReadFailure {
+  if (isApiError(error) && error.status === 403) {
+    const requestDetails = forbiddenRequestDetails(error);
+    return {
+      ...(options.permission ? { permission: options.permission } : {}),
+      ...(requestDetails ? { requestDetails } : {}),
+      state: "forbidden",
+    };
+  }
+  return { message: readErrorMessage(error, options.fallback), state: "error" };
+}
 
 /** A page of an admin list. */
 export type AdminListPage<Row> = Readonly<{

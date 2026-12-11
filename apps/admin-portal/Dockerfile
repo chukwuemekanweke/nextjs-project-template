@@ -5,7 +5,7 @@
 # - Browser-visible NEXT_PUBLIC_* values are compiled in from the reviewed
 #   apps/admin-portal/.env.production. They are public by definition.
 # - Server-only values (API_BASE_URL, TENANT_ID, APP_ENVIRONMENT,
-#   APPLICATION_NAME, APPLICATION_VERSION, ADMIN_REQUIRED_ROLE, future secrets)
+#   APPLICATION_NAME, APPLICATION_VERSION, future secrets)
 #   are never baked in; the container receives them at runtime
 #   (deploy/compose.production.yml).
 

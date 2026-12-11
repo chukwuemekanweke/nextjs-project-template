@@ -6,7 +6,21 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/invoices/demo-invoice-0001",
 }));
 vi.mock("@template/api-react/query-client", () => ({
-  useApiQueryClient: () => ({ cancelQueries: vi.fn(), clear: vi.fn() }),
+  useApiQueryClient: () => ({
+    cancelQueries: vi.fn(),
+    clear: vi.fn(),
+    invalidateQueries: vi.fn(),
+  }),
+}));
+// A failed read: every destination is offered (the backend still decides).
+vi.mock("@template/api-react/authentication", () => ({
+  invalidateCurrentPermissions: vi.fn(),
+  useCurrentPermissions: () => ({
+    error: new Error("offline"),
+    isFetching: false,
+    refetch: vi.fn(),
+    status: "error",
+  }),
 }));
 vi.mock("@/config/env", () => ({
   branding: { portals: { admin: "Admin Portal" }, productName: "Template" },

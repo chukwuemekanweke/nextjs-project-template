@@ -174,7 +174,7 @@ describe("AnalyticsScreenStateBoundary", () => {
         description="d"
         label="Payment analytics"
         state={{
-          permission: "analytics.payments.read",
+          permission: "payments.analytics.read",
           requestDetails: { path: "/admin/analytics?x=1", requestId: "req-42" },
           state: "forbidden",
         }}
@@ -184,7 +184,7 @@ describe("AnalyticsScreenStateBoundary", () => {
       </AnalyticsScreenStateBoundary>,
     );
     expect(markup).toContain("Error 403");
-    expect(markup).toContain("analytics.payments.read");
+    expect(markup).toContain("payments.analytics.read");
     expect(markup).toContain("Copy request details");
   });
 

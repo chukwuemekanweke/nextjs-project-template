@@ -77,7 +77,6 @@ services:
       <<: *portal-environment
       PORT: "9001"
       APPLICATION_NAME: admin-portal
-      ADMIN_REQUIRED_ROLE: ${ADMIN_REQUIRED_ROLE:-Administrator}
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m
       - /app/apps/admin-portal/.next/cache:rw,noexec,nosuid,nodev,size=256m,uid=1000,gid=1000,mode=0700

@@ -276,7 +276,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Artboards:** `AdminSignIn` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (B); **backend:** Partial; **priority:** P1; **ticket:** FE-UI-014.
 - **QA (FE-UI-016):** surface route; route `/sign-in`; **pass**; 4 compared.
-- **Implementation:** `apps/admin-portal/src/app/sign-in/page.tsx`, `apps/admin-portal/src/app/sign-in/sign-in-form.tsx`, `apps/admin-portal/src/lib/sign-in-feedback.ts`, `packages/dashboard-ui/src/components/auth-layout.tsx`, `apps/admin-portal/src/lib/admin-authorization.ts`
+- **Implementation:** `apps/admin-portal/src/app/sign-in/page.tsx`, `apps/admin-portal/src/app/sign-in/sign-in-form.tsx`, `apps/admin-portal/src/lib/sign-in-feedback.ts`, `packages/dashboard-ui/src/components/auth-layout.tsx`, `apps/admin-portal/src/lib/admin-admission.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): AuthLayout with 'Operations console' panel and 'Admin portal' chip; password flow unchanged; passkey button and authenticator notice omitted (DR-017, DR-041).
 - **Operations:** `signIn`; `refreshSession`; `logout`
 - **Unsupported / missing backend:** Admin two-factor completion in the admin BFF; Admin passkey BFF routes; Role claim in backend tokens (docs say currently absent)
@@ -749,7 +749,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Artboards:** `AdminForbidden` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Partial (C); **backend:** Partial; **priority:** P2; **ticket:** FE-UI-023.
 - **QA (FE-UI-016):** surface pattern-component; no production route; **pass**; 2 compared, 2 compared-representative.
-- **Implementation:** `apps/admin-portal/src/components/admin-patterns/forbidden.tsx`, `apps/admin-portal/src/components/admin-patterns/forbidden-details.ts`, `apps/admin-portal/src/proxy.ts`, `apps/admin-portal/src/lib/admin-authorization.ts`
+- **Implementation:** `apps/admin-portal/src/components/admin-patterns/forbidden.tsx`, `apps/admin-portal/src/components/admin-patterns/forbidden-details.ts`, `apps/admin-portal/src/proxy.ts`, `apps/admin-portal/src/lib/admin-admission.ts`
 - **Works today:** Non-admin sessions are still redirected to sign-in by the proxy (unchanged). Reusable AdminForbidden (Trello FE-UI-012): 403 card, permission text only when supplied, Back to dashboard (/), Copy request details limited to status, path without query, correlation id and UTC time; forbiddenDetailsFromError maps a 403 ApiError. No live consumer: the admin portal has no backend reads that can return 403 yet.
 - **Unsupported / missing backend:** Permission names in tokens or a permissions endpoint (reference cites payments.analytics.read)
 - **Gap:** Wire into admin screens when their backend reads exist.

@@ -7,11 +7,13 @@ import {
   ValidatedForm,
   useValidatedForm,
 } from "@template/forms";
+import { useApiQueryClient } from "@template/api-react/query-client";
 import { AuthHeading } from "@template/dashboard-ui";
 import { Alert, Chip } from "@template/ui-core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
+import { resumePortalSession } from "@/lib/session-fetch";
 import { signInFeedback, type SignInFeedback } from "@/lib/sign-in-feedback";
 import { TwoFactorStep } from "./two-factor-step";
 
@@ -22,9 +24,17 @@ const signInSchema = z.object({
 
 type SignInValues = z.infer<typeof signInSchema>;
 
-export function SignInForm({ destination }: Readonly<{ destination: string }>) {
+export function SignInForm({
+  destination,
+  notice,
+}: Readonly<{
+  destination: string;
+  /** Why the portal ended the previous session, until the next attempt. */
+  notice?: SignInFeedback;
+}>) {
   const router = useRouter();
-  const [error, setError] = useState<SignInFeedback>();
+  const queryClient = useApiQueryClient();
+  const [error, setError] = useState<SignInFeedback | undefined>(notice);
   /** Set while a second factor is due; the challenge itself is HttpOnly. */
   const [challengeExpiresAtUtc, setChallengeExpiresAtUtc] = useState<string>();
   const form = useValidatedForm(signInSchema, {
@@ -64,6 +74,11 @@ export function SignInForm({ destination }: Readonly<{ destination: string }>) {
   }
 
   function enterPortal() {
+    // Client navigation keeps the query client: drop anything cached for a
+    // previous session (permissions, privileged reads) before entering, and
+    // forget an ended session's termination state.
+    queryClient.clear();
+    resumePortalSession();
     router.replace(destination);
     router.refresh();
   }

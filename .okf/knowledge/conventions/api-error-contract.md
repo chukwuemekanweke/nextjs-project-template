@@ -43,7 +43,11 @@ optional 32-hex `traceId`, and `errors` on 400 `validation_failed`.
   `authentication_required`, `invalid_access_token` or no code
   (`isSessionAuthenticationFailure`). Any other coded 401 (`mfa_*`,
   `invalid_two_factor_code`) is a domain answer and is never refreshed or
-  replayed.
+  replayed. `403 session_inactive` (revoked/ended session) ends the Admin
+  session once without refresh (`isSessionRevocation`); `403 forbidden` and
+  uncoded 403s never do.
+- Responses that break their contract are not coerced: a validated operation
+  (`getCurrentPermissions`) throws a `502 invalid_response` `ApiError`.
 - Support ids: show `correlationId` as "Request ID" and `traceId` as "Trace
   ID" in support-facing error UI (admin `readErrorMessage`,
   `forbiddenRequestDetails`); never the full `traceparent`.

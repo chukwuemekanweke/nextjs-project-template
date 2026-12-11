@@ -139,13 +139,19 @@ profile-only registration issues their first session. It is never mandatory:
 `Skip for now`, an unsupported browser, or an existing passkey continues to the
 validated destination. Ordinary sign-ins are not prompted.
 
-The Admin Portal implements sign-in and logout but adds an admission boundary:
-the returned access token must contain the configured admin role. A rejected
-session is best-effort logged out, cleared, and never stored. Role checks are
-repeated during protected-route validation/refresh, but the backend remains
-authoritative for every privileged operation. Sessions without the role are
+The Admin Portal implements sign-in and logout but adds an admission boundary
+(CAF-FE-020): the returned access token must hold any seeded administrative
+role (see `infrastructure/authentication-sessions`). A rejected session is
+best-effort logged out, cleared, and never stored. Admission is repeated during
+protected-route validation/refresh, but the backend remains authoritative for
+every privileged operation. Sessions without an administrative role are
 redirected to sign-in, never shown the in-shell 403 (`AdminForbidden`), which
-is only for backend 403s inside an admitted session. Privileged admin
+is only for backend 403s inside an admitted session; a denied region of a
+screen uses `AdminSectionForbidden` so independent regions keep rendering.
+Navigation items carry the backend `permission` of their page's primary read
+(only for live pages; verified against the backend policies) and are
+filtered by a `me/permissions` snapshot of the current session; see
+`authentication-sessions` for the loading/stale/unavailable/revoked states. Privileged admin
 mutations (users, subscription plans, subscription lifecycle) use backend
 step-up MFA through one shared server helper, `lib/admin-step-up.ts`
 (`withAdminStepUp`); features never implement their own MFA. The browser

@@ -20,7 +20,16 @@ code_refs:
     apps/user-portal/src/lib/user-layout.ts,
     apps/user-portal/src/app/api/auth/session/**,
     apps/admin-portal/src/lib/session-*.ts,
+    apps/admin-portal/src/lib/admin-admission.ts,
+    apps/admin-portal/src/lib/admin-session-authorization.ts,
+    apps/admin-portal/src/lib/logout.ts,
+    apps/admin-portal/src/lib/sign-in-feedback.ts,
+    apps/admin-portal/src/components/admin-access-state.ts,
+    apps/admin-portal/src/components/admin-layout-shell.tsx,
+    apps/admin-portal/src/components/logout-button.tsx,
+    apps/admin-portal/src/app/sign-in/sign-in-form.tsx,
     apps/admin-portal/src/proxy.ts,
+    apps/admin-portal/src/app/api/v1/authentication/me/**,
     apps/admin-portal/src/app/api/auth/session/**,
   ]
 sources:
@@ -73,19 +82,71 @@ reset BFF routes are anonymous, `no-store`, and never set or clear cookies.
 Protected-route proxies validate access-token time claims and refresh from the
 refresh cookie when needed. Refreshes are deduplicated per refresh token.
 Unauthenticated results clear cookies and redirect to sign-in with `returnTo`.
-Admin sessions also require the configured role on initial admission and every
-protected-route/refresh decision; rejected sessions are logged out best-effort
-and never persisted. Backend authorization is still authoritative.
+Admin sessions also require admission on initial sign-in and every
+protected-route/refresh decision: any of the backend's four seeded roles
+(`Administrator`, `ComplianceOfficer`, `FinanceOfficer`, `SupportAgent`) in the
+access token's role claims, decided only by `lib/admin-admission.ts`
+(`evaluateAdminAdmission`/`isAdminPortalAccessToken`; fails closed on a
+missing or malformed claim; exact role names). Never re-add a role list or a
+role setting elsewhere (`ADMIN_REQUIRED_ROLE` was removed in CAF-FE-020) and
+never map roles to permissions in the frontend. Rejected sessions are logged
+out best-effort (`logoutRejectedAdminSession`) and never persisted. Admission
+is not authorization: the backend authorizes every request from current role
+membership, and a 403 inside an admitted session never refreshes, retries or
+signs out. Effective permissions come only from `GET
+/api/v1/authentication/me/permissions` (no-store BFF, `useCurrentPermissions`,
+read once by the shell), never from JWT role claims. The backend issues no
+eligibility claim, so `ADMIN_PORTAL_ROLES` mirrors its role catalogue until
+one exists; never call `me/permissions` from the proxy.
+
+The shell derives its access from that read in
+`components/admin-access-state.ts`: `loading` (only destinations without a
+`permission`), `ready`, `stale` (background failure: keep this session's last
+snapshot, warn with Retry), `unavailable` (first read failed: show every
+item, warn with Retry; a failure is never "no permissions" or "ineligible"),
+and `revoked` (`200` with `isAdminPortalEligible: false`: render nothing
+privileged and terminate with `reason: "admin_access_revoked"`). An eligible
+administrator with no permissions stays admitted. The query cache is cleared
+at termination and before `router.replace` after sign-in; never let one
+session's cached reads survive into another. Browser session refreshes notify
+`onSessionRefreshed` (`lib/session-fetch.ts`, never after termination began),
+which the shell uses to revalidate permissions.
+
+Admin session termination has one workflow, `logoutPortalSession`
+(`lib/logout.ts`), entered through `terminatePortalSession` (sign-out,
+eligibility revoked) or the transport's `onSessionExpired` (`403
+session_inactive`, failed refresh, replay still unauthenticated). Do not add a
+second logout path. It latches synchronously (concurrent triggers share one BFF
+logout and one redirect; a later `reason` still sets the notice; a
+session-expiry `returnTo` is kept), stops browser refreshes/replays via the
+coordinator's `beginTermination`, cancels private queries, awaits any refresh
+already in flight so its Set-Cookie cannot land after logout, calls BFF
+`DELETE /api/auth/session`, clears the registered query client
+(`registerPrivateData`) and redirects with a full page load. A failed BFF
+logout never claims cookies were cleared: sign-in shows
+`notice=sign_out_unconfirmed`. While terminating the shell renders nothing
+privileged and disables the permissions observer (no polling).
+`resumePortalSession` clears the latch on sign-in. Limits the browser cannot
+enforce: other tabs have their own coordinator, and a page navigation in flight
+can have the proxy refresh and set cookies after logout; both carry tokens of
+the revoked backend session, so backend revocation stays authoritative.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code
 `authentication_required` or `invalid_access_token`, or no code at all
-(`isSessionAuthenticationFailure`). Expected domain-level 401 responses,
+(`isSessionAuthenticationFailure`). The Admin Portal also expires the session
+once, without refreshing (the refresh token belongs to the revoked session),
+on an explicit `403 session_inactive` (`isSessionRevocation` via
+`shouldExpireResponse`), whether on the first answer or the one replay; one
+`classify` step handles both. Any other 403 is a permission answer. Expected domain-level 401 responses,
 including `invalid_two_factor_code` and `mfa_verification_failed`, must bypass
 refresh and expiration so the initiating workflow remains retryable. The
 transport clones retryable Request objects, coordinates one active refresh,
 records a session version so concurrent requests reuse a completed refresh,
 retries once, then performs terminal expiration/logout and redirect once.
-Preserve response classification, active-operation promises, version checks,
-request cloning, one-retry limits, and expiration guards; they prevent refresh
-races, false sign-outs, and loops.
+Termination takes precedence: once `terminating` is set no refresh starts, no
+request is replayed (rechecked after every await), and a refresh completing
+later neither bumps the version nor notifies. Preserve response
+classification, active-operation promises, version checks, request cloning,
+one-retry limits, the termination flag and expiration guards; they prevent
+refresh races, false sign-outs, and loops.

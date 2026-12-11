@@ -22,3 +22,28 @@ export async function isSessionAuthenticationFailure(
     return true;
   }
 }
+
+/**
+ * The backend's `403 session_inactive`: the access token is still valid but
+ * its session was revoked or has ended (logout elsewhere, an administrative
+ * lock or session revocation). The refresh token belongs to the same
+ * session, so refreshing cannot help; the session is over.
+ */
+export const SESSION_INACTIVE_CODE = "session_inactive";
+
+/**
+ * Whether a response says the session itself has been revoked. Only an
+ * explicit `403 session_inactive` qualifies: an ordinary `403 forbidden`
+ * (or an uncoded 403) is a permission answer and never ends the session.
+ */
+export async function isSessionRevocation(
+  response: Response,
+): Promise<boolean> {
+  if (response.status !== 403) return false;
+  try {
+    const payload = (await response.json()) as { code?: unknown } | null;
+    return payload?.code === SESSION_INACTIVE_CODE;
+  } catch {
+    return false;
+  }
+}

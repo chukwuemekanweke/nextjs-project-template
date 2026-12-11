@@ -2,11 +2,52 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ pathname: "/" }));
+type Permissions = {
+  isAdminPortalEligible: boolean;
+  permissions: string[];
+  roles: string[];
+};
+type PermissionsRead = {
+  data?: Permissions;
+  error: unknown;
+  isFetching: boolean;
+  refetch: () => Promise<unknown>;
+  status: "pending" | "error" | "success";
+};
+
+const state = vi.hoisted(() => ({
+  logout: vi.fn(),
+  pathname: "/",
+  permissions: undefined as unknown as PermissionsRead,
+  permissionReads: 0,
+  permissionsEnabled: [] as boolean[],
+  terminating: false,
+}));
 
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
 vi.mock("@template/api-react/query-client", () => ({
-  useApiQueryClient: () => ({ cancelQueries: vi.fn(), clear: vi.fn() }),
+  useApiQueryClient: () => ({
+    cancelQueries: vi.fn(),
+    clear: vi.fn(),
+    invalidateQueries: vi.fn(),
+  }),
+}));
+vi.mock("@template/api-react/authentication", () => ({
+  invalidateCurrentPermissions: vi.fn(),
+  useCurrentPermissions: ({ enabled = true }: { enabled?: boolean } = {}) => {
+    state.permissionReads += 1;
+    state.permissionsEnabled.push(enabled);
+    return state.permissions;
+  },
+}));
+vi.mock("@/lib/logout", () => ({
+  isPortalSessionTerminating: () => state.terminating,
+  registerPrivateData: () => () => undefined,
+  subscribePortalSessionTermination: () => () => undefined,
+}));
+vi.mock("@/lib/session-fetch", () => ({
+  onSessionRefreshed: () => () => undefined,
+  terminatePortalSession: state.logout,
 }));
 vi.mock("@/config/env", () => ({
   branding: { portals: { admin: "Admin Portal" }, productName: "Template" },
@@ -24,14 +65,138 @@ const render = () =>
     ),
   );
 
-beforeEach(() => {
-  state.pathname = "/";
+const read = (overrides: Partial<PermissionsRead> = {}): PermissionsRead => ({
+  error: null,
+  isFetching: false,
+  refetch: vi.fn(),
+  status: "pending",
+  ...overrides,
 });
+
+beforeEach(() => {
+  state.logout.mockReset();
+  state.pathname = "/";
+  state.permissions = read({ status: "error", error: new Error("offline") });
+  state.permissionReads = 0;
+  state.permissionsEnabled = [];
+  state.terminating = false;
+});
+
+const navHrefs = (markup: string) => {
+  const nav = markup.slice(
+    markup.indexOf('<nav aria-label="Admin navigation"'),
+    markup.indexOf("</nav>"),
+  );
+  return [...nav.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+};
+
+const granted = (roles: string[], permissions: string[]) =>
+  read({
+    data: { isAdminPortalEligible: true, permissions, roles },
+    status: "success",
+  });
 
 describe("AdminLayoutShell", () => {
   it("leaves the sign-in page outside the dashboard shell", () => {
     state.pathname = "/sign-in";
     expect(render()).toBe("<p>Page body</p>");
+    expect(state.permissionReads).toBe(0);
+  });
+
+  it("reads the caller's permissions once for the whole shell", () => {
+    render();
+    expect(state.permissionReads).toBe(1);
+  });
+
+  it("hides destinations the caller's effective permissions do not cover", () => {
+    // A SupportAgent as the backend reports it: users.read, subscriptions.read.
+    state.permissions = granted(
+      ["SupportAgent"],
+      ["subscriptions.read", "users.read"],
+    );
+    const hrefs = navHrefs(render());
+
+    expect(hrefs).toEqual(
+      expect.arrayContaining(["/", "/users", "/subscriptions", "/plans"]),
+    );
+    for (const hidden of [
+      "/analytics/registrations",
+      "/analytics/payments",
+      "/kyc",
+      "/payments",
+      "/audit",
+    ]) {
+      expect(hrefs).not.toContain(hidden);
+    }
+    // Pages without a live backend read are not narrowed.
+    expect(hrefs).toEqual(expect.arrayContaining(["/roles", "/providers"]));
+  });
+
+  it("shows every destination, with a retryable note, when the first read failed", () => {
+    const markup = render();
+    expect(navHrefs(markup)).toHaveLength(16);
+    expect(markup).toContain('data-admin-access-notice="unavailable"');
+    expect(markup).toContain("Navigation may be out of date");
+    expect(markup).toContain(">Retry<");
+    expect(markup).toContain("Page body");
+  });
+
+  it("shows only unrestricted destinations while the first read loads", () => {
+    state.permissions = read();
+    const markup = render();
+    const hrefs = navHrefs(markup);
+
+    expect(hrefs).toEqual(
+      expect.arrayContaining(["/", "/roles", "/invoices", "/providers"]),
+    );
+    for (const restricted of ["/users", "/kyc", "/payments", "/audit"]) {
+      expect(hrefs).not.toContain(restricted);
+    }
+    expect(markup).toContain("Loading your navigation");
+    expect(markup).not.toContain("data-admin-access-notice");
+  });
+
+  it("keeps the last snapshot, with a note, when a background recheck fails", () => {
+    state.permissions = read({
+      data: {
+        isAdminPortalEligible: true,
+        permissions: ["users.read"],
+        roles: ["SupportAgent"],
+      },
+      error: new Error("offline"),
+      status: "error",
+    });
+    const markup = render();
+    const hrefs = navHrefs(markup);
+
+    expect(hrefs).toContain("/users");
+    expect(hrefs).not.toContain("/audit");
+    expect(markup).toContain('data-admin-access-notice="stale"');
+    expect(markup).toContain(">Support agent<");
+  });
+
+  it("admits an eligible administrator with no permissions, with only unrestricted destinations", () => {
+    state.permissions = granted(["SupportAgent"], []);
+    const markup = render();
+    const hrefs = navHrefs(markup);
+    expect(hrefs).toContain("/");
+    expect(hrefs).not.toContain("/users");
+    expect(hrefs).not.toContain("/audit");
+    expect(markup).toContain("Page body");
+    expect(state.logout).not.toHaveBeenCalled();
+  });
+
+  it("renders nothing privileged for an account no longer eligible", () => {
+    state.permissions = read({
+      data: { isAdminPortalEligible: false, permissions: [], roles: [] },
+      status: "success",
+    });
+    const markup = render();
+
+    expect(markup).toContain("Admin access removed");
+    expect(markup).not.toContain("Page body");
+    expect(markup).not.toContain('aria-label="Admin navigation"');
+    expect(markup).not.toContain("Account security");
   });
 
   it("links to every canonical admin destination and nothing else", () => {
@@ -59,12 +224,20 @@ describe("AdminLayoutShell", () => {
     expect(render()).not.toContain('aria-current="page"');
   });
 
-  it("brands the portal and shows the admitted role, not a person", () => {
-    const markup = render();
+  it("brands the portal and shows the backend-reported role, not a person", () => {
+    let markup = render();
 
     expect(markup).toContain(">Admin</span>");
-    expect(markup).toContain(">Administrator<");
+    expect(markup).toContain(">Admin account<");
+    expect(markup).not.toContain(">Administrator<");
     expect(markup).toContain("Privileged session");
+
+    state.permissions = granted(
+      ["ComplianceOfficer", "FinanceOfficer"],
+      ["kyc.read"],
+    );
+    markup = render();
+    expect(markup).toContain(">Compliance officer, Finance officer<");
     expect(markup).not.toContain("Signed-in administrator");
     expect(markup).toContain("Sign out");
   });
@@ -76,7 +249,7 @@ describe("AdminLayoutShell", () => {
       markup.indexOf("<header"),
       markup.indexOf("</header>"),
     );
-    expect(header).not.toContain("Administrator");
+    expect(header).not.toContain("Admin account");
   });
 
   it("gives every navigation item its own feature icon", () => {
@@ -123,5 +296,25 @@ describe("AdminLayoutShell", () => {
 
   it("has no phone tab bar (admin reference uses the drawer only)", () => {
     expect(render()).not.toContain('aria-label="Primary"');
+  });
+
+  it("renders nothing privileged and stops reading permissions while the session terminates", () => {
+    state.permissions = granted(["Administrator"], ["users.read"]);
+    state.terminating = true;
+
+    const markup = render();
+
+    expect(markup).toContain("Signing you out…");
+    expect(markup).not.toContain("Page body");
+    expect(markup).not.toContain('aria-label="Admin navigation"');
+    expect(state.permissionsEnabled).toEqual([false]);
+  });
+
+  it("keeps the permissions read enabled for an active session", () => {
+    state.permissions = granted(["Administrator"], ["users.read"]);
+
+    render();
+
+    expect(state.permissionsEnabled).toEqual([true]);
   });
 });

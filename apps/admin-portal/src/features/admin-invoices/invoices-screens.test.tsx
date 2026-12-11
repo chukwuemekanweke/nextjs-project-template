@@ -131,7 +131,7 @@ describe("InvoicesScreen", () => {
     expect(list("unavailable")).toContain(
       "The backend has no invoice API yet.",
     );
-    expect(list("forbidden")).toContain("invoices.read");
+    expect(list("forbidden")).toContain("financial-documents.read");
     expect(list("forbidden")).not.toContain("<table");
   });
 });
@@ -201,7 +201,7 @@ describe("InvoiceDetailScreen", () => {
       ["notFound", "Invoice not found"],
       ["error", "Couldn&#x27;t load invoice"],
       ["unavailable", "The backend has no invoice API yet."],
-      ["forbidden", "invoices.read"],
+      ["forbidden", "financial-documents.read"],
     ] as const) {
       const markup = detail(name);
       expect(markup, text).toContain(text);

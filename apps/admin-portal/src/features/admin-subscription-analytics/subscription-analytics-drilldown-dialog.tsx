@@ -10,7 +10,6 @@ import {
   useSubscriptionAnalyticsSubscriptions,
 } from "@template/api-react/admin-subscription-analytics";
 import {
-  Alert,
   Badge,
   Button,
   Chip,
@@ -19,13 +18,17 @@ import {
   EmptyState,
   ErrorState,
   InboxIcon,
-  LockIcon,
   Pager,
   type TableColumn,
 } from "@template/ui-core";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { supportReference } from "@/components/admin-patterns";
+import {
+  adminReadFailure,
+  AdminSectionForbidden,
+  supportReference,
+  type AdminForbiddenState,
+} from "@/components/admin-patterns";
 import { formatMinorAmount } from "../admin-analytics-shared/analytics-money";
 import {
   formatUtcDate,
@@ -64,11 +67,12 @@ import type {
  */
 
 export const DRILL_DOWN_PAGE_SIZE = 10;
+const SUBSCRIPTIONS_READ_PERMISSION = "subscriptions.read";
 const DETAIL_PATH = "/subscriptions";
 
 export type DrillDownState<Row> =
   | Readonly<{ state: "loading"; page: number }>
-  | Readonly<{ state: "forbidden"; message: string }>
+  | AdminForbiddenState
   | Readonly<{ state: "error"; message: string }>
   | Readonly<{
       state: "ready";
@@ -101,10 +105,13 @@ export function drillDownReadState<Row>(
   if (error || !read.data) {
     const reference = supportReference(error);
     if (isApiError(error) && error.status === 403) {
-      return {
-        message: `You can see these totals but not the records behind them. Viewing them also needs the subscriptions.read permission.${reference}`,
-        state: "forbidden",
-      };
+      // The drill-down lists' backend policy (`subscriptions.read`), not the
+      // analytics permission that let the totals load.
+      const failure = adminReadFailure(error, {
+        fallback: "",
+        permission: SUBSCRIPTIONS_READ_PERMISSION,
+      });
+      if (failure.state === "forbidden") return failure;
     }
     if (isApiError(error) && error.kind === "unauthorized") {
       return {
@@ -351,12 +358,13 @@ export function DrillDownRecords<Row>({
         ))}
       </ul>
       {state.state === "forbidden" ? (
-        <Alert title="Records not available" variant="warning">
-          <span className="inline-flex items-start gap-2">
-            <LockIcon className="mt-0.5 shrink-0" size="xs" />
-            {state.message}
-          </span>
-        </Alert>
+        <div className="border-border rounded-xl border p-4">
+          <AdminSectionForbidden
+            permission={state.permission}
+            requestDetails={state.requestDetails}
+            resourceLabel={`Viewing the ${noun} behind these totals`}
+          />
+        </div>
       ) : (
         <>
           {state.state === "ready" ? (

@@ -3,6 +3,7 @@ import { AuthLayout, AuthPanel, DashboardBrand } from "@template/dashboard-ui";
 import { LockIcon, ShieldCheckIcon } from "@template/ui-core";
 import { branding } from "@/config/env";
 import { safeSignInDestination } from "@/lib/sign-in";
+import { signInNotice } from "@/lib/sign-in-feedback";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Admin sign in" };
@@ -15,9 +16,12 @@ const panelHighlights = [
 export default async function SignInPage({
   searchParams,
 }: Readonly<{
-  searchParams: Promise<{ returnTo?: string | string[] }>;
+  searchParams: Promise<{
+    notice?: string | string[];
+    returnTo?: string | string[];
+  }>;
 }>) {
-  const requestedDestination = (await searchParams).returnTo;
+  const { notice, returnTo: requestedDestination } = await searchParams;
   const destination = safeSignInDestination(
     Array.isArray(requestedDestination)
       ? requestedDestination[0]
@@ -36,7 +40,10 @@ export default async function SignInPage({
         />
       }
     >
-      <SignInForm destination={destination} />
+      <SignInForm
+        destination={destination}
+        notice={signInNotice(Array.isArray(notice) ? notice[0] : notice)}
+      />
     </AuthLayout>
   );
 }

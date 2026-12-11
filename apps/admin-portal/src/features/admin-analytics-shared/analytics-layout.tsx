@@ -17,7 +17,6 @@ import {
   type AdminChartData,
   type AdminChartKind,
   type AdminChartSelection,
-  type AdminForbiddenState,
   type AdminMetric,
   type AdminOption,
   type AdminRangePreset,
@@ -27,7 +26,7 @@ import {
 } from "@/components/admin-patterns";
 
 /** Screen-level read state: a section, or a backend 403 for the screen. */
-export type AnalyticsScreenState<T> = AdminSection<T> | AdminForbiddenState;
+export type AnalyticsScreenState<T> = AdminSection<T>;
 
 /**
  * Renders `AdminForbidden` (with the backend's permission and safe request

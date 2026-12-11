@@ -139,7 +139,7 @@ export function mapRegisteredUsers(
   });
   if (forbidden) {
     return {
-      permission: "user-analytics.read",
+      permission: "users.analytics.read",
       requestDetails: forbidden,
       state: "forbidden",
     };

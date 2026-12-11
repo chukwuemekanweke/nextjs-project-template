@@ -6,7 +6,9 @@ import {
   checkEmailExistence,
   completeTwoFactorChallenge,
   confirmEmail,
+  createAuthenticationClient,
   disableTwoFactor,
+  getCurrentPermissions,
   getSecurityActivity,
   getTwoFactorStatus,
   linkGoogleAccount,
@@ -305,6 +307,165 @@ describe("handwritten API operations", () => {
       recoveryCodes: ["code-two"],
     });
     await expect(disableTwoFactor(client, proof)).resolves.toBeUndefined();
+  });
+
+  it("reads the caller's current administrative permissions", async () => {
+    const permissions = {
+      isAdminPortalEligible: true,
+      permissions: ["subscriptions.read", "users.read"],
+      roles: ["SupportAgent"],
+    };
+    server.use(
+      http.get("http://api.test/api/v1/authentication/me/permissions", () =>
+        HttpResponse.json(permissions),
+      ),
+    );
+
+    await expect(
+      getCurrentPermissions(createApiClient({ baseUrl: "http://api.test" })),
+    ).resolves.toEqual(permissions);
+    await expect(
+      createAuthenticationClient(
+        createApiClient({ baseUrl: "http://api.test" }),
+      ).getCurrentPermissions(),
+    ).resolves.toEqual(permissions);
+  });
+
+  it("surfaces a current-permissions failure as an error, never an empty grant", async () => {
+    server.use(
+      http.get("http://api.test/api/v1/authentication/me/permissions", () =>
+        HttpResponse.json(
+          { code: "internal_error", status: 500, title: "Unavailable" },
+          {
+            headers: { "content-type": "application/problem+json" },
+            status: 500,
+          },
+        ),
+      ),
+    );
+
+    await expect(
+      getCurrentPermissions(createApiClient({ baseUrl: "http://api.test" })),
+    ).rejects.toMatchObject({ code: "internal_error", status: 500 });
+  });
+
+  it("accepts empty current-permission lists and keeps additional properties", async () => {
+    const permissions = {
+      isAdminPortalEligible: true,
+      permissions: [],
+      roles: [],
+      futureField: { additive: true },
+    };
+    server.use(
+      http.get("http://api.test/api/v1/authentication/me/permissions", () =>
+        HttpResponse.json(permissions),
+      ),
+    );
+
+    await expect(
+      getCurrentPermissions(createApiClient({ baseUrl: "http://api.test" })),
+    ).resolves.toEqual(permissions);
+  });
+
+  it.each([
+    ["a missing eligibility flag", { permissions: [], roles: [] }],
+    [
+      "a non-boolean eligibility flag",
+      { isAdminPortalEligible: "true", permissions: [], roles: [] },
+    ],
+    [
+      "a null eligibility flag",
+      { isAdminPortalEligible: null, permissions: [], roles: [] },
+    ],
+    [
+      "null permissions",
+      { isAdminPortalEligible: true, permissions: null, roles: [] },
+    ],
+    [
+      "null roles",
+      { isAdminPortalEligible: true, permissions: [], roles: null },
+    ],
+    ["missing permissions", { isAdminPortalEligible: true, roles: [] }],
+    ["missing roles", { isAdminPortalEligible: true, permissions: [] }],
+    [
+      "non-string permission entries",
+      {
+        isAdminPortalEligible: true,
+        permissions: ["users.read", 7],
+        roles: [],
+      },
+    ],
+    [
+      "non-string role entries",
+      { isAdminPortalEligible: false, permissions: [], roles: [null] },
+    ],
+    ["an array body", [true, [], []]],
+    ["a string body", "permissions"],
+    ["a null body", null],
+  ])("rejects a current-permissions body with %s", async (_case, body) => {
+    server.use(
+      http.get("http://api.test/api/v1/authentication/me/permissions", () =>
+        HttpResponse.json(body, { headers: { "x-flow-id": "flow-1" } }),
+      ),
+    );
+
+    const failure = getCurrentPermissions(
+      createApiClient({ baseUrl: "http://api.test" }),
+    );
+    await expect(failure).rejects.toMatchObject({
+      code: "invalid_response",
+      flowId: "flow-1",
+      kind: "unexpected",
+      name: "ApiError",
+      status: 502,
+    });
+  });
+
+  it("rejects an empty or unreadable current-permissions body", async () => {
+    server.use(
+      http.get(
+        "http://api.test/api/v1/authentication/me/permissions",
+        () => new HttpResponse(null, { status: 200 }),
+        { once: true },
+      ),
+      http.get(
+        "http://api.test/api/v1/authentication/me/permissions",
+        () =>
+          new HttpResponse("{not json", {
+            headers: { "content-type": "application/json" },
+          }),
+      ),
+    );
+    const client = createApiClient({ baseUrl: "http://api.test" });
+
+    await expect(getCurrentPermissions(client)).rejects.toMatchObject({
+      code: "invalid_response",
+      status: 502,
+    });
+    await expect(getCurrentPermissions(client)).rejects.toMatchObject({
+      kind: "unexpected",
+      name: "ApiError",
+    });
+  });
+
+  it("still reports the response metadata to a caller's onResponse", async () => {
+    server.use(
+      http.get("http://api.test/api/v1/authentication/me/permissions", () =>
+        HttpResponse.json({
+          isAdminPortalEligible: false,
+          permissions: [],
+          roles: [],
+        }),
+      ),
+    );
+    const statuses: number[] = [];
+
+    await getCurrentPermissions(
+      createApiClient({ baseUrl: "http://api.test" }),
+      { onResponse: (response) => statuses.push(response.status) },
+    );
+
+    expect(statuses).toEqual([200]);
   });
 
   it("starts and continues the Google authentication flow", async () => {

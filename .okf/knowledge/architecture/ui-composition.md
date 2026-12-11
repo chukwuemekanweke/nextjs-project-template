@@ -69,7 +69,9 @@ status: stable
   routes (tests check a `page.tsx` exists for each); the complete reference
   navigation is a workbench fixture. User identity comes from
   `useCurrentProfile` via the profile BFF; the admin portal has no identity
-  read and shows the admitted role.
+  read and shows the role names `me/permissions` reports ("Admin account"
+  until known). Admin items may name a backend `permission`;
+  `visibleAdminNavigation` hides them only when that read succeeded.
 - Reference sample data (names, balances, scores, sessions, payments) never
   renders as account data. Feature data without a backend source shows an
   honest unavailable state or is omitted; typed preview fixtures live beside
@@ -91,8 +93,8 @@ status: stable
 - Admin feature patterns (Trello FE-UI-012) live in
   `apps/admin-portal/src/components/admin-patterns` (`AdminKpiCard`,
   `AdminChartSection` on `ChartFrame`, `AdminSummaryCard`, `AdminRangeFilter`,
-  `AdminListCard`/`AdminDetailHeader`, `AdminForbidden`,
-  `AdminStepUpDialog`) plus the shared admin presentation used by FE-UI-013/
+  `AdminListCard`/`AdminDetailHeader`, `AdminForbidden`, the compact
+  section-level `AdminSectionForbidden`, `AdminStepUpDialog`) plus the shared admin presentation used by FE-UI-013/
   014: list/detail/section/option read states, `AdminListTable` +
   `AdminListPager` (the `AdminListCard` footer, with recovery from a page past
   the results), `AdminDetailFallback`, `AdminSectionBody`, UTC
@@ -101,7 +103,9 @@ status: stable
   own-key `lookupAdminBadge` and `describeAdminActionFailure`; usage in
   `docs/design-system/admin-patterns.md`. Features keep their status maps,
   models and workflows and do not import each other. Each
-  panel takes a typed state (`ready`/`loading`/`unavailable`/`error`/`empty`);
+  panel takes a typed state (`ready`/`loading`/`unavailable`/`error`/`empty`,
+  and `forbidden` for an `AdminSection` whose own read was denied; map
+  failures with `adminReadFailure`, where only 403 is `forbidden`);
   the admin overview (`app/_dashboard`) renders every panel unavailable until
   admin read APIs exist, with reference figures only in a test fixture.
   Admin users, roles and KYC compositions (Trello FE-UI-013) follow the
