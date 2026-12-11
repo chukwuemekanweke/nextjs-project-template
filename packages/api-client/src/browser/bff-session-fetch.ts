@@ -13,6 +13,14 @@ export interface BffSessionFetchOptions {
   sessionPath: string;
   signInPath: string;
   shouldRefreshResponse?: (response: Response) => Promise<boolean> | boolean;
+  /** See `RefreshCoordinatedFetchOptions.shouldExpireResponse`. */
+  shouldExpireResponse?: (response: Response) => Promise<boolean> | boolean;
+  /**
+   * Called after the browser refreshes the session (not after the proxy's
+   * server-side refresh), so callers can revalidate session-derived reads
+   * such as the caller's current permissions.
+   */
+  onSessionRefreshed?: () => void;
   shouldRetryRequest?: (
     input: RequestInfo | URL,
     init: RequestInit | undefined,
@@ -27,6 +35,8 @@ export function createBffSessionFetch({
   sessionPath,
   signInPath,
   shouldRefreshResponse,
+  shouldExpireResponse,
+  onSessionRefreshed,
   shouldRetryRequest,
 }: BffSessionFetchOptions): typeof globalThis.fetch {
   const refreshPath = `${sessionPath}/refresh`;
@@ -37,6 +47,13 @@ export function createBffSessionFetch({
         credentials: "same-origin",
         method: "POST",
       });
+      if (response.ok) {
+        try {
+          onSessionRefreshed?.();
+        } catch {
+          // A listener must not turn a successful refresh into a failure.
+        }
+      }
       return response.ok;
     } catch {
       return false;
@@ -70,6 +87,7 @@ export function createBffSessionFetch({
     onSessionExpired: expireSession,
     refreshSession,
     shouldRefreshResponse,
+    shouldExpireResponse,
     shouldRefreshRequest: shouldRefresh,
     shouldRetryRequest,
   });

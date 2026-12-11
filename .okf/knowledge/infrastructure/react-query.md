@@ -29,6 +29,11 @@ retry policy, and reusable invalidation.
   activity in the authentication domain for the reference shape.
 - Customer data scoped by a billing owner nests under an owner key segment
   (see subscriptions) so different billing contexts never share cache entries.
+- Session-scoped authorization reads declare their freshness explicitly:
+  `currentPermissionsQueryOptions` keeps the 30s default stale time but
+  revalidates on window focus and reconnect, never polls, and is invalidated
+  through `invalidateCurrentPermissions` after browser session refresh and
+  admin role assign/remove. Keep one shared key so consumers dedupe.
 - Status polling uses TanStack `refetchInterval` driven by backend flags plus a
   client-side bound, not custom timers; stop polling after a failed read.
 - Mutations do not retry by default. Mutations carrying one-time secrets

@@ -9,7 +9,9 @@ export {
 } from "./bff-session-fetch";
 export {
   isSessionAuthenticationFailure,
+  isSessionRevocation,
   SESSION_EXPIRED_CODES,
+  SESSION_INACTIVE_CODE,
 } from "./session-expiry";
 export {
   createRefreshCoordinatedFetch,

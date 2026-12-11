@@ -56,7 +56,12 @@ import type {
   VerifyTwoFactorEnrollmentMutationResponse,
 } from "./contracts";
 import { authenticationOperations } from "./contracts";
-import type { ApiOperationOptions, ApiTransport } from "../client";
+import type {
+  ApiOperationOptions,
+  ApiResponseMetadata,
+  ApiTransport,
+} from "../client";
+import { parseCurrentPermissionsResponse } from "./current-permissions";
 
 export const changePassword = (
   client: ApiTransport,
@@ -122,14 +127,22 @@ export const getTwoFactorStatus = (
     ...options,
   });
 
-export const getCurrentPermissions = (
+/** Validated at runtime: see `parseCurrentPermissionsResponse`. */
+export const getCurrentPermissions = async (
   client: ApiTransport,
   options?: ApiOperationOptions,
-) =>
-  client.request<CurrentPermissionsQueryResponse>({
+): Promise<CurrentPermissionsQueryResponse> => {
+  let response: ApiResponseMetadata | undefined;
+  const payload = await client.request<unknown>({
     ...authenticationOperations.getCurrentPermissions,
     ...options,
+    onResponse: (metadata) => {
+      response = metadata;
+      options?.onResponse?.(metadata);
+    },
   });
+  return parseCurrentPermissionsResponse(payload, response);
+};
 
 export const setupTwoFactor = (
   client: ApiTransport,

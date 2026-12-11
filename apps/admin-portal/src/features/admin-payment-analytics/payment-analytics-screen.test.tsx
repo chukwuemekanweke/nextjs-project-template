@@ -87,10 +87,10 @@ describe("PaymentAnalyticsScreen", () => {
     const markup = renderToStaticMarkup(
       <PaymentAnalyticsScreen
         filters={filters}
-        state={{ permission: "analytics.payments.read", state: "forbidden" }}
+        state={{ permission: "payments.analytics.read", state: "forbidden" }}
       />,
     );
     expect(markup).toContain("Error 403");
-    expect(markup).toContain("analytics.payments.read");
+    expect(markup).toContain("payments.analytics.read");
   });
 });

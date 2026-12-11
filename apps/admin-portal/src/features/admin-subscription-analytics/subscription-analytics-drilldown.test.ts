@@ -204,10 +204,10 @@ describe("drillDownReadState", () => {
     });
   });
 
-  it("explains a missing record permission separately from the totals", () => {
+  it("classifies a denied record list as a section-level 403 with the list's own permission", () => {
     expect(drillDownReadState(failed(apiError(403, "forbidden")), 1)).toEqual({
-      message:
-        "You can see these totals but not the records behind them. Viewing them also needs the subscriptions.read permission. Request ID: 0HN8:9.",
+      permission: "subscriptions.read",
+      requestDetails: { requestId: "0HN8:9" },
       state: "forbidden",
     });
   });

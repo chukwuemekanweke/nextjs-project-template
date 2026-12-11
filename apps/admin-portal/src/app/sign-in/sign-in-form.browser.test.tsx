@@ -1,11 +1,28 @@
+import { createBrowserApiClient } from "@template/api-client/browser";
+import {
+  ApiProvider,
+  createApiQueryClient,
+} from "@template/api-react/query-client";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
+import { render as renderInBrowser } from "vitest-browser-react";
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+import { signInNotice } from "@/lib/sign-in-feedback";
 import { SignInForm } from "./sign-in-form";
+
+const apiClient = createBrowserApiClient({ baseUrl: "http://portal.test" });
+
+function render(ui: ReactNode, queryClient = createApiQueryClient()) {
+  return renderInBrowser(
+    <ApiProvider apiClient={apiClient} queryClient={queryClient}>
+      {ui}
+    </ApiProvider>,
+  );
+}
 
 /*
  * Two-step administrator sign-in: an MFA-enrolled account is asked for its
@@ -148,5 +165,43 @@ describe("admin two-step sign-in", () => {
     render(<SignInForm destination="/" />);
     await signInWithPassword();
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+  });
+
+  it("drops the previous session's cached data before entering the portal", async () => {
+    stubFetch({
+      "POST /api/auth/session": [
+        { body: { status: "authenticated" }, status: 200 },
+      ],
+    });
+    const queryClient = createApiQueryClient();
+    queryClient.setQueryData(["authentication", "current-permissions"], {
+      isAdminPortalEligible: true,
+      permissions: ["audit.read"],
+      roles: ["Administrator"],
+    });
+    render(<SignInForm destination="/" />, queryClient);
+    await signInWithPassword();
+
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(
+      queryClient.getQueryData(["authentication", "current-permissions"]),
+    ).toBeUndefined();
+  });
+
+  it("explains a revoked admin access until the next attempt", async () => {
+    stubFetch({ "POST /api/auth/session": [{ status: 403 }] });
+    render(
+      <SignInForm
+        destination="/"
+        notice={signInNotice("admin_access_revoked")}
+      />,
+    );
+
+    await expect.element(page.getByText("Admin access removed")).toBeVisible();
+    await signInWithPassword();
+    await expect.element(page.getByText("Access denied")).toBeVisible();
+    await expect
+      .element(page.getByText("Admin access removed"))
+      .not.toBeInTheDocument();
   });
 });

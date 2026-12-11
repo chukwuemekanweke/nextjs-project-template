@@ -42,7 +42,11 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
+
+const loggedFailures = (warn: { mock: { calls: unknown[][] } }) =>
+  warn.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown);
 
 const problem = (status: number, code: string) =>
   Response.json(
@@ -106,6 +110,107 @@ describe("current permissions BFF", () => {
       expect(body).toMatchObject({ code });
       expect(body).not.toHaveProperty("permissions");
       expect(response.headers.get("cache-control")).toBe("no-store, private");
+    },
+  );
+
+  it.each([
+    ["no eligibility flag", { permissions: [], roles: [] }],
+    [
+      "null permissions",
+      { isAdminPortalEligible: true, permissions: null, roles: [] },
+    ],
+    ["a non-object body", ["users.read"]],
+  ])(
+    "answers a malformed backend body (%s) with a 502 problem, never data",
+    async (_case, body) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      respond = () => Response.json(body);
+      const response = await GET();
+
+      expect(response.status).toBe(502);
+      const problemBody = await response.json();
+      expect(problemBody).toMatchObject({
+        code: "invalid_response",
+        status: 502,
+      });
+      expect(problemBody).not.toHaveProperty("isAdminPortalEligible");
+      expect(problemBody).not.toHaveProperty("permissions");
+      expect(response.headers.get("cache-control")).toBe("no-store, private");
+      expect(loggedFailures(warn)).toEqual([
+        expect.objectContaining({
+          category: "invalid_response",
+          operation: "authentication.getCurrentPermissions",
+          status: 502,
+        }),
+      ]);
+    },
+  );
+
+  it("logs an unexpected failure once with safe diagnostics only", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    respond = () =>
+      Response.json(
+        {
+          code: "internal_error",
+          correlationId: "0HN8:9",
+          detail: "Npgsql connection to admin@db failed",
+          flowId: "flow-7",
+          status: 500,
+          title: "Server error",
+          traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+        },
+        {
+          headers: { "content-type": "application/problem+json" },
+          status: 500,
+        },
+      );
+
+    await GET();
+
+    expect(loggedFailures(warn)).toEqual([
+      {
+        category: "server_error",
+        code: "internal_error",
+        correlationId: "0HN8:9",
+        event: "bff_read_failed",
+        flowId: "flow-7",
+        operation: "authentication.getCurrentPermissions",
+        status: 500,
+        traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+      },
+    ]);
+    const line = String(warn.mock.calls[0]![0]);
+    expect(line).not.toContain("admin-access-token");
+    expect(line).not.toContain("Npgsql");
+    expect(line).not.toMatch(/authorization|cookie|bearer/i);
+  });
+
+  it("logs an unreachable backend as unavailable", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    respond = () => {
+      throw new TypeError("fetch failed");
+    };
+
+    const response = await GET();
+
+    expect(response.status).toBe(503);
+    expect(loggedFailures(warn)).toEqual([
+      expect.objectContaining({ category: "unavailable", status: 503 }),
+    ]);
+  });
+
+  it.each([
+    [401, "invalid_access_token"],
+    [403, "session_inactive"],
+  ])(
+    "does not log the session lifecycle answer %i %s",
+    async (status, code) => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      respond = () => problem(status, code);
+
+      await GET();
+
+      expect(warn).not.toHaveBeenCalled();
     },
   );
 });

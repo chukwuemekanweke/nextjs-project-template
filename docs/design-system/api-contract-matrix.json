@@ -27,8 +27,8 @@
     "checkedInOpenApi": {
       "path": "backendprojecttemplatewebapi.json",
       "openapi": "3.1.1",
-      "operations": 21,
-      "note": "Reference only; not refreshed by this ticket (see GAP-017-001)."
+      "operations": 113,
+      "note": "Refreshed 2026-12-11 with pnpm sync:openapi from backend 0050486 (CAF-FE-020 review; resolves GAP-017-001). Reference only; no code is generated from it."
     }
   },
   "legend": {
@@ -96,7 +96,7 @@
         "200:ActiveUserAnalyticsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:44@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -113,7 +113,7 @@
         "200:RegistrationAnalyticsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:23@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -133,7 +133,7 @@
         "200:AdministrativeAuditListPage"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@13ccbcd",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-audit-logs listAdminAuditLogs",
       "webhook": false
     },
@@ -151,7 +151,7 @@
       ],
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:57@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -171,7 +171,7 @@
         "200:ListAdminKycVerificationsResult"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/AdminKyc/AdminKycController.cs:50@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -192,7 +192,7 @@
         "200:GetAdminKycVerificationDetailResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/AdminKyc/AdminKycController.cs:82@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -212,7 +212,7 @@
         "200:GetAdminKycSummaryResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/AdminKyc/AdminKycController.cs:29@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -232,7 +232,7 @@
         "200:GetAdminPaymentsResult"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@50834bb",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -253,7 +253,7 @@
         "200:GetAdminPaymentDetailResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:55@50834bb",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -270,7 +270,7 @@
         "200:PaymentAnalyticsIntentsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:65@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -287,7 +287,7 @@
         "200:PaymentAnalyticsProvidersResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:58@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -304,7 +304,7 @@
         "200:PaymentAnalyticsStatusesResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:51@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -321,7 +321,7 @@
         "200:PaymentAnalyticsSummaryResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:31@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -338,7 +338,7 @@
         "200:PaymentAnalyticsTimelineResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:38@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -357,7 +357,7 @@
         "200:IReadOnlyList<AdminSubscriptionPlanResponse>"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:34@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -379,7 +379,7 @@
         "201:AdminSubscriptionPlanResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:44@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -400,7 +400,7 @@
         "200:AdminSubscriptionPlanResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:84@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -421,7 +421,7 @@
         "200:AdminSubscriptionPlanResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:121@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -441,7 +441,7 @@
         "200:ListSubscriptionsResult"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -462,7 +462,7 @@
         "200:SubscriptionDetailResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:79@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -484,7 +484,7 @@
         "200:AdminSubscriptionLifecycleResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:186@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -506,7 +506,7 @@
         "200:AdminSubscriptionLifecycleResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:155@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -528,7 +528,7 @@
         "202:RetrySubscriptionPurchaseFulfillmentResult"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:218@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -553,7 +553,7 @@
         "200:AllocateSubscriptionResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscriptions allocateAdminSubscription",
       "webhook": false
     },
@@ -570,7 +570,7 @@
         "200:SubscriptionAnalyticsPlansResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:60@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsPlans",
       "webhook": false
     },
@@ -590,7 +590,7 @@
         "200:SubscriptionAnalyticsRenewalRecordsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@feat/caf-fe-017-subscription-analytics-drilldowns",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsRenewalRecords",
       "webhook": false
     },
@@ -607,7 +607,7 @@
         "200:SubscriptionAnalyticsRenewalsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:53@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsRenewals",
       "webhook": false
     },
@@ -624,7 +624,7 @@
         "200:SubscriptionAnalyticsStatusesResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:67@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsStatuses",
       "webhook": false
     },
@@ -644,7 +644,7 @@
         "200:SubscriptionAnalyticsSubscriptionsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@feat/caf-fe-017-subscription-analytics-drilldowns",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsSubscriptions",
       "webhook": false
     },
@@ -661,7 +661,7 @@
         "200:SubscriptionAnalyticsSummaryResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsSummary",
       "webhook": false
     },
@@ -678,7 +678,7 @@
         "200:SubscriptionAnalyticsTimelineResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:37@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsTimeline",
       "webhook": false
     },
@@ -698,7 +698,7 @@
         "200:ListAdminTenantsResult"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs:27@2b917ff",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-tenants listAdminTenants",
       "webhook": false
     },
@@ -715,7 +715,7 @@
         "200:AdminUserListPage"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:29@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -732,7 +732,7 @@
         "200:AdminUserDetail"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:46@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -745,7 +745,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:57@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -758,7 +758,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserRolesController.cs:25@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -771,7 +771,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserRolesController.cs:45@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -784,7 +784,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserRolesController.cs:35@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -797,7 +797,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserSessionsController.cs:42@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -810,7 +810,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserSessionsController.cs:23@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -823,7 +823,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:66@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -840,7 +840,7 @@
         "200:ActiveUserListPage"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsUsersController.cs:40@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -857,7 +857,7 @@
         "200:RegisteredUserListPage"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsUsersController.cs:22@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -893,7 +893,7 @@
         "200:RequestEmailConfirmationOtpResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/EmailConfirmations/EmailConfirmationsController.cs:62@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.requestEmailConfirmationCode",
       "webhook": false
     },
@@ -912,7 +912,7 @@
         "200:CheckEmailExistenceResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/EmailExistenceChecks/EmailExistenceChecksController.cs:21@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.checkEmailExistence",
       "webhook": false
     },
@@ -929,7 +929,7 @@
         "200:GoogleSignInResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/GoogleLinks/GoogleLinksController.cs:23@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.linkGoogleAccount",
       "webhook": false
     },
@@ -946,7 +946,7 @@
         "201:GoogleAuthenticationFlowResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/GoogleFlows/GoogleAuthenticationFlowsController.cs:18@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.startGoogleAuthenticationFlow",
       "webhook": false
     },
@@ -963,7 +963,7 @@
         "200:IReadOnlyList<PasskeyResponse>"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passkeys/PasskeysController.cs:162@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.listPasskeys",
       "webhook": false
     },
@@ -982,7 +982,7 @@
         "500:ProblemDetails"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passkeys/PasskeysController.cs:203@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.removePasskey",
       "webhook": false
     },
@@ -1001,7 +1001,7 @@
         "500:ProblemDetails"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passkeys/PasskeysController.cs:175@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.renamePasskey",
       "webhook": false
     },
@@ -1018,7 +1018,7 @@
         "200:PasskeySignInResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passkeys/PasskeysController.cs:114@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.completePasskeyAuthentication",
       "webhook": false
     },
@@ -1035,7 +1035,7 @@
         "200:PasskeyOptionsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passkeys/PasskeysController.cs:99@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.createPasskeyAuthenticationOptions",
       "webhook": false
     },
@@ -1052,7 +1052,7 @@
         "200:PasskeyOptionsResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passkeys/PasskeysController.cs:42@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.createPasskeyRegistrationOptions",
       "webhook": false
     },
@@ -1069,7 +1069,7 @@
         "201:PasskeyResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passkeys/PasskeysController.cs:63@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.completePasskeyRegistration",
       "webhook": false
     },
@@ -1087,7 +1087,7 @@
       ],
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Passwords/PasswordsController.cs:21@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.changePassword",
       "webhook": false
     },
@@ -1186,7 +1186,7 @@
         "200:StepUpMfaVerificationResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/StepUpMfaController.cs:28@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -1203,9 +1203,11 @@
         403,
         500
       ],
-      "declaredResponses": null,
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Permissions/CurrentPermissionsController.cs@7977d3c",
-      "inCheckedInOpenApi": false,
+      "declaredResponses": [
+        "200:CurrentPermissionsResponse"
+      ],
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Permissions/CurrentPermissionsController.cs@0050486",
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.getCurrentPermissions",
       "webhook": false
     },
@@ -1218,7 +1220,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/TwoFactorController.cs:35@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.getTwoFactorStatus",
       "webhook": false
     },
@@ -1231,7 +1233,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/TwoFactorController.cs:126@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.disableTwoFactor",
       "webhook": false
     },
@@ -1244,7 +1246,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/TwoFactorController.cs:96@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.regenerateRecoveryCodes",
       "webhook": false
     },
@@ -1257,7 +1259,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/TwoFactorController.cs:46@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.setupTwoFactor",
       "webhook": false
     },
@@ -1270,7 +1272,7 @@
       "declaredStatuses": null,
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/TwoFactorController.cs:66@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.verifyTwoFactorEnrollment",
       "webhook": false
     },
@@ -1287,7 +1289,7 @@
         "200:IReadOnlyList<ActiveSessionResponse>"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Sessions/SessionsController.cs:44@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.listActiveSessions",
       "webhook": false
     },
@@ -1324,7 +1326,7 @@
       ],
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Sessions/SessionsController.cs:77@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.revokeSession",
       "webhook": false
     },
@@ -1376,7 +1378,7 @@
       ],
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Sessions/SessionsController.cs:63@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.revokeOtherSessions",
       "webhook": false
     },
@@ -1420,7 +1422,7 @@
         "200:CompleteTwoFactorChallengeResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Sessions/SessionsController.cs:218@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.completeTwoFactorChallenge",
       "webhook": false
     },
@@ -1456,7 +1458,7 @@
         "200:IReadOnlyList<PaymentProviderResponse>"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs:31@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -1549,7 +1551,7 @@
       ],
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/Webhooks/Bachs/BachsWebhooksController.cs:19@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": true
     },
@@ -1633,7 +1635,7 @@
         "200:IReadOnlyList<GetLanguagesResponse>"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/ReferenceData/Languages/LanguagesController.cs:12@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -1651,7 +1653,7 @@
         "200:GetCurrentKycVerificationResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/KycController.cs:41@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -1673,7 +1675,7 @@
         "200:StartKycVerificationResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/KycController.cs:20@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -1692,7 +1694,7 @@
         "200:GetPreferencesResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/Preferences/PreferencesController.cs:20@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -1710,7 +1712,7 @@
       ],
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/Preferences/PreferencesController.cs:38@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": false
     },
@@ -1767,7 +1769,7 @@
         "200:CreateAvatarUploadResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/Profiles/ProfilesController.cs:80@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "profiles.createAvatarUpload",
       "webhook": false
     },
@@ -1788,7 +1790,7 @@
         "200:CompleteAvatarUploadResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/Profiles/ProfilesController.cs:111@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "profiles.completeAvatarUpload",
       "webhook": false
     },
@@ -1807,7 +1809,7 @@
         "200:SecurityActivityHistoryResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/SecurityActivity/SecurityActivityController.cs:21@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "authentication.getSecurityActivity",
       "webhook": false
     },
@@ -1824,7 +1826,7 @@
         "200:IReadOnlyList<ListSubscriptionPlansResponse>"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Plans/SubscriptionPlansController.cs:23@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "subscriptions.listSubscriptionPlans",
       "webhook": false
     },
@@ -1844,7 +1846,7 @@
         "200:IReadOnlyList<EligiblePaymentProviderResponse>"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Plans/SubscriptionPlansController.cs:29@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "subscriptions.listEligiblePaymentProviders",
       "webhook": false
     },
@@ -1862,7 +1864,7 @@
         "200:GetBillingHistoryResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Subscriptions/SubscriptionsController.cs:117@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "subscriptions.getBillingHistory",
       "webhook": false
     },
@@ -1880,7 +1882,7 @@
         "200:GetCurrentSubscriptionResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Subscriptions/SubscriptionsController.cs:140@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "subscriptions.getCurrentSubscription",
       "webhook": false
     },
@@ -1898,7 +1900,7 @@
         "200:CancelSubscriptionAtPeriodEndResult"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Subscriptions/SubscriptionsController.cs:160@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "subscriptions.cancelSubscriptionAtPeriodEnd",
       "webhook": false
     },
@@ -1918,7 +1920,7 @@
         "200:PurchaseSubscriptionResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Subscriptions/SubscriptionsController.cs:33@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "subscriptions.purchaseSubscription",
       "webhook": false
     },
@@ -1937,7 +1939,7 @@
         "200:GetSubscriptionPurchaseStatusResponse"
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Subscriptions/SubscriptionsController.cs:92@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": "subscriptions.getSubscriptionPurchaseStatus",
       "webhook": false
     },
@@ -1954,7 +1956,7 @@
       ],
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/Webhooks/KycaidWebhooksController.cs:21@1fcad50",
-      "inCheckedInOpenApi": false,
+      "inCheckedInOpenApi": true,
       "frontendOperation": null,
       "webhook": true
     }
@@ -13335,7 +13337,7 @@
       "kind": "drift",
       "title": "Checked-in OpenAPI reference is far behind the backend",
       "owner": "frontend",
-      "observed": "backendprojecttemplatewebapi.json lists 21 operations; backend 1fcad50 has 100 controller endpoints (80 absent from the file). 31 of 48 frontend operations are not in the file, and it still documents POST /api/v1/stakeholders/me/profile/avatar, which the backend no longer exposes (replaced by avatar/uploads + complete). All 48 frontend operation methods/paths match the backend.",
+      "observed": "Resolved (2026-12-11, CAF-FE-020 review, backend 0050486): backendprojecttemplatewebapi.json was refreshed with pnpm sync:openapi from the running backend and now lists 113 operations, including GET /api/v1/authentication/me/permissions. Every endpoint in this catalogue and all 84 handwritten frontend operations are present (path parameter names differ only: the backend names some {id}). The retired POST /api/v1/stakeholders/me/profile/avatar is gone. No TypeScript was generated and no handwritten contract changed. Previously: backendprojecttemplatewebapi.json lists 21 operations; backend 1fcad50 has 100 controller endpoints (80 absent from the file). 31 of 48 frontend operations are not in the file, and it still documents POST /api/v1/stakeholders/me/profile/avatar, which the backend no longer exposes (replaced by avatar/uploads + complete). All 48 frontend operation methods/paths match the backend.",
       "desired": "Refresh the reference with pnpm sync:openapi against the recorded backend revision in a separately authorized change; review the diff; no code generation.",
       "evidence": [
         "backendprojecttemplatewebapi.json",

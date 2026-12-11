@@ -1,5 +1,6 @@
 import type { AdminUsersClient } from "@template/api-client/admin-users";
 import { mutationOptions, type QueryClient } from "@tanstack/react-query";
+import { invalidateCurrentPermissions } from "../authentication/authentication.queries";
 import { adminUserKeys } from "./admin-users.keys";
 
 type UserMutation = Readonly<{
@@ -52,6 +53,9 @@ export const assignAdminUserRoleMutationOptions = (
       await queryClient?.invalidateQueries({
         queryKey: adminUserKeys.roles(userId),
       });
+      // The target may be the signed-in administrator; the browser does not
+      // know its own user id, so the caller's permissions are revalidated.
+      await invalidateCurrentPermissions(queryClient);
     },
     retry: false,
   });
@@ -69,6 +73,9 @@ export const removeAdminUserRoleMutationOptions = (
       await queryClient?.invalidateQueries({
         queryKey: adminUserKeys.roles(userId),
       });
+      // The target may be the signed-in administrator; the browser does not
+      // know its own user id, so the caller's permissions are revalidated.
+      await invalidateCurrentPermissions(queryClient);
     },
     retry: false,
   });

@@ -153,7 +153,7 @@ export const invoiceListPreviews: Readonly<
 > = {
   empty: fixtureInvoiceList([]),
   error: { state: "error" },
-  forbidden: { permission: "invoices.read", state: "forbidden" },
+  forbidden: { permission: "financial-documents.read", state: "forbidden" },
   loading: { state: "loading" },
   ready: fixtureInvoiceList(),
   unavailable: {
@@ -177,7 +177,7 @@ export const invoiceDetailPreviews: Readonly<
     state: "ready",
   },
   error: { state: "error" },
-  forbidden: { permission: "invoices.read", state: "forbidden" },
+  forbidden: { permission: "financial-documents.read", state: "forbidden" },
   loading: { state: "loading" },
   notFound: { state: "notFound" },
   overdue: {

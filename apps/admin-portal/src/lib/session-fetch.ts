@@ -3,6 +3,7 @@
 import {
   createBffSessionFetch,
   isSessionAuthenticationFailure,
+  isSessionRevocation,
   type BrowserLocation,
 } from "@template/api-client/browser";
 
@@ -15,7 +16,32 @@ const SAFE_METHODS = new Set(["GET", "HEAD"]);
 export interface PortalSessionFetchOptions {
   fetch?: typeof globalThis.fetch;
   getLocation?: () => BrowserLocation;
+  onSessionRefreshed?: () => void;
   redirect?: (href: string) => void;
+}
+
+const sessionRefreshListeners = new Set<() => void>();
+
+/**
+ * Subscribes to browser session refreshes made by `sessionFetch`, for
+ * revalidating session-derived reads (the shell's current permissions).
+ * Returns the unsubscribe function.
+ */
+export function onSessionRefreshed(listener: () => void): () => void {
+  sessionRefreshListeners.add(listener);
+  return () => {
+    sessionRefreshListeners.delete(listener);
+  };
+}
+
+function notifySessionRefreshed() {
+  for (const listener of sessionRefreshListeners) {
+    try {
+      listener();
+    } catch {
+      // One listener must not stop the others.
+    }
+  }
 }
 
 export function createPortalSessionFetch(
@@ -24,6 +50,7 @@ export function createPortalSessionFetch(
   const {
     fetch = globalThis.fetch.bind(globalThis),
     getLocation = () => window.location,
+    onSessionRefreshed: refreshed = notifySessionRefreshed,
     redirect = (href) => window.location.assign(href),
   } = options;
   return createBffSessionFetch({
@@ -37,6 +64,11 @@ export function createPortalSessionFetch(
     // 401) mean the session expired; a coded 401 such as
     // `mfa_verification_failed` is a domain answer and is never replayed.
     shouldRefreshResponse: isSessionAuthenticationFailure,
+    // A `403 session_inactive` (revoked or ended session) cannot be
+    // refreshed: the session expires once, without retrying. Any other 403
+    // is a permission answer for the caller and never signs out.
+    shouldExpireResponse: isSessionRevocation,
+    onSessionRefreshed: refreshed,
     shouldRetryRequest: (input, init) => !isPrivilegedMutation(input, init),
   });
 }

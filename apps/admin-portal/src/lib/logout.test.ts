@@ -49,4 +49,55 @@ describe("logoutPortalSession", () => {
     expect(clearPrivateData).toHaveBeenCalledOnce();
     expect(redirect).toHaveBeenCalledWith("/sign-in");
   });
+
+  it("opens sign-in with the reason when the portal ended the session", async () => {
+    const redirect = vi.fn();
+
+    await logoutPortalSession({
+      cancelPrivateRequests: vi.fn().mockResolvedValue(undefined),
+      clearPrivateData: vi.fn(),
+      fetch: vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValue(new Response(null, { status: 204 })),
+      reason: "admin_access_revoked",
+      redirect,
+    });
+
+    expect(redirect).toHaveBeenCalledWith(
+      "/sign-in?notice=admin_access_revoked",
+    );
+  });
+
+  it("shares one logout between concurrent callers", async () => {
+    let finishLogout: (response: Response) => void = () => undefined;
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      () =>
+        new Promise<Response>((resolve) => {
+          finishLogout = resolve;
+        }),
+    );
+    const redirect = vi.fn();
+    const options = {
+      cancelPrivateRequests: vi.fn().mockResolvedValue(undefined),
+      clearPrivateData: vi.fn(),
+      fetch,
+      redirect,
+    };
+
+    const first = logoutPortalSession({
+      ...options,
+      reason: "admin_access_revoked",
+    });
+    const second = logoutPortalSession(options);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+    finishLogout(new Response(null, { status: 204 }));
+    await Promise.all([first, second]);
+
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(options.clearPrivateData).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith(
+      "/sign-in?notice=admin_access_revoked",
+    );
+  });
 });

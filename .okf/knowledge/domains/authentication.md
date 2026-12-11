@@ -149,7 +149,9 @@ redirected to sign-in, never shown the in-shell 403 (`AdminForbidden`), which
 is only for backend 403s inside an admitted session; a denied region of a
 screen uses `AdminSectionForbidden` so independent regions keep rendering.
 Navigation items carry the backend `permission` of their page's primary read
-(only for live pages) and are hidden only when `me/permissions` succeeded. Privileged admin
+(only for live pages; verified against the backend policies) and are
+filtered by a `me/permissions` snapshot of the current session; see
+`authentication-sessions` for the loading/stale/unavailable/revoked states. Privileged admin
 mutations (users, subscription plans, subscription lifecycle) use backend
 step-up MFA through one shared server helper, `lib/admin-step-up.ts`
 (`withAdminStepUp`); features never implement their own MFA. The browser

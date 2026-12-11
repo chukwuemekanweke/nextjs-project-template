@@ -7,6 +7,16 @@ import { decodeAccessTokenPayload } from "@template/api-client/authentication";
  * the backend's permission policies on every request, from current role
  * membership. This list is the portal's only copy of the role names, and it
  * maps no role to any permission.
+ *
+ * Known coupling: this list mirrors the backend's role catalogue and must
+ * change with it. The backend's access token carries no admission or
+ * eligibility claim (only `sub`, `sid`, `jti`, `email`, `stakeholder_id` and
+ * `role`), so the role names are the only local signal for sign-in, the proxy
+ * and refresh; calling `me/permissions` from the proxy on every navigation is
+ * deliberately avoided. The backend's own `isAdminPortalEligible` (same rule)
+ * is consumed by the shell, which ends the session when it turns false. The
+ * planned migration is a backend-issued eligibility claim, read here in place
+ * of this list once the backend contract provides one.
  */
 export const ADMIN_PORTAL_ROLES = [
   "Administrator",

@@ -316,4 +316,95 @@ describe("createRefreshCoordinatedFetch", () => {
     expect(refreshSession).toHaveBeenCalledOnce();
     expect(onSessionExpired).not.toHaveBeenCalled();
   });
+
+  describe("session revocation (403)", () => {
+    const revoked = () =>
+      Response.json({ code: "session_inactive" }, { status: 403 });
+    const isRevocation = async (candidate: Response) =>
+      ((await candidate.json()) as { code?: string }).code ===
+      "session_inactive";
+
+    it("expires a revoked session once, without refreshing or retrying", async () => {
+      const fetch = vi.fn<typeof globalThis.fetch>(async () => revoked());
+      const refreshSession = vi.fn().mockResolvedValue(true);
+      const onSessionExpired = vi.fn();
+      const coordinatedFetch = createRefreshCoordinatedFetch({
+        fetch,
+        onSessionExpired,
+        refreshSession,
+        shouldExpireResponse: isRevocation,
+        shouldRefreshRequest: () => true,
+      });
+
+      const responses = await Promise.all([
+        coordinatedFetch(protectedRequest),
+        coordinatedFetch(protectedRequest),
+        coordinatedFetch(protectedRequest),
+      ]);
+
+      expect(responses.map((response) => response.status)).toEqual([
+        403, 403, 403,
+      ]);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      expect(refreshSession).not.toHaveBeenCalled();
+      expect(onSessionExpired).toHaveBeenCalledOnce();
+
+      await coordinatedFetch(protectedRequest);
+      expect(onSessionExpired).toHaveBeenCalledOnce();
+    });
+
+    it("never refreshes, retries or expires on an ordinary permission 403", async () => {
+      const forbidden = Response.json({ code: "forbidden" }, { status: 403 });
+      const fetch = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValue(forbidden);
+      const refreshSession = vi.fn().mockResolvedValue(true);
+      const onSessionExpired = vi.fn();
+      const coordinatedFetch = createRefreshCoordinatedFetch({
+        fetch,
+        onSessionExpired,
+        refreshSession,
+        shouldExpireResponse: isRevocation,
+        shouldRefreshRequest: () => true,
+      });
+
+      await expect(coordinatedFetch(protectedRequest)).resolves.toBe(forbidden);
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(refreshSession).not.toHaveBeenCalled();
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+
+    it("ignores revocations for requests it does not manage", async () => {
+      const fetch = vi.fn<typeof globalThis.fetch>(async () => revoked());
+      const onSessionExpired = vi.fn();
+      const shouldExpireResponse = vi.fn(isRevocation);
+      const coordinatedFetch = createRefreshCoordinatedFetch({
+        fetch,
+        onSessionExpired,
+        refreshSession: vi.fn(),
+        shouldExpireResponse,
+        shouldRefreshRequest: () => false,
+      });
+
+      await coordinatedFetch(protectedRequest);
+
+      expect(shouldExpireResponse).not.toHaveBeenCalled();
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+
+    it("leaves a 403 untouched when no revocation check is configured", async () => {
+      const fetch = vi.fn<typeof globalThis.fetch>(async () => revoked());
+      const onSessionExpired = vi.fn();
+      const coordinatedFetch = createRefreshCoordinatedFetch({
+        fetch,
+        onSessionExpired,
+        refreshSession: vi.fn(),
+        shouldRefreshRequest: () => true,
+      });
+
+      await coordinatedFetch(protectedRequest);
+
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+  });
 });

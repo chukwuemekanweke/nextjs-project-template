@@ -1,6 +1,10 @@
 "use client";
 
-import { useCurrentPermissions } from "@template/api-react/authentication";
+import {
+  invalidateCurrentPermissions,
+  useCurrentPermissions,
+} from "@template/api-react/authentication";
+import { useApiQueryClient } from "@template/api-react/query-client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,20 +19,30 @@ import {
   type DashboardNavGroup,
 } from "@template/dashboard-ui";
 import {
+  Alert,
+  Button,
   buttonVariants,
   cn,
   DarkModeSwitch,
   ShieldIcon,
+  Spinner,
 } from "@template/ui-core";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   adminAccountNavigation,
   adminBreadcrumbs,
-  visibleAdminNavigation,
   type AdminNavigationGroup,
 } from "@/config/navigation";
 import { adminNavigationIcons } from "@/config/navigation-icons";
 import { branding } from "@/config/env";
+import { logoutPortalSession } from "@/lib/logout";
+import { onSessionRefreshed } from "@/lib/session-fetch";
+import {
+  adminAccessNavigation,
+  adminAccessState,
+  type AdminAccessState,
+} from "./admin-access-state";
+import { supportReference } from "./admin-patterns/forbidden-details";
 import { LogoutButton } from "./logout-button";
 
 function withIcons(
@@ -92,18 +106,42 @@ export function AdminLayoutShell({
 
 /**
  * The signed-in chrome. The caller's effective permissions are read once
- * for the shell (not per section) and only narrow the navigation when the
- * read succeeded; see `visibleAdminNavigation`.
+ * for the shell (not per section; features reuse the same cached query) and
+ * decide the navigation through `adminAccessState`. An account the backend
+ * reports as no longer eligible is signed out; a failed read never is.
  */
 function AdminShellFrame({
   children,
   pathname,
 }: Readonly<{ children: ReactNode; pathname: string }>) {
+  const queryClient = useApiQueryClient();
   const permissions = useCurrentPermissions();
-  const authorization = permissions.isSuccess ? permissions.data : undefined;
-  const navigationGroups = withIcons(
-    visibleAdminNavigation(authorization?.permissions),
+  const access = adminAccessState(permissions);
+
+  // A browser session refresh may follow a role change: revalidate.
+  useEffect(
+    () =>
+      onSessionRefreshed(() => {
+        void invalidateCurrentPermissions(queryClient);
+      }),
+    [queryClient],
   );
+
+  // Once revoked, stay revoked: logout clears the query cache before it
+  // redirects, which must not bring the privileged chrome back meanwhile.
+  const [revoked, setRevoked] = useState(false);
+  if (access.status === "revoked" && !revoked) {
+    setRevoked(true);
+  }
+  if (revoked || access.status === "revoked") {
+    return <AdminAccessRevoked />;
+  }
+
+  const snapshot =
+    access.status === "ready" || access.status === "stale"
+      ? access.snapshot
+      : undefined;
+  const navigationGroups = withIcons(adminAccessNavigation(access));
 
   const trail = adminBreadcrumbs(pathname);
   const parentTrail = trail
@@ -114,20 +152,27 @@ function AdminShellFrame({
     <DashboardBrand badge={PORTAL_BADGE} href="/" name={branding.productName} />
   );
   const navigation = (
-    <DashboardSidebarNav
-      activeHref={pathname}
-      ariaLabel={NAVIGATION_LABEL}
-      groups={navigationGroups}
-    />
+    <>
+      <DashboardSidebarNav
+        activeHref={pathname}
+        ariaLabel={NAVIGATION_LABEL}
+        groups={navigationGroups}
+      />
+      {access.status === "loading" ? (
+        <Spinner
+          className="text-fg-muted mx-auto"
+          label="Loading your navigation"
+          size="sm"
+        />
+      ) : null}
+    </>
   );
   const account = (
     <AccountSummary
       className="px-2 py-1"
       detail={ADMIN_ACCOUNT_DETAIL}
       name={
-        authorization
-          ? describeAdminRoles(authorization.roles)
-          : ADMIN_ACCOUNT_FALLBACK
+        snapshot ? describeAdminRoles(snapshot.roles) : ADMIN_ACCOUNT_FALLBACK
       }
     />
   );
@@ -192,6 +237,11 @@ function AdminShellFrame({
         />
       }
     >
+      <AdminAccessNotice
+        access={access}
+        isRetrying={permissions.isFetching}
+        onRetry={() => void permissions.refetch()}
+      />
       {parentTrail ? (
         <p
           className="text-small text-fg-muted mb-2.5 md:hidden"
@@ -202,5 +252,83 @@ function AdminShellFrame({
       ) : null}
       {children}
     </DashboardShell>
+  );
+}
+
+/**
+ * A subtle, non-blocking note when the caller's permissions could not be
+ * read, with a retry. The page and the backend's own authorization are
+ * unaffected; only the navigation may be out of date or unfiltered.
+ */
+function AdminAccessNotice({
+  access,
+  isRetrying,
+  onRetry,
+}: Readonly<{
+  access: AdminAccessState;
+  isRetrying: boolean;
+  onRetry: () => void;
+}>) {
+  if (access.status !== "stale" && access.status !== "unavailable") {
+    return null;
+  }
+  const message =
+    access.status === "stale"
+      ? "Your access couldn't be rechecked, so the menu shows what it last confirmed."
+      : "Your access couldn't be checked, so the menu may list pages you can't open.";
+  return (
+    <Alert
+      action={
+        <Button
+          loading={isRetrying}
+          onClick={onRetry}
+          size="sm"
+          variant="secondary"
+        >
+          Retry
+        </Button>
+      }
+      className="mb-4"
+      data-admin-access-notice={access.status}
+      title="Navigation may be out of date"
+      variant="warning"
+    >
+      {`${message}${supportReference(access.error)}`}
+    </Alert>
+  );
+}
+
+/**
+ * The backend reported the account is no longer eligible for the Admin
+ * Portal. Nothing privileged is rendered; the session is ended once through
+ * the shared logout (BFF logout clears the session cookies, the query cache
+ * is cleared) and sign-in explains why. A failed permissions read never gets
+ * here, and the sign-in page is outside the shell, so there is no loop.
+ */
+function AdminAccessRevoked() {
+  const queryClient = useApiQueryClient();
+  const terminating = useRef(false);
+
+  useEffect(() => {
+    if (terminating.current) return;
+    terminating.current = true;
+    void logoutPortalSession({
+      cancelPrivateRequests: () => queryClient.cancelQueries(),
+      clearPrivateData: () => queryClient.clear(),
+      reason: "admin_access_revoked",
+    });
+  }, [queryClient]);
+
+  return (
+    <main
+      className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center"
+      data-admin-access-revoked=""
+    >
+      <Spinner decorative size="lg" />
+      <h1 className="text-heading-sm font-semibold">Admin access removed</h1>
+      <p className="text-fg-muted max-w-md" role="status">
+        Your account no longer has administrative access. Signing you out…
+      </p>
+    </main>
   );
 }

@@ -3,6 +3,15 @@ export interface RefreshCoordinatedFetchOptions {
   onSessionExpired: () => Promise<void> | void;
   refreshSession: () => Promise<boolean>;
   shouldRefreshResponse?: (response: Response) => Promise<boolean> | boolean;
+  /**
+   * Whether a 403 response means the session itself has ended (for example
+   * the backend's `session_inactive`). Such a session cannot be refreshed,
+   * so it expires at once (once, however many requests see it) and the
+   * response is returned unchanged. Only called for 403 responses to
+   * requests that `shouldRefreshRequest` accepts; an ordinary permission
+   * 403 must return `false` and is never refreshed, retried or signed out.
+   */
+  shouldExpireResponse?: (response: Response) => Promise<boolean> | boolean;
   shouldRefreshRequest: (
     input: RequestInfo | URL,
     init: RequestInit | undefined,
@@ -25,6 +34,7 @@ export function createRefreshCoordinatedFetch({
   onSessionExpired: expireSession,
   refreshSession,
   shouldRefreshResponse = () => true,
+  shouldExpireResponse = () => false,
   shouldRefreshRequest: shouldRefresh,
   shouldRetryRequest = () => true,
 }: RefreshCoordinatedFetchOptions): typeof globalThis.fetch {
@@ -83,6 +93,16 @@ export function createRefreshCoordinatedFetch({
     const startingSessionVersion = sessionVersion;
     const retryInput = input instanceof Request ? input.clone() : input;
     const response = await suppliedFetch(input, init);
+
+    if (
+      response.status === 403 &&
+      !sessionExpired &&
+      shouldRefresh(input, init) &&
+      (await shouldExpireResponse(response.clone()))
+    ) {
+      await expireOnce();
+      return response;
+    }
 
     if (
       response.status !== 401 ||

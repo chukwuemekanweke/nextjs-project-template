@@ -386,11 +386,12 @@ describe("subscription analytics drill-downs", () => {
     renderLive(fetch);
     await kpi("List the new subscriptions").click();
     const dialog = page.getByRole("dialog", { name: "New subscriptions" });
+    await expect.element(dialog.getByText("Restricted")).toBeVisible();
+    await expect.element(dialog.getByText("subscriptions.read")).toBeVisible();
+    await expect.element(dialog.getByText("0HN8:42")).toBeVisible();
     await expect
-      .element(
-        dialog.getByText(/also needs the subscriptions\.read permission/),
-      )
-      .toBeVisible();
+      .element(dialog.getByRole("button", { name: /try again|retry/i }))
+      .not.toBeInTheDocument();
     await expect
       .element(page.getByText("Subscription status distribution"))
       .toBeInTheDocument();

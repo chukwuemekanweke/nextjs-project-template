@@ -47,6 +47,12 @@ Features must not construct backend URLs, duplicate transport, or import package
 internals. Use declared package/domain exports. Server and browser factories are
 separate boundaries.
 
+Responses are typed, not validated, by default. When a body drives an
+authorization decision, validate it in the operation without a new
+dependency (see `authentication/current-permissions.ts`): check required
+fields and types, keep additional properties, and throw a `502
+invalid_response` `ApiError` instead of coercing missing data to empty.
+
 Operations that require an idempotency key take it as an explicit argument and
 set the header themselves (for example `purchaseSubscription` and
 `Idempotency-Key`); callers own the key lifecycle. Body-keyed operations (admin

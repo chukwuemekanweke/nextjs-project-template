@@ -89,10 +89,10 @@ describe("ProvidersScreen", () => {
     const forbidden = renderToStaticMarkup(
       <ProvidersScreen
         filters={filters}
-        model={{ permission: "providers.read", state: "forbidden" }}
+        model={{ permission: "providers.manage", state: "forbidden" }}
       />,
     );
     expect(forbidden).toContain("Error 403");
-    expect(forbidden).toContain("providers.read");
+    expect(forbidden).toContain("providers.manage");
   });
 });

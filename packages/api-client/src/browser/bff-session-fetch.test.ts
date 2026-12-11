@@ -4,6 +4,7 @@ import {
   type BffSessionFetchOptions,
   type BrowserLocation,
 } from "./bff-session-fetch";
+import { isSessionRevocation } from "./session-expiry";
 
 const location: BrowserLocation = {
   hash: "#security",
@@ -116,5 +117,90 @@ describe("createBffSessionFetch", () => {
     await sessionFetch("http://portal.test/api/account");
 
     expect(redirect).toHaveBeenCalledWith("/sign-in");
+  });
+
+  it("notifies a listener after a successful browser refresh only", async () => {
+    const onSessionRefreshed = vi.fn();
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const sessionFetch = createSessionFetch(fetch, { onSessionRefreshed });
+
+    await sessionFetch("http://portal.test/api/account");
+    expect(onSessionRefreshed).toHaveBeenCalledOnce();
+
+    await sessionFetch("http://portal.test/api/account");
+    expect(onSessionRefreshed).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a refresh successful when its listener throws", async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    const redirect = vi.fn();
+    const sessionFetch = createSessionFetch(fetch, {
+      onSessionRefreshed: () => {
+        throw new Error("listener failed");
+      },
+      redirect,
+    });
+
+    await expect(
+      sessionFetch("http://portal.test/api/account"),
+    ).resolves.toMatchObject({ status: 200 });
+    expect(redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("session revocation classification", () => {
+  it.each([
+    [403, { code: "session_inactive" }, true],
+    [403, { code: "forbidden" }, false],
+    [403, {}, false],
+    [403, undefined, false],
+    [401, { code: "session_inactive" }, false],
+  ])(
+    "status %i with %j is a revocation: %s",
+    async (status, body, expected) => {
+      const response =
+        body === undefined
+          ? new Response("<html>", { status })
+          : Response.json(body, { status });
+
+      await expect(isSessionRevocation(response)).resolves.toBe(expected);
+    },
+  );
+
+  it("expires once and returns to sign-in on a revoked session", async () => {
+    const redirect = vi.fn();
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input) =>
+      String(input) === "/api/auth/session"
+        ? new Response(null, { status: 204 })
+        : Response.json({ code: "session_inactive" }, { status: 403 }),
+    );
+    const sessionFetch = createSessionFetch(fetch, {
+      redirect,
+      shouldExpireResponse: isSessionRevocation,
+    });
+
+    await Promise.all([
+      sessionFetch("http://portal.test/api/account"),
+      sessionFetch("http://portal.test/api/orders"),
+    ]);
+
+    const urls = fetch.mock.calls.map(([input]) => String(input));
+    expect(urls.filter((url) => url.endsWith("/refresh"))).toEqual([]);
+    expect(urls.filter((url) => url === "/api/auth/session")).toHaveLength(1);
+    expect(redirect).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith(
+      "/sign-in?returnTo=%2Faccount%3Ftab%3Dprofile%23security",
+    );
   });
 });

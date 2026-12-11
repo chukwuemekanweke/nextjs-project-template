@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createPortalSessionFetch } from "./session-fetch";
+import { createPortalSessionFetch, onSessionRefreshed } from "./session-fetch";
 
 const location = {
   hash: "#event",
@@ -213,5 +213,105 @@ describe("createPortalSessionFetch", () => {
       sessionFetch("http://portal.test/api/v1/admin/users"),
     ).resolves.toMatchObject({ status: 200 });
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("ends a revoked session (403 session_inactive) once, without refreshing", async () => {
+    const redirect = vi.fn();
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      if (String(input) === "/api/auth/session" && init?.method === "DELETE") {
+        return new Response(null, { status: 204 });
+      }
+      return Response.json(
+        { code: "session_inactive", correlationId: "0HN8:2", status: 403 },
+        {
+          headers: { "content-type": "application/problem+json" },
+          status: 403,
+        },
+      );
+    });
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect,
+    });
+
+    const responses = await Promise.all([
+      sessionFetch("http://portal.test/api/v1/authentication/me/permissions"),
+      sessionFetch("http://portal.test/api/v1/admin/users"),
+      sessionFetch("http://portal.test/api/v1/admin/audit-logs"),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([
+      403, 403, 403,
+    ]);
+    const calls = fetch.mock.calls.map(([input, init]) => ({
+      method: init?.method ?? "GET",
+      url: String(input),
+    }));
+    expect(calls.filter(({ url }) => url.endsWith("/refresh"))).toEqual([]);
+    expect(
+      calls.filter(
+        ({ method, url }) => method === "DELETE" && url === "/api/auth/session",
+      ),
+    ).toHaveLength(1);
+    expect(redirect).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith(
+      "/sign-in?returnTo=%2Faudit%3Fpage%3D2%23event",
+    );
+  });
+
+  it("never replays a privileged write when its session is revoked", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input) =>
+      String(input) === "/api/auth/session"
+        ? new Response(null, { status: 204 })
+        : Response.json({ code: "session_inactive" }, { status: 403 }),
+    );
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect: vi.fn(),
+    });
+
+    await sessionFetch("http://portal.test/api/v1/admin/users/u/lock", {
+      body: JSON.stringify({ reason: "Fraud" }),
+      method: "POST",
+    });
+
+    expect(
+      fetch.mock.calls.filter(([input]) => String(input).endsWith("/lock")),
+    ).toHaveLength(1);
+  });
+
+  it("tells subscribers when the browser refreshed the session", async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    const listener = vi.fn();
+    const unsubscribe = onSessionRefreshed(listener);
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect: vi.fn(),
+    });
+
+    try {
+      await sessionFetch("http://portal.test/api/v1/admin/users");
+      expect(listener).toHaveBeenCalledOnce();
+    } finally {
+      unsubscribe();
+    }
+
+    fetch
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    await createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect: vi.fn(),
+    })("http://portal.test/api/v1/admin/users");
+    expect(listener).toHaveBeenCalledOnce();
   });
 });

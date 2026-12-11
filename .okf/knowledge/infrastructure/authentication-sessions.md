@@ -22,6 +22,10 @@ code_refs:
     apps/admin-portal/src/lib/session-*.ts,
     apps/admin-portal/src/lib/admin-admission.ts,
     apps/admin-portal/src/lib/admin-session-authorization.ts,
+    apps/admin-portal/src/lib/logout.ts,
+    apps/admin-portal/src/lib/sign-in-feedback.ts,
+    apps/admin-portal/src/components/admin-access-state.ts,
+    apps/admin-portal/src/components/admin-layout-shell.tsx,
     apps/admin-portal/src/proxy.ts,
     apps/admin-portal/src/app/api/v1/authentication/me/**,
     apps/admin-portal/src/app/api/auth/session/**,
@@ -89,12 +93,32 @@ is not authorization: the backend authorizes every request from current role
 membership, and a 403 inside an admitted session never refreshes, retries or
 signs out. Effective permissions come only from `GET
 /api/v1/authentication/me/permissions` (no-store BFF, `useCurrentPermissions`,
-read once by the shell), never from JWT role claims.
+read once by the shell), never from JWT role claims. The backend issues no
+eligibility claim, so `ADMIN_PORTAL_ROLES` mirrors its role catalogue until
+one exists; never call `me/permissions` from the proxy.
+
+The shell derives its access from that read in
+`components/admin-access-state.ts`: `loading` (only destinations without a
+`permission`), `ready`, `stale` (background failure: keep this session's last
+snapshot, warn with Retry), `unavailable` (first read failed: show every
+item, warn with Retry; a failure is never "no permissions" or "ineligible"),
+and `revoked` (`200` with `isAdminPortalEligible: false`: render nothing
+privileged and run the shared `logoutPortalSession` once with
+`reason: "admin_access_revoked"`, which clears cookies via the BFF, clears the
+query cache and opens `/sign-in?notice=admin_access_revoked`). An eligible
+administrator with no permissions stays admitted. The query cache is cleared
+at logout and before `router.replace` after sign-in; never let one session's
+cached reads survive into another. Browser session refreshes notify
+`onSessionRefreshed` (`lib/session-fetch.ts`), which the shell uses to
+revalidate permissions.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code
 `authentication_required` or `invalid_access_token`, or no code at all
-(`isSessionAuthenticationFailure`). Expected domain-level 401 responses,
+(`isSessionAuthenticationFailure`). The Admin Portal also expires the session
+once, without refreshing (the refresh token belongs to the revoked session),
+on an explicit `403 session_inactive` (`isSessionRevocation` via
+`shouldExpireResponse`); any other 403 is a permission answer. Expected domain-level 401 responses,
 including `invalid_two_factor_code` and `mfa_verification_failed`, must bypass
 refresh and expiration so the initiating workflow remains retryable. The
 transport clones retryable Request objects, coordinates one active refresh,
