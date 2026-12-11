@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   pathname: "/",
   permissions: undefined as unknown as PermissionsRead,
   permissionReads: 0,
+  permissionsEnabled: [] as boolean[],
+  terminating: false,
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => state.pathname }));
@@ -32,12 +34,21 @@ vi.mock("@template/api-react/query-client", () => ({
 }));
 vi.mock("@template/api-react/authentication", () => ({
   invalidateCurrentPermissions: vi.fn(),
-  useCurrentPermissions: () => {
+  useCurrentPermissions: ({ enabled = true }: { enabled?: boolean } = {}) => {
     state.permissionReads += 1;
+    state.permissionsEnabled.push(enabled);
     return state.permissions;
   },
 }));
-vi.mock("@/lib/logout", () => ({ logoutPortalSession: state.logout }));
+vi.mock("@/lib/logout", () => ({
+  isPortalSessionTerminating: () => state.terminating,
+  registerPrivateData: () => () => undefined,
+  subscribePortalSessionTermination: () => () => undefined,
+}));
+vi.mock("@/lib/session-fetch", () => ({
+  onSessionRefreshed: () => () => undefined,
+  terminatePortalSession: state.logout,
+}));
 vi.mock("@/config/env", () => ({
   branding: { portals: { admin: "Admin Portal" }, productName: "Template" },
 }));
@@ -67,6 +78,8 @@ beforeEach(() => {
   state.pathname = "/";
   state.permissions = read({ status: "error", error: new Error("offline") });
   state.permissionReads = 0;
+  state.permissionsEnabled = [];
+  state.terminating = false;
 });
 
 const navHrefs = (markup: string) => {
@@ -283,5 +296,25 @@ describe("AdminLayoutShell", () => {
 
   it("has no phone tab bar (admin reference uses the drawer only)", () => {
     expect(render()).not.toContain('aria-label="Primary"');
+  });
+
+  it("renders nothing privileged and stops reading permissions while the session terminates", () => {
+    state.permissions = granted(["Administrator"], ["users.read"]);
+    state.terminating = true;
+
+    const markup = render();
+
+    expect(markup).toContain("Signing you out…");
+    expect(markup).not.toContain("Page body");
+    expect(markup).not.toContain('aria-label="Admin navigation"');
+    expect(state.permissionsEnabled).toEqual([false]);
+  });
+
+  it("keeps the permissions read enabled for an active session", () => {
+    state.permissions = granted(["Administrator"], ["users.read"]);
+
+    render();
+
+    expect(state.permissionsEnabled).toEqual([true]);
   });
 });

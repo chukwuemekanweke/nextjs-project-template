@@ -1,11 +1,16 @@
 "use client";
 
 import {
-  createBffSessionFetch,
+  createBffSession,
   isSessionAuthenticationFailure,
   isSessionRevocation,
   type BrowserLocation,
 } from "@template/api-client/browser";
+import {
+  logoutPortalSession,
+  resetPortalSessionTermination,
+  type PortalLogoutOptions,
+} from "./logout";
 
 const AUTHENTICATION_PATH_PREFIX = "/api/auth/";
 const SESSION_PATH = "/api/auth/session";
@@ -20,11 +25,29 @@ export interface PortalSessionFetchOptions {
   redirect?: (href: string) => void;
 }
 
+export type PortalTerminationOptions = Pick<
+  PortalLogoutOptions,
+  "cancelPrivateRequests" | "clearPrivateData" | "reason"
+>;
+
+export interface PortalSession {
+  fetch: typeof globalThis.fetch;
+  /**
+   * Ends the session through the shared `logoutPortalSession` workflow,
+   * coordinated with this transport's refreshes. Every trigger (sign-out,
+   * eligibility revoked, and the transport's own expiry) goes through it.
+   */
+  terminate: (options?: PortalTerminationOptions) => Promise<void>;
+  /** Clears termination state once a new session is authenticated. */
+  resume: () => void;
+}
+
 const sessionRefreshListeners = new Set<() => void>();
 
 /**
  * Subscribes to browser session refreshes made by `sessionFetch`, for
  * revalidating session-derived reads (the shell's current permissions).
+ * Not called for a refresh that completes after termination began.
  * Returns the unsubscribe function.
  */
 export function onSessionRefreshed(listener: () => void): () => void {
@@ -44,16 +67,27 @@ function notifySessionRefreshed() {
   }
 }
 
-export function createPortalSessionFetch(
+export function createPortalSession(
   options: PortalSessionFetchOptions = {},
-): typeof globalThis.fetch {
+): PortalSession {
   const {
     fetch = globalThis.fetch.bind(globalThis),
     getLocation = () => window.location,
     onSessionRefreshed: refreshed = notifySessionRefreshed,
     redirect = (href) => window.location.assign(href),
   } = options;
-  return createBffSessionFetch({
+
+  const terminate = (
+    termination: PortalTerminationOptions & { signInDestination?: string } = {},
+  ) =>
+    logoutPortalSession({
+      ...termination,
+      beginTermination: () => session.beginTermination(),
+      fetch,
+      redirect,
+    });
+
+  const session = createBffSession({
     authenticationPathPrefix: AUTHENTICATION_PATH_PREFIX,
     fetch,
     getLocation,
@@ -64,13 +98,30 @@ export function createPortalSessionFetch(
     // 401) mean the session expired; a coded 401 such as
     // `mfa_verification_failed` is a domain answer and is never replayed.
     shouldRefreshResponse: isSessionAuthenticationFailure,
-    // A `403 session_inactive` (revoked or ended session) cannot be
-    // refreshed: the session expires once, without retrying. Any other 403
-    // is a permission answer for the caller and never signs out.
+    // A `403 session_inactive` (revoked or ended session), on the first
+    // answer or the replay, cannot be refreshed: the session expires once.
+    // Any other 403 is a permission answer for the caller and never signs out.
     shouldExpireResponse: isSessionRevocation,
+    // Expiry joins the one portal termination workflow, keeping `returnTo`.
+    onSessionExpired: (signInDestination) => terminate({ signInDestination }),
     onSessionRefreshed: refreshed,
     shouldRetryRequest: (input, init) => !isPrivilegedMutation(input, init),
   });
+
+  return {
+    fetch: session.fetch,
+    resume() {
+      session.resume();
+      resetPortalSessionTermination();
+    },
+    terminate,
+  };
+}
+
+export function createPortalSessionFetch(
+  options: PortalSessionFetchOptions = {},
+): typeof globalThis.fetch {
+  return createPortalSession(options).fetch;
 }
 
 /**
@@ -96,4 +147,10 @@ function isPrivilegedMutation(
   }
 }
 
-export const sessionFetch = createPortalSessionFetch();
+const portalSession = createPortalSession();
+
+export const sessionFetch = portalSession.fetch;
+/** Sign-out and eligibility revocation: see `PortalSession.terminate`. */
+export const terminatePortalSession = portalSession.terminate;
+/** After sign-in: see `PortalSession.resume`. */
+export const resumePortalSession = portalSession.resume;

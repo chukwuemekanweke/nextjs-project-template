@@ -1,6 +1,7 @@
 import { ApiError } from "@template/api-client";
 import type { AuthenticationClient } from "@template/api-client/authentication";
 import {
+  environmentManager,
   focusManager,
   onlineManager,
   QueryClient,
@@ -14,6 +15,7 @@ import {
 import { createApiQueryClient } from "../query-client";
 import {
   authenticationKeys,
+  CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS,
   CURRENT_PERMISSIONS_STALE_TIME_MS,
   currentPermissionsQueryOptions,
   invalidateCurrentPermissions,
@@ -84,13 +86,15 @@ describe("current permissions freshness", () => {
     );
 
     expect(CURRENT_PERMISSIONS_STALE_TIME_MS).toBe(30_000);
+    expect(CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS).toBe(60_000);
     expect(options).toMatchObject({
       queryKey: authenticationKeys.currentPermissions(),
+      refetchInterval: 60_000,
+      refetchIntervalInBackground: false,
       refetchOnReconnect: true,
       refetchOnWindowFocus: true,
       staleTime: 30_000,
     });
-    expect(options).not.toHaveProperty("refetchInterval");
   });
 
   it("fetches once for every consumer and serves fresh data from cache", async () => {
@@ -256,6 +260,149 @@ describe("current permissions freshness", () => {
       expect(observer.getCurrentResult().isError).toBe(true),
     );
     expect(getCurrentPermissions).toHaveBeenCalledOnce();
+  });
+});
+
+describe("current permissions polling", () => {
+  // TanStack never polls on a server; these tests run in Node, so they
+  // declare the browser runtime the portal shell actually polls in.
+  beforeEach(() => {
+    environmentManager.setIsServer(() => false);
+  });
+  afterEach(() => {
+    environmentManager.setIsServer(() => typeof window === "undefined");
+  });
+
+  const unavailable = () =>
+    new ApiError({ kind: "server", safeMessage: "Unavailable", status: 503 });
+
+  it("revalidates about every minute while the tab is visible, following grants and removals", async () => {
+    const getCurrentPermissions = vi
+      .fn()
+      .mockResolvedValueOnce(supportAgent)
+      .mockResolvedValueOnce(administrator)
+      .mockResolvedValueOnce(supportAgent);
+    const queryClient = mountedQueryClient();
+    const { observer } = observe(
+      queryClient,
+      authenticationClient(getCurrentPermissions),
+    );
+    await settle(queryClient);
+    expect(observer.getCurrentResult().data).toEqual(supportAgent);
+
+    // The stale time alone schedules nothing.
+    await vi.advanceTimersByTimeAsync(CURRENT_PERMISSIONS_STALE_TIME_MS + 1);
+    expect(getCurrentPermissions).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(
+      CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS -
+        CURRENT_PERMISSIONS_STALE_TIME_MS,
+    );
+    await settle(queryClient);
+    expect(getCurrentPermissions).toHaveBeenCalledTimes(2);
+    expect(observer.getCurrentResult().data).toEqual(administrator);
+
+    await vi.advanceTimersByTimeAsync(CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS);
+    await settle(queryClient);
+    expect(getCurrentPermissions).toHaveBeenCalledTimes(3);
+    expect(observer.getCurrentResult().data).toEqual(supportAgent);
+  });
+
+  it("does not poll while the tab is in the background, and revalidates on return", async () => {
+    const getCurrentPermissions = vi.fn().mockResolvedValue(administrator);
+    const queryClient = mountedQueryClient();
+    observe(queryClient, authenticationClient(getCurrentPermissions));
+    await settle(queryClient);
+
+    focusManager.setFocused(false);
+    await vi.advanceTimersByTimeAsync(
+      5 * CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS,
+    );
+    expect(getCurrentPermissions).toHaveBeenCalledOnce();
+
+    focusManager.setFocused(true);
+    await vi.waitFor(() =>
+      expect(getCurrentPermissions).toHaveBeenCalledTimes(2),
+    );
+    await settle(queryClient);
+  });
+
+  it("keeps the last snapshot when a poll fails", async () => {
+    const getCurrentPermissions = vi
+      .fn()
+      .mockResolvedValueOnce(administrator)
+      .mockRejectedValue(unavailable());
+    const queryClient = mountedQueryClient();
+    const { observer } = observe(
+      queryClient,
+      authenticationClient(getCurrentPermissions),
+    );
+    await settle(queryClient);
+
+    await vi.advanceTimersByTimeAsync(CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS);
+    // The shared retry policy: two retries for a 5xx (1 s, then 2 s).
+    await vi.advanceTimersByTimeAsync(3_000);
+    await vi.waitFor(() =>
+      expect(observer.getCurrentResult().isRefetchError).toBe(true),
+    );
+
+    expect(observer.getCurrentResult().data).toEqual(administrator);
+    expect(getCurrentPermissions).toHaveBeenCalledTimes(4);
+  });
+
+  it("shares one request between consumers on a poll", async () => {
+    let answerPoll: (value: typeof administrator) => void = () => undefined;
+    const getCurrentPermissions = vi
+      .fn()
+      .mockResolvedValueOnce(administrator)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answerPoll = resolve;
+          }),
+      );
+    const client = authenticationClient(getCurrentPermissions);
+    const queryClient = mountedQueryClient();
+    const consumers = [
+      observe(queryClient, client),
+      observe(queryClient, client),
+    ];
+    await settle(queryClient);
+
+    await vi.advanceTimersByTimeAsync(CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS);
+    answerPoll(supportAgent);
+    await settle(queryClient);
+
+    expect(getCurrentPermissions).toHaveBeenCalledTimes(2);
+    for (const { observer } of consumers) {
+      expect(observer.getCurrentResult().data).toEqual(supportAgent);
+    }
+  });
+
+  it("stops polling once the observer is disabled (session terminating)", async () => {
+    const getCurrentPermissions = vi.fn().mockResolvedValue(administrator);
+    const client = authenticationClient(getCurrentPermissions);
+    const queryClient = mountedQueryClient();
+    const { observer } = observe(queryClient, client);
+    await settle(queryClient);
+
+    observer.setOptions({
+      ...currentPermissionsQueryOptions(client),
+      enabled: false,
+    });
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await vi.advanceTimersByTimeAsync(
+      5 * CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS,
+    );
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    expect(getCurrentPermissions).toHaveBeenCalledOnce();
+    // Cleared data does not come back.
+    expect(
+      queryClient.getQueryData(authenticationKeys.currentPermissions()),
+    ).toBeUndefined();
   });
 });
 

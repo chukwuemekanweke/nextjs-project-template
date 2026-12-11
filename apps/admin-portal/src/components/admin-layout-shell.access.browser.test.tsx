@@ -8,33 +8,39 @@ import {
   createApiQueryClient,
 } from "@template/api-react/query-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { resetPortalSessionTermination } from "@/lib/logout";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 /*
  * The shell's access decisions with the real current-permissions query: a
  * real API client and TanStack Query client run, only the network answers
- * are scripted. Logout is observed, never performed (no navigation).
+ * are scripted. Termination runs the real shared workflow (cancel, BFF
+ * logout, cache clear); only its logout request and navigation are stubbed.
  */
 
-/** Runs the real cache cleanup, but never navigates. */
-const logout = vi.hoisted(() =>
-  vi.fn(
-    async (options: {
-      cancelPrivateRequests: () => Promise<unknown>;
-      clearPrivateData: () => void;
-    }) => {
-      await options.cancelPrivateRequests();
-      options.clearPrivateData();
-    },
-  ),
-);
+const termination = vi.hoisted(() => ({
+  logoutFetch: vi.fn(async () => new Response(null, { status: 204 })),
+  redirect: vi.fn(),
+}));
+const logout = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/users" }));
 vi.mock("@/config/env", () => ({
   branding: { portals: { admin: "Admin Portal" }, productName: "Template" },
 }));
-vi.mock("@/lib/logout", () => ({ logoutPortalSession: logout }));
+vi.mock("@/lib/session-fetch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/session-fetch")>();
+  const { logoutPortalSession } = await import("@/lib/logout");
+  logout.mockImplementation((options: object) =>
+    logoutPortalSession({
+      ...options,
+      fetch: termination.logoutFetch,
+      redirect: termination.redirect,
+    }),
+  );
+  return { ...actual, terminatePortalSession: logout };
+});
 
 import { AdminLayoutShell } from "./admin-layout-shell";
 
@@ -108,6 +114,9 @@ const navLink = (name: string) =>
 
 afterEach(() => {
   logout.mockClear();
+  termination.logoutFetch.mockClear();
+  termination.redirect.mockClear();
+  resetPortalSessionTermination();
 });
 
 describe("AdminLayoutShell access (real permissions query)", () => {
@@ -253,6 +262,37 @@ describe("AdminLayoutShell access (real permissions query)", () => {
       </ApiProvider>,
     );
     expect(logout).toHaveBeenCalledOnce();
+    expect(termination.logoutFetch).toHaveBeenCalledOnce();
+    expect(termination.redirect).toHaveBeenCalledOnce();
+    expect(termination.redirect).toHaveBeenCalledWith(
+      "/sign-in?notice=admin_access_revoked",
+    );
+  });
+
+  it("hides privileged content and stops reading permissions once sign-out starts", async () => {
+    const shell = await renderShell([{ body: supportAgent, status: 200 }]);
+    await expect.element(navLink("Users")).toBeInTheDocument();
+
+    await page.getByRole("button", { name: "Sign out" }).first().click();
+
+    await expect.element(page.getByText("Signing you out…")).toBeVisible();
+    await expect.element(page.getByText("Users page")).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole("navigation", { name: "Admin navigation" }))
+      .not.toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(termination.redirect).toHaveBeenCalledWith("/sign-in"),
+    );
+    expect(termination.logoutFetch).toHaveBeenCalledOnce();
+    expect(
+      shell.queryClient.getQueryData(authenticationKeys.currentPermissions()),
+    ).toBeUndefined();
+
+    // Revalidation (session refresh, role change, focus) no longer reads.
+    const reads = shell.requests.length;
+    await invalidateCurrentPermissions(shell.queryClient);
+    expect(shell.requests).toHaveLength(reads);
+    await expect.element(page.getByText("Users page")).not.toBeInTheDocument();
   });
 
   it("never treats a malformed permissions answer as ineligible", async () => {

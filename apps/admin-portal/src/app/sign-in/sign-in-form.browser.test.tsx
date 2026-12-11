@@ -11,6 +11,7 @@ import { render as renderInBrowser } from "vitest-browser-react";
 const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
+import { isPortalSessionTerminating, logoutPortalSession } from "@/lib/logout";
 import { signInNotice } from "@/lib/sign-in-feedback";
 import { SignInForm } from "./sign-in-form";
 
@@ -186,6 +187,25 @@ describe("admin two-step sign-in", () => {
     expect(
       queryClient.getQueryData(["authentication", "current-permissions"]),
     ).toBeUndefined();
+  });
+
+  it("starts the new session free of the previous session's termination", async () => {
+    // A page kept in memory after its session ended (no reload).
+    await logoutPortalSession({
+      fetch: async () => new Response(null, { status: 204 }),
+      redirect: vi.fn(),
+    });
+    expect(isPortalSessionTerminating()).toBe(true);
+    stubFetch({
+      "POST /api/auth/session": [
+        { body: { status: "authenticated" }, status: 200 },
+      ],
+    });
+    render(<SignInForm destination="/" />);
+    await signInWithPassword();
+
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(isPortalSessionTerminating()).toBe(false);
   });
 
   it("explains a revoked admin access until the next attempt", async () => {

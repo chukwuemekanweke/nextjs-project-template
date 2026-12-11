@@ -3,7 +3,9 @@ export {
   type BrowserApiClientConfiguration,
 } from "./browser-client";
 export {
+  createBffSession,
   createBffSessionFetch,
+  type BffSession,
   type BffSessionFetchOptions,
   type BrowserLocation,
 } from "./bff-session-fetch";
@@ -15,7 +17,9 @@ export {
 } from "./session-expiry";
 export {
   createRefreshCoordinatedFetch,
+  createRefreshCoordinator,
   type RefreshCoordinatedFetchOptions,
+  type RefreshCoordinator,
 } from "./refresh-coordinated-fetch";
 export {
   arrayBufferToBase64Url,

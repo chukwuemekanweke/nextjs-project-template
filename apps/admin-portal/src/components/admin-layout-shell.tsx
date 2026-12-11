@@ -27,7 +27,13 @@ import {
   ShieldIcon,
   Spinner,
 } from "@template/ui-core";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import {
   adminAccountNavigation,
   adminBreadcrumbs,
@@ -35,8 +41,15 @@ import {
 } from "@/config/navigation";
 import { adminNavigationIcons } from "@/config/navigation-icons";
 import { branding } from "@/config/env";
-import { logoutPortalSession } from "@/lib/logout";
-import { onSessionRefreshed } from "@/lib/session-fetch";
+import {
+  isPortalSessionTerminating,
+  registerPrivateData,
+  subscribePortalSessionTermination,
+} from "@/lib/logout";
+import {
+  onSessionRefreshed,
+  terminatePortalSession,
+} from "@/lib/session-fetch";
 import {
   adminAccessNavigation,
   adminAccessState,
@@ -109,14 +122,33 @@ export function AdminLayoutShell({
  * for the shell (not per section; features reuse the same cached query) and
  * decide the navigation through `adminAccessState`. An account the backend
  * reports as no longer eligible is signed out; a failed read never is.
+ * Once the session terminates (any trigger), nothing privileged renders and
+ * the permissions read stops polling, so cleared data cannot come back.
  */
 function AdminShellFrame({
   children,
   pathname,
 }: Readonly<{ children: ReactNode; pathname: string }>) {
   const queryClient = useApiQueryClient();
-  const permissions = useCurrentPermissions();
+  const terminating = useSyncExternalStore(
+    subscribePortalSessionTermination,
+    isPortalSessionTerminating,
+    // Termination only ever starts in the browser; on the server it is false.
+    isPortalSessionTerminating,
+  );
+  const permissions = useCurrentPermissions({ enabled: !terminating });
   const access = adminAccessState(permissions);
+
+  // Terminations that start outside React (`session_inactive`, a failed
+  // refresh) cancel and clear this query client too.
+  useEffect(
+    () =>
+      registerPrivateData({
+        cancelPrivateRequests: () => queryClient.cancelQueries(),
+        clearPrivateData: () => queryClient.clear(),
+      }),
+    [queryClient],
+  );
 
   // A browser session refresh may follow a role change: revalidate.
   useEffect(
@@ -135,6 +167,9 @@ function AdminShellFrame({
   }
   if (revoked || access.status === "revoked") {
     return <AdminAccessRevoked />;
+  }
+  if (terminating) {
+    return <AdminSessionEnding />;
   }
 
   const snapshot =
@@ -301,8 +336,8 @@ function AdminAccessNotice({
 /**
  * The backend reported the account is no longer eligible for the Admin
  * Portal. Nothing privileged is rendered; the session is ended once through
- * the shared logout (BFF logout clears the session cookies, the query cache
- * is cleared) and sign-in explains why. A failed permissions read never gets
+ * the shared termination workflow (BFF logout clears the session cookies,
+ * the query cache is cleared) and sign-in explains why. A failed permissions read never gets
  * here, and the sign-in page is outside the shell, so there is no loop.
  */
 function AdminAccessRevoked() {
@@ -312,7 +347,7 @@ function AdminAccessRevoked() {
   useEffect(() => {
     if (terminating.current) return;
     terminating.current = true;
-    void logoutPortalSession({
+    void terminatePortalSession({
       cancelPrivateRequests: () => queryClient.cancelQueries(),
       clearPrivateData: () => queryClient.clear(),
       reason: "admin_access_revoked",
@@ -328,6 +363,21 @@ function AdminAccessRevoked() {
       <h1 className="text-heading-sm font-semibold">Admin access removed</h1>
       <p className="text-fg-muted max-w-md" role="status">
         Your account no longer has administrative access. Signing you out…
+      </p>
+    </main>
+  );
+}
+
+/** Any other termination (sign-out, ended session): nothing privileged. */
+function AdminSessionEnding() {
+  return (
+    <main
+      className="flex min-h-dvh flex-col items-center justify-center gap-3 p-6 text-center"
+      data-admin-session-ending=""
+    >
+      <Spinner decorative size="lg" />
+      <p className="text-fg-muted" role="status">
+        Signing you out…
       </p>
     </main>
   );

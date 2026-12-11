@@ -13,6 +13,7 @@ import { Alert, Chip } from "@template/ui-core";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
+import { resumePortalSession } from "@/lib/session-fetch";
 import { signInFeedback, type SignInFeedback } from "@/lib/sign-in-feedback";
 import { TwoFactorStep } from "./two-factor-step";
 
@@ -74,8 +75,10 @@ export function SignInForm({
 
   function enterPortal() {
     // Client navigation keeps the query client: drop anything cached for a
-    // previous session (permissions, privileged reads) before entering.
+    // previous session (permissions, privileged reads) before entering, and
+    // forget an ended session's termination state.
     queryClient.clear();
+    resumePortalSession();
     router.replace(destination);
     router.refresh();
   }

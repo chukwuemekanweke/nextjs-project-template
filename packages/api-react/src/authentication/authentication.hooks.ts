@@ -39,8 +39,17 @@ export const useChangePassword = () =>
   useMutation(changePasswordMutationOptions(useApiClient().authentication));
 export const useTwoFactorStatus = () =>
   useQuery(twoFactorStatusQueryOptions(useApiClient().authentication));
-export const useCurrentPermissions = () =>
-  useQuery(currentPermissionsQueryOptions(useApiClient().authentication));
+/**
+ * The caller's permissions. `enabled: false` (for example while the session
+ * terminates) stops polling and event revalidation for this observer.
+ */
+export const useCurrentPermissions = ({
+  enabled = true,
+}: { enabled?: boolean } = {}) =>
+  useQuery({
+    ...currentPermissionsQueryOptions(useApiClient().authentication),
+    enabled,
+  });
 export const useSetupTwoFactor = () =>
   useMutation(setupTwoFactorMutationOptions(useApiClient().authentication));
 export function useVerifyTwoFactorEnrollment() {

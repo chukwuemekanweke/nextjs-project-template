@@ -32,8 +32,11 @@ export function signInFeedback(status: number): SignInFeedback {
  * Why the portal itself ended a session, carried to sign-in as `?notice=`.
  * `admin_access_revoked`: the backend reported the account is no longer
  * eligible for the Admin Portal (`isAdminPortalEligible: false`).
+ * `sign_out_unconfirmed`: the BFF logout failed, so the HttpOnly session
+ * cookies may still be set; the page's private data was still cleared.
  */
-export type SignInNoticeReason = "admin_access_revoked";
+export type SignInNoticeReason =
+  "admin_access_revoked" | "sign_out_unconfirmed";
 
 const SIGN_IN_PATH = "/sign-in";
 const NOTICE_PARAMETER = "notice";
@@ -45,13 +48,30 @@ const signInNotices: Readonly<Record<SignInNoticeReason, SignInFeedback>> = {
     title: "Admin access removed",
     variant: "warning",
   },
+  sign_out_unconfirmed: {
+    message:
+      "We couldn't confirm that you were signed out, so this browser may still hold your session. Data was cleared from this page. Sign in and sign out again, or close the browser, especially on a shared device.",
+    title: "Sign-out not confirmed",
+    variant: "warning",
+  },
 };
 
-/** The sign-in path, with the notice to show when the portal ended a session. */
-export function signInPathWithNotice(reason?: SignInNoticeReason): string {
-  return reason
-    ? `${SIGN_IN_PATH}?${NOTICE_PARAMETER}=${encodeURIComponent(reason)}`
-    : SIGN_IN_PATH;
+/**
+ * The sign-in path, with the notice to show when the portal ended a session.
+ * `signInHref` (a same-origin sign-in path, for example one carrying
+ * `returnTo`) keeps its own query parameters.
+ */
+export function signInPathWithNotice(
+  reason?: SignInNoticeReason,
+  signInHref: string = SIGN_IN_PATH,
+): string {
+  const base = "http://portal.local";
+  let url = new URL(signInHref, base);
+  if (url.origin !== base || url.pathname !== SIGN_IN_PATH) {
+    url = new URL(SIGN_IN_PATH, base);
+  }
+  if (reason) url.searchParams.set(NOTICE_PARAMETER, reason);
+  return `${url.pathname}${url.search}`;
 }
 
 /** The notice for a `?notice=` value; unknown values show nothing. */

@@ -31,6 +31,27 @@ describe("admin sign-in notices", () => {
     );
   });
 
+  it("keeps an expiry's returnTo and never leaves the sign-in page", () => {
+    expect(
+      signInPathWithNotice(
+        "sign_out_unconfirmed",
+        "/sign-in?returnTo=%2Fusers%3Fpage%3D2",
+      ),
+    ).toBe("/sign-in?returnTo=%2Fusers%3Fpage%3D2&notice=sign_out_unconfirmed");
+    for (const href of ["/users", "https://evil.test/sign-in", "//evil.test"]) {
+      expect(signInPathWithNotice("sign_out_unconfirmed", href)).toBe(
+        "/sign-in?notice=sign_out_unconfirmed",
+      );
+    }
+  });
+
+  it("explains a sign-out the BFF could not confirm", () => {
+    expect(signInNotice("sign_out_unconfirmed")).toMatchObject({
+      title: "Sign-out not confirmed",
+      variant: "warning",
+    });
+  });
+
   it("shows a known notice and ignores anything else", () => {
     expect(signInNotice("admin_access_revoked")).toMatchObject({
       title: "Admin access removed",

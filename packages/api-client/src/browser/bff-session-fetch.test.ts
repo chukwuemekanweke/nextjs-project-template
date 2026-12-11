@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  createBffSession,
   createBffSessionFetch,
   type BffSessionFetchOptions,
   type BrowserLocation,
@@ -202,5 +203,129 @@ describe("session revocation classification", () => {
     expect(redirect).toHaveBeenCalledWith(
       "/sign-in?returnTo=%2Faccount%3Ftab%3Dprofile%23security",
     );
+  });
+});
+
+describe("termination ordering", () => {
+  const options = {
+    authenticationPathPrefix: "/api/auth/",
+    getLocation: () => location,
+    sessionPath: "/api/auth/session",
+    shouldExpireResponse: isSessionRevocation,
+    signInPath: "/sign-in",
+  };
+
+  /** Refresh answers are held until released; `/revoked` is revoked. */
+  function heldRefreshFetch() {
+    const events: string[] = [];
+    let releaseRefresh: () => void = () => undefined;
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = String(input);
+      if (url === "/api/auth/session/refresh") {
+        events.push("refresh:sent");
+        await new Promise<void>((resolve) => {
+          releaseRefresh = resolve;
+        });
+        events.push("refresh:answered");
+        return new Response(null, { status: 204 });
+      }
+      if (url === "/api/auth/session" && init?.method === "DELETE") {
+        events.push("logout");
+        return new Response(null, { status: 204 });
+      }
+      if (url.endsWith("/revoked")) {
+        return Response.json({ code: "session_inactive" }, { status: 403 });
+      }
+      events.push(`request:${new URL(url).pathname}`);
+      return new Response(null, { status: 401 });
+    });
+    return { events, fetch, release: () => releaseRefresh() };
+  }
+
+  it("clears cookies only after a refresh in flight has answered", async () => {
+    const held = heldRefreshFetch();
+    const redirect = vi.fn();
+    const onSessionRefreshed = vi.fn();
+    const session = createBffSession({
+      ...options,
+      fetch: held.fetch,
+      onSessionRefreshed,
+      redirect,
+    });
+
+    const expired = session.fetch("http://portal.test/api/account");
+    await vi.waitFor(() => expect(held.events).toContain("refresh:sent"));
+    const revoked = session.fetch("http://portal.test/api/revoked");
+    await vi.waitFor(() => expect(session.isTerminating()).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(held.events).not.toContain("logout");
+
+    held.release();
+    await Promise.all([expired, revoked]);
+
+    expect(held.events).toEqual([
+      "request:/api/account",
+      "refresh:sent",
+      "refresh:answered",
+      "logout",
+    ]);
+    expect(onSessionRefreshed).not.toHaveBeenCalled();
+    expect(redirect).toHaveBeenCalledOnce();
+  });
+
+  it("delegates expiry, with the sign-in destination, to the application", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ code: "session_inactive" }, { status: 403 }),
+    );
+    const redirect = vi.fn();
+    const onSessionExpired = vi.fn();
+    const session = createBffSession({
+      ...options,
+      fetch,
+      onSessionExpired,
+      redirect,
+    });
+
+    await session.fetch("http://portal.test/api/account");
+
+    expect(onSessionExpired).toHaveBeenCalledOnce();
+    expect(onSessionExpired).toHaveBeenCalledWith(
+      "/sign-in?returnTo=%2Faccount%3Ftab%3Dprofile%23security",
+    );
+    expect(session.isTerminating()).toBe(true);
+    // The application owns logout and navigation.
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("expires once when the replay after a refresh answers session_inactive", async () => {
+    const redirect = vi.fn();
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        Response.json({ code: "session_inactive" }, { status: 403 }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const sessionFetch = createBffSessionFetch({
+      ...options,
+      fetch,
+      redirect,
+    });
+
+    const response = await sessionFetch("http://portal.test/api/account");
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toEqual({
+      code: "session_inactive",
+    });
+    const urls = fetch.mock.calls.map(([input]) => String(input));
+    expect(urls.filter((url) => url.endsWith("/refresh"))).toHaveLength(1);
+    expect(fetch).toHaveBeenLastCalledWith("/api/auth/session", {
+      credentials: "same-origin",
+      method: "DELETE",
+    });
+    expect(redirect).toHaveBeenCalledOnce();
   });
 });

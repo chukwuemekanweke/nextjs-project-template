@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createRefreshCoordinatedFetch } from "./refresh-coordinated-fetch";
+import {
+  createRefreshCoordinatedFetch,
+  createRefreshCoordinator,
+} from "./refresh-coordinated-fetch";
 
 const protectedRequest = "http://portal.test/api/account";
 
@@ -405,6 +408,256 @@ describe("createRefreshCoordinatedFetch", () => {
       await coordinatedFetch(protectedRequest);
 
       expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("retried responses", () => {
+    const sessionInactive = () =>
+      Response.json({ code: "session_inactive" }, { status: 403 });
+    const code = async (candidate: Response) =>
+      ((await candidate.json()) as { code?: string } | null)?.code;
+    const isRevocation = async (candidate: Response) =>
+      (await code(candidate)) === "session_inactive";
+    const isSessionFailure = async (candidate: Response) => {
+      const value = await code(candidate).catch(() => undefined);
+      return value === undefined || value === "authentication_required";
+    };
+
+    function coordinatorAnswering(retry: Response) {
+      const fetch = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValueOnce(new Response(null, { status: 401 }))
+        .mockResolvedValueOnce(retry);
+      const refreshSession = vi.fn().mockResolvedValue(true);
+      const onSessionExpired = vi.fn();
+      const coordinatedFetch = createRefreshCoordinatedFetch({
+        fetch,
+        onSessionExpired,
+        refreshSession,
+        shouldExpireResponse: isRevocation,
+        shouldRefreshRequest: () => true,
+        shouldRefreshResponse: isSessionFailure,
+      });
+      return { coordinatedFetch, fetch, onSessionExpired, refreshSession };
+    }
+
+    it("ends the session once, without another refresh, when the replay answers session_inactive", async () => {
+      const retry = sessionInactive();
+      const { coordinatedFetch, fetch, onSessionExpired, refreshSession } =
+        coordinatorAnswering(retry);
+
+      const response = await coordinatedFetch(protectedRequest);
+
+      expect(response).toBe(retry);
+      // The caller can still read the body the classifier inspected.
+      await expect(response.json()).resolves.toEqual({
+        code: "session_inactive",
+      });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(refreshSession).toHaveBeenCalledOnce();
+      expect(onSessionExpired).toHaveBeenCalledOnce();
+
+      await coordinatedFetch(protectedRequest);
+      expect(onSessionExpired).toHaveBeenCalledOnce();
+      expect(refreshSession).toHaveBeenCalledOnce();
+    });
+
+    it("returns an ordinary permission 403 from the replay without ending the session", async () => {
+      const retry = Response.json({ code: "forbidden" }, { status: 403 });
+      const { coordinatedFetch, fetch, onSessionExpired } =
+        coordinatorAnswering(retry);
+
+      const response = await coordinatedFetch(protectedRequest);
+
+      expect(response).toBe(retry);
+      await expect(response.json()).resolves.toEqual({ code: "forbidden" });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+
+    it("ends the session once when the replay is still unauthenticated", async () => {
+      const retry = Response.json(
+        { code: "authentication_required" },
+        { status: 401 },
+      );
+      const { coordinatedFetch, onSessionExpired, refreshSession } =
+        coordinatorAnswering(retry);
+
+      const response = await coordinatedFetch(protectedRequest);
+
+      expect(response).toBe(retry);
+      await expect(response.json()).resolves.toEqual({
+        code: "authentication_required",
+      });
+      expect(refreshSession).toHaveBeenCalledOnce();
+      expect(onSessionExpired).toHaveBeenCalledOnce();
+    });
+
+    it("returns a domain 401 from the replay to the caller", async () => {
+      const retry = Response.json(
+        { code: "mfa_verification_failed" },
+        { status: 401 },
+      );
+      const { coordinatedFetch, onSessionExpired } =
+        coordinatorAnswering(retry);
+
+      await expect(coordinatedFetch(protectedRequest)).resolves.toBe(retry);
+      expect(onSessionExpired).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("termination takes precedence over refresh", () => {
+    function deferred<T>() {
+      let resolve: (value: T) => void = () => undefined;
+      const promise = new Promise<T>((settle) => {
+        resolve = settle;
+      });
+      return { promise, resolve };
+    }
+
+    /** First request to `/a` answers 401; `/b` answers session_inactive. */
+    function heldRefreshCoordinator() {
+      const refresh = deferred<boolean>();
+      const unauthorized = new Response(null, { status: 401 });
+      let requestsToA = 0;
+      const fetch = vi.fn<typeof globalThis.fetch>(async (input) => {
+        if (String(input).endsWith("/b")) {
+          return Response.json({ code: "session_inactive" }, { status: 403 });
+        }
+        requestsToA += 1;
+        return requestsToA === 1 ? unauthorized : Response.json({ ok: true });
+      });
+      const refreshSession = vi.fn(() => refresh.promise);
+      const onSessionExpired = vi.fn();
+      const onSessionRefreshed = vi.fn();
+      const coordinator = createRefreshCoordinator({
+        fetch,
+        onSessionExpired,
+        onSessionRefreshed,
+        refreshSession,
+        shouldExpireResponse: async (candidate) =>
+          ((await candidate.json()) as { code?: string }).code ===
+          "session_inactive",
+        shouldRefreshRequest: () => true,
+      });
+      const replays = () => requestsToA - 1;
+      return {
+        coordinator,
+        fetch,
+        onSessionExpired,
+        onSessionRefreshed,
+        refresh,
+        refreshSession,
+        replays,
+        unauthorized,
+      };
+    }
+
+    it.each([
+      ["succeeds", true],
+      ["fails", false],
+    ])(
+      "never replays or reports a refresh that %s after a revocation started termination",
+      async (_, refreshResult) => {
+        const t = heldRefreshCoordinator();
+
+        const first = t.coordinator.fetch("http://portal.test/a");
+        await vi.waitFor(() => expect(t.refreshSession).toHaveBeenCalledOnce());
+        const revoked = t.coordinator.fetch("http://portal.test/b");
+        await vi.waitFor(() =>
+          expect(t.onSessionExpired).toHaveBeenCalledOnce(),
+        );
+        expect(t.coordinator.isTerminating()).toBe(true);
+
+        t.refresh.resolve(refreshResult);
+
+        await expect(first).resolves.toBe(t.unauthorized);
+        await expect(revoked).resolves.toMatchObject({ status: 403 });
+        expect(t.replays()).toBe(0);
+        expect(t.onSessionRefreshed).not.toHaveBeenCalled();
+        expect(t.onSessionExpired).toHaveBeenCalledOnce();
+      },
+    );
+
+    it("settles beginTermination only after the refresh in flight", async () => {
+      const t = heldRefreshCoordinator();
+      const first = t.coordinator.fetch("http://portal.test/a");
+      await vi.waitFor(() => expect(t.refreshSession).toHaveBeenCalledOnce());
+
+      let settled = false;
+      const termination = t.coordinator.beginTermination().then(() => {
+        settled = true;
+      });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(settled).toBe(false);
+
+      t.refresh.resolve(true);
+      await termination;
+      await expect(first).resolves.toBe(t.unauthorized);
+      expect(t.replays()).toBe(0);
+      expect(t.onSessionRefreshed).not.toHaveBeenCalled();
+      // A manual termination does not call the expiry callback itself.
+      expect(t.onSessionExpired).not.toHaveBeenCalled();
+    });
+
+    it("starts no refresh once termination began, and resumes for a new session", async () => {
+      const fetch = vi
+        .fn<typeof globalThis.fetch>()
+        .mockResolvedValue(new Response(null, { status: 401 }));
+      const refreshSession = vi.fn().mockResolvedValue(true);
+      const onSessionExpired = vi.fn();
+      const coordinator = createRefreshCoordinator({
+        fetch,
+        onSessionExpired,
+        refreshSession,
+        shouldRefreshRequest: () => true,
+      });
+
+      await coordinator.beginTermination();
+      await coordinator.fetch(protectedRequest);
+      expect(refreshSession).not.toHaveBeenCalled();
+      expect(onSessionExpired).not.toHaveBeenCalled();
+
+      coordinator.resume();
+      expect(coordinator.isTerminating()).toBe(false);
+      fetch
+        .mockResolvedValueOnce(new Response(null, { status: 401 }))
+        .mockResolvedValueOnce(Response.json({ ok: true }));
+      await expect(coordinator.fetch(protectedRequest)).resolves.toMatchObject({
+        status: 200,
+      });
+      expect(refreshSession).toHaveBeenCalledOnce();
+    });
+
+    it("expires once when several requests see the revocation during a refresh", async () => {
+      const t = heldRefreshCoordinator();
+      const first = t.coordinator.fetch("http://portal.test/a");
+      await vi.waitFor(() => expect(t.refreshSession).toHaveBeenCalledOnce());
+
+      const revocations = Promise.all([
+        t.coordinator.fetch("http://portal.test/b"),
+        t.coordinator.fetch("http://portal.test/b"),
+        t.coordinator.fetch("http://portal.test/b"),
+      ]);
+      await vi.waitFor(() => expect(t.coordinator.isTerminating()).toBe(true));
+      t.refresh.resolve(true);
+
+      await Promise.all([first, revocations]);
+      expect(t.onSessionExpired).toHaveBeenCalledOnce();
+      expect(t.refreshSession).toHaveBeenCalledOnce();
+      expect(t.replays()).toBe(0);
+    });
+
+    it("notifies a successful refresh when no termination started", async () => {
+      const t = heldRefreshCoordinator();
+      const first = t.coordinator.fetch("http://portal.test/a");
+      await vi.waitFor(() => expect(t.refreshSession).toHaveBeenCalledOnce());
+      t.refresh.resolve(true);
+
+      await expect(first).resolves.toMatchObject({ status: 200 });
+      expect(t.onSessionRefreshed).toHaveBeenCalledOnce();
+      expect(t.replays()).toBe(1);
     });
   });
 });

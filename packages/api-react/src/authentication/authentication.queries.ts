@@ -12,25 +12,36 @@ export const twoFactorStatusQueryOptions = (client: AuthenticationClient) =>
   });
 
 /**
- * Freshness of the caller's effective permissions, which can change during
- * a session (a role granted or removed). The 30-second stale time matches
- * the client default (`queryClientDefaults.staleTime`) and is stated here
- * on purpose: it bounds how long navigation can lag a role change while
- * the one shell-level observer keeps reads deduplicated. Unlike the client
- * default, a stale snapshot revalidates when the window regains focus, and
- * (as by default) when the network reconnects. There is no polling and no
- * refetch on navigation: the shell stays mounted across client routes.
- * Browser session refreshes and role mutations invalidate it explicitly
- * (`invalidateCurrentPermissions`). The backend authorizes every request
- * regardless of how fresh this snapshot is.
+ * Revalidation of the caller's effective permissions, which can change
+ * during a session (a role granted or removed). Three separate mechanisms:
+ *
+ * - Stale time (30 s, the client default, stated on purpose): how long a
+ *   snapshot counts as fresh. It schedules nothing by itself; it only lets
+ *   focus/reconnect events and new observers skip a fresh snapshot.
+ * - Polling (about every 60 s): revalidates while the tab is visible and
+ *   the query is observed (the shell stays mounted across client routes, so
+ *   nothing else would). TanStack skips ticks while the document is hidden
+ *   (`refetchIntervalInBackground: false`) and never runs two fetches of one
+ *   query at once; the observer disables it when the session terminates.
+ * - Events: a stale snapshot revalidates when the window regains focus and
+ *   when the network reconnects; browser session refreshes and role
+ *   mutations invalidate it (`invalidateCurrentPermissions`).
+ *
+ * A visible, online tab therefore normally sees a role change within about
+ * a minute; a hidden tab, a network failure or browser timer throttling can
+ * delay that. This is navigation freshness, not a revocation guarantee: the
+ * backend authorizes every request regardless of this snapshot.
  */
 export const CURRENT_PERMISSIONS_STALE_TIME_MS = 30_000;
+export const CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS = 60_000;
 
 export const currentPermissionsQueryOptions = (client: AuthenticationClient) =>
   getQueryOptions(authenticationOperations.getCurrentPermissions, {
     queryKey: authenticationKeys.currentPermissions(),
     queryFn: ({ signal }) => client.getCurrentPermissions({ signal }),
     staleTime: CURRENT_PERMISSIONS_STALE_TIME_MS,
+    refetchInterval: CURRENT_PERMISSIONS_REFETCH_INTERVAL_MS,
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
   });

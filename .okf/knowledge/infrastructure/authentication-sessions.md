@@ -26,6 +26,8 @@ code_refs:
     apps/admin-portal/src/lib/sign-in-feedback.ts,
     apps/admin-portal/src/components/admin-access-state.ts,
     apps/admin-portal/src/components/admin-layout-shell.tsx,
+    apps/admin-portal/src/components/logout-button.tsx,
+    apps/admin-portal/src/app/sign-in/sign-in-form.tsx,
     apps/admin-portal/src/proxy.ts,
     apps/admin-portal/src/app/api/v1/authentication/me/**,
     apps/admin-portal/src/app/api/auth/session/**,
@@ -103,14 +105,31 @@ The shell derives its access from that read in
 snapshot, warn with Retry), `unavailable` (first read failed: show every
 item, warn with Retry; a failure is never "no permissions" or "ineligible"),
 and `revoked` (`200` with `isAdminPortalEligible: false`: render nothing
-privileged and run the shared `logoutPortalSession` once with
-`reason: "admin_access_revoked"`, which clears cookies via the BFF, clears the
-query cache and opens `/sign-in?notice=admin_access_revoked`). An eligible
+privileged and terminate with `reason: "admin_access_revoked"`). An eligible
 administrator with no permissions stays admitted. The query cache is cleared
-at logout and before `router.replace` after sign-in; never let one session's
-cached reads survive into another. Browser session refreshes notify
-`onSessionRefreshed` (`lib/session-fetch.ts`), which the shell uses to
-revalidate permissions.
+at termination and before `router.replace` after sign-in; never let one
+session's cached reads survive into another. Browser session refreshes notify
+`onSessionRefreshed` (`lib/session-fetch.ts`, never after termination began),
+which the shell uses to revalidate permissions.
+
+Admin session termination has one workflow, `logoutPortalSession`
+(`lib/logout.ts`), entered through `terminatePortalSession` (sign-out,
+eligibility revoked) or the transport's `onSessionExpired` (`403
+session_inactive`, failed refresh, replay still unauthenticated). Do not add a
+second logout path. It latches synchronously (concurrent triggers share one BFF
+logout and one redirect; a later `reason` still sets the notice; a
+session-expiry `returnTo` is kept), stops browser refreshes/replays via the
+coordinator's `beginTermination`, cancels private queries, awaits any refresh
+already in flight so its Set-Cookie cannot land after logout, calls BFF
+`DELETE /api/auth/session`, clears the registered query client
+(`registerPrivateData`) and redirects with a full page load. A failed BFF
+logout never claims cookies were cleared: sign-in shows
+`notice=sign_out_unconfirmed`. While terminating the shell renders nothing
+privileged and disables the permissions observer (no polling).
+`resumePortalSession` clears the latch on sign-in. Limits the browser cannot
+enforce: other tabs have their own coordinator, and a page navigation in flight
+can have the proxy refresh and set cookies after logout; both carry tokens of
+the revoked backend session, so backend revocation stays authoritative.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code
@@ -118,12 +137,16 @@ after a 401 whose response represents session authentication failure: code
 (`isSessionAuthenticationFailure`). The Admin Portal also expires the session
 once, without refreshing (the refresh token belongs to the revoked session),
 on an explicit `403 session_inactive` (`isSessionRevocation` via
-`shouldExpireResponse`); any other 403 is a permission answer. Expected domain-level 401 responses,
+`shouldExpireResponse`), whether on the first answer or the one replay; one
+`classify` step handles both. Any other 403 is a permission answer. Expected domain-level 401 responses,
 including `invalid_two_factor_code` and `mfa_verification_failed`, must bypass
 refresh and expiration so the initiating workflow remains retryable. The
 transport clones retryable Request objects, coordinates one active refresh,
 records a session version so concurrent requests reuse a completed refresh,
 retries once, then performs terminal expiration/logout and redirect once.
-Preserve response classification, active-operation promises, version checks,
-request cloning, one-retry limits, and expiration guards; they prevent refresh
-races, false sign-outs, and loops.
+Termination takes precedence: once `terminating` is set no refresh starts, no
+request is replayed (rechecked after every await), and a refresh completing
+later neither bumps the version nor notifies. Preserve response
+classification, active-operation promises, version checks, request cloning,
+one-retry limits, the termination flag and expiration guards; they prevent
+refresh races, false sign-outs, and loops.
