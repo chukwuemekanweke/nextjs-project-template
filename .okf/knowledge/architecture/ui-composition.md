@@ -112,9 +112,9 @@ status: stable
   Admin users, roles and KYC compositions (Trello FE-UI-013) follow the
   class-D pattern in `apps/admin-portal/src/features/admin-{users,roles,kyc}`
   with no route, navigation item or production import.
-  Admin invoices (Trello FE-UI-018, `admin-invoices`, sharing
-  `admin-billing-shared`) and the User Portal invoice/receipt screens
-  (`features/billing-documents`) follow the same pattern (DR-160).
+  The User Portal invoice/receipt screens (Trello FE-UI-018,
+  `features/billing-documents`) follow the same pattern (DR-160); admin
+  invoices are live (`admin-financial-documents`).
   Registration, active-user, payment and subscription analytics plus providers,
   reference data, audit and system health (Trello FE-UI-015) follow the same
   class-D pattern in `apps/admin-portal/src/features/admin-*`. The four

@@ -24,7 +24,6 @@ code_refs:
     apps/user-portal/src/lib/payment-return.ts,
     apps/user-portal/src/lib/use-checkout-attempt.ts,
     apps/user-portal/src/features/billing-documents/**,
-    apps/admin-portal/src/features/admin-invoices/**,
     packages/api-client/src/admin-subscription-plans/**,
     packages/api-client/src/admin-subscriptions/**,
     packages/api-client/src/admin-tenants/**,
@@ -158,8 +157,8 @@ never link to preview documents as real records.
   and the tenant directory `api/v1/admin/tenants`. `/analytics/subscriptions`
   (CAF-FE-017) is live on `api/v1/admin/subscriptions/analytics`; see
   `admin-subscription-analytics`. `/invoices`,
-  `/invoices/[invoiceId]` and its `/receipt` stay on watermarked sample data
-  (`admin-demo-data`).
+  `/invoices/[invoiceId]` and its `/receipt` (CAF-FE-029,
+  `financial-documents.read`) are live; see `admin-financial-documents`.
 - Allocation picks a tenant from the directory (search, opaque cursor), a
   user only inside that tenant (send the backend `stakeholderId`, never the
   `userId`), an active plan and an interval it offers; dates are optional UTC
@@ -188,17 +187,16 @@ never link to preview documents as real records.
   renewal filters only), no reactivation, no admin lifetime totals. The list
   pages by opaque `nextCursor` ("Load more"). A complimentary allocation's
   nominal price is never shown as a recurring charge.
-- Invoices and receipts (Trello FE-UI-018) are preview-only: the backend has
-  no invoice/receipt entity or operation (DR-160; deferred to BE-DS-007,
-  https://trello.com/c/8JZSDXfH). `features/billing-documents`
-  (User Portal) and `features/admin-invoices` (Admin Portal) hold local models,
-  screens and test-only fixtures on the shared `BillingDocument`; no route,
-  navigation item, adapter or history/purchase/wallet link exists. Variants
+- User Portal invoices and receipts (Trello FE-UI-018) are preview-only
+  (DR-160): `features/billing-documents` holds local models, screens and
+  test-only fixtures on the shared `BillingDocument`; no route, navigation
+  item, adapter or history/purchase/wallet link exists. Admin invoices and
+  receipts are live (`admin-financial-documents`). Variants
   come from the status only (overdue never from the clock); there is no Pay
   action, and PDF, email, resend, export and filters stay disabled with a
   reason; Print uses the browser; links use document ids only, never purchase ids or payment references; a
   successful payment is never shown as a receipt.
-  Future live invoice and receipt lists (`GET /api/v1/invoices`, `/receipts`,
+  Invoice and receipt lists (`GET /api/v1/invoices`, `/receipts`,
   `/admin/invoices`, `/admin/receipts`) use `cursor`/`limit` and
   `items`/`nextCursor` (backend PR #116), never the offset contract from PR
   #114. Cursors are sort-aware (invoices: IssuedAt, DueAt, PaidAt, Total,

@@ -67,19 +67,9 @@ const inventory: readonly RouteRecord[] = [
   { route: "/kyc/[verificationId]", status: "live" },
   { route: "/payments", status: "live" },
   { route: "/payments/[paymentId]", status: "live" },
-  { route: "/invoices", sensitive: true, status: "demo" },
-  {
-    params: { invoiceId: "demo-invoice-0001" },
-    route: "/invoices/[invoiceId]",
-    sensitive: true,
-    status: "demo",
-  },
-  {
-    params: { invoiceId: "demo-invoice-0001" },
-    route: "/invoices/[invoiceId]/receipt",
-    sensitive: true,
-    status: "demo",
-  },
+  { route: "/invoices", status: "live" },
+  { route: "/invoices/[invoiceId]", status: "live" },
+  { route: "/invoices/[invoiceId]/receipt", status: "live" },
   { route: "/subscriptions", status: "live" },
   { route: "/subscriptions/[subscriptionId]", status: "live" },
   { route: "/subscriptions/allocate", status: "live" },
@@ -123,7 +113,7 @@ const demoModules = productionFiles.filter(
 /** Live feature modules and server code that must never read sample data. */
 const liveModules = productionFiles.filter(
   (path) =>
-    /features[\\/]admin-(audit|users|kyc|payments|payment-analytics|plans|subscriptions|subscription-analytics|registration-analytics|active-user-analytics)[\\/]/.test(
+    /features[\\/]admin-(audit|users|kyc|invoices|payments|payment-analytics|plans|subscriptions|subscription-analytics|registration-analytics|active-user-analytics)[\\/]/.test(
       path,
     ) ||
     path.startsWith(join(app, "api")) ||
@@ -190,7 +180,7 @@ describe("data source selection", () => {
 
   it("renders a DemoDataScope from every demo composition", () => {
     const compositions = demoModules.filter((path) => /-demo\.tsx$/.test(path));
-    expect(compositions.length).toBeGreaterThanOrEqual(6);
+    expect(compositions.length).toBeGreaterThanOrEqual(5);
     for (const file of compositions) {
       expect(readFileSync(file, "utf8"), file).toMatch(/<DemoDataScope\b/);
     }
@@ -228,15 +218,7 @@ describe("rendered integration status", () => {
     RENDER_TIMEOUT_MS,
   );
 
-  it.each([
-    ["/roles/[roleId]", { roleId: "not-a-role" }, "Role"],
-    ["/invoices/[invoiceId]", { invoiceId: "inv-real-123" }, "Invoice"],
-    [
-      "/invoices/[invoiceId]/receipt",
-      { invoiceId: "demo-invoice-9999" },
-      "Receipt",
-    ],
-  ] as const)(
+  it.each([["/roles/[roleId]", { roleId: "not-a-role" }, "Role"]] as const)(
     "%s shows not found for an unknown id without calling an API",
     async (route, params, label) => {
       const markup = await renderRoute({ params, route, status: "demo" });
@@ -246,20 +228,35 @@ describe("rendered integration status", () => {
     },
     RENDER_TIMEOUT_MS,
   );
+});
 
-  it(
-    "prints a receipt only for a paid sample invoice",
-    async () => {
-      const markup = await renderRoute({
-        params: { invoiceId: "demo-invoice-0001" },
-        route: "/invoices/[invoiceId]/receipt",
-        status: "demo",
-      });
-      expect(markup).toContain("SAMPLE — NOT A VALID INVOICE OR RECEIPT");
-      expect(markup).toContain("data-document-watermark");
-    },
-    RENDER_TIMEOUT_MS,
-  );
+describe("financial documents", () => {
+  const invoices = join(src, "features", "admin-invoices");
+  const live = readFileSync(join(invoices, "admin-invoices-live.tsx"), "utf8");
+
+  it("prints live invoices and receipts without the sample watermark", () => {
+    expect(live).not.toMatch(/SAMPLE|watermark=/);
+    for (const file of productionFiles.filter((path) =>
+      path.startsWith(invoices),
+    )) {
+      expect(readFileSync(file, "utf8"), file).not.toContain(
+        "NOT A VALID INVOICE OR RECEIPT",
+      );
+    }
+  });
+
+  it("keeps the sample watermark in isolated preview fixtures only", () => {
+    expect(
+      readFileSync(join(invoices, "invoices-preview.fixtures.ts"), "utf8"),
+    ).toContain("SAMPLE — NOT A VALID INVOICE OR RECEIPT");
+  });
+
+  it("reads documents only through the authenticated query hooks", () => {
+    expect(live).toContain("@template/api-react/admin-financial-documents");
+    expect(live).not.toMatch(
+      /(?<![\w.])fetch\(|["'`]\/api\/|@template\/api-client\/server/,
+    );
+  });
 });
 
 describe("demo modules", () => {

@@ -14,7 +14,7 @@ import {
   MailIcon,
   PrinterIcon,
 } from "@template/ui-core";
-import { AdminDetailHeader } from "@/components/admin-patterns";
+import { AdminDetailHeader, AdminReference } from "@/components/admin-patterns";
 import {
   ScopedIntegrationIndicator,
   ScopedSampleDisclosure,
@@ -31,17 +31,24 @@ import {
   UnavailableActionHint,
 } from "../admin-billing-shared/billing-sections";
 import {
+  DRAFT_DOCUMENT_WATERMARK,
+  describeCollection,
   describeInvoiceStatus,
   invoiceDocumentContent,
+  invoiceMilestones,
+  invoiceSourceLabel,
+  invoiceTitle,
+  isDraftInvoice,
   type AdminInvoiceDetail,
 } from "./invoices-model";
 
 /*
  * Invoice detail (reference `AdminInvoiceDetail*`): header, the invoice
- * document, an invoice card with related records and a history timeline.
- * No backend source exists (BE-DS-007, DR-160): the published route renders
- * watermarked sample documents. Resend and PDF download are disabled with
- * their reason; related-record links appear only with ids and
+ * document, an invoice card with related records and document milestones.
+ * The document shows the persisted issuer and recipient snapshots, lines,
+ * tax and totals; a draft is marked as such on screen and in print. Resend,
+ * PDF download and manual issuance are disabled with their reason;
+ * related-record links appear only with authoritative ids and
  * caller-supplied URL builders. In print only the document remains.
  */
 
@@ -56,18 +63,18 @@ export function InvoiceDetailScreen({
   subscriptionHref,
   watermark,
 }: Readonly<{
-  /** Invoices list URL, once the route exists. */
+  /** Invoices list URL. */
   backHref?: string;
-  /** Product name for the document brand mark. */
+  /** Product name for the document brand mark (never the legal issuer). */
   brandName: string;
   customerHref?: (customerId: string) => string;
   onRetry?: () => void;
   paymentHref?: (paymentId: string) => string;
-  /** Receipt page for a paid invoice, once that route exists. */
+  /** Receipt page for the invoice, used only when a receipt exists. */
   receiptHref?: (invoiceId: string) => string;
   state: AdminDetailState<AdminInvoiceDetail>;
   subscriptionHref?: (subscriptionId: string) => string;
-  /** Printed marking for a document that is not a valid invoice. */
+  /** Printed marking for a sample document that is not a valid invoice. */
   watermark?: string;
 }>) {
   if (state.state !== "ready") {
@@ -81,12 +88,24 @@ export function InvoiceDetailScreen({
     );
   }
   const invoice = state.record;
-  const status = describeInvoiceStatus(invoice.status);
+  const status = describeInvoiceStatus(invoice.displayStatus);
+  const draft = isDraftInvoice(invoice);
+  const settlement = invoice.settlement;
+  const originating =
+    invoice.sourcePaymentTransactionId &&
+    invoice.sourcePaymentTransactionId !== settlement?.paymentTransactionId
+      ? invoice.sourcePaymentTransactionId
+      : null;
+  const collection = invoice.collection
+    ? describeCollection(invoice.collection)
+    : null;
+  const milestones = invoiceMilestones(invoice);
+  const missingSnapshots = !invoice.issuer || !invoice.recipient;
 
   return (
     <section
       className="grid gap-5 md:gap-6"
-      data-invoice-status={invoice.status}
+      data-invoice-status={invoice.displayStatus}
     >
       <div className="print:hidden">
         <AdminDetailHeader
@@ -111,15 +130,27 @@ export function InvoiceDetailScreen({
           meta={[invoice.customerName, invoice.planLabel]
             .filter(Boolean)
             .join(" · ")}
-          title={invoice.invoiceNumber}
+          title={invoiceTitle(invoice)}
         />
         <ScopedSampleDisclosure className="mt-4" />
+        {missingSnapshots ? (
+          <p
+            className="text-small text-fg-muted mt-4"
+            data-missing-snapshots=""
+          >
+            {draft
+              ? "This draft has no issuer or recipient snapshot yet; they are recorded when the invoice is issued."
+              : "The issuer or recipient snapshot was not returned for this invoice."}
+          </p>
+        ) : null}
       </div>
       <div className="flex flex-wrap items-start gap-5 md:gap-6">
         <div className="min-w-0 flex-[999_1_560px] print:basis-full">
           <BillingDocument
             brandName={brandName}
-            watermark={watermark}
+            watermark={
+              watermark ?? (draft ? DRAFT_DOCUMENT_WATERMARK : undefined)
+            }
             {...invoiceDocumentContent(invoice)}
           />
         </div>
@@ -145,45 +176,108 @@ export function InvoiceDetailScreen({
                       customerHref,
                     ),
                   },
+                  ...(invoice.sourceType
+                    ? [
+                        {
+                          label: "Source",
+                          value: invoiceSourceLabel(invoice.sourceType),
+                        },
+                      ]
+                    : []),
                   {
                     label: "Subscription",
-                    value: linked(
-                      invoice.planLabel,
-                      invoice.subscriptionId,
-                      subscriptionHref,
+                    value: invoice.subscriptionId ? (
+                      linked(
+                        invoice.planLabel ?? (
+                          <AdminReference value={invoice.subscriptionId} />
+                        ),
+                        invoice.subscriptionId,
+                        subscriptionHref,
+                      )
+                    ) : (
+                      <NotAvailable label="No subscription" />
                     ),
                   },
                   {
                     label: "Payment",
-                    value: invoice.payment?.reference ? (
+                    value: settlement ? (
                       linked(
                         <span className="font-mono text-[13px]">
-                          {invoice.payment.reference}
+                          {settlement.merchantReference}
                         </span>,
-                        invoice.payment.paymentId,
+                        settlement.paymentTransactionId,
                         paymentHref,
                       )
                     ) : (
-                      <NotAvailable label="No payment" />
+                      <NotAvailable label="No verified payment" />
                     ),
                   },
+                  ...(originating
+                    ? [
+                        {
+                          label: "Originating payment",
+                          value: linked(
+                            <AdminReference value={originating} />,
+                            originating,
+                            paymentHref,
+                          ),
+                        },
+                      ]
+                    : []),
+                  ...(collection
+                    ? [
+                        {
+                          label: "Collection",
+                          value: (
+                            <span className="grid gap-0.5" data-collection="">
+                              <span>{collection.label}</span>
+                              {collection.details.map((detail) => (
+                                <span
+                                  className="text-caption text-fg-muted"
+                                  key={detail}
+                                >
+                                  {detail}
+                                </span>
+                              ))}
+                            </span>
+                          ),
+                        },
+                      ]
+                    : []),
                   {
                     label: "Receipt",
-                    value: invoice.receiptNumber ? (
+                    value: invoice.receipt ? (
                       linked(
                         <span className="font-mono text-[13px]">
-                          {invoice.receiptNumber}
+                          {invoice.receipt.number}
                         </span>,
                         invoice.id,
                         receiptHref,
                       )
                     ) : (
-                      <NotAvailable label="No receipt" />
+                      <NotAvailable
+                        label={
+                          invoice.displayStatus === "Paid"
+                            ? "Receipt not issued yet"
+                            : "No receipt"
+                        }
+                      />
                     ),
                   },
                 ]}
               />
               <div className="grid gap-2">
+                {draft ? (
+                  <Button
+                    aria-describedby="invoice-actions-hint"
+                    disabled
+                    fullWidth
+                    type="button"
+                    variant="secondary"
+                  >
+                    Issue invoice
+                  </Button>
+                ) : null}
                 <Button
                   aria-describedby="invoice-actions-hint"
                   disabled
@@ -205,27 +299,36 @@ export function InvoiceDetailScreen({
                   Download PDF
                 </Button>
                 <UnavailableActionHint id="invoice-actions-hint">
-                  Resending and PDF download are not available yet.
+                  {draft
+                    ? "Manual issuance, resending and PDF download are not available yet."
+                    : "Resending and PDF download are not available yet."}
                 </UnavailableActionHint>
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle as="h2">History</CardTitle>
+              <CardTitle as="h2">Document milestones</CardTitle>
             </CardHeader>
-            <CardContent>
-              {invoice.history ? (
-                <BillingTimeline
-                  events={invoice.history}
-                  formatAt={formatUtcDateTime}
-                  label="Invoice history"
-                />
-              ) : (
-                <p className="text-small text-fg-muted">
-                  History is not available for this invoice.
+            <CardContent className="grid gap-3">
+              <BillingTimeline
+                events={milestones}
+                formatAt={formatUtcDateTime}
+                label="Invoice milestones"
+              />
+              {invoice.lastStatusTransitionAtUtc ? (
+                <p className="text-caption text-fg-muted">
+                  Last status change{" "}
+                  <time dateTime={invoice.lastStatusTransitionAtUtc}>
+                    {formatUtcDateTime(invoice.lastStatusTransitionAtUtc) ??
+                      invoice.lastStatusTransitionAtUtc}
+                  </time>
                 </p>
-              )}
+              ) : null}
+              <p className="text-caption text-fg-muted">
+                From the dates this invoice records. A complete change history
+                is not available.
+              </p>
             </CardContent>
           </Card>
         </aside>

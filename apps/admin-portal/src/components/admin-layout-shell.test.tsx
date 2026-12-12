@@ -147,9 +147,15 @@ describe("AdminLayoutShell", () => {
     const hrefs = navHrefs(markup);
 
     expect(hrefs).toEqual(
-      expect.arrayContaining(["/", "/roles", "/invoices", "/providers"]),
+      expect.arrayContaining(["/", "/roles", "/providers"]),
     );
-    for (const restricted of ["/users", "/kyc", "/payments", "/audit"]) {
+    for (const restricted of [
+      "/users",
+      "/kyc",
+      "/payments",
+      "/invoices",
+      "/audit",
+    ]) {
       expect(hrefs).not.toContain(restricted);
     }
     expect(markup).toContain("Loading your navigation");
@@ -273,7 +279,7 @@ describe("AdminLayoutShell", () => {
 
   it("marks the parent item current on child routes", () => {
     for (const [pathname, parent] of [
-      ["/invoices/demo-invoice-0001/receipt", "/invoices"],
+      ["/invoices/01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f/receipt", "/invoices"],
       ["/subscriptions/allocate", "/subscriptions"],
       ["/roles/new", "/roles"],
       ["/analytics/payments", "/analytics/payments"],

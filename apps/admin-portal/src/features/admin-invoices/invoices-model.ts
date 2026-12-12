@@ -1,88 +1,117 @@
 import type { AdminMetric } from "@/components/admin-patterns";
-import type {
-  BillingDocumentParty,
-  BillingDocumentProps,
-} from "@template/dashboard-ui/documents";
-import { formatMoney } from "@template/ui-core";
+import type { BillingDocumentProps } from "@template/dashboard-ui/documents";
 import {
   formatUtcDate,
   formatUtcDateRange,
+  formatUtcDateTime,
   humanizeStatus,
   type StatusPresentation,
 } from "../admin-billing-shared/billing-model";
 import type { BillingTimelineEvent } from "../admin-billing-shared/billing-sections";
+import {
+  breakdownTotals,
+  documentLineItems,
+  moneyFormatter,
+  partyBlock,
+  paymentMethodLabel,
+  type CurrencyPrecision,
+  type DocumentLine,
+  type DocumentParty,
+  type DocumentPayment,
+  type DocumentReference,
+  type DocumentSubscription,
+  type DocumentTax,
+  type Money,
+} from "./financial-document-parts";
 
 /*
- * Admin invoices presentation (ADM-INVOICES, ADM-INVOICE-DETAIL; Trello
- * FE-UI-018, design `5-invoices-and-receipts`).
+ * Admin invoice presentation (ADM-INVOICES, ADM-INVOICE-DETAIL; Trello
+ * FE-UI-018, live in CAF-FE-029). Mapped from the administrative invoice
+ * reads (`@template/api-client/admin-financial-documents`) in
+ * `admin-invoices-mappers.ts`.
  *
- * PREVIEW-ONLY: the backend has no invoice or receipt capability yet
- * (BE-DS-007, DR-160), so these local types describe what the reference
- * screens show, not a backend contract. Amounts are actual decimal currency
- * amounts (never minor units); statuses, totals and dates are shown as
- * given, never computed. A missing
- * value is `null` and renders "Not available" or is omitted.
+ * Statuses, totals, taxes and dates are shown exactly as persisted, never
+ * computed: amounts are actual decimal currency amounts (never minor
+ * units). Drafts have no number, issue date or party snapshots; a missing
+ * value is `null` and renders "Not available" or is omitted, never invented.
+ * Payment eligibility (`collection`) is independent of status and of the
+ * verified settlement.
  */
-
-type Money = number | string;
 
 export type AdminInvoiceRow = Readonly<{
   /** Invoice identifier; detail navigation uses this id only. */
   id: string;
-  invoiceNumber: string;
+  /** `null` for a draft. */
+  invoiceNumber: string | null;
   customerName: string | null;
   customerEmail: string | null;
+  /**
+   * The user to link the customer to. The invoice reads return no user id
+   * (billing account and tenant ids are not user ids), so live rows keep
+   * this `null` and the customer is shown unlinked.
+   */
   customerId: string | null;
-  /** Plan and interval as shown, for example "Standard · monthly". */
+  /** Plan and interval from the subscription reference, for example "Standard · monthly". */
   planLabel: string | null;
   total: Money;
   currencyCode: string;
-  /** Raw status. */
+  /** Currency directory precision, when known. */
+  decimalPlaces?: CurrencyPrecision;
+  /** Persisted lifecycle status (may itself be `Overdue`). */
   status: string;
-  issuedAtUtc: string;
+  /**
+   * The backend's read-time status the badge shows (it also reports an
+   * issued invoice past its due date as `Overdue`); never computed here.
+   */
+  displayStatus: string;
+  isOverdue: boolean;
+  sourceType: string | null;
+  issuedAtUtc: string | null;
   dueAtUtc: string | null;
+  receiptId: string | null;
   receiptNumber: string | null;
+  subscriptionId: string | null;
 }>;
 
-type Party = Readonly<{
-  name: string;
-  email: string | null;
-  addressLines: readonly string[];
+/** Server-decided payment eligibility and automatic collection state. */
+export type InvoiceCollection = Readonly<{
+  isPayable: boolean;
+  availability: string;
+  automaticCollection: Readonly<{
+    renewalStatus: string;
+    nextAttemptAtUtc: string | null;
+    collectionDeadlineUtc: string | null;
+  }> | null;
 }>;
 
 export type AdminInvoiceDetail = AdminInvoiceRow &
   Readonly<{
-    issuer: Party;
-    issuerLegalLines: readonly string[];
-    billedTo: Party;
-    periodStartUtc: string | null;
-    periodEndUtc: string | null;
-    lineItems: readonly Readonly<{
-      id: string;
-      description: string;
-      detail: string | null;
-      quantity: number | null;
-      unitAmount: Money | null;
-      amount: Money;
-    }>[];
-    subtotal: Money | null;
-    adjustments: readonly Readonly<{
-      id: string;
-      label: string;
-      amount: Money;
-    }>[];
-    amountPaid: Money | null;
-    amountDue: Money | null;
-    payment: Readonly<{
-      paidAtUtc: string;
-      method: string | null;
-      reference: string | null;
-      paymentId: string | null;
-    }> | null;
-    subscriptionId: string | null;
-    notes: readonly string[];
-    /** `null` when no history is kept. */
-    history: readonly BillingTimelineEvent[] | null;
+    description: string | null;
+    billingAccountDisplayName: string | null;
+    /** `null` for a draft without finalized snapshots. */
+    issuer: DocumentParty | null;
+    recipient: DocumentParty | null;
+    lines: readonly DocumentLine[];
+    taxBreakdown: readonly DocumentTax[];
+    subtotal: Money;
+    totalDiscount: Money;
+    taxAmount: Money;
+    amountPaid: Money;
+    amountDue: Money;
+    createdAtUtc: string | null;
+    paidAtUtc: string | null;
+    voidedAtUtc: string | null;
+    lastStatusTransitionAtUtc: string | null;
+    voidReason: string | null;
+    voidedBy: string | null;
+    documentVersion: number | null;
+    collection: InvoiceCollection | null;
+    /** The payment that originated the invoice, when recorded. */
+    sourcePaymentTransactionId: string | null;
+    /** The verified payment that settled the invoice. */
+    settlement: DocumentPayment | null;
+    receipt: DocumentReference | null;
+    subscription: DocumentSubscription | null;
   }>;
 
 /** Reference KPI tiles. */
@@ -93,52 +122,134 @@ export type AdminInvoiceSummary = Readonly<{
   overdue: AdminMetric;
 }>;
 
-/** Invoice status; unknown values are shown as returned. */
+/** Printed on a draft so it can never pass for an issued invoice. */
+export const DRAFT_DOCUMENT_WATERMARK = "DRAFT — NOT AN ISSUED INVOICE";
+
+export const isDraftInvoice = (
+  invoice: Pick<AdminInvoiceRow, "status" | "displayStatus">,
+) => invoice.displayStatus === "Draft" || invoice.status === "Draft";
+
+/** Header and accessible name; never a number invented for a draft. */
+export const invoiceTitle = (
+  invoice: Pick<AdminInvoiceRow, "invoiceNumber" | "status" | "displayStatus">,
+) =>
+  invoice.invoiceNumber ??
+  (isDraftInvoice(invoice) ? "Draft invoice" : "Invoice number not available");
+
+/**
+ * Display status badge in the backend's own terms (`Issued` is a lifecycle
+ * state, not a payment obligation, so it is never relabelled "Due"). The
+ * caller passes the backend `displayStatus`; overdue is never computed
+ * here. Unknown future values are shown in words with a neutral tone.
+ */
 export function describeInvoiceStatus(status: string): StatusPresentation {
   switch (status) {
     case "Paid":
       return { label: "Paid", tone: "success" };
-    case "Due":
-    case "Open":
-      return { label: "Due", tone: "warning" };
+    case "Issued":
+      return { label: "Issued", tone: "warning" };
     case "Overdue":
       return { label: "Overdue", tone: "danger" };
     case "Void":
       return { label: "Void", tone: "neutral" };
+    case "Draft":
+      return { label: "Draft", tone: "info" };
     default:
       return { label: humanizeStatus(status), tone: "neutral" };
   }
 }
 
-const quantityFormat = new Intl.NumberFormat("en-US");
+export const invoiceSourceLabels: Readonly<Record<string, string>> = {
+  ExternalBusinessOperation: "External business operation",
+  SubscriptionPurchase: "Subscription purchase",
+  SubscriptionRenewal: "Subscription renewal",
+};
 
-function party(label: string, source: Party): BillingDocumentParty {
+export const invoiceSourceLabel = (source: string | null) =>
+  source ? (invoiceSourceLabels[source] ?? humanizeStatus(source)) : null;
+
+/**
+ * Payment availability says how the invoice can be collected, never that
+ * it was: only `Paid` (with the verified settlement) means settled, and
+ * no label infers a successful collection from a mechanism or an attempt.
+ */
+const availabilityText: Readonly<Record<string, StatusPresentation>> = {
+  AutomaticCollection: {
+    label: "Automatic collection via saved payment method",
+    tone: "info",
+  },
+  CollectionEnded: { label: "Collection ended unpaid", tone: "danger" },
+  NotIssued: { label: "Not issued (draft)", tone: "neutral" },
+  NotSupported: {
+    label: "No supported payment path for this invoice",
+    tone: "neutral",
+  },
+  Paid: { label: "Settled by verified payment", tone: "success" },
+  PaymentInProgress: {
+    label: "Collection attempt in progress or being reconciled",
+    tone: "info",
+  },
+  PaymentMethodRequired: {
+    label: "Collection paused: no usable saved payment method",
+    tone: "warning",
+  },
+  SettlementPending: {
+    label: "Settlement pending",
+    tone: "info",
+  },
+  Void: { label: "Void: not payable", tone: "neutral" },
+};
+
+/** Collection messaging; an unknown availability is shown neutrally. */
+export function describeCollection(
+  collection: InvoiceCollection,
+): StatusPresentation & Readonly<{ details: readonly string[] }> {
+  const known = Object.hasOwn(availabilityText, collection.availability)
+    ? availabilityText[collection.availability]!
+    : {
+        label: `Collection status: ${humanizeStatus(collection.availability)}`,
+        tone: "neutral" as const,
+      };
+  const auto = collection.automaticCollection;
+  const next = formatUtcDateTime(auto?.nextAttemptAtUtc);
+  const deadline = formatUtcDateTime(auto?.collectionDeadlineUtc);
   return {
-    label,
-    lines: [...(source.email ? [source.email] : []), ...source.addressLines],
-    name: source.name,
+    ...known,
+    details: [
+      ...(auto
+        ? [`Renewal ${humanizeStatus(auto.renewalStatus).toLowerCase()}`]
+        : []),
+      ...(next ? [`Next attempt ${next}`] : []),
+      ...(deadline ? [`Collection deadline ${deadline}`] : []),
+    ],
   };
 }
 
 function notice(invoice: AdminInvoiceDetail): BillingDocumentProps["notice"] {
   const due = formatUtcDate(invoice.dueAtUtc);
-  switch (invoice.status) {
+  switch (invoice.displayStatus) {
+    case "Draft":
+      return {
+        content:
+          "Draft: not issued. It has no invoice number and is not a valid invoice.",
+        tone: "info",
+      };
     case "Paid": {
-      const payment = invoice.payment;
-      if (!payment) return undefined;
-      const paidOn = formatUtcDate(payment.paidAtUtc);
+      const settlement = invoice.settlement;
+      const paidOn = formatUtcDate(
+        invoice.paidAtUtc ?? settlement?.completedAtUtc,
+      );
       const line = [
         paidOn ? `Paid on ${paidOn}` : "Paid",
-        payment.method,
-        payment.reference ? `Ref ${payment.reference}` : null,
-        invoice.receiptNumber ? `Receipt ${invoice.receiptNumber}` : null,
+        settlement ? paymentMethodLabel(settlement) : null,
+        settlement ? `Ref ${settlement.merchantReference}` : null,
+        invoice.receipt ? `Receipt ${invoice.receipt.number}` : null,
       ]
         .filter(Boolean)
         .join(" · ");
       return { content: line, tone: "success" };
     }
-    case "Due":
-    case "Open":
+    case "Issued":
       return {
         content: due ? `Payment due by ${due}.` : "Payment due.",
         tone: "warning",
@@ -148,6 +259,18 @@ function notice(invoice: AdminInvoiceDetail): BillingDocumentProps["notice"] {
         content: due ? `Payment overdue since ${due}.` : "Payment overdue.",
         tone: "danger",
       };
+    case "Void": {
+      const voided = formatUtcDate(invoice.voidedAtUtc);
+      return {
+        content: [
+          voided ? `Voided on ${voided}.` : "Voided.",
+          invoice.voidReason ? `Reason: ${invoice.voidReason}` : null,
+        ]
+          .filter(Boolean)
+          .join(" "),
+        tone: "neutral",
+      };
+    }
     default:
       return undefined;
   }
@@ -157,13 +280,14 @@ function notice(invoice: AdminInvoiceDetail): BillingDocumentProps["notice"] {
 export function invoiceDocumentContent(
   invoice: AdminInvoiceDetail,
 ): Omit<BillingDocumentProps, "brandName"> {
-  const money = (amount: Money) => formatMoney(amount, invoice.currencyCode);
+  const money = moneyFormatter(invoice.currencyCode, invoice.decimalPlaces);
   const issued = formatUtcDate(invoice.issuedAtUtc);
   const due = formatUtcDate(invoice.dueAtUtc);
   const period = formatUtcDateRange(
-    invoice.periodStartUtc,
-    invoice.periodEndUtc,
+    invoice.subscription?.periodStartUtc,
+    invoice.subscription?.periodEndUtc,
   );
+  const draft = isDraftInvoice(invoice);
   return {
     facts: [
       ...(issued ? [{ label: "Issue date", value: issued }] : []),
@@ -171,113 +295,65 @@ export function invoiceDocumentContent(
       ...(period ? [{ label: "Billing period", value: period }] : []),
       { label: "Currency", value: invoice.currencyCode },
     ],
-    footerDetails: invoice.issuerLegalLines,
-    footerNotes: invoice.notes,
-    issuerName: invoice.issuer.name,
-    lineItems: invoice.lineItems.map((item) => ({
-      amount: money(item.amount),
-      description: item.description,
-      detail: item.detail ?? undefined,
-      id: item.id,
-      quantity:
-        item.quantity === null
-          ? undefined
-          : quantityFormat.format(item.quantity),
-      unitPrice: item.unitAmount === null ? undefined : money(item.unitAmount),
-    })),
-    lineItemsCaption: `Invoice ${invoice.invoiceNumber} line items`,
+    footerNotes: invoice.description ? [invoice.description] : [],
+    issuerName: invoice.issuer?.name,
+    lineItems: documentLineItems(invoice.lines, money),
+    lineItemsCaption: `${invoiceTitle(invoice)} line items`,
     notice: notice(invoice),
-    number: invoice.invoiceNumber,
+    number:
+      invoice.invoiceNumber ??
+      (draft ? "Not assigned (draft)" : "Not available"),
     numberLabel: "Invoice no.",
     parties: [
-      party("Billed to", invoice.billedTo),
-      party("From", invoice.issuer),
+      ...(invoice.recipient
+        ? [partyBlock("Billed to", invoice.recipient)]
+        : []),
+      ...(invoice.issuer ? [partyBlock("From", invoice.issuer)] : []),
     ],
-    status: describeInvoiceStatus(invoice.status),
-    title: "Invoice",
+    status: describeInvoiceStatus(invoice.displayStatus),
+    title: draft ? "Draft invoice" : "Invoice",
     totals: [
-      ...(invoice.subtotal === null
-        ? []
-        : [{ label: "Subtotal", value: money(invoice.subtotal) }]),
-      ...invoice.adjustments.map((adjustment) => ({
-        id: adjustment.id,
-        label: adjustment.label,
-        value: money(adjustment.amount),
-      })),
-      { emphasis: "total", label: "Total", value: money(invoice.total) },
-      ...(invoice.amountPaid === null
-        ? []
-        : [{ label: "Amount paid", value: money(invoice.amountPaid) }]),
-      ...(invoice.amountDue === null
-        ? []
-        : [
-            {
-              emphasis: "balance" as const,
-              label: "Amount due",
-              value: money(invoice.amountDue),
-            },
-          ]),
+      ...breakdownTotals(invoice, money),
+      { label: "Amount paid", value: money(invoice.amountPaid) },
+      {
+        emphasis: "balance" as const,
+        label: "Amount due",
+        value: money(invoice.amountDue),
+      },
     ],
   };
 }
 
 /**
- * Receipt sheet (reference `PrintReceipt`) for a paid invoice: amount paid,
- * when and how, and what it was for. Only called for an invoice that has a
- * receipt number and a recorded payment.
+ * Document milestones from the timestamps the invoice records. This is not
+ * a complete history: no actor or source is invented, and the last status
+ * transition is shown as-is without inferring earlier ones.
  */
-export function receiptDocumentContent(
+export function invoiceMilestones(
   invoice: AdminInvoiceDetail,
-): Omit<BillingDocumentProps, "brandName"> {
-  const money = (amount: Money) => formatMoney(amount, invoice.currencyCode);
-  const payment = invoice.payment;
-  const paidOn = formatUtcDate(payment?.paidAtUtc);
-  const paid = invoice.amountPaid ?? invoice.total;
-  return {
-    facts: [
-      ...(payment?.method
-        ? [{ label: "Payment method", value: payment.method }]
-        : []),
-      ...(payment?.reference
-        ? [{ label: "Payment reference", mono: true, value: payment.reference }]
-        : []),
-      { label: "Invoice", mono: true, value: invoice.invoiceNumber },
-      { label: "Currency", value: invoice.currencyCode },
-    ],
-    footerDetails: invoice.issuerLegalLines,
-    footerNotes: invoice.notes,
-    highlight: {
-      detail: paidOn ? `Paid on ${paidOn}` : undefined,
-      label: "Amount paid",
-      value: money(paid),
-    },
-    issuerName: invoice.issuer.name,
-    lineItems: invoice.lineItems.map((item) => ({
-      amount: money(item.amount),
-      description: item.description,
-      detail: item.detail ?? undefined,
-      id: item.id,
-    })),
-    lineItemsCaption:
-      `Receipt ${invoice.receiptNumber ?? ""} line items`.trim(),
-    number: invoice.receiptNumber ?? invoice.invoiceNumber,
-    numberLabel: "Receipt no.",
-    parties: [
-      party("Received from", invoice.billedTo),
-      party("Issued by", invoice.issuer),
-    ],
-    status: { label: "Paid", tone: "success" },
-    title: "Receipt",
-    totals: [
-      ...(invoice.subtotal === null
-        ? []
-        : [{ label: "Subtotal", value: money(invoice.subtotal) }]),
-      ...invoice.adjustments.map((adjustment) => ({
-        id: adjustment.id,
-        label: adjustment.label,
-        value: money(adjustment.amount),
-      })),
-      { emphasis: "total" as const, label: "Total paid", value: money(paid) },
-    ],
-  };
+): BillingTimelineEvent[] {
+  const events: (BillingTimelineEvent | null)[] = [
+    invoice.voidedAtUtc
+      ? {
+          atUtc: invoice.voidedAtUtc,
+          id: "voided",
+          label: invoice.voidReason
+            ? `Voided: ${invoice.voidReason}`
+            : "Voided",
+          source: invoice.voidedBy ?? undefined,
+        }
+      : null,
+    invoice.paidAtUtc
+      ? { atUtc: invoice.paidAtUtc, id: "paid", label: "Paid" }
+      : null,
+    invoice.issuedAtUtc
+      ? { atUtc: invoice.issuedAtUtc, id: "issued", label: "Issued" }
+      : null,
+    invoice.createdAtUtc
+      ? { atUtc: invoice.createdAtUtc, id: "created", label: "Created" }
+      : null,
+  ];
+  return events.filter(
+    (event): event is BillingTimelineEvent => event !== null,
+  );
 }
