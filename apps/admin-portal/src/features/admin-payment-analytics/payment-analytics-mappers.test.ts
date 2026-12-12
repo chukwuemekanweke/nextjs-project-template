@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import {
   mapCurrencyOptions,
   mapPaymentAnalyticsState,
-  roundMinorUnits,
   type AnalyticsRead,
   type PaymentAnalyticsReads,
 } from "./payment-analytics-mappers";
@@ -169,10 +168,10 @@ describe("payment analytics mapping", () => {
   it("never combines currencies and shows one reported currency", () => {
     const data = summary({
       currencies: [
-        currency(USD, "USD", { successfulVolume: 9_999, transactionCount: 2 }),
+        currency(USD, "USD", { successfulVolume: 99.99, transactionCount: 2 }),
         currency(NGN, "NGN", {
-          averageSuccessfulTransactionValue: "125050.5",
-          successfulVolume: 250_101,
+          averageSuccessfulTransactionValue: "1250.505",
+          successfulVolume: 2501.01,
           transactionCount: 5,
         }),
       ],
@@ -193,14 +192,19 @@ describe("payment analytics mapping", () => {
     expect(successful).toMatchObject({
       exactValue: expect.stringMatching(/^NGN\s2,501\.01$/),
     });
-    expect(JSON.stringify(successful)).not.toContain("2,600");
+    // Never summed with the USD row (which would read 2,601.00).
+    expect(JSON.stringify(successful)).not.toContain("2,601");
     expect(metric(state, "transactions")).toMatchObject({
       context: "All currencies",
       value: "7",
     });
     expect(metric(state, "success-rate")).toMatchObject({ value: "71.43%" });
-    // 125050.5 minor units is rounded half-up for display only.
-    expect(metric(state, "average")).toMatchObject({ context: "Rounded" });
+    // NGN 1,250.505 is an actual amount, rounded for display only.
+    expect(metric(state, "average")).toMatchObject({
+      context: "Rounded",
+      exactValue: expect.stringMatching(/^NGN\s1,250\.51$/),
+      value: "₦1,250.51",
+    });
   });
 
   it("uses the requested currency's rows for charts and breakdowns", () => {
@@ -215,7 +219,7 @@ describe("payment analytics mapping", () => {
       periodStart: "2026-10-26",
       processingCount: 0,
       successfulCount: 3,
-      successfulVolume: 300,
+      successfulVolume: 3,
       transactionCount: 3,
       underpaidCount: 0,
       unsuccessfulCount: 0,
@@ -360,10 +364,27 @@ describe("payment analytics mapping", () => {
     expect(mapCurrencyOptions(pending(), "")).toEqual({ state: "loading" });
   });
 
-  it("rounds fractional minor units half-up without floating point", () => {
-    expect(roundMinorUnits("125050.5")).toBe("125051");
-    expect(roundMinorUnits("125050.49")).toBe("125050");
-    expect(roundMinorUnits(90071992547409915.5)).not.toBeNull();
-    expect(roundMinorUnits("abc")).toBeNull();
+  it("formats actual amounts without rescaling and labels display rounding", () => {
+    const data = summary({
+      currencies: [
+        currency(NGN, "NGN", {
+          averageSuccessfulTransactionValue: "1500.50",
+          successfulVolume: "1500.50",
+          transactionCount: 1,
+        }),
+      ],
+      transactionCount: 1,
+    });
+    const state = mapPaymentAnalyticsState(
+      reads({ currencies: ready(data), summary: ready(data) }),
+      filters,
+      range,
+    );
+    expect(metric(state, "successful-volume")).toMatchObject({
+      exactValue: expect.stringMatching(/^NGN\s1,500\.50$/),
+      value: "₦1,500.50",
+    });
+    // Two decimals in a two-decimal currency: shown as is, not "Rounded".
+    expect(metric(state, "average")).not.toHaveProperty("context", "Rounded");
   });
 });

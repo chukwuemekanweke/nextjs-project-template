@@ -28,7 +28,7 @@ const customer: DocumentParty = {
 };
 
 const common = {
-  adjustments: [{ amount: 104_651, id: "tax-1", label: "VAT (7.5%)" }],
+  adjustments: [{ amount: 1046.51, id: "tax-1", label: "VAT (7.5%)" }],
   currencyCode: "NGN",
   issuer,
   issuerLegalLines: [
@@ -36,16 +36,16 @@ const common = {
     "Tax no. FIX-TAX-0001 · 1 Fixture Street, Fixture City",
   ],
   notes: ["FIXTURE: notes appear here exactly as supplied."],
-  subtotal: 1_395_349,
+  subtotal: 13953.49,
 } as const;
 
 const planLine = {
-  amount: 1_395_349,
+  amount: 13953.49,
   description: "Fixture Standard plan",
   detail: "Monthly · 14 Jan 2026 – 14 Feb 2026",
   id: "line-1",
   quantity: 1,
-  unitAmount: 1_395_349,
+  unitAmount: 13953.49,
 };
 
 export function fixtureInvoice(
@@ -53,7 +53,7 @@ export function fixtureInvoice(
 ): UserInvoice {
   return {
     ...common,
-    amountDue: 1_500_000,
+    amountDue: 15000,
     amountPaid: null,
     billedTo: customer,
     dueAtUtc: "2026-01-21T00:00:00Z",
@@ -65,7 +65,7 @@ export function fixtureInvoice(
     periodEndUtc: "2026-02-14T00:00:00Z",
     periodStartUtc: "2026-01-14T00:00:00Z",
     status: "Due",
-    total: 1_500_000,
+    total: 15000,
     ...overrides,
   };
 }
@@ -76,7 +76,7 @@ export const fixtureOverdueInvoice = fixtureInvoice({ status: "Overdue" });
 
 export const fixturePaidInvoice = fixtureInvoice({
   amountDue: 0,
-  amountPaid: 1_500_000,
+  amountPaid: 15000,
   payment: {
     method: "Fixture Provider · card",
     paidAtUtc: "2026-01-14T10:01:00Z",
@@ -90,12 +90,12 @@ export const fixturePaidInvoice = fixtureInvoice({
 /** Enough line items to span several printed pages. */
 export const fixtureLongInvoice = fixtureInvoice({
   lineItems: Array.from({ length: 40 }, (_, index) => ({
-    amount: 100_000,
+    amount: 1000,
     description: `Fixture line item ${index + 1}`,
     detail: "FIXTURE: a secondary description line",
     id: `line-${index + 1}`,
     quantity: 1,
-    unitAmount: 100_000,
+    unitAmount: 1000,
   })),
 });
 
@@ -104,7 +104,7 @@ export function fixtureReceipt(
 ): UserReceipt {
   return {
     ...common,
-    amountPaid: 1_500_000,
+    amountPaid: 15000,
     id: "rct-fixture-0331",
     invoice: { id: "inv-fixture-0142", invoiceNumber: "FIX-INV-0142" },
     kind: "subscription",
@@ -117,7 +117,7 @@ export function fixtureReceipt(
     paymentReference: "FIXPAY-8812",
     receiptNumber: "FIX-RCT-0331",
     status: "Paid",
-    totalPaid: 1_500_000,
+    totalPaid: 15000,
     walletReference: null,
     ...overrides,
   };
@@ -127,26 +127,26 @@ export const fixtureSubscriptionReceipt = fixtureReceipt();
 
 export const fixtureWalletReceipt = fixtureReceipt({
   adjustments: [{ amount: 0, id: "fee-1", label: "Fees" }],
-  amountPaid: 2_000_000,
+  amountPaid: 20000,
   id: "rct-fixture-0352",
   invoice: null,
   kind: "wallet",
   lineItems: [
     {
-      amount: 2_000_000,
+      amount: 20000,
       description: "Wallet top-up",
       detail: "NGN wallet · reference FIX-WTX-21F9",
       id: "line-1",
       quantity: 1,
-      unitAmount: 2_000_000,
+      unitAmount: 20000,
     },
   ],
   paidAtUtc: "2026-01-24T14:21:00Z",
   paymentMethod: "Fixture Provider · bank transfer",
   paymentReference: "FIXPAY-9921",
   receiptNumber: "FIX-RCT-0352",
-  subtotal: 2_000_000,
-  totalPaid: 2_000_000,
+  subtotal: 20000,
+  totalPaid: 20000,
   walletReference: "FIX-WTX-21F9",
 });
 

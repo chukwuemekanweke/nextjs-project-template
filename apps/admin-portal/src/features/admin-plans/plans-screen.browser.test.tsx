@@ -85,7 +85,8 @@ describe("plan editor lifecycle", () => {
           features: ["5 seats"],
           isActive: true,
           name: "Team",
-          prices: [{ billingInterval: "Monthly", price: 1_250_050 }],
+          // The typed amount, unscaled: 12,500.50 is sent as 12500.5.
+          prices: [{ billingInterval: "Monthly", price: 12_500.5 }],
         },
         type: "create",
       },

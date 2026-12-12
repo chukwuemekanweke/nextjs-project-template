@@ -1,62 +1,43 @@
-import { formatMinorUnits } from "@template/ui-core";
+import { formatMoney, normalizeMoneyAmount } from "@template/ui-core";
 import {
   compactMoneyMetric,
-  moneyMetric,
   type AdminMetric,
 } from "@/components/admin-patterns";
 
 /*
- * Display helpers for backend analytics amounts: decimal numbers of minor
- * currency units in one reported currency. Averages and normalized
- * recurring revenue (a yearly price / 12) can carry fractional minor units;
- * they are rounded half-up to a whole minor unit for display only. Amounts
- * are never converted or combined across currencies here. A known backend
- * `minorUnitExponent` (currency directory) sets the scale; `null` means it
- * is unknown and the raw minor units are shown rather than a guessed scale.
+ * Display helpers for backend analytics amounts: actual decimal currency
+ * amounts in one reported currency (NGN 1,500.50 is `1500.50`). Averages and
+ * normalized recurring revenue (a yearly price / 12) can carry more fraction
+ * digits than the currency shows; they are rounded for display only and the
+ * authoritative value is never rounded or rescaled. Amounts are never
+ * converted or combined across currencies here. A known backend
+ * `decimalPlaces` (currency directory) sets the display precision; `null`
+ * means it is unknown and the amount is shown with its own digits.
  */
 
-/** A wire decimal (minor units). */
-export type AnalyticsMinorAmount = number | string;
-
-/** Half-up rounding to a whole minor unit, as a decimal string; `null` when unparseable. */
-export function roundMinorUnits(value: AnalyticsMinorAmount): string | null {
-  const text = String(value).trim();
-  const match = /^(-?)(\d+)(?:\.(\d+))?$/.exec(text);
-  if (!match) return null;
-  const [, sign, whole, fraction = ""] = match;
-  const roundUp = fraction.length > 0 && Number(fraction[0]) >= 5;
-  const integer = roundUp ? (BigInt(whole!) + 1n).toString() : whole!;
-  return integer === "0" ? "0" : `${sign}${integer}`;
-}
+/** A wire decimal (an actual currency amount). */
+export type AnalyticsAmount = number | string;
 
 /**
- * A money KPI from a decimal minor-unit amount: compact for safe integers
- * (exact amount kept for assistive technology), otherwise exact.
+ * A money KPI from an analytics amount: compact, with the exact amount kept
+ * for assistive technology; unavailable when the value is not a decimal.
  */
-export function minorAmountMetric(
-  value: AnalyticsMinorAmount,
+export function analyticsAmountMetric(
+  value: AnalyticsAmount,
   currencyCode: string,
-  minorUnitExponent?: number | null,
+  decimalPlaces?: number | null,
 ): AdminMetric {
-  const rounded = roundMinorUnits(value);
-  if (rounded === null) {
+  if (normalizeMoneyAmount(value) === undefined) {
     return { reason: "Not reported.", state: "unavailable" };
   }
-  const amount = Number(rounded);
-  return Number.isSafeInteger(amount)
-    ? compactMoneyMetric(amount, currencyCode, minorUnitExponent)
-    : moneyMetric(rounded, currencyCode, minorUnitExponent);
+  return compactMoneyMetric(value, currencyCode, decimalPlaces);
 }
 
-/** The exact display amount ("NGN 1,250.00") of a decimal minor-unit value. */
-export function formatMinorAmount(
-  value: AnalyticsMinorAmount,
+/** The exact display amount ("NGN 1,250.00") of an analytics amount. */
+export function formatAnalyticsAmount(
+  value: AnalyticsAmount,
   currencyCode: string,
-  minorUnitExponent?: number | null,
+  decimalPlaces?: number | null,
 ): string {
-  return formatMinorUnits(
-    roundMinorUnits(value) ?? String(value),
-    currencyCode,
-    { minorUnitExponent },
-  );
+  return formatMoney(value, currencyCode, { decimalPlaces });
 }

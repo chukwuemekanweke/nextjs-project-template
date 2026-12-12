@@ -11,8 +11,8 @@ import type { BillingTimelineEvent } from "../admin-billing-shared/billing-secti
  * Admin subscriptions view model (ADM-SUBSCRIPTIONS,
  * ADM-SUBSCRIPTION-DETAIL), backed by `api/v1/admin/subscriptions`
  * (CAF-FE-015). Owner and tenant come only from the backend and are never
- * derived from each other. Money is whole minor units as returned and is
- * never summed or converted here; a figure the backend does not report is
+ * derived from each other. Money is actual decimal currency amounts as
+ * returned and is never summed or rescaled here; a figure the backend does not report is
  * `null` and renders "Not available", never zero.
  */
 
@@ -86,7 +86,7 @@ export type AdminSubscriptionSource =
 export type AdminSubscriptionDetail = AdminSubscriptionRow &
   Readonly<{
     billingInterval: string | null;
-    /** Recurring amount in minor units, as returned. */
+    /** Recurring actual amount, as returned. */
     planPrice: number | string | null;
     currencyCode: string | null;
     currentPeriodStartUtc: string | null;

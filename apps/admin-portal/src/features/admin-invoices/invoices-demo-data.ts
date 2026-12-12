@@ -35,6 +35,9 @@ export const SAMPLE_DOCUMENT_WATERMARK =
   "SAMPLE — NOT A VALID INVOICE OR RECEIPT";
 
 const VAT_RATE = 0.075;
+
+/** Sample amounts keep NGN's two decimal places. */
+const toCurrencyPrecision = (amount: number) => Number(amount.toFixed(2));
 const OVERDUE_AFTER_DAYS = 7;
 
 const issuer = {
@@ -104,7 +107,7 @@ function toRow(invoice: DemoInvoice): AdminInvoiceRow {
     planLabel: `${subscription.plan.name} · ${subscription.interval.toLowerCase()}`,
     receiptNumber: status === "Paid" ? `DEMO-RCT-${invoice.number}` : null,
     status,
-    total: payment.amountMinor,
+    total: payment.amount,
   };
 }
 
@@ -142,7 +145,7 @@ export function filterDemoInvoices(
 export function invoicesDemoSummary(): AdminInvoiceSummary {
   const recent = filterDemoInvoices({ range: "30d", status: "" });
   const total = (rows: readonly AdminInvoiceRow[]) =>
-    rows.reduce((sum, row) => sum + Number(row.total), 0);
+    toCurrencyPrecision(rows.reduce((sum, row) => sum + Number(row.total), 0));
   const unpaid = invoicesDemoRows.filter((row) => row.status !== "Paid");
   return {
     collected: compactMoneyMetric(
@@ -166,7 +169,7 @@ function toDetail(invoice: DemoInvoice): AdminInvoiceDetail {
   const { payment } = invoice;
   const subscription = findDemoSubscription(payment.subscriptionId)!;
   const provider = demoProviders.find((item) => item.id === payment.providerId);
-  const subtotal = Math.round(payment.amountMinor / (1 + VAT_RATE));
+  const subtotal = toCurrencyPrecision(payment.amount / (1 + VAT_RATE));
   const paid = row.status === "Paid";
   const periodEnd = addDays(
     payment.day,
@@ -178,13 +181,13 @@ function toDetail(invoice: DemoInvoice): AdminInvoiceDetail {
     ...row,
     adjustments: [
       {
-        amount: payment.amountMinor - subtotal,
+        amount: toCurrencyPrecision(payment.amount - subtotal),
         id: "vat",
         label: "VAT (7.5%, sample)",
       },
     ],
-    amountDue: paid ? 0 : payment.amountMinor,
-    amountPaid: paid ? payment.amountMinor : 0,
+    amountDue: paid ? 0 : payment.amount,
+    amountPaid: paid ? payment.amount : 0,
     billedTo: {
       addressLines: [demoTenantName(subscription.tenantId) ?? "Sample City"],
       email: billedTo.email,

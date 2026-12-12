@@ -4199,7 +4199,7 @@
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay actual decimal amounts of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:31@a4d3274"
@@ -4238,7 +4238,7 @@
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay actual decimal amounts of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:38@a4d3274"
@@ -4277,7 +4277,7 @@
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay actual decimal amounts of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:51@a4d3274"
@@ -4316,7 +4316,7 @@
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay actual decimal amounts of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:58@a4d3274"
@@ -4355,7 +4355,7 @@
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay in whole minor units of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
+          "uiBehavior": "Each report loads, fails and reports forbidden independently; amounts stay actual decimal amounts of one currency, never combined; a rate without data reads 'not available', not 0%; breakdown rows drill down to the equally filtered /payments list.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:65@a4d3274"
@@ -4758,7 +4758,7 @@
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CreateSubscriptionPlan)",
           "statusSemantics": "Declared: 201, 400, 401, 403, 409, 422.",
-          "uiBehavior": "RHF + Zod editor (useValidatedForm, parseMoneyInput whole minor units); currency chosen only from existing plans (no currency directory), so creation is disabled with a reason when no plan exists; step-up dialog with code and required reason; 409/422/400 mapped to fields; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
+          "uiBehavior": "RHF + Zod editor (useValidatedForm, parseMoneyInput actual decimal prices, currency-directory decimalPlaces); currency chosen only from existing plans (no currency directory), so creation is disabled with a reason when no plan exists; step-up dialog with code and required reason; 409/422/400 mapped to fields; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:44@a4d3274"
@@ -5990,7 +5990,7 @@
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "KPIs exactly as reported: active, past-due and cancel-at-period-end at period end; new, churned and renewal counts in the period; renewal success rate from the backend (number | null: null is 'not available', a real 0 is 0%). MRR/ARR are decimal minor units of one currency, never combined: several currencies without a selection show per-currency figures; a currency without revenue reads 'no recurring revenue', never zero.",
+          "uiBehavior": "KPIs exactly as reported: active, past-due and cancel-at-period-end at period end; new, churned and renewal counts in the period; renewal success rate from the backend (number | null: null is 'not available', a real 0 is 0%). MRR/ARR are actual decimal amounts of one currency, never combined: several currencies without a selection show per-currency figures; a currency without revenue reads 'no recurring revenue', never zero.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@2b917ff"
@@ -6183,7 +6183,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days, custom dates), interval, plan, owner type, tenant id and currency id; every report refetches with the same validated query. Tenant options come from GET /api/v1/admin/tenants (tenants.read, first 100) and currency options from GET /api/v1/reference-data/currencies (recognized currencies incl. deactivated, with minorUnitExponent used to scale amounts).",
+          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days, custom dates), interval, plan, owner type, tenant id and currency id; every report refetches with the same validated query. Tenant options come from GET /api/v1/admin/tenants (tenants.read, first 100) and currency options from GET /api/v1/reference-data/currencies (recognized currencies incl. deactivated, with decimalPlaces used as display precision, never a scale).",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [],
@@ -9594,7 +9594,7 @@
           "statusSemantics": "Declared: 200.",
           "uiBehavior": "Streamed behind PlanGridSkeleton; failure renders an unavailable state; backend-only card content.",
           "backendAuthoritativeFields": [
-            "prices[] per interval (minor units)",
+            "prices[] per interval (actual decimal amounts)",
             "currency",
             "features",
             "description"
@@ -9757,7 +9757,7 @@
             "status",
             "period dates",
             "cancelAtPeriodEnd",
-            "price/currency (minor units)"
+            "price/currency (actual decimal amounts)"
           ],
           "evidence": [
             "docs/architecture/11-subscriptions-and-billing.md",
@@ -10046,7 +10046,7 @@
             "invalidation": []
           },
           "dto": {
-            "summary": "GetBillingHistoryQueryParams {billingAccountOwnerType, Page?, PageSize? (1..100, default 20)}; rows: amount (minor units), period, status, provider, reference."
+            "summary": "GetBillingHistoryQueryParams {billingAccountOwnerType, Page?, PageSize? (1..100, default 20)}; rows: amount (actual decimal amount), period, status, provider, reference."
           },
           "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession)",
           "statusSemantics": "Declared: 200, 400.",
@@ -13313,7 +13313,7 @@
             ]
           },
           "dto": {
-            "summary": "InitiatePaymentMutationRequest {amount, currencyId, paymentIntent, paymentProviderId}; backend Amount is decimal (unit convention differs from subscription minor units — unverified), no idempotency key."
+            "summary": "InitiatePaymentMutationRequest {amount, currencyId, paymentIntent, paymentProviderId}; backend Amount is an actual decimal currency amount sent as an exact JSON number (backend PR #115), no idempotency key."
           },
           "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession)",
           "statusSemantics": "Declared: 200, 400, 401.",

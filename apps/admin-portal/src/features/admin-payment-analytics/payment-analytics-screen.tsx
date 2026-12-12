@@ -6,7 +6,7 @@ import {
   CardContent,
   DataTable,
   EmptyState,
-  formatMinorUnits,
+  formatMoney,
   type TableColumn,
 } from "@template/ui-core";
 import {
@@ -14,7 +14,7 @@ import {
   AdminListCard,
   AdminSectionBody,
   adminOptionsUnavailableText,
-  formatCompactMinorUnits,
+  formatCompactMoney,
   readyAdminOptions,
   type AdminChartSelection,
   type AdminOption,
@@ -131,7 +131,7 @@ function PaymentAnalyticsContent({
 
   // Figures are formatted in the currency they were reported in, never in
   // a newly selected filter value that has not loaded yet.
-  const formatAmount = (value: number) => formatMinorUnits(value, currency);
+  const formatAmount = (value: number) => formatMoney(value, currency);
   const requestedCurrencyCode =
     readyAdminOptions(currencyOptions).find(
       (option) => option.value === filters.currency,
@@ -161,7 +161,7 @@ function PaymentAnalyticsContent({
         ? `Amounts in ${currency} · All dates in UTC`
         : "All dates in UTC",
       formatAxisValue: currency
-        ? (value) => formatCompactMinorUnits(value, currency)
+        ? (value) => formatCompactMoney(value, currency)
         : undefined,
       formatValue: currency ? formatAmount : undefined,
       id: "volume",
@@ -405,11 +405,11 @@ function breakdownColumns(
       header: "Successful volume",
       align: "right",
       cell: (row) =>
-        row.amountMinor === null ? (
+        row.amount === null ? (
           "Not available"
         ) : (
           <span className="whitespace-nowrap">
-            {formatMinorUnits(row.amountMinor, row.currencyCode)}
+            {formatMoney(row.amount, row.currencyCode)}
           </span>
         ),
     },

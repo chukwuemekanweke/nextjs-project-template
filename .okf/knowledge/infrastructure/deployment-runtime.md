@@ -50,6 +50,13 @@ package managers, and runs as non-root `node` with read-only app files.
   API's reverse proxy can trust a stable range for forwarded browser IPs.
   Docker cannot change an existing network's IPAM: change it only under a new
   network name.
+- Breaking backend contract semantics deploy in lockstep. The decimal-money
+  change (backend PR #115, see `monetary-amounts`) needs: stop the old portals
+  and backend, run the backend migrator, start the new backend, then deploy
+  these portals; never run an old portal against the migrated backend or the
+  reverse. The tmpfs `.next/cache` (public plan prices, 60 s revalidate)
+  starts empty per container and no portal persists amounts in browser
+  storage, so no cache versioning is needed.
 
 `next.config.ts` lists workspace packages that Next must transpile. Update it
 when an app begins consuming another source-distributed package. Preserve

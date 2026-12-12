@@ -44,7 +44,7 @@ const plan: SubscriptionPlanResponse = {
   currencyId: "currency-1",
   id: PLAN_ID,
   name: "Pro Monthly",
-  price: 750000,
+  price: 7500,
 };
 
 const attempt = {
@@ -62,7 +62,7 @@ function status(
   overrides: Partial<GetSubscriptionPurchaseStatusQueryResponse> = {},
 ): GetSubscriptionPurchaseStatusQueryResponse {
   return {
-    amount: 750000,
+    amount: 7500,
     currencyCode: "NGN",
     currentPeriodEndUtc: null,
     fulfilledAtUtc: null,
@@ -81,6 +81,10 @@ function status(
     status: "PaymentPending",
     subscriptionId: "subscription-1",
     subscriptionStatus: "Pending",
+    invoiceId: null,
+    invoiceNumber: null,
+    receiptId: null,
+    receiptNumber: null,
     ...overrides,
   };
 }

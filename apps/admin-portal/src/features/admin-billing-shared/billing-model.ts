@@ -8,8 +8,9 @@ import type { BadgeTone } from "@template/ui-core";
  * feature owns its own record model.
  *
  * Each live adapter maps authoritative backend data without inventing
- * statuses, amounts, dates or outcomes. Amounts stay whole minor units and
- * are formatted only with `formatMinorUnits`; dates are shown in UTC.
+ * statuses, amounts, dates or outcomes. Amounts are actual decimal currency
+ * amounts as returned (never rescaled) and are formatted only with
+ * `formatMoney`; dates are shown in UTC.
  */
 
 /** Why a screen has no data in this build. */

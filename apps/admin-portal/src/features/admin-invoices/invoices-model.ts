@@ -3,7 +3,7 @@ import type {
   BillingDocumentParty,
   BillingDocumentProps,
 } from "@template/dashboard-ui/documents";
-import { formatMinorUnits } from "@template/ui-core";
+import { formatMoney } from "@template/ui-core";
 import {
   formatUtcDate,
   formatUtcDateRange,
@@ -18,8 +18,9 @@ import type { BillingTimelineEvent } from "../admin-billing-shared/billing-secti
  *
  * PREVIEW-ONLY: the backend has no invoice or receipt capability yet
  * (BE-DS-007, DR-160), so these local types describe what the reference
- * screens show, not a backend contract. Amounts are whole minor units;
- * statuses, totals and dates are shown as given, never computed. A missing
+ * screens show, not a backend contract. Amounts are actual decimal currency
+ * amounts (never minor units); statuses, totals and dates are shown as
+ * given, never computed. A missing
  * value is `null` and renders "Not available" or is omitted.
  */
 
@@ -156,8 +157,7 @@ function notice(invoice: AdminInvoiceDetail): BillingDocumentProps["notice"] {
 export function invoiceDocumentContent(
   invoice: AdminInvoiceDetail,
 ): Omit<BillingDocumentProps, "brandName"> {
-  const money = (amount: Money) =>
-    formatMinorUnits(amount, invoice.currencyCode);
+  const money = (amount: Money) => formatMoney(amount, invoice.currencyCode);
   const issued = formatUtcDate(invoice.issuedAtUtc);
   const due = formatUtcDate(invoice.dueAtUtc);
   const period = formatUtcDateRange(
@@ -229,8 +229,7 @@ export function invoiceDocumentContent(
 export function receiptDocumentContent(
   invoice: AdminInvoiceDetail,
 ): Omit<BillingDocumentProps, "brandName"> {
-  const money = (amount: Money) =>
-    formatMinorUnits(amount, invoice.currencyCode);
+  const money = (amount: Money) => formatMoney(amount, invoice.currencyCode);
   const payment = invoice.payment;
   const paidOn = formatUtcDate(payment?.paidAtUtc);
   const paid = invoice.amountPaid ?? invoice.total;

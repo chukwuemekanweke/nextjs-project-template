@@ -29,7 +29,7 @@ import {
   supportReference,
   type AdminForbiddenState,
 } from "@/components/admin-patterns";
-import { formatMinorAmount } from "../admin-analytics-shared/analytics-money";
+import { formatAnalyticsAmount } from "../admin-analytics-shared/analytics-money";
 import {
   formatUtcDate,
   formatUtcDateTime,
@@ -463,7 +463,7 @@ function DetailLink({
   );
 }
 
-/** Amounts in the record's own currency and minor-unit exponent. */
+/** Amounts in the record's own currency and display precision. */
 function amount(
   value: number | string | null,
   currencyId: string,
@@ -475,10 +475,10 @@ function amount(
   }
   return (
     <span className="whitespace-nowrap tabular-nums">
-      {formatMinorAmount(
+      {formatAnalyticsAmount(
         value,
         currencyCode,
-        currencies.get(currencyId)?.minorUnitExponent,
+        currencies.get(currencyId)?.decimalPlaces,
       )}
     </span>
   );

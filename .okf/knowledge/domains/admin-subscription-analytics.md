@@ -39,10 +39,10 @@ neither, ordered, at most 366 days), non-empty GUID `PlanId`/`TenantId`/
   ARR are backend values. Renewal rates are `number | null`: `null` (no
   terminal renewals) is "not available"; check `=== null`, never coerce it,
   and show a real 0 as 0%.
-- Revenue is decimal **minor** units per currency (yearly ÷ 12, fractional);
-  round to a whole minor unit for display only (`analytics-money.ts`) and
-  scale with the currency directory's `minorUnitExponent` (a `null` exponent
-  shows raw minor units with the code, never a guessed scale). Never
+- Revenue is an actual decimal amount per currency (yearly ÷ 12 can carry
+  extra fraction digits); round for display only (`analytics-money.ts`), with
+  the currency directory's `decimalPlaces` as display precision, never a
+  scale (`null` shows the amount's own digits). Never
   sum across currencies: no selection + several currencies means tiles ask
   for a currency and per-currency figures are listed; a missing currency
   row is "no recurring revenue", never zero. Placeholder (previous-filter)

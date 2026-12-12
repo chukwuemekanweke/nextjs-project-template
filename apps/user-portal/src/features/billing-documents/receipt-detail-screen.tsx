@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
   MailIcon,
-  formatMinorUnits,
+  formatMoney,
 } from "@template/ui-core";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -112,10 +112,7 @@ export function ReceiptDetailScreen({
                     label: "Amount paid",
                     value: (
                       <strong className="font-semibold">
-                        {formatMinorUnits(
-                          receipt.amountPaid,
-                          receipt.currencyCode,
-                        )}
+                        {formatMoney(receipt.amountPaid, receipt.currencyCode)}
                       </strong>
                     ),
                   },

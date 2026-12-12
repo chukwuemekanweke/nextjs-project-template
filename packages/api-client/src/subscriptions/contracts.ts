@@ -1,9 +1,13 @@
 /**
  * Wire contracts owned by the customer-facing subscriptions domain.
  *
- * Monetary values (`price`, `amount`) are authoritative whole minor currency
- * units exactly as returned by the backend. They are never converted here;
- * presentation code formats them.
+ * Monetary values (`price`, `amount`) are authoritative actual currency
+ * amounts (NGN 1,500.50 is `1500.50`) exactly as returned by the backend.
+ * They are never rescaled; presentation code formats them.
+ *
+ * Invoice and receipt references are `null` until the backend has issued
+ * the document. Issuance is asynchronous, so a succeeded payment without
+ * them is a normal temporary state, never a failure.
  *
  * Enumerated string fields are typed as `string` on responses because the
  * backend may add values. The exported literal lists describe the documented
@@ -66,7 +70,7 @@ export type SubscriptionOwnerQueryParams = {
 /** One offered billing interval of a plan and its authoritative price. */
 export type SubscriptionPlanPriceResponse = {
   billingInterval: string;
-  /** Whole minor currency units. */
+  /** Actual currency amount. */
   price: number | string;
 };
 
@@ -86,7 +90,7 @@ export type SubscriptionPlanResponse = {
   prices?: Array<SubscriptionPlanPriceResponse>;
   /** @deprecated Legacy single-interval field; use `prices`. */
   billingInterval?: string;
-  /** @deprecated Legacy single-interval field (minor units); use `prices`. */
+  /** @deprecated Legacy single-interval field; use `prices`. */
   price?: number | string;
   /** Card description; never affects price, interval, or entitlement. */
   description?: string | null;
@@ -149,7 +153,7 @@ export type GetSubscriptionPurchaseStatusPathParams = { purchaseId: string };
 export type GetSubscriptionPurchaseStatusQueryParams =
   SubscriptionOwnerQueryParams;
 export type GetSubscriptionPurchaseStatusQueryResponse = {
-  /** Whole minor currency units. */
+  /** Actual currency amount. */
   amount: number | string;
   currencyCode: string;
   currentPeriodEndUtc: string | null;
@@ -173,6 +177,12 @@ export type GetSubscriptionPurchaseStatusQueryResponse = {
   subscriptionId: string;
   /** Raw subscription status. */
   subscriptionStatus: string;
+  /** `null` until the invoice has been issued. */
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  /** `null` until the receipt has been issued. */
+  receiptId: string | null;
+  receiptNumber: string | null;
 };
 
 export type GetCurrentSubscriptionQueryParams = SubscriptionOwnerQueryParams;
@@ -196,7 +206,7 @@ export type GetCurrentSubscriptionQueryResponse = {
   planCode: string;
   planId: string;
   planName: string;
-  /** Whole minor currency units. */
+  /** Actual currency amount. */
   planPrice: number | string;
   /** Raw domain status. */
   status: string;
@@ -217,7 +227,7 @@ export type GetBillingHistoryQueryParams = SubscriptionOwnerQueryParams & {
   PageSize?: number;
 };
 export type BillingHistoryItemResponse = {
-  /** Whole minor currency units. */
+  /** Actual currency amount. */
   amount: number | string;
   billingPeriodEndUtc: string | null;
   billingPeriodStartUtc: string | null;
@@ -231,6 +241,12 @@ export type BillingHistoryItemResponse = {
   planCode: string;
   planName: string;
   subscriptionId: string;
+  /** `null` until the invoice has been issued. */
+  invoiceId: string | null;
+  invoiceNumber: string | null;
+  /** `null` until the receipt has been issued. */
+  receiptId: string | null;
+  receiptNumber: string | null;
 };
 export type GetBillingHistoryQueryResponse = {
   items: Array<BillingHistoryItemResponse>;

@@ -1,4 +1,8 @@
-import { formatMinorUnits } from "@template/ui-core";
+import {
+  formatMoney,
+  normalizeMoneyAmount,
+  type MoneyAmount,
+} from "@template/ui-core";
 
 /*
  * Typed state for one admin figure (KPI tile, summary row source). A value
@@ -47,17 +51,18 @@ export function countMetric(
 }
 
 /**
- * A money amount in minor units. Without a reported currency the amount
- * cannot be presented honestly, so the metric is unavailable.
- * `minorUnitExponent` is the backend's authoritative scale when known
- * (`null`: unknown, so the raw minor units are shown, never a guessed scale).
+ * An actual currency amount (NGN 1,500.50 is `1500.50`), formatted without
+ * rescaling. Without a reported currency the amount cannot be presented
+ * honestly, so the metric is unavailable. `decimalPlaces` is the backend's
+ * authoritative display precision when known (`null`: unknown, so the
+ * amount is shown with its own digits, never a guessed precision).
  */
 export function moneyMetric(
-  amountMinor: number | string | null | undefined,
+  amount: MoneyAmount | null | undefined,
   currencyCode: string | null | undefined,
-  minorUnitExponent?: number | null,
+  decimalPlaces?: number | null,
 ): AdminMetric {
-  if (amountMinor === null || amountMinor === undefined) {
+  if (amount === null || amount === undefined) {
     return { reason: "Not available yet.", state: "unavailable" };
   }
   if (!currencyCode?.trim()) {
@@ -65,8 +70,8 @@ export function moneyMetric(
   }
   return {
     state: "ready",
-    value: formatMinorUnits(amountMinor, currencyCode.trim().toUpperCase(), {
-      minorUnitExponent,
+    value: formatMoney(amount, currencyCode.trim().toUpperCase(), {
+      decimalPlaces,
     }),
   };
 }
@@ -74,36 +79,38 @@ export function moneyMetric(
 /**
  * A money KPI shown compactly ("₦6.2M", reference stat tiles) with the
  * exact amount kept as `exactValue`, so long amounts never wrap a tile.
+ * The compact form is display-only rounding of the actual amount.
  */
 export function compactMoneyMetric(
-  amountMinor: number | null | undefined,
+  amount: MoneyAmount | null | undefined,
   currencyCode: string | null | undefined,
-  minorUnitExponent?: number | null,
+  decimalPlaces?: number | null,
 ): AdminMetric {
-  const exact = moneyMetric(amountMinor, currencyCode, minorUnitExponent);
+  const exact = moneyMetric(amount, currencyCode, decimalPlaces);
+  const normalized =
+    amount === null || amount === undefined
+      ? undefined
+      : normalizeMoneyAmount(amount);
   if (
     exact.state !== "ready" ||
-    typeof amountMinor !== "number" ||
-    minorUnitExponent === null
+    normalized === undefined ||
+    decimalPlaces === null
   ) {
     return exact;
   }
   const currency = currencyCode!.trim().toUpperCase();
-  const major = amountMinor / 10 ** minorExponent(currency, minorUnitExponent);
-  // Below a million the symbol form is short enough to stay exact.
-  const value =
-    Math.abs(major) >= 1_000_000
-      ? formatCompactMinorUnits(amountMinor, currency)
-      : new Intl.NumberFormat("en-US", {
-          currency,
-          currencyDisplay: "narrowSymbol",
-          // Whole amounts drop ".00" (reference "₦15,000").
-          ...(Number.isInteger(major)
-            ? { maximumFractionDigits: 0, minimumFractionDigits: 0 }
-            : {}),
-          style: "currency",
-        }).format(major);
-  return { exactValue: exact.value, state: "ready", value };
+  const value = Number(normalized);
+  let display: string;
+  try {
+    // Below a million the symbol form is short enough to stay exact.
+    display =
+      Math.abs(value) >= 1_000_000
+        ? formatCompactMoney(value, currency)
+        : formatSymbolMoney(normalized, currency, decimalPlaces);
+  } catch {
+    return exact;
+  }
+  return { exactValue: exact.value, state: "ready", value: display };
 }
 
 /** Adds supporting context to a ready metric; other states pass through. */
@@ -114,41 +121,50 @@ export function withMetricContext(
   return metric.state === "ready" ? { ...metric, context } : metric;
 }
 
-function minorExponent(currency: string, known?: number | null): number {
-  if (typeof known === "number" && Number.isInteger(known) && known >= 0) {
-    return known;
-  }
-  return (
-    new Intl.NumberFormat("en-GB", {
-      currency,
-      style: "currency",
-    }).resolvedOptions().maximumFractionDigits ?? 2
-  );
+function formatSymbolMoney(
+  normalized: string,
+  currency: string,
+  decimalPlaces: number | undefined,
+): string {
+  const whole = !normalized.includes(".");
+  const format = new Intl.NumberFormat("en-US", {
+    currency,
+    currencyDisplay: "narrowSymbol",
+    // Whole amounts drop ".00" (reference "₦15,000").
+    ...(whole
+      ? { maximumFractionDigits: 0, minimumFractionDigits: 0 }
+      : decimalPlaces === undefined
+        ? {}
+        : {
+            maximumFractionDigits: decimalPlaces,
+            minimumFractionDigits: decimalPlaces,
+          }),
+    style: "currency",
+  }).format as unknown as (value: string) => string;
+  return format(normalized);
 }
 
 /**
- * Compact amount for chart axes ("₦790K", "₦1.2M") from minor units, using
- * the currency's own minor-unit exponent. Never combines currencies.
+ * Compact amount for chart axes and tiles ("₦790K", "₦1.2M") from an actual
+ * currency amount. Display rounding only; never combines currencies.
  */
-export function formatCompactMinorUnits(
-  amountMinor: number,
+export function formatCompactMoney(
+  amount: number,
   currencyCode: string,
-  minorUnitExponent?: number | null,
 ): string {
   const currency = currencyCode.trim().toUpperCase();
-  if (minorUnitExponent === null) {
-    // Unknown scale: the raw minor units, never a guessed conversion.
-    return `${new Intl.NumberFormat("en-US", { notation: "compact" }).format(amountMinor)} ${currency} (minor)`;
+  try {
+    // en-US compact suffixes ("K", "M") are stable across ICU builds.
+    return new Intl.NumberFormat("en-US", {
+      currency,
+      currencyDisplay: "narrowSymbol",
+      maximumFractionDigits: 1,
+      // Explicit: older ICU keeps the currency's two-digit minimum ("790.0K").
+      minimumFractionDigits: 0,
+      notation: "compact",
+      style: "currency",
+    }).format(amount);
+  } catch {
+    return `${new Intl.NumberFormat("en-US", { notation: "compact" }).format(amount)} ${currency}`;
   }
-  const exponent = minorExponent(currency, minorUnitExponent);
-  // en-US compact suffixes ("K", "M") are stable across ICU builds.
-  return new Intl.NumberFormat("en-US", {
-    currency,
-    currencyDisplay: "narrowSymbol",
-    maximumFractionDigits: 1,
-    // Explicit: older ICU keeps the currency's two-digit minimum ("790.0K").
-    minimumFractionDigits: 0,
-    notation: "compact",
-    style: "currency",
-  }).format(amountMinor / 10 ** exponent);
 }

@@ -18,20 +18,20 @@ const currencies = [
     currencyCode: "NGN",
     currencyId: "8b8f2f8e-3d63-4a0e-9c41-1d0a2f1b9a10",
     isActive: true,
-    minorUnitExponent: 2,
+    decimalPlaces: 2,
     name: "Naira",
   },
   {
     currencyCode: "XYZ",
     currencyId: "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
     isActive: false,
-    minorUnitExponent: null,
+    decimalPlaces: null,
     name: "Example",
   },
 ];
 
 describe("reference data operations", () => {
-  it("lists recognized currencies with their minor-unit exponents", async () => {
+  it("lists recognized currencies with their decimal places", async () => {
     expect(referenceDataOperations.getCurrencies).toEqual({
       method: "GET",
       path: "/api/v1/reference-data/currencies",

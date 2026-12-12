@@ -40,7 +40,7 @@ function purchaseStatus(
   overrides: Partial<GetSubscriptionPurchaseStatusQueryResponse>,
 ): GetSubscriptionPurchaseStatusQueryResponse {
   return {
-    amount: 750000,
+    amount: 7500,
     currencyCode: "NGN",
     currentPeriodEndUtc: null,
     fulfilledAtUtc: null,
@@ -59,6 +59,10 @@ function purchaseStatus(
     status: "SubscriptionActive",
     subscriptionId: "subscription-1",
     subscriptionStatus: "Active",
+    invoiceId: null,
+    invoiceNumber: null,
+    receiptId: null,
+    receiptNumber: null,
     ...overrides,
   };
 }

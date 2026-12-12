@@ -28,7 +28,8 @@ export type DemoBillingPayment = Readonly<{
   day: string;
   kind: "Purchase" | "Renewal";
   status: "Succeeded" | "Failed";
-  amountMinor: number;
+  /** Actual amount of `currencyCode`. */
+  amount: number;
   currencyCode: string;
   providerId: string;
   reference: string;
@@ -126,8 +127,7 @@ function buildSubscription(index: number): DemoSubscription {
     for (let sequence = 1; sequence <= periods; sequence += 1) {
       const last = sequence === periods;
       payments.push({
-        amountMinor:
-          interval === "Yearly" ? plan.yearlyPrice : plan.monthlyPrice,
+        amount: interval === "Yearly" ? plan.yearlyPrice : plan.monthlyPrice,
         currencyCode: DEMO_CURRENCY,
         day: demoDay(firstOffset - length * (sequence - 1)),
         id: `demo-payment-${number}-${String(sequence).padStart(2, "0")}`,

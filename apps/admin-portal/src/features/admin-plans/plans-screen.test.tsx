@@ -34,12 +34,12 @@ const render = (node: ReactNode) => renderToStaticMarkup(node);
 const noop = () => undefined;
 const save = () => Promise.resolve();
 const NGN = "11111111-1111-4111-8111-111111111111";
-const JPY = "22222222-2222-4222-8222-222222222222";
+const XOF = "22222222-2222-4222-8222-222222222222";
 const currencies = {
   options: [{ label: "NGN", value: NGN }],
   state: "ready",
 } as const;
-const codes: Record<string, string> = { [JPY]: "JPY", [NGN]: "NGN" };
+const codes: Record<string, string> = { [XOF]: "XOF", [NGN]: "NGN" };
 const createContext: PlanFormContext = {
   currencyCodeFor: (id) => codes[id],
   mode: "create",
@@ -69,7 +69,7 @@ const issues = (context: PlanFormContext, input: PlanFormValues) => {
 };
 
 describe("plan form", () => {
-  it("builds an exact minor-unit create request from valid values", () => {
+  it("builds an exact actual-amount create request from valid values", () => {
     expect(issues(createContext, values())).toEqual({});
     expect(planIntentFromValues(values(), createContext)).toEqual({
       request: {
@@ -78,7 +78,8 @@ describe("plan form", () => {
         features: ["Unlimited projects"],
         isActive: true,
         name: "Pro",
-        prices: [{ billingInterval: "Monthly", price: 1_500_050 }],
+        // "15,000.50" is sent as 15000.5: never multiplied into minor units.
+        prices: [{ billingInterval: "Monthly", price: 15_000.5 }],
       },
       type: "create",
     });
@@ -91,13 +92,75 @@ describe("plan form", () => {
         ?.request.prices,
     ).toEqual([{ billingInterval: "Monthly", price: 0 }]);
     expect(
-      issues(createContext, values({ currencyId: JPY, monthlyPrice: "10.5" })),
+      issues(createContext, values({ currencyId: XOF, monthlyPrice: "10.5" })),
     ).toEqual({ monthlyPrice: "Enter a whole amount." });
     expect(
       issues(createContext, values({ monthlyPrice: "1.005" })),
     ).toMatchObject({
       monthlyPrice: "Enter an amount with up to 2 decimal places.",
     });
+  });
+
+  it("uses the directory's authoritative decimal places for prices", () => {
+    const withPlaces = (
+      places: number | null | undefined,
+    ): PlanFormContext => ({
+      ...createContext,
+      decimalPlacesFor: () => places,
+    });
+    expect(issues(withPlaces(2), values({ monthlyPrice: "1500.50" }))).toEqual(
+      {},
+    );
+    expect(
+      planIntentFromValues(values({ monthlyPrice: "1500.50" }), withPlaces(2))
+        ?.request.prices,
+    ).toEqual([{ billingInterval: "Monthly", price: 1500.5 }]);
+    expect(issues(withPlaces(0), values({ monthlyPrice: "1500.50" }))).toEqual({
+      monthlyPrice: "Enter a whole amount.",
+    });
+    // Unknown backend precision is never assumed to be two places.
+    expect(issues(withPlaces(null), values({ monthlyPrice: "1500" }))).toEqual({
+      monthlyPrice:
+        "This currency's precision is unknown, so prices can't be entered.",
+    });
+    expect(
+      planIntentFromValues(values({ monthlyPrice: "1500" }), withPlaces(null)),
+    ).toBeNull();
+    // Too many significant digits to send as an exact JSON number.
+    expect(
+      issues(withPlaces(2), values({ monthlyPrice: "90071992547409.93" })),
+    ).toEqual({ monthlyPrice: "That amount is too large." });
+  });
+
+  it("edits a decimal price without rescaling it", () => {
+    const plan = fixturePlan(1, {
+      prices: [
+        { billingInterval: "Monthly", price: 1500.5 },
+        { billingInterval: "Yearly", price: "15000.500000000" },
+      ],
+    });
+    const context: PlanFormContext = {
+      currencyCodeFor: () => "NGN",
+      decimalPlacesFor: () => 2,
+      mode: "edit",
+      requiredIntervals: ["Monthly", "Yearly"],
+    };
+    const defaults = planFormDefaults(plan, "", 2);
+    expect(defaults).toMatchObject({
+      monthlyPrice: "1500.50",
+      yearlyPrice: "15000.50",
+    });
+    // Saving unchanged values sends the same actual amounts back.
+    expect(
+      planIntentFromValues(defaults, { ...context, planId: plan.id })?.request
+        .prices,
+    ).toEqual([
+      { billingInterval: "Monthly", price: 1500.5 },
+      { billingInterval: "Yearly", price: 15000.5 },
+    ]);
+    expect(
+      planPriceLines(plan).map((line) => line.replace(/\s/g, " ")),
+    ).toEqual(["NGN 1,500.50 / month", "NGN 15,000.50 / year"]);
   });
 
   it("validates the backend's code, name, price and feature rules", () => {
@@ -155,8 +218,8 @@ describe("plan form", () => {
       request: {
         name: plan.name,
         prices: [
-          { billingInterval: "Monthly", price: 1_000_000 },
-          { billingInterval: "Yearly", price: 10_000_000 },
+          { billingInterval: "Monthly", price: 10_000 },
+          { billingInterval: "Yearly", price: 100_000 },
         ],
       },
       type: "update",
@@ -196,7 +259,7 @@ describe("plan mapping", () => {
     id: "p1",
     isActive: false,
     name: "Pro",
-    prices: [{ billingInterval: "Monthly", price: "250000" }],
+    prices: [{ billingInterval: "Monthly", price: "2500" }],
   };
 
   it("never invents subscriber counts", () => {

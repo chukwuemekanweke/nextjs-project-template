@@ -58,7 +58,7 @@ export type DemoPlan = Readonly<{
   code: string;
   name: string;
   description: string;
-  /** Minor units of `DEMO_CURRENCY`. */
+  /** Actual amounts of `DEMO_CURRENCY`. */
   monthlyPrice: number;
   yearlyPrice: number;
   features: readonly string[];
@@ -75,9 +75,9 @@ export const demoPlans: readonly DemoPlan[] = [
     features: ["1 workspace", "Email support", "Standard reports"],
     id: "demo-plan-basic",
     isActive: true,
-    monthlyPrice: 500_000,
+    monthlyPrice: 5_000,
     name: "Basic",
-    yearlyPrice: 5_000_000,
+    yearlyPrice: 50_000,
   },
   {
     activeSubscribers: 498,
@@ -86,9 +86,9 @@ export const demoPlans: readonly DemoPlan[] = [
     features: ["5 workspaces", "Priority email support", "Advanced reports"],
     id: "demo-plan-standard",
     isActive: true,
-    monthlyPrice: 1_500_000,
+    monthlyPrice: 15_000,
     name: "Standard",
-    yearlyPrice: 15_000_000,
+    yearlyPrice: 150_000,
   },
   {
     activeSubscribers: 194,
@@ -102,9 +102,9 @@ export const demoPlans: readonly DemoPlan[] = [
     ],
     id: "demo-plan-premium",
     isActive: true,
-    monthlyPrice: 4_500_000,
+    monthlyPrice: 45_000,
     name: "Premium",
-    yearlyPrice: 45_000_000,
+    yearlyPrice: 450_000,
   },
   {
     activeSubscribers: 37,
@@ -113,9 +113,9 @@ export const demoPlans: readonly DemoPlan[] = [
     features: ["1 workspace"],
     id: "demo-plan-legacy-starter",
     isActive: false,
-    monthlyPrice: 300_000,
+    monthlyPrice: 3_000,
     name: "Legacy Starter",
-    yearlyPrice: 3_000_000,
+    yearlyPrice: 30_000,
   },
 ];
 

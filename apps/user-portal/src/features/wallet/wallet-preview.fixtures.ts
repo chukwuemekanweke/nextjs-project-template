@@ -25,7 +25,7 @@ export const fixtureTransactionsPage: GetWalletTransactionsQueryResponse = {
   nextCursor: "FIXTURE-CURSOR-2",
   transactions: [
     {
-      amount: 2_000_000,
+      amount: 20_000,
       currencyCode: FIXTURE_CURRENCY,
       timestamp: "2026-01-24T14:20:00Z",
       transactionCategory: "Wallet funding",
@@ -33,7 +33,7 @@ export const fixtureTransactionsPage: GetWalletTransactionsQueryResponse = {
       transactionType: "Credit",
     },
     {
-      amount: "500000",
+      amount: "5000.00",
       currencyCode: FIXTURE_CURRENCY,
       timestamp: "2026-01-12T09:03:00Z",
       transactionCategory: "Wallet funding",
@@ -49,7 +49,7 @@ function fixtureRow(
 ): WalletTransaction {
   const day = String(24 - index * 4).padStart(2, "0");
   return {
-    amount: (index + 1) * 500_000,
+    amount: (index + 1) * 5_000,
     currencyCode: FIXTURE_CURRENCY,
     id: `WTX-FIXTURE-${index}`,
     timestamp: `2026-01-${day}T10:00:00Z`,
@@ -80,20 +80,17 @@ export const fixturePreviewRows: readonly WalletTransaction[] = [
   fixtureRow(3, { status: "unknown" }),
 ];
 
-const readyFigure = (
-  amountMinorUnits: number,
-  detail?: string,
-): WalletFigure => ({
-  amount: { amountMinorUnits, currencyCode: FIXTURE_CURRENCY },
+const readyFigure = (amount: number, detail?: string): WalletFigure => ({
+  amount: { amount, currencyCode: FIXTURE_CURRENCY },
   detail,
   state: "ready",
 });
 
 /** Summary figures as the reference draws them (preview only). */
 export const fixturePreviewSummary: WalletSummary = {
-  available: readyFigure(4_250_000, "NGN wallet"),
-  fundedThisMonth: readyFigure(2_500_000, "2 successful top-ups"),
-  pending: readyFigure(500_000, "1 top-up awaiting confirmation"),
+  available: readyFigure(42_500, "NGN wallet"),
+  fundedThisMonth: readyFigure(25_000, "2 successful top-ups"),
+  pending: readyFigure(5_000, "1 top-up awaiting confirmation"),
 };
 
 /** What the backend can support today: every figure unavailable. */
@@ -105,9 +102,10 @@ export const unavailableSummary: WalletSummary = {
 
 export const fixtureTopUp: Extract<WalletTopUpConfig, { state: "ready" }> = {
   currencyCode: FIXTURE_CURRENCY,
-  maximumMinorUnits: 100_000_000,
-  minimumMinorUnits: 10_000,
-  presetsMinorUnits: [500_000, 1_000_000, 2_000_000, 5_000_000],
+  decimalPlaces: 2,
+  maximumAmount: 1_000_000,
+  minimumAmount: 100,
+  presets: [5_000, 10_000, 20_000, 50_000],
   providers: [
     {
       description: "card or transfer",

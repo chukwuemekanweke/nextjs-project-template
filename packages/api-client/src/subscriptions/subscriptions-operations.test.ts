@@ -48,7 +48,7 @@ const purchaseResponse = {
 };
 
 describe("subscription operations", () => {
-  it("lists public plans without converting minor-unit prices", async () => {
+  it("lists public plans without rescaling actual prices", async () => {
     const plans = [
       {
         code: "PRO",
@@ -57,8 +57,8 @@ describe("subscription operations", () => {
         id: PLAN_ID,
         name: "Pro",
         prices: [
-          { billingInterval: "Monthly", price: 750000 },
-          { billingInterval: "Yearly", price: 7500000 },
+          { billingInterval: "Monthly", price: 7500.5 },
+          { billingInterval: "Yearly", price: 75000 },
         ],
       },
     ];
@@ -183,7 +183,7 @@ describe("subscription operations", () => {
 
   it("reads purchase status scoped to the owner type", async () => {
     const status = {
-      amount: 750000,
+      amount: 7500.5,
       currencyCode: "NGN",
       currentPeriodEndUtc: null,
       fulfilledAtUtc: null,
@@ -202,6 +202,11 @@ describe("subscription operations", () => {
       status: "PaymentSucceededFulfillmentPending",
       subscriptionId: "subscription-1",
       subscriptionStatus: "Pending",
+      // Not yet issued: documents follow the payment asynchronously.
+      invoiceId: null,
+      invoiceNumber: null,
+      receiptId: null,
+      receiptNumber: null,
     };
     server.use(
       http.get(

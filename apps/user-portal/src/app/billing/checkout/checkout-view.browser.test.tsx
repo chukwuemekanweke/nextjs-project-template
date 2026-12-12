@@ -42,7 +42,7 @@ const plan: SubscriptionPlanResponse = {
   currencyId: "currency-1",
   id: PLAN_ID,
   name: "Pro Monthly",
-  price: 750000,
+  price: 7500,
 };
 const response: PurchaseSubscriptionMutationResponse = {
   expiresAtUtc: null,

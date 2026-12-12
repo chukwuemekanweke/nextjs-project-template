@@ -9,14 +9,22 @@ import {
   type SetAdminSubscriptionPlanActivationRequest,
   type UpdateAdminSubscriptionPlanRequest,
 } from "@template/api-client/admin-subscription-plans";
+import { normalizeMoneyAmount } from "@template/ui-core";
 import { isGuid } from "@/lib/admin-step-up";
+
+/** ISO 4217 defines no currency with more than four decimal places. */
+const MAX_PRICE_DECIMAL_PLACES = 4;
+/** Any decimal with up to 15 significant digits round-trips through a double. */
+const MAX_EXACT_SIGNIFICANT_DIGITS = 15;
 
 /*
  * Allowlisted request shapes for the plan BFF routes. Only documented fields
  * are forwarded and each is type-checked; the backend remains authoritative
- * for business validation (lengths, uniqueness, interval rules) and its
- * validation problems pass through. The parsed object is both the body sent
- * upstream and the body bound into the step-up proof, so they are identical.
+ * for business validation (lengths, uniqueness, interval rules, currency
+ * precision) and its validation problems pass through. Prices are actual
+ * decimal currency amounts (NGN 1,500.50 is `1500.50`), never minor units.
+ * The parsed object is both the body sent upstream and the body bound into
+ * the step-up proof, so they are identical.
  */
 
 export type Parsed<T> =
@@ -51,10 +59,7 @@ function readPrices(
       !adminPlanBillingIntervals.includes(
         billingInterval as AdminPlanBillingInterval,
       ) ||
-      typeof price !== "number" ||
-      // Whole minor units that survive JSON without precision loss.
-      !Number.isSafeInteger(price) ||
-      price < 0
+      !isSerializablePrice(price)
     ) {
       return null;
     }
@@ -64,6 +69,25 @@ function readPrices(
     });
   }
   return prices;
+}
+
+/**
+ * A finite, non-negative JSON number with at most 15 significant digits (so
+ * the decimal the browser typed survives a binary double exactly) and no
+ * more than the four decimal places ISO 4217 allows any currency. The plan currency's own `decimalPlaces` is checked
+ * by the backend, which rejects (never rounds) excess precision.
+ */
+function isSerializablePrice(price: unknown): price is number {
+  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
+    return false;
+  }
+  const decimal = normalizeMoneyAmount(price);
+  if (decimal === undefined) return false;
+  const significant = decimal.replace(".", "").replace(/^0+/, "");
+  return (
+    significant.length <= MAX_EXACT_SIGNIFICANT_DIGITS &&
+    (decimal.split(".")[1]?.length ?? 0) <= MAX_PRICE_DECIMAL_PLACES
+  );
 }
 
 function readFeatures(value: unknown): string[] | undefined | null {
@@ -82,7 +106,9 @@ function readPlanContent(body: Record<string, unknown>): Parsed<PlanContent> {
   if (typeof body.name !== "string") return fail("A plan name is required.");
   const prices = readPrices(body.prices);
   if (!prices)
-    return fail("Prices must be whole minor units for Monthly or Yearly.");
+    return fail(
+      "Prices must be non-negative currency amounts for Monthly or Yearly.",
+    );
   const description = optionalString(body.description);
   if (description === null) return fail("Invalid description.");
   const features = readFeatures(body.features);

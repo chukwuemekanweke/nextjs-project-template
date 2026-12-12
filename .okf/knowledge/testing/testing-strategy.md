@@ -47,7 +47,8 @@ durable boundaries and pure behavior rather than broad browser rendering:
   (`docs/design-system/final-visual-qa.md`: portal pages via `next start`,
   gated screens via the app preview harness, axe-core, overflow checks;
   evidence kept outside the repository).
-- `ui-core`: pure presentation helpers such as minor-unit money formatting;
+- `ui-core`: pure presentation helpers such as actual-amount money formatting
+  (`formatMoney`: no rescaling, zero-decimal currencies, null precision);
   `styles/theme.test.ts` parses `theme.css` to assert reference token values,
   dark overrides and WCAG contrast (text 4.5:1, controls/focus 3:1); theme
   controls render accessible, hydration-safe markup (`renderToStaticMarkup`

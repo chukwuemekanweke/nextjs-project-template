@@ -68,7 +68,7 @@ describe("admin payment analytics operations", () => {
 
     const result = await client().adminPaymentAnalytics.summary(filters);
     expect(result).toEqual(response);
-    // Fractional minor units and rates are passed through, not rounded.
+    // Fractional amounts and rates are passed through, not rounded.
     expect(result.currencies[0]?.averageSuccessfulTransactionValue).toBe(
       1250.5,
     );

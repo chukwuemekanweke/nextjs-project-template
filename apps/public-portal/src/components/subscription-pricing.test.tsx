@@ -32,8 +32,8 @@ const multiInterval: SubscriptionPlanResponse = {
   id: "019a0000-0000-7000-8000-000000000002",
   name: "Team",
   prices: [
-    { billingInterval: "Yearly", price: 9000000 },
-    { billingInterval: "Monthly", price: 900000 },
+    { billingInterval: "Yearly", price: 90000 },
+    { billingInterval: "Monthly", price: 9000 },
   ],
 };
 const plan: SubscriptionPlanResponse = {
@@ -43,7 +43,7 @@ const plan: SubscriptionPlanResponse = {
   currencyId: "currency-1",
   id: "019a0000-0000-7000-8000-000000000001",
   name: "Pro Monthly",
-  price: 750000,
+  price: 7500,
 };
 
 function render(plans: SubscriptionPlansResult) {
@@ -69,7 +69,7 @@ describe("subscription pricing helpers", () => {
     expect(billingCadence("Weekly")).toBe("weekly");
   });
 
-  it("formats authoritative minor units and keeps marketing copy separate", () => {
+  it("formats authoritative actual prices and keeps marketing copy separate", () => {
     const mapped = toPricePlan(plan, {
       marketing: { PRO_MONTHLY: { description: "For growing teams." } },
       userPortalUrl: USER_PORTAL,
@@ -93,8 +93,8 @@ describe("subscription pricing helpers", () => {
         id: plan.id,
         name: "Pro",
         prices: [
-          { billingInterval: "Yearly", price: 7500000 },
-          { billingInterval: "Monthly", price: 750000 },
+          { billingInterval: "Yearly", price: 75000 },
+          { billingInterval: "Monthly", price: 7500 },
         ],
       },
       {
@@ -199,6 +199,53 @@ describe("SubscriptionPricing", () => {
       `href="${USER_PORTAL}/billing/checkout?planId=${plan.id}&amp;billingInterval=Monthly"`,
     );
     expect(markup).toContain('aria-label="Subscribe: Pro Monthly"');
+  });
+
+  it("renders the backend seed catalogue as actual prices, never rescaled", () => {
+    // API fixture mirroring the backend seed (0002.subscription-plans);
+    // the page itself always reads live prices.
+    const seed = (
+      code: string,
+      name: string,
+      monthly: number | string,
+      yearly: number | string,
+      index: number,
+    ): SubscriptionPlanResponse => ({
+      code,
+      currencyCode: "NGN",
+      currencyId: "currency-1",
+      id: `019a0000-0000-7000-8000-00000000010${index}`,
+      name,
+      prices: [
+        { billingInterval: "Monthly", price: monthly },
+        { billingInterval: "Yearly", price: yearly },
+      ],
+    });
+    const plans = [
+      seed("BASIC", "Basic", 5000, 50000, 1),
+      seed("STANDARD", "Standard", "15000.00", 150000, 2),
+      seed("PREMIUM", "Premium", 40000, "400000.000000000", 3),
+    ];
+    const markup = render({ plans, status: "loaded" });
+    for (const price of ["NGN 5,000.00", "NGN 15,000.00", "NGN 40,000.00"]) {
+      expect(markup).toContain(price);
+    }
+    const yearly = plans.map((p) =>
+      toPricePlan(p, {
+        billingInterval: "Yearly",
+        userPortalUrl: USER_PORTAL,
+      })?.price.replace(/\s/g, " "),
+    );
+    expect(yearly).toEqual([
+      "NGN 50,000.00",
+      "NGN 150,000.00",
+      "NGN 400,000.00",
+    ]);
+    const decimal = toPricePlan(seed("DEC", "Decimal", 1500.5, 15005, 4), {
+      userPortalUrl: USER_PORTAL,
+    });
+    expect(decimal?.price.replace(/\s/g, " ")).toBe("NGN 1,500.50");
+    expect(markup).not.toContain("NGN 50.00");
   });
 
   it("hides the interval switch when only one interval is offered", () => {

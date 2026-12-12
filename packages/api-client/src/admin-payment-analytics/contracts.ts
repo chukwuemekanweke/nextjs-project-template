@@ -8,10 +8,11 @@ import type {
  * backend `AdminPaymentAnalyticsController`. `from`/`to` are inclusive
  * `DateOnly` UTC days ("2026-11-30"), never timestamps; omitted, they default
  * to the backend's last 30 days, and a range spans at most 366 days.
- * Every monetary figure is a decimal number of whole minor currency units
- * reported per currency; volumes in different currencies are never summed.
- * Rates are percentages (0-100, two decimals). Averages may carry
- * fractional minor units.
+ * Every monetary figure is an actual decimal currency amount (NGN 1,500.50
+ * is `1500.50`) reported per currency; volumes in different currencies are
+ * never summed. Rates are percentages (0-100, two decimals). Averages may
+ * carry more fraction digits than the currency shows; round only for
+ * display.
  */
 
 export const paymentAnalyticsIntervals = [
@@ -23,7 +24,7 @@ export const paymentAnalyticsIntervals = [
 export type PaymentAnalyticsInterval =
   (typeof paymentAnalyticsIntervals)[number];
 
-/** A decimal on the wire (minor units for money, percent for rates). */
+/** A decimal on the wire (actual currency amounts, percent for rates). */
 export type PaymentAnalyticsDecimal = number | string;
 
 export type PaymentAnalyticsQuery = {

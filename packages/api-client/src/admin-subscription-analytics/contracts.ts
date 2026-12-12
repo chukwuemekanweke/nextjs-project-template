@@ -7,12 +7,13 @@ import type { AdminBillingAccountOwnerType } from "../admin-subscriptions/contra
  * `DateOnly` UTC days ("2026-11-30"), never timestamps; omitted, they
  * default to the backend's last 30 days, and a range spans at most 366 days.
  *
- * Revenue (`mrr`, `arr`) is a decimal number of *minor* currency units per
- * currency (`SubscriptionRevenueMath`: yearly prices are divided by 12
- * without rounding, so values can carry fractional minor units). Currencies
- * are never converted or combined, and administrative (complimentary)
- * allocations are excluded by the backend. Convert minor units with the
- * currency directory's `minorUnitExponent` (never assume 2). Percentages
+ * Revenue (`mrr`, `arr`) is an actual decimal currency amount per currency
+ * (`SubscriptionRevenueMath`: yearly prices are divided by 12 without
+ * rounding, so values can carry more fraction digits than the currency
+ * shows; round only for display). Currencies are never converted or
+ * combined, and administrative (complimentary) allocations are excluded by
+ * the backend. The currency directory's `decimalPlaces` is display
+ * precision only, never a scale to apply. Percentages
  * are 0-100 with two decimals; renewal success rates are `null` when no
  * renewal reached a terminal outcome (a real 0 means all were exhausted).
  * Counts are `long`.
@@ -35,7 +36,7 @@ export const subscriptionAnalyticsOwnerTypes = [
 export type SubscriptionAnalyticsOwnerType =
   (typeof subscriptionAnalyticsOwnerTypes)[number];
 
-/** A decimal on the wire (minor units for money, percent for rates). */
+/** A decimal on the wire (actual currency amounts, percent for rates). */
 export type SubscriptionAnalyticsDecimal = number | string;
 
 export type SubscriptionAnalyticsQuery = {
@@ -53,7 +54,7 @@ export type SubscriptionAnalyticsTimelineQuery = SubscriptionAnalyticsQuery & {
   interval: SubscriptionAnalyticsInterval;
 };
 
-/** Recurring revenue in one currency (decimal minor units). */
+/** Recurring revenue in one currency (actual decimal amounts). */
 export type SubscriptionAnalyticsRevenue = {
   currencyId: string;
   currencyCode: string;
@@ -220,7 +221,7 @@ export type SubscriptionAnalyticsSubscription = {
   currencyId: string;
   currencyCode: string;
   /**
-   * Decimal minor units of the period that was effective at the end of the
+   * Actual price of the period that was effective at the end of the
    * range; `null` when none was. Nominal (not revenue) when `isComplimentary`.
    */
   recurringPrice: SubscriptionAnalyticsDecimal | null;
@@ -263,7 +264,7 @@ export type SubscriptionAnalyticsRenewalRecord = {
   planId: string;
   planCode: string;
   planName: string;
-  /** Decimal minor units in `currencyCode`. */
+  /** Actual amount in `currencyCode`. */
   expectedPrice: SubscriptionAnalyticsDecimal;
   currencyId: string;
   currencyCode: string;

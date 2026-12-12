@@ -39,7 +39,7 @@ const subscription = (
   planCode: "standard",
   planId: "p-1",
   planName: "Pro",
-  planPrice: 150000,
+  planPrice: 1500,
   status: "Active",
   ...overrides,
 });
@@ -221,7 +221,7 @@ describe("billingActivityRows", () => {
     id: string,
     overrides: Partial<BillingHistoryItemResponse> = {},
   ): BillingHistoryItemResponse => ({
-    amount: 1500000,
+    amount: 15000,
     billingPeriodEndUtc: null,
     billingPeriodStartUtc: null,
     createdAtUtc: "2026-11-10T00:00:00Z",
@@ -234,6 +234,10 @@ describe("billingActivityRows", () => {
     planCode: "standard",
     planName: "Standard",
     subscriptionId: "s-1",
+    invoiceId: null,
+    invoiceNumber: null,
+    receiptId: null,
+    receiptNumber: null,
     ...overrides,
   });
 

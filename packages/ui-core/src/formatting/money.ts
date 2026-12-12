@@ -1,114 +1,129 @@
 /**
- * Presentation-only formatting for authoritative amounts expressed in whole
- * minor currency units (for example kobo or cents). Conversion uses decimal
- * string arithmetic, never binary floating point, and the currency's own
- * minor-unit scale from `Intl` (JPY 0, NGN 2, KWD 3, ...).
+ * Presentation-only formatting for authoritative monetary amounts.
+ *
+ * Every first-party backend amount is an actual decimal currency amount
+ * (NGN 1,500.50 is `1500.50`, never `150050`), so amounts are formatted as
+ * given and never rescaled. Decimal strings are formatted exactly (no binary
+ * floating point); the currency's precision only decides how many fraction
+ * digits are shown.
  */
 
 const DEFAULT_LOCALE = "en-US";
-const INTEGER_PATTERN = /^-?\d+$/;
+const DECIMAL_PATTERN = /^(-?)(\d+)(?:\.(\d+))?$/;
+const MAX_FRACTION_DIGITS = 20;
+
+/** An actual currency amount as the backend serializes `decimal`. */
+export type MoneyAmount = number | string;
 
 export type MoneyFormatOptions = Readonly<{
   locale?: string;
   /**
-   * The backend's authoritative minor-unit exponent for the currency (for
-   * example from the currency directory). Omitted, `Intl`'s scale is used;
-   * `null` means the exponent is unknown, so the raw minor-unit amount is
-   * shown with its code instead of guessing a scale.
+   * The backend's authoritative decimal places for the currency (currency
+   * directory `decimalPlaces`). Omitted, `Intl`'s precision for the currency
+   * is used. `null` means the precision is unknown, so the amount is shown
+   * with exactly the fraction digits it carries instead of a guessed
+   * precision.
    */
-  minorUnitExponent?: number | null;
+  decimalPlaces?: number | null;
 }>;
 
-function currencyFormatter(
-  currencyCode: string,
-  locale: string,
-  digits?: number,
-) {
-  return new Intl.NumberFormat(locale, {
-    currency: currencyCode,
-    style: "currency",
-    ...(digits === undefined
-      ? {}
-      : { maximumFractionDigits: digits, minimumFractionDigits: digits }),
-  });
-}
-
-function validExponent(value: number | null | undefined) {
+function validDecimalPlaces(value: number | null | undefined) {
   return typeof value === "number" &&
     Number.isInteger(value) &&
     value >= 0 &&
-    value <= 20
+    value <= MAX_FRACTION_DIGITS
     ? value
     : undefined;
 }
 
-/** The number of minor-unit digits `Intl` uses for a currency, if known. */
-export function currencyMinorUnitDigits(
+/**
+ * The canonical decimal string of an amount ("1500.50" → "1500.5",
+ * 1500.5 → "1500.5", "-0.0" → "0"), or `undefined` when the value is not a
+ * plain finite decimal. Numbers in exponent notation are rejected rather
+ * than expanded.
+ */
+export function normalizeMoneyAmount(value: MoneyAmount): string | undefined {
+  if (typeof value === "number" && !Number.isFinite(value)) {
+    return undefined;
+  }
+  const text = (typeof value === "number" ? String(value) : value).trim();
+  const match = DECIMAL_PATTERN.exec(text);
+  if (!match) {
+    return undefined;
+  }
+  const [, sign, rawWhole = "0", rawFraction = ""] = match;
+  const whole = rawWhole.replace(/^0+(?=\d)/, "");
+  const fraction = rawFraction.replace(/0+$/, "");
+  const zero = whole === "0" && fraction === "";
+  return `${zero ? "" : sign}${whole}${fraction ? `.${fraction}` : ""}`;
+}
+
+/** The number of fraction digits a canonical amount carries. */
+function fractionDigitsOf(normalized: string): number {
+  const point = normalized.indexOf(".");
+  return point < 0 ? 0 : normalized.length - point - 1;
+}
+
+/**
+ * The number of decimal places `Intl` uses to present a currency (NGN 2,
+ * XOF 0, KWD 3), if the code is a currency `Intl` accepts.
+ */
+export function currencyDisplayDecimalPlaces(
   currencyCode: string,
   locale: string = DEFAULT_LOCALE,
 ): number | undefined {
   try {
-    return currencyFormatter(currencyCode, locale).resolvedOptions()
-      .maximumFractionDigits;
+    return new Intl.NumberFormat(locale, {
+      currency: currencyCode,
+      style: "currency",
+    }).resolvedOptions().maximumFractionDigits;
   } catch {
     return undefined;
   }
-}
-
-/** Converts an integer minor-unit amount to an exact decimal string. */
-export function minorUnitsToDecimalString(
-  minorUnits: number | string | bigint,
-  digits: number,
-): string | undefined {
-  const raw =
-    typeof minorUnits === "number"
-      ? Number.isSafeInteger(minorUnits)
-        ? minorUnits.toString()
-        : undefined
-      : minorUnits.toString().trim();
-  if (!raw || !INTEGER_PATTERN.test(raw)) {
-    return undefined;
-  }
-  const negative = raw.startsWith("-");
-  const digitsOnly = (negative ? raw.slice(1) : raw).replace(/^0+(?=\d)/, "");
-  if (digits === 0) {
-    return `${negative ? "-" : ""}${digitsOnly}`;
-  }
-  const padded = digitsOnly.padStart(digits + 1, "0");
-  const whole = padded.slice(0, -digits);
-  const fraction = padded.slice(-digits);
-  return `${negative ? "-" : ""}${whole}.${fraction}`;
 }
 
 /**
- * Formats whole minor units for display. Returns a neutral representation
- * rather than throwing when the currency or amount cannot be interpreted.
+ * Formats an actual currency amount for display: `formatMoney(1500.5,
+ * "NGN")` is "NGN 1,500.50", `formatMoney("25.99", "USD")` is "$25.99" and
+ * `formatMoney(1500, "XOF")` is "F CFA 1,500". An amount with more fraction
+ * digits than the currency shows (a normalized analytics average) is
+ * rounded for display only. Returns a neutral "<amount> <code>"
+ * representation rather than throwing when the currency or amount cannot be
+ * interpreted.
  */
-export function formatMinorUnits(
-  minorUnits: number | string | bigint,
+export function formatMoney(
+  amount: MoneyAmount,
   currencyCode: string,
-  { locale = DEFAULT_LOCALE, minorUnitExponent }: MoneyFormatOptions = {},
+  { locale = DEFAULT_LOCALE, decimalPlaces }: MoneyFormatOptions = {},
 ): string {
-  const explicit = validExponent(minorUnitExponent);
-  const digits =
-    minorUnitExponent === undefined
-      ? currencyMinorUnitDigits(currencyCode, locale)
-      : explicit;
-  const decimal =
-    digits === undefined
-      ? undefined
-      : minorUnitsToDecimalString(minorUnits, digits);
-  if (digits === undefined || decimal === undefined) {
-    return `${String(minorUnits)} ${currencyCode} (minor units)`;
+  const fallback = `${String(amount).trim()} ${currencyCode}`;
+  const normalized = normalizeMoneyAmount(amount);
+  if (normalized === undefined) {
+    return fallback;
+  }
+  const known = validDecimalPlaces(decimalPlaces);
+  let digits: Intl.NumberFormatOptions;
+  if (decimalPlaces === null) {
+    // Unknown precision: show exactly the digits the amount carries.
+    const own = Math.min(fractionDigitsOf(normalized), MAX_FRACTION_DIGITS);
+    digits = { maximumFractionDigits: own, minimumFractionDigits: own };
+  } else if (known !== undefined) {
+    digits = { maximumFractionDigits: known, minimumFractionDigits: known };
+  } else {
+    digits = {};
   }
   let formatter: Intl.NumberFormat;
   try {
-    formatter = currencyFormatter(currencyCode, locale, explicit);
+    formatter = new Intl.NumberFormat(locale, {
+      currency: currencyCode,
+      style: "currency",
+      ...digits,
+    });
   } catch {
-    return `${String(minorUnits)} ${currencyCode} (minor units)`;
+    return fallback;
   }
   // Intl.NumberFormat formats decimal strings exactly (ES2023); the cast only
   // widens the ES2022 type declaration this workspace compiles against.
   const format = formatter.format as unknown as (value: string) => string;
-  return format(decimal);
+  return format(normalized);
 }

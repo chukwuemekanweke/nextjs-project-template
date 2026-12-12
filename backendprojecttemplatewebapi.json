@@ -856,8 +856,8 @@
           "required": true
         },
         "responses": {
-          "201": {
-            "description": "Created",
+          "200": {
+            "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
@@ -876,8 +876,8 @@
               }
             }
           },
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Created",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9753,8 +9753,6 @@
           "billingAccountOwnerType",
           "billingAccountDisplayName",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "subtotal",
           "totalDiscount",
           "taxAmount",
@@ -9825,17 +9823,6 @@
             "type": "string"
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "subtotal": {
@@ -10034,8 +10021,6 @@
           "customerName",
           "customerEmail",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "subtotal",
           "totalDiscount",
           "taxAmount",
@@ -10104,17 +10089,6 @@
             ]
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "subtotal": {
@@ -10934,8 +10908,6 @@
           "billingAccountOwnerType",
           "billingAccountDisplayName",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "amountReceived",
           "issuedAtUtc",
           "paidAtUtc",
@@ -10978,17 +10950,6 @@
             "type": "string"
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "amountReceived": {
@@ -11075,8 +11036,6 @@
           "customerName",
           "customerEmail",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "amountReceived",
           "issuedAtUtc",
           "paidAtUtc",
@@ -11121,17 +11080,6 @@
             ]
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "amountReceived": {
@@ -13042,7 +12990,7 @@
           "currencyId",
           "currencyCode",
           "name",
-          "minorUnitExponent",
+          "decimalPlaces",
           "isActive"
         ],
         "type": "object",
@@ -13057,7 +13005,7 @@
           "name": {
             "type": "string"
           },
-          "minorUnitExponent": {
+          "decimalPlaces": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "null",
@@ -13999,8 +13947,6 @@
           "sourceType",
           "billingAccountOwnerType",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "subtotal",
           "totalDiscount",
           "taxAmount",
@@ -14051,17 +13997,6 @@
             "type": "string"
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "subtotal": {
@@ -14335,8 +14270,6 @@
           "sourceType",
           "billingAccountOwnerType",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "subtotal",
           "totalDiscount",
           "taxAmount",
@@ -14382,17 +14315,6 @@
             "type": "string"
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "subtotal": {
@@ -14496,7 +14418,7 @@
           }
         }
       },
-      "JsonElement": { },
+      "JsonElement": {},
       "KycVerificationStatus": {
         "type": "integer"
       },
@@ -15770,8 +15692,6 @@
           "source",
           "billingAccountOwnerType",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "amountReceived",
           "issuedAtUtc",
           "paidAtUtc",
@@ -15802,17 +15722,6 @@
             "type": "string"
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "amountReceived": {
@@ -15887,8 +15796,6 @@
           "source",
           "billingAccountOwnerType",
           "currencyCode",
-          "currencyMinorUnitExponent",
-          "amountUnit",
           "amountReceived",
           "issuedAtUtc",
           "paidAtUtc",
@@ -15916,17 +15823,6 @@
             "type": "string"
           },
           "currencyCode": {
-            "type": "string"
-          },
-          "currencyMinorUnitExponent": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "uint8"
-          },
-          "amountUnit": {
             "type": "string"
           },
           "amountReceived": {

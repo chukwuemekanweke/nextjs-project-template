@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   AdminDonutChart,
   adminOptionsUnavailableText,
-  formatCompactMinorUnits,
+  formatCompactMoney,
   readyAdminOptions,
   type AdminOption,
   type AdminOptionsState,
@@ -17,7 +17,7 @@ import {
   type AnalyticsChart,
   type AnalyticsScreenState,
 } from "../admin-analytics-shared/analytics-layout";
-import { formatMinorAmount } from "../admin-analytics-shared/analytics-money";
+import { formatAnalyticsAmount } from "../admin-analytics-shared/analytics-money";
 import { ReportedCurrencyNotice } from "../admin-analytics-shared/reported-currency-notice";
 import {
   parseSubscriptionAnalyticsInterval,
@@ -124,7 +124,7 @@ function SubscriptionAnalyticsContent({
   // Figures are formatted in the currency they were reported in, never in
   // a newly selected filter value that has not loaded yet.
   const currency = model.reportedCurrencyCode;
-  const exponent = model.reportedCurrencyExponent;
+  const decimalPlaces = model.reportedCurrencyDecimalPlaces;
   const charts: AnalyticsChart[] = [
     {
       data: model.mrrTrend,
@@ -132,10 +132,10 @@ function SubscriptionAnalyticsContent({
         ? `Amounts in ${currency} · All dates in UTC`
         : "All dates in UTC",
       formatAxisValue: currency
-        ? (value) => formatCompactMinorUnits(value, currency, exponent)
+        ? (value) => formatCompactMoney(value, currency)
         : undefined,
       formatValue: currency
-        ? (value) => formatMinorAmount(value, currency, exponent)
+        ? (value) => formatAnalyticsAmount(value, currency, decimalPlaces)
         : undefined,
       id: "mrr",
       kind: "area",

@@ -8,7 +8,7 @@ import {
   Button,
   FormField,
   Input,
-  formatMinorUnits,
+  formatMoney,
   type TableColumn,
 } from "@template/ui-core";
 import {
@@ -349,7 +349,7 @@ export function paymentColumns(
       align: "right",
       cell: (row) => (
         <span className="text-fg font-semibold whitespace-nowrap">
-          {formatMinorUnits(row.amount, row.currencyCode)}
+          {formatMoney(row.amount, row.currencyCode)}
         </span>
       ),
       header: "Amount",

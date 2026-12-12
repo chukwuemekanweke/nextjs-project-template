@@ -36,7 +36,7 @@ const baseSubscription: GetCurrentSubscriptionQueryResponse = {
   planCode: "STANDARD",
   planId: "00000000-0000-4000-8000-0000000000aa",
   planName: "Standard",
-  planPrice: 1500000,
+  planPrice: 15000,
   status: "Active",
 };
 
@@ -80,7 +80,7 @@ export const subscriptionFixtures = {
 
 export const historyFixtures: readonly BillingHistoryItemResponse[] = [
   {
-    amount: 1500000,
+    amount: 15000,
     billingPeriodEndUtc: "2026-12-14T12:00:00Z",
     billingPeriodStartUtc: "2026-11-14T12:00:00Z",
     createdAtUtc: "2026-11-14T09:58:00Z",
@@ -93,9 +93,14 @@ export const historyFixtures: readonly BillingHistoryItemResponse[] = [
     planCode: "STANDARD",
     planName: "Standard",
     subscriptionId: "fixture-subscription",
+    // Issued documents (FIXTURE references, never shown as links).
+    invoiceId: "00000000-0000-4000-8000-0000000000c1",
+    invoiceNumber: "INV-FIXTURE-0001",
+    receiptId: "00000000-0000-4000-8000-0000000000d1",
+    receiptNumber: "RCT-FIXTURE-0001",
   },
   {
-    amount: 1500000,
+    amount: 15000,
     billingPeriodEndUtc: "2026-10-14T12:00:00Z",
     billingPeriodStartUtc: "2026-09-14T12:00:00Z",
     createdAtUtc: "2026-09-14T09:00:00Z",
@@ -108,6 +113,10 @@ export const historyFixtures: readonly BillingHistoryItemResponse[] = [
     planCode: "STANDARD",
     planName: "Standard",
     subscriptionId: "fixture-subscription",
+    invoiceId: null,
+    invoiceNumber: null,
+    receiptId: null,
+    receiptNumber: null,
   },
 ];
 
@@ -135,7 +144,7 @@ export const providerFixtures = {
 /** A fulfilled purchase with every recorded timestamp the contract carries. */
 export const fulfilledPurchaseFixture: GetSubscriptionPurchaseStatusQueryResponse =
   {
-    amount: 1500000,
+    amount: 15000,
     currencyCode: "NGN",
     currentPeriodEndUtc: "2026-12-14T12:00:00Z",
     fulfilledAtUtc: "2026-11-14T10:02:00Z",
@@ -154,4 +163,10 @@ export const fulfilledPurchaseFixture: GetSubscriptionPurchaseStatusQueryRespons
     status: "SubscriptionActive",
     subscriptionId: "fixture-subscription",
     subscriptionStatus: "Active",
+    // Succeeded and fulfilled; documents are issued asynchronously, so their
+    // absence here is a valid state, not a failure.
+    invoiceId: null,
+    invoiceNumber: null,
+    receiptId: null,
+    receiptNumber: null,
   };

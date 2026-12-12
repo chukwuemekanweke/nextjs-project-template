@@ -43,7 +43,7 @@ const plan = {
   id: FIXTURE_PLAN_STANDARD_ID,
   isActive: true,
   name: "Standard",
-  prices: [{ billingInterval: "Monthly", price: 500000 }],
+  prices: [{ billingInterval: "Monthly", price: 5000 }],
 };
 const allocated = {
   allocationId: "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",

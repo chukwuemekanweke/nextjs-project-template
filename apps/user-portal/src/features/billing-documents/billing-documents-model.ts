@@ -3,7 +3,7 @@ import type {
   BillingDocumentProps,
   BillingDocumentTotal,
 } from "@template/dashboard-ui/documents";
-import { formatMinorUnits, type BadgeTone } from "@template/ui-core";
+import { formatMoney, type BadgeTone } from "@template/ui-core";
 
 /*
  * Invoice and receipt presentation for USR-INVOICE-DETAIL and
@@ -12,12 +12,13 @@ import { formatMinorUnits, type BadgeTone } from "@template/ui-core";
  * PREVIEW-ONLY: the backend has no invoice or receipt capability yet
  * (BE-DS-007, DR-160), so these are local presentation types describing what
  * the reference screens show, not a backend contract. Nothing in production
- * builds them. Amounts are whole minor units formatted with
- * `formatMinorUnits`; statuses, totals and dates are shown as given and never
- * computed (overdue is never derived from the clock).
+ * builds them. Amounts are actual decimal currency amounts (NGN 1,500.50 is
+ * `1500.50`) formatted with `formatMoney` and never rescaled; statuses,
+ * totals and dates are shown as given and never computed (overdue is never
+ * derived from the clock).
  */
 
-/** Whole minor units. */
+/** An actual currency amount. */
 type Money = number | string;
 
 export type DocumentParty = Readonly<{
@@ -209,8 +210,7 @@ function party(label: string, source: DocumentParty): BillingDocumentParty {
 
 /** Line items, subtotal and adjustments shared by both documents. */
 function commonContent(document: DocumentBase) {
-  const money = (amount: Money) =>
-    formatMinorUnits(amount, document.currencyCode);
+  const money = (amount: Money) => formatMoney(amount, document.currencyCode);
   const subtotal: BillingDocumentTotal[] =
     document.subtotal === null
       ? []

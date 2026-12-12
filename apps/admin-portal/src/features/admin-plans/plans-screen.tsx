@@ -8,7 +8,7 @@ import {
   applyBackendValidation,
   useValidatedForm,
 } from "@template/forms";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import { Controller, useFieldArray, type FieldPath } from "react-hook-form";
 import { AdminPageHeader } from "@/components/integration-status";
 import {
@@ -107,6 +107,7 @@ const REASON = {
 
 export function PlansScreen({
   createUnavailableReason,
+  currencyDecimalPlaces,
   currencyOptions,
   notice,
   onRetry,
@@ -116,6 +117,11 @@ export function PlansScreen({
 }: Readonly<{
   /** Why a new plan can't be created here, when it can't. */
   createUnavailableReason?: string;
+  /**
+   * Authoritative decimal places by currency id (currency directory); a
+   * missing id falls back to `Intl`'s ISO 4217 precision.
+   */
+  currencyDecimalPlaces?: ReadonlyMap<string, number | null>;
   /** Currencies a new plan may use (value: currency id, label: code). */
   currencyOptions?: AdminOptionsState;
   /** Feedback from the caller, for example a confirmed save. */
@@ -225,6 +231,7 @@ export function PlansScreen({
       >
         {editor ? (
           <PlanEditor
+            currencyDecimalPlaces={currencyDecimalPlaces}
             currencyOptions={currencyOptions}
             key={editor.mode === "edit" ? editor.plan.id : "new"}
             onBusyChange={setEditorBusy}
@@ -365,6 +372,7 @@ const FIELD_NAMES: readonly FieldPath<PlanFormValues>[] = [
  * confirmation. Exported so tests can render it without the drawer.
  */
 export function PlanEditor({
+  currencyDecimalPlaces,
   currencyOptions,
   onBusyChange,
   onCancel,
@@ -372,6 +380,7 @@ export function PlanEditor({
   plan,
   title,
 }: Readonly<{
+  currencyDecimalPlaces?: ReadonlyMap<string, number | null>;
   currencyOptions?: AdminOptionsState;
   onBusyChange?: (busy: boolean) => void;
   onCancel: () => void;
@@ -385,22 +394,32 @@ export function PlanEditor({
   const mode: PlanEditorMode = plan ? "edit" : "create";
   const options = readyOptions(currencyOptions);
   // Currency options and required intervals are fixed when the editor opens.
-  const [{ context, schema }] = useState(() => {
+  const [openContext] = useState<PlanFormContext>(() => {
     const codes = new Map(
       options.map((option) => [option.value, option.label]),
     );
     if (plan) codes.set(plan.currencyId, plan.currencyCode);
-    const formContext: PlanFormContext = {
+    return {
       currencyCodeFor: (currencyId) => codes.get(currencyId),
       mode,
       requiredIntervals: plan ? offeredIntervals(plan) : undefined,
     };
-    return { context: formContext, schema: planFormSchema(formContext) };
   });
+  // The currency directory may load after the editor opens; validation uses
+  // the latest authoritative precision (the resolver follows the schema).
+  const context = useMemo<PlanFormContext>(
+    () => ({
+      ...openContext,
+      decimalPlacesFor: (currencyId) => currencyDecimalPlaces?.get(currencyId),
+    }),
+    [currencyDecimalPlaces, openContext],
+  );
+  const schema = useMemo(() => planFormSchema(context), [context]);
   const form = useValidatedForm<PlanFormValues>(schema, {
     defaultValues: planFormDefaults(
       plan,
       options.length === 1 ? options[0]?.value : "",
+      plan ? currencyDecimalPlaces?.get(plan.currencyId) : undefined,
     ),
   });
   const features = useFieldArray({ control: form.control, name: "features" });

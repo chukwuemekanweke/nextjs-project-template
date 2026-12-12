@@ -30,7 +30,7 @@ function subscription(
     planCode: "PRO_MONTHLY",
     planId: "plan-1",
     planName: "Pro Monthly",
-    planPrice: 750000,
+    planPrice: 7500,
     status: "Active",
     ...overrides,
   };

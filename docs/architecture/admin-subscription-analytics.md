@@ -55,13 +55,13 @@ unknown parameters.
   is `null` when no renewal reached a terminal outcome; the page shows "not
   available" for `null` (checked with `=== null`, never coerced) and a real
   0 as 0%.
-- `revenues[]` holds MRR and ARR per currency in decimal **minor** units
+- `revenues[]` holds MRR and ARR per currency as actual decimal amounts
   (yearly prices ÷ 12, unrounded). Administrative allocations are excluded by
-  the backend. The page rounds to a whole minor unit for display only, scales
-  with the currency directory's `minorUnitExponent` (a `null` exponent shows
-  the raw minor units with the code rather than a guessed scale; without the
-  directory the `Intl` scale is used), and never converts, sums or combines
-  currencies:
+  the backend. The page rounds for display only, using the currency
+  directory's `decimalPlaces` as display precision (a `null` value shows the
+  amount with its own digits rather than a guessed precision; without the
+  directory `Intl`'s precision is used), never rescales, and never converts,
+  sums or combines currencies:
   - a selected currency shows its own MRR/ARR and MRR history;
   - with no selection and one reported currency, that currency is shown;
   - with several, the MRR/ARR tiles ask for a currency and each currency's

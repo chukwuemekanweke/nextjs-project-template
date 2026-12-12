@@ -11,8 +11,9 @@ import type {
 /*
  * Subscription analytics view model (CAF-FE-017). Every figure comes from the
  * backend admin subscription analytics reads; counts, rates, percentages,
- * MRR and ARR are shown as reported and never recomputed. Revenue is decimal
- * minor units per currency and is never combined across currencies.
+ * MRR and ARR are shown as reported and never recomputed. Revenue is an
+ * actual decimal currency amount per currency (rounded for display only)
+ * and is never combined across currencies.
  */
 
 export const SUBSCRIPTION_ANALYTICS_INTERVALS = [
@@ -42,8 +43,8 @@ export type SubscriptionAnalyticsFilters = Readonly<{
 /** Currency directory metadata, keyed by backend currency id. */
 export type SubscriptionAnalyticsCurrency = Readonly<{
   code: string;
-  /** Authoritative minor-unit exponent; `null` when unknown (never guessed). */
-  minorUnitExponent: number | null;
+  /** Authoritative decimal places; `null` when unknown (never guessed). */
+  decimalPlaces: number | null;
 }>;
 
 /** Recurring revenue of one currency, already formatted. */
@@ -61,11 +62,12 @@ export type SubscriptionAnalyticsModel = Readonly<{
    */
   reportedCurrencyCode: string;
   /**
-   * The reported currency's minor-unit exponent from the currency directory:
-   * `undefined` when the directory is unavailable (the `Intl` scale is used),
-   * `null` when the platform has no authoritative exponent.
+   * The reported currency's display precision from the currency directory:
+   * `undefined` when the directory is unavailable (`Intl`'s precision is
+   * used), `null` when the platform has no authoritative precision (amounts
+   * show their own digits). It never rescales an amount.
    */
-  reportedCurrencyExponent?: number | null;
+  reportedCurrencyDecimalPlaces?: number | null;
   /** The inclusive UTC days the backend reported. */
   reportingRange?: UtcDateRange;
   /** Reporting period and metric definitions, in one line. */
@@ -87,7 +89,7 @@ export type SubscriptionAnalyticsModel = Readonly<{
   }>[];
   /** Active subscriptions at the end of each backend bucket. */
   activeTrend?: AdminChartData;
-  /** MRR at the end of each bucket, in `reportedCurrencyCode` minor units. */
+  /** MRR at the end of each bucket, as actual `reportedCurrencyCode` amounts. */
   mrrTrend: AdminChartData;
   lifecycleTrend: AdminChartData;
   renewalTrend: AdminChartData;

@@ -2,8 +2,8 @@
  * Wire contracts for admin subscription plan management
  * (`api/v1/admin/subscription-plans`, backend `AdminSubscriptionPlansController`).
  *
- * Prices are authoritative whole minor currency units exactly as the backend
- * returns them (`decimal` on the wire). They are never converted here.
+ * Prices are authoritative actual currency amounts (NGN 1,500.50 is
+ * `1500.50`, `decimal` on the wire). They are never rescaled.
  *
  * Every write requires the `subscriptions.plans.manage` permission and a
  * single-use step-up authorization proof bound to the exact request (see the
@@ -18,7 +18,7 @@ export type AdminPlanBillingInterval =
 export type AdminSubscriptionPlanPrice = {
   /** Documented values are in `adminPlanBillingIntervals`. */
   billingInterval: string;
-  /** Whole minor currency units. */
+  /** Actual currency amount. */
   price: number | string;
 };
 
@@ -45,7 +45,11 @@ export type ListAdminSubscriptionPlansResponse =
 
 export type AdminSubscriptionPlanPriceRequest = {
   billingInterval: AdminPlanBillingInterval;
-  /** Whole minor currency units, zero or more. */
+  /**
+   * Actual currency amount, zero or more, sent as an exact JSON number. It
+   * may carry at most the currency's `decimalPlaces`; the backend rejects
+   * (never rounds) more.
+   */
   price: number;
 };
 

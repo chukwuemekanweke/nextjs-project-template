@@ -9,21 +9,23 @@ import type {
   PaymentAnalyticsTimelineResponse,
 } from "@template/api-client/admin-payment-analytics";
 import {
+  currencyDisplayDecimalPlaces,
+  normalizeMoneyAmount,
+} from "@template/ui-core";
+import {
   type AdminChartData,
   type AdminDonutData,
   type AdminDonutSegment,
   type AdminMetric,
   type AdminOptionsState,
-  compactMoneyMetric,
   countMetric,
   forbiddenDetailsFromError,
-  moneyMetric,
   readErrorMessage,
   type UtcDateRange,
   withMetricContext,
 } from "@/components/admin-patterns";
 import type { AnalyticsScreenState } from "../admin-analytics-shared/analytics-layout";
-import { roundMinorUnits } from "../admin-analytics-shared/analytics-money";
+import { analyticsAmountMetric } from "../admin-analytics-shared/analytics-money";
 import {
   describePaymentStatus,
   paymentIntentLabel,
@@ -36,8 +38,6 @@ import type {
   PaymentPeriodLink,
 } from "./payment-analytics-model";
 import { paymentTransactionsHref } from "./payment-analytics-url";
-
-export { roundMinorUnits };
 
 /*
  * Maps the five backend analytics reads into the screen model. Nothing is
@@ -260,33 +260,30 @@ function mapMetrics(
   ];
 }
 
-/** Compact for safe integers, otherwise the exact minor-unit formatting. */
+/** An actual amount: compact, with the exact amount kept. */
 function amountMetric(
   value: PaymentAnalyticsDecimal,
   code: string,
 ): AdminMetric {
-  const amount = typeof value === "number" ? value : Number(value);
-  return Number.isSafeInteger(amount)
-    ? compactMoneyMetric(amount, code)
-    : moneyMetric(String(value), code);
+  return analyticsAmountMetric(value, code);
 }
 
 /**
- * The backend average can hold fractional minor units (two decimals); it is
- * rounded half-up to a whole minor unit for display only.
+ * The backend average is an actual amount that can carry more fraction
+ * digits than the currency shows; it is rounded for display only and
+ * labelled as such.
  */
 function averageMetric(
   value: PaymentAnalyticsDecimal,
   code: string,
 ): AdminMetric {
-  const rounded = roundMinorUnits(value);
-  if (rounded === null) {
-    return { reason: "Not reported.", state: "unavailable" };
-  }
-  const metric = amountMetric(rounded, code);
+  const metric = analyticsAmountMetric(value, code);
+  const normalized = normalizeMoneyAmount(value);
+  const shown = currencyDisplayDecimalPlaces(code);
+  const fraction = normalized?.split(".")[1]?.length ?? 0;
   return withMetricContext(
     metric,
-    rounded === String(value) ? undefined : "Rounded",
+    shown !== undefined && fraction > shown ? "Rounded" : undefined,
   );
 }
 
@@ -454,7 +451,7 @@ function mapProviders(
     rows: (read.data?.providers ?? [])
       .filter((row) => row.currencyId === reported?.id)
       .map((row): PaymentBreakdownRow => ({
-        amountMinor: row.successfulVolume,
+        amount: row.successfulVolume,
         count: row.transactionCount,
         currencyCode: row.currencyCode,
         href: paymentTransactionsHref({
@@ -480,7 +477,7 @@ function mapIntents(
     rows: (read.data?.intents ?? [])
       .filter((row) => row.currencyId === reported?.id)
       .map((row): PaymentBreakdownRow => ({
-        amountMinor: row.successfulVolume,
+        amount: row.successfulVolume,
         count: row.transactionCount,
         currencyCode: row.currencyCode,
         href: paymentTransactionsHref({

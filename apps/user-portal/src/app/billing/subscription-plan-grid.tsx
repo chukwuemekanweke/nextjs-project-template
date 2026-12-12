@@ -11,7 +11,7 @@ import {
   EmptyState,
   InboxIcon,
   buttonVariants,
-  formatMinorUnits,
+  formatMoney,
 } from "@template/ui-core";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -136,7 +136,7 @@ export function SubscriptionPlanCard({
       <div>
         <p className="flex flex-wrap items-baseline gap-x-1.5">
           <span className="text-stat text-fg">
-            {formatMinorUnits(price.price, plan.currencyCode)}
+            {formatMoney(price.price, plan.currencyCode)}
           </span>
           <span className="text-fg-muted">
             / {billingCadence(price.billingInterval)}

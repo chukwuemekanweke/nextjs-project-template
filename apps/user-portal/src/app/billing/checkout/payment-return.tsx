@@ -8,7 +8,7 @@ import {
   useSubscriptionPlans,
   useSubscriptionPurchaseStatus,
 } from "@template/api-react/subscriptions";
-import { ArrowRightIcon, formatMinorUnits } from "@template/ui-core";
+import { ArrowRightIcon, formatMoney } from "@template/ui-core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
@@ -230,7 +230,7 @@ function VerifiedPaymentReturn({
       title={content.title}
     >
       <PaymentResultSummary
-        amount={formatMinorUnits(usableData.amount, usableData.currencyCode)}
+        amount={formatMoney(usableData.amount, usableData.currencyCode)}
         amountLabel={content.paid ? "Amount paid" : "Amount"}
         planDetail={
           plan && attempt?.billingInterval

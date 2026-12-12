@@ -7,7 +7,7 @@ import {
   CardTitle,
   DataTable,
   KeyValueList,
-  formatMinorUnits,
+  formatMoney,
 } from "@template/ui-core";
 import {
   AdminDateTime,
@@ -66,7 +66,7 @@ export function PaymentDetailScreen({
   }
   const payment = state.record;
   const status = describePaymentStatus(payment.paymentStatus);
-  const amount = formatMinorUnits(payment.amount, payment.currencyCode);
+  const amount = formatMoney(payment.amount, payment.currencyCode);
   const fulfillment = describeFulfillment(payment.fulfillment);
   const fulfillmentAt =
     payment.fulfillment.status === "fulfilled" ||
@@ -158,10 +158,7 @@ export function PaymentDetailScreen({
                       payment.amountPaid === null ? (
                         <NotAvailable />
                       ) : (
-                        formatMinorUnits(
-                          payment.amountPaid,
-                          payment.currencyCode,
-                        )
+                        formatMoney(payment.amountPaid, payment.currencyCode)
                       ),
                   },
                   {

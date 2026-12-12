@@ -11,7 +11,8 @@ export function fixturePlan(
   index: number,
   overrides: Partial<AdminPlan> = {},
 ): AdminPlan {
-  const monthly = 500_000 * index;
+  // Actual NGN amounts: plan 1 is NGN 5,000 a month, NGN 50,000 a year.
+  const monthly = 5_000 * index;
   return {
     code: `FIXTURE_${index}`,
     currencyCode: "NGN",

@@ -48,9 +48,14 @@ status: stable
 
 The backend owns plans, prices, currencies, intervals, provider eligibility,
 purchases, payment outcomes, activation, renewals, cancellation, and history.
-The frontend never computes amounts, dates, or entitlements. Amounts are whole
-minor units on the wire; format them only with `formatMinorUnits`
-(`@template/ui-core`), which uses decimal strings, not floating point.
+The frontend never computes amounts, dates, or entitlements. Amounts are
+actual decimal currency amounts on the wire (see `monetary-amounts`); format
+them only with `formatMoney` (`@template/ui-core`), which uses decimal
+strings, not floating point. Billing-history and purchase-status rows carry
+nullable `invoiceId`/`invoiceNumber`/`receiptId`/`receiptNumber` (wallet
+top-up detail: receipt only). Issuance is asynchronous: `null` is a normal
+state after a succeeded payment, never a failure; never fabricate numbers and
+never link to preview documents as real records.
 
 - `api-client/src/subscriptions` holds handwritten contracts and the seven
   customer operations. Owner-scoped calls take `BillingAccountOwnerType`
@@ -169,11 +174,14 @@ minor units on the wire; format them only with `formatMinorUnits`
   retry; allocation) goes through `withAdminStepUp` (see `authentication`) with the step-up
   operation names exported by the api-client; BFF routes allowlist and
   re-validate the exact backend body and never forward the code. Plan forms
-  use `useValidatedForm` + `parseMoneyInput` (whole minor units, safe integer);
+  use `useValidatedForm` + `parseMoneyInput` (actual decimal prices sent as
+  exact JSON numbers, validated against the currency directory's
+  `decimalPlaces`);
   cancellation reasons are required, the retry reason is optional. A retry
   returns `202`: show "requested", never "fulfilled".
-- Admin gaps (show a reason, never invent): no currency directory (plan
-  currencies come only from existing plans; creation is disabled with none),
+- Admin gaps (show a reason, never invent): plan currency _options_ come only
+  from existing plans (creation is disabled with none; the currency directory
+  supplies price precision only),
   no subscriber counts, no subscription search (status, plan, owner type and
   renewal filters only), no reactivation, no admin lifetime totals. The list
   pages by opaque `nextCursor` ("Load more"). A complimentary allocation's

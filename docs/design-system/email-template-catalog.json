@@ -86,7 +86,7 @@
   "formats": {
     "dateTimeUtc": "Absolute UTC date and time, e.g. '25 Nov 2026 · 11:30 UTC' (en). Today the backend formats 'dddd, MMMM d, yyyy at h:mm tt UTC (relative)'; drop the relative part because it is computed at send time and is wrong when read later.",
     "date": "Absolute date, e.g. '14 Dec 2026' (en); localize by SendNotificationCommand.Language.",
-    "money": "Formatted by the backend from decimal + ISO 4217 currency with the currency's minor units. The design mixes 'NGN 15,000.00' and '₦15,000.00'; pick one convention.",
+    "money": "Formatted by the backend from decimal + ISO 4217 currency with the currency's decimal places (amounts are actual currency values). The design mixes 'NGN 15,000.00' and '₦15,000.00'; pick one convention.",
     "otp": "6 numeric digits. Display grouped '629 044' for readability; the plain-text part should show the ungrouped code. Grouping is presentation only (see FE-UI-020 note in the handoff).",
     "url": "Absolute https URL built by the backend from configured portal base URLs and a fixed path allowlist; HTML-attribute encoded; no secrets or personal data.",
     "text": "Plain text, HTML-escaped before insertion."

@@ -30,8 +30,8 @@ import {
 } from "@/components/admin-patterns";
 import type { AnalyticsScreenState } from "../admin-analytics-shared/analytics-layout";
 import {
-  formatMinorAmount,
-  minorAmountMetric,
+  formatAnalyticsAmount,
+  analyticsAmountMetric,
 } from "../admin-analytics-shared/analytics-money";
 import {
   bucketRange,
@@ -195,7 +195,7 @@ export function mapCurrencyOptions(
   };
 }
 
-/** Directory metadata (code and minor-unit exponent) by currency id. */
+/** Directory metadata (code and decimal places) by currency id. */
 export function currencyDirectoryById(
   currencies: readonly CurrencyResponse[] | undefined,
 ): ReadonlyMap<string, SubscriptionAnalyticsCurrency> {
@@ -204,7 +204,7 @@ export function currencyDirectoryById(
       currency.currencyId,
       {
         code: currency.currencyCode,
-        minorUnitExponent: currency.minorUnitExponent,
+        decimalPlaces: currency.decimalPlaces,
       },
     ]),
   );
@@ -264,7 +264,7 @@ type ReportedCurrency = Readonly<{
   id: string;
   code: string;
   /** From the currency directory; `undefined` when it is unavailable. */
-  minorUnitExponent?: number | null;
+  decimalPlaces?: number | null;
 }>;
 
 /**
@@ -292,7 +292,7 @@ export function selectRevenueCurrency(
   const currency = (id: string, code: string): ReportedCurrency => {
     const known = directory.get(id);
     return known
-      ? { code, id, minorUnitExponent: known.minorUnitExponent }
+      ? { code, id, decimalPlaces: known.decimalPlaces }
       : { code, id };
   };
   if (selectedId) {
@@ -393,9 +393,9 @@ export function mapSubscriptionAnalyticsState(
       renewalTrend: timeline.renewals,
       reportedCurrencyCode:
         selection.kind === "single" ? selection.currency.code : "",
-      reportedCurrencyExponent:
+      reportedCurrencyDecimalPlaces:
         selection.kind === "single"
-          ? selection.currency.minorUnitExponent
+          ? selection.currency.decimalPlaces
           : undefined,
       reportingNotice: reportingNotice(reportingRange),
       reportingRange,
@@ -520,7 +520,7 @@ function revenueMetrics(
     };
     return { arr: metric, label: (name) => name, mrr: metric };
   }
-  const { code, id, minorUnitExponent } = selection.currency;
+  const { code, id, decimalPlaces } = selection.currency;
   const row = revenues.find((item) => item.currencyId === id);
   if (!row) {
     const metric: AdminMetric = {
@@ -530,9 +530,9 @@ function revenueMetrics(
     return { arr: metric, label: (name) => `${name} (${code})`, mrr: metric };
   }
   return {
-    arr: minorAmountMetric(row.arr, row.currencyCode, minorUnitExponent),
+    arr: analyticsAmountMetric(row.arr, row.currencyCode, decimalPlaces),
     label: (name) => `${name} (${row.currencyCode})`,
-    mrr: minorAmountMetric(row.mrr, row.currencyCode, minorUnitExponent),
+    mrr: analyticsAmountMetric(row.mrr, row.currencyCode, decimalPlaces),
   };
 }
 
@@ -543,12 +543,12 @@ function currencyRevenues(
   return [...revenues]
     .sort((a, b) => a.currencyCode.localeCompare(b.currencyCode))
     .map((row) => {
-      const exponent = directory.get(row.currencyId)?.minorUnitExponent;
+      const decimalPlaces = directory.get(row.currencyId)?.decimalPlaces;
       return {
-        arr: formatMinorAmount(row.arr, row.currencyCode, exponent),
+        arr: formatAnalyticsAmount(row.arr, row.currencyCode, decimalPlaces),
         currencyCode: row.currencyCode,
         currencyId: row.currencyId,
-        mrr: formatMinorAmount(row.mrr, row.currencyCode, exponent),
+        mrr: formatAnalyticsAmount(row.mrr, row.currencyCode, decimalPlaces),
       };
     });
 }

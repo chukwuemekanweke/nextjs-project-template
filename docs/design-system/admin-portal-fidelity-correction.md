@@ -65,7 +65,7 @@ navigation items, chart dependencies or production data were added.
 
 ## Accepted deviations
 
-- **Money format.** Detail tables and documents keep `formatMinorUnits`
+- **Money format.** Detail tables and documents keep `formatMoney`
   ("NGN 15,000.00") because it is shared with the User Portal; only KPI tiles
   use the reference symbol form.
 - **Navigation.** Superseded by the route coverage work item: all 16

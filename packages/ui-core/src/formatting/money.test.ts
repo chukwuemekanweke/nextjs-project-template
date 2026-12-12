@@ -1,60 +1,78 @@
 import { describe, expect, it } from "vitest";
 import {
-  currencyMinorUnitDigits,
-  formatMinorUnits,
-  minorUnitsToDecimalString,
+  currencyDisplayDecimalPlaces,
+  formatMoney,
+  normalizeMoneyAmount,
 } from "./money";
 
-describe("minor-unit money formatting", () => {
-  it("uses each currency's own minor-unit scale", () => {
-    expect(currencyMinorUnitDigits("NGN")).toBe(2);
-    expect(currencyMinorUnitDigits("JPY")).toBe(0);
-    expect(currencyMinorUnitDigits("KWD")).toBe(3);
+// Intl separates ISO codes with a non-breaking space.
+const display = (...args: Parameters<typeof formatMoney>) =>
+  formatMoney(...args).replace(/\s/g, " ");
+
+describe("actual currency amount formatting", () => {
+  it("uses each currency's own display precision", () => {
+    expect(currencyDisplayDecimalPlaces("NGN")).toBe(2);
+    expect(currencyDisplayDecimalPlaces("XOF")).toBe(0);
+    expect(currencyDisplayDecimalPlaces("KWD")).toBe(3);
+    expect(currencyDisplayDecimalPlaces("not-a-code")).toBeUndefined();
   });
 
-  it("converts integers to exact decimal strings without floating point", () => {
-    expect(minorUnitsToDecimalString(750000, 2)).toBe("7500.00");
-    expect(minorUnitsToDecimalString("5", 2)).toBe("0.05");
-    expect(minorUnitsToDecimalString(1234, 3)).toBe("1.234");
-    expect(minorUnitsToDecimalString(1500, 0)).toBe("1500");
-    expect(minorUnitsToDecimalString("-250", 2)).toBe("-2.50");
-    expect(minorUnitsToDecimalString("90071992547409931", 2)).toBe(
-      "900719925474099.31",
+  it("normalizes numbers and decimal strings exactly", () => {
+    expect(normalizeMoneyAmount(1500.5)).toBe("1500.5");
+    expect(normalizeMoneyAmount("1500.50")).toBe("1500.5");
+    expect(normalizeMoneyAmount("1500.500000000")).toBe("1500.5");
+    expect(normalizeMoneyAmount(" 007 ")).toBe("7");
+    expect(normalizeMoneyAmount("-0.00")).toBe("0");
+    expect(normalizeMoneyAmount("-2.50")).toBe("-2.5");
+    expect(normalizeMoneyAmount("9999999999999999999.999999999")).toBe(
+      "9999999999999999999.999999999",
     );
-    expect(minorUnitsToDecimalString(12.5, 2)).toBeUndefined();
-    expect(minorUnitsToDecimalString("abc", 2)).toBeUndefined();
+    expect(normalizeMoneyAmount(1e21)).toBeUndefined();
+    expect(normalizeMoneyAmount(Number.NaN)).toBeUndefined();
+    expect(normalizeMoneyAmount("1,500")).toBeUndefined();
+    expect(normalizeMoneyAmount("abc")).toBeUndefined();
   });
 
-  it("formats authoritative minor units for display", () => {
-    // Intl separates ISO codes with a non-breaking space.
-    const display = (...args: Parameters<typeof formatMinorUnits>) =>
-      formatMinorUnits(...args).replace(/\s/g, " ");
-    expect(display(750000, "NGN")).toBe("NGN 7,500.00");
-    expect(display(2999, "USD")).toBe("$29.99");
-    expect(display(1500, "JPY")).toBe("¥1,500");
-    expect(display(1234, "KWD")).toBe("KWD 1.234");
+  it("formats actual amounts without rescaling", () => {
+    expect(display(1500.5, "NGN")).toBe("NGN 1,500.50");
+    expect(display("1500.50", "NGN")).toBe("NGN 1,500.50");
+    expect(display("25.99", "USD")).toBe("$25.99");
+    expect(display(1500, "XOF")).toBe("F CFA 1,500");
+    expect(display(1500, "XAF")).toBe("FCFA 1,500");
+    expect(display(5000, "NGN")).toBe("NGN 5,000.00");
+    // Never divided: 150050 is NGN 150,050, not NGN 1,500.50.
+    expect(display(150050, "NGN")).toBe("NGN 150,050.00");
+  });
+
+  it("formats large decimal strings exactly", () => {
+    expect(display("9999999999999999999.99", "USD")).toBe(
+      "$9,999,999,999,999,999,999.99",
+    );
+    expect(display("90071992547409931.25", "NGN")).toBe(
+      "NGN 90,071,992,547,409,931.25",
+    );
+  });
+
+  it("rounds extra fraction digits for display only", () => {
+    expect(display("4166.666666667", "NGN")).toBe("NGN 4,166.67");
+    expect(display("0.004", "USD")).toBe("$0.00");
+  });
+
+  it("uses authoritative decimal places when given", () => {
+    expect(display(5000, "XOF", { decimalPlaces: 0 })).toBe("F CFA 5,000");
+    expect(display(1500.5, "NGN", { decimalPlaces: 2 })).toBe("NGN 1,500.50");
+  });
+
+  it("shows the amount's own digits when precision is unknown", () => {
+    expect(display("1500.5", "NGN", { decimalPlaces: null })).toBe(
+      "NGN 1,500.5",
+    );
+    expect(display(1500, "NGN", { decimalPlaces: null })).toBe("NGN 1,500");
   });
 
   it("falls back to a neutral representation instead of throwing", () => {
-    expect(formatMinorUnits(100, "not-a-code")).toBe(
-      "100 not-a-code (minor units)",
-    );
-    expect(formatMinorUnits(10.5, "USD")).toBe("10.5 USD (minor units)");
-  });
-
-  it("uses an authoritative minor-unit exponent when one is given", () => {
-    const display = (...args: Parameters<typeof formatMinorUnits>) =>
-      formatMinorUnits(...args).replace(/\s/g, " ");
-    expect(display(5000, "XOF", { minorUnitExponent: 0 })).toBe("F CFA 5,000");
-    expect(display(750000, "NGN", { minorUnitExponent: 2 })).toBe(
-      "NGN 7,500.00",
-    );
-    // An unknown exponent is never guessed.
-    expect(formatMinorUnits(750000, "NGN", { minorUnitExponent: null })).toBe(
-      "750000 NGN (minor units)",
-    );
-    expect(formatMinorUnits(100, "not-a-code", { minorUnitExponent: 2 })).toBe(
-      "100 not-a-code (minor units)",
-    );
+    expect(formatMoney(100, "not-a-code")).toBe("100 not-a-code");
+    expect(formatMoney("abc", "USD")).toBe("abc USD");
+    expect(formatMoney(Number.POSITIVE_INFINITY, "USD")).toBe("Infinity USD");
   });
 });

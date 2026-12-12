@@ -26,7 +26,7 @@ function status(
   overrides: Partial<GetSubscriptionPurchaseStatusQueryResponse> = {},
 ): GetSubscriptionPurchaseStatusQueryResponse {
   return {
-    amount: 750000,
+    amount: 7500,
     currencyCode: "NGN",
     currentPeriodEndUtc: null,
     fulfilledAtUtc: null,
@@ -45,6 +45,10 @@ function status(
     status: "PaymentPending",
     subscriptionId: "subscription-1",
     subscriptionStatus: "Pending",
+    invoiceId: null,
+    invoiceNumber: null,
+    receiptId: null,
+    receiptNumber: null,
     ...overrides,
   };
 }
@@ -125,6 +129,50 @@ describe("PurchaseStatusView", () => {
     expect(markup).toContain("Subscription active");
     expect(markup).toContain("View your subscription");
     expect(markup).toContain("Current period ends");
+  });
+
+  it("stays successful before invoice and receipt are issued", () => {
+    const active = {
+      fulfillmentStatus: "Fulfilled",
+      isTerminal: true,
+      paymentStatus: "Succeeded",
+      shouldContinuePolling: false,
+      status: "SubscriptionActive",
+      subscriptionStatus: "Active",
+    } as const;
+    hooks.useSubscriptionPurchaseStatus.mockReturnValue(
+      queryState(status(active)),
+    );
+    let markup = render();
+    expect(markup).toContain("Subscription active");
+    expect(markup).not.toContain("Invoice number");
+    expect(markup).not.toContain("Receipt number");
+
+    hooks.useSubscriptionPurchaseStatus.mockReturnValue(
+      queryState(
+        status({
+          ...active,
+          invoiceId: "00000000-0000-4000-8000-0000000000c1",
+          invoiceNumber: "INV-2026-000042",
+          receiptId: "00000000-0000-4000-8000-0000000000d1",
+          receiptNumber: "RCT-2026-000042",
+        }),
+      ),
+    );
+    markup = render();
+    expect(markup).toContain("INV-2026-000042");
+    expect(markup).toContain("RCT-2026-000042");
+    // Shown as text: no live document page exists to link to.
+    expect(markup).not.toMatch(/href="[^"]*(invoice|receipt)/i);
+  });
+
+  it("shows the actual decimal amount without rescaling", () => {
+    hooks.useSubscriptionPurchaseStatus.mockReturnValue(
+      queryState(status({ amount: 1500.5 })),
+    );
+    const markup = render();
+    expect(markup).toContain("NGN 1,500.50");
+    expect(markup).not.toContain("NGN 15.01");
   });
 
   it.each(["PaymentFailed", "PaymentCancelled", "PaymentExpired"])(

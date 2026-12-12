@@ -39,8 +39,8 @@ import {
  * same validated query drives every report; figures come only from the
  * admin subscription analytics reads through the same-origin BFF. Filter
  * options come from the shared directories: plans, tenants (`tenants.read`)
- * and recognized currencies, whose minor-unit exponents also scale every
- * amount. A failed read shows its error state — there is no sample-data
+ * and recognized currencies, whose decimal places set the display
+ * precision of every amount (never a scale). A failed read shows its error state — there is no sample-data
  * fallback.
  */
 export function SubscriptionAnalyticsLive() {

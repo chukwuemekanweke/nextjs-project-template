@@ -73,7 +73,8 @@ const createBody = {
   features: ["Unlimited projects"],
   isActive: true,
   name: "Pro",
-  prices: [{ billingInterval: "Monthly", price: 250000 }],
+  // An actual amount: NGN 1,500.50 is forwarded as 1500.5, never rescaled.
+  prices: [{ billingInterval: "Monthly", price: 1500.5 }],
   reason: "  Launch  ",
 };
 
@@ -132,10 +133,14 @@ describe("admin subscription plans BFF", () => {
     for (const prices of [
       [],
       [{ billingInterval: "Weekly", price: 1 }],
-      [{ billingInterval: "Monthly", price: 1.5 }],
       [{ billingInterval: "Monthly", price: -1 }],
       [{ billingInterval: "Monthly", price: "100" }],
+      [{ billingInterval: "Monthly", price: null }],
+      // More decimal places than any ISO 4217 currency allows.
+      [{ billingInterval: "Monthly", price: 1.23456 }],
+      // Too many significant digits to have survived a double exactly.
       [{ billingInterval: "Monthly", price: 2 ** 60 }],
+      [{ billingInterval: "Monthly", price: 1234567890123.456 }],
     ]) {
       const response = await POST(
         send(base, "POST", { ...createBody, prices }),
@@ -143,6 +148,22 @@ describe("admin subscription plans BFF", () => {
       expect(response.status).toBe(400);
     }
     expect(stub.calls).toEqual([]);
+  });
+
+  it("forwards decimal and zero prices exactly as sent", async () => {
+    const prices = [
+      { billingInterval: "Monthly", price: 1500.5 },
+      { billingInterval: "Yearly", price: 0 },
+    ];
+    const response = await POST(send(base, "POST", { ...createBody, prices }));
+    expect(response.status).toBe(201);
+    const create = stub.calls.find((call) => call.name === "create");
+    expect((create?.args[0] as { prices: unknown }).prices).toEqual(prices);
+    expect(
+      JSON.stringify((create?.args[0] as { prices: unknown }).prices),
+    ).toBe(
+      '[{"billingInterval":"Monthly","price":1500.5},{"billingInterval":"Yearly","price":0}]',
+    );
   });
 
   it("performs a failed mutation once and passes its problem through", async () => {

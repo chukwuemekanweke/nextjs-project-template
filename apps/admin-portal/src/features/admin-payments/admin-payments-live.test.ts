@@ -39,7 +39,7 @@ describe("admin payment live helpers", () => {
 
   it("keeps fulfillment independent and exposes only safe webhook summaries", () => {
     const wire = {
-      amount: "900719925474099300",
+      amount: "90071992547409930.25",
       amountPaid: null,
       completedAtUtc: "2026-11-30T10:01:00Z",
       createdAtUtc: "2026-11-30T10:00:00Z",
@@ -80,7 +80,8 @@ describe("admin payment live helpers", () => {
       webhooks: [],
     } satisfies AdminPaymentDetailResponse;
     const mapped = mapAdminPaymentDetail(wire);
-    expect(mapped.amount).toBe("900719925474099300");
+    // Passed through unchanged: never parsed, rounded or rescaled.
+    expect(mapped.amount).toBe("90071992547409930.25");
     expect(mapped.fulfillment).toEqual({
       atUtc: null,
       reason: "blocked_code",

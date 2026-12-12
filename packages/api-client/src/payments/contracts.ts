@@ -1,4 +1,7 @@
-/** Wire contracts owned by the payments domain. */
+/**
+ * Wire contracts owned by the payments domain. Every `amount` is an actual
+ * currency amount (NGN 1,500.50 is `1500.50`), never minor units.
+ */
 export type GetWalletTransactionsQueryParams = {
   Cursor?: string;
   Limit?: number | string;
@@ -31,6 +34,12 @@ export type GetWalletTopUpTransactionQueryResponse = {
   timestamp: string;
   transactionTitle: string;
   walletTransactionId: string;
+  /**
+   * `null` until the receipt has been issued (asynchronously, after the
+   * top-up succeeds). A top-up never has an invoice.
+   */
+  receiptId: string | null;
+  receiptNumber: string | null;
 };
 
 export type SetPaymentProviderActivationPathParams = { id: string };
@@ -38,7 +47,12 @@ export type SetPaymentProviderActivationMutationRequest = { isActive: boolean };
 export type SetPaymentProviderActivationMutationResponse = void;
 
 export type InitiatePaymentMutationRequest = {
-  amount: number | string;
+  /**
+   * Actual currency amount, sent as an exact JSON number (see
+   * `moneyAmountToJsonNumber` in `@template/forms`). The backend rejects,
+   * never rounds, more decimal places than the currency allows.
+   */
+  amount: number;
   currencyId: string;
   paymentIntent: string;
   paymentProviderId: string;

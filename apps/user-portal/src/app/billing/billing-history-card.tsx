@@ -16,7 +16,7 @@ import {
   ErrorState,
   Pager,
   Skeleton,
-  formatMinorUnits,
+  formatMoney,
   type TableColumn,
 } from "@template/ui-core";
 import Link from "next/link";
@@ -133,7 +133,7 @@ export const billingHistoryColumns: ReadonlyArray<
     className: nowrap,
     cell: (item) => (
       <span className="text-fg font-medium tabular-nums">
-        {formatMinorUnits(item.amount, item.currencyCode)}
+        {formatMoney(item.amount, item.currencyCode)}
       </span>
     ),
   },

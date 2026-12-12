@@ -320,7 +320,7 @@ export function walletTransactionColumns(
         )}
       >
         {formatWalletAmount(
-          { amountMinorUnits: row.amount, currencyCode: row.currencyCode },
+          { amount: row.amount, currencyCode: row.currencyCode },
           display,
         )}
       </span>
