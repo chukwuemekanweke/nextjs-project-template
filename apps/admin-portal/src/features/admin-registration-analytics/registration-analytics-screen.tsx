@@ -54,13 +54,19 @@ export function RegistrationAnalyticsScreen({
   filters,
   model,
   onFiltersChange,
+  onFirstPage,
+  onNext,
   onPageChange,
+  onPrevious,
   supportsSearch = true,
 }: Readonly<{
   filters: RegistrationAnalyticsFilters;
   model: RegistrationAnalyticsModel;
   onFiltersChange?: (filters: RegistrationAnalyticsFilters) => void;
+  onFirstPage?: () => void;
+  onNext?: () => void;
   onPageChange?: (page: number) => void;
+  onPrevious?: () => void;
   /** Whether the user source can search; without it the search is omitted. */
   supportsSearch?: boolean;
 }>) {
@@ -149,7 +155,9 @@ export function RegistrationAnalyticsScreen({
         footer={
           <AdminListPager
             label="Registration pages"
+            onNext={onNext}
             onPageChange={onPageChange}
+            onPrevious={onPrevious}
             state={model.users}
           />
         }
@@ -198,6 +206,7 @@ export function RegistrationAnalyticsScreen({
             emptyTitle="No registrations in this period"
             keyField={(row) => row.id}
             loadingLabel="Loading registered users"
+            onFirstPage={onFirstPage}
             onPageChange={onPageChange}
             state={model.users}
           />

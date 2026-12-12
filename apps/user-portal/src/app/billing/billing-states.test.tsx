@@ -19,10 +19,14 @@ const hooks = vi.hoisted(() => ({
 
 // Purchase hooks are deliberately absent: none of these views may purchase.
 vi.mock("@template/api-react/subscriptions", () => ({
-  DEFAULT_BILLING_HISTORY_PAGE_SIZE: 20,
+  DEFAULT_BILLING_HISTORY_LIMIT: 20,
   useBillingHistory: (...args: unknown[]) => hooks.useBillingHistory(...args),
   useCancelSubscriptionAtPeriodEnd: () =>
     hooks.useCancelSubscriptionAtPeriodEnd(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 import { BillingHistoryCard } from "./billing-history-card";
@@ -163,23 +167,20 @@ describe("billing history (reference UserBillingHistory)", () => {
     hooks.useBillingHistory.mockReturnValue({
       data: {
         items: historyFixtures,
-        page: 1,
-        pageSize: 20,
-        totalCount: historyFixtures.length,
+        nextCursor: null,
       },
       isPending: false,
     }),
   );
 
-  it("shows provider, status and amount with the server record count", () => {
+  it("shows provider, status and amount without an invented total", () => {
     const markup = render(
       createElement(BillingHistoryCard, {
         basePath: "/billing/history",
         heading: false,
-        page: 1,
       }),
     );
-    expect(markup).toContain("2 records");
+    expect(markup).not.toContain("2 records");
     expect(markup).toContain("Bachs");
     expect(markup).toContain("Credo");
     expect(markup).toMatch(/data-tone="success"[^>]*>Succeeded</);
@@ -192,7 +193,6 @@ describe("billing history (reference UserBillingHistory)", () => {
       createElement(BillingHistoryCard, {
         basePath: "/billing/history",
         heading: false,
-        page: 1,
       }),
     );
     for (const absent of [

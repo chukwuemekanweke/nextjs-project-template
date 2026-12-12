@@ -136,7 +136,10 @@ export function AdminUsersScreen({
   getUserHref,
   model,
   onFiltersChange,
+  onFirstPage,
+  onNext,
   onPageChange,
+  onPrevious,
   onReload,
   planOptions,
   roleOptions,
@@ -147,7 +150,10 @@ export function AdminUsersScreen({
   getUserHref?: (userId: string) => string;
   model: AdminUsersListModel;
   onFiltersChange?: (filters: AdminUserFilters) => void;
+  onFirstPage?: () => void;
+  onNext?: () => void;
   onPageChange?: (page: number) => void;
+  onPrevious?: () => void;
   onReload?: () => void;
   planOptions?: readonly AdminOption[];
   roleOptions?: readonly AdminOption[];
@@ -176,7 +182,9 @@ export function AdminUsersScreen({
         footer={
           <AdminListPager
             label="Users pages"
+            onNext={onNext}
             onPageChange={onPageChange}
+            onPrevious={onPrevious}
             state={model}
           />
         }
@@ -206,6 +214,7 @@ export function AdminUsersScreen({
           }
           keyField={(user) => user.id}
           loadingLabel="Loading users"
+          onFirstPage={onFirstPage}
           onPageChange={onPageChange}
           onRetry={onReload}
           state={model}

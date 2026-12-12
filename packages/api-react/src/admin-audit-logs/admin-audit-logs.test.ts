@@ -9,11 +9,9 @@ import { shouldRetryQuery } from "../query-client/create-query-client";
 import { adminAuditLogKeys } from "./admin-audit-logs.keys";
 import { adminAuditLogsQueryOptions } from "./admin-audit-logs.queries";
 
-const emptyPage = (page = 1): AdminAuditLogPage => ({
+const emptyPage = (nextCursor: string | null = null): AdminAuditLogPage => ({
   items: [],
-  page,
-  pageSize: 20,
-  totalCount: 0,
+  nextCursor,
 });
 
 function client(list = vi.fn().mockResolvedValue(emptyPage())) {
@@ -26,10 +24,10 @@ const queryClient = () =>
   });
 
 describe("admin audit log queries", () => {
-  it("keys every filter and the page separately", () => {
-    const base = { page: 1, pageSize: 20 };
+  it("keys every filter and cursor separately", () => {
+    const base = { limit: 20 };
     expect(adminAuditLogKeys.list(base)).not.toEqual(
-      adminAuditLogKeys.list({ ...base, page: 2 }),
+      adminAuditLogKeys.list({ ...base, cursor: "opaque-2" }),
     );
     expect(adminAuditLogKeys.list(base)).not.toEqual(
       adminAuditLogKeys.list({ ...base, action: "users.locked" }),
@@ -44,7 +42,7 @@ describe("admin audit log queries", () => {
 
   it("forwards the query and React Query's abort signal", async () => {
     const api = client();
-    const query = { page: 3, pageSize: 20, search: "lock" };
+    const query = { cursor: "opaque-3", limit: 20, search: "lock" };
 
     await queryClient().fetchQuery(adminAuditLogsQueryOptions(api, query));
 
@@ -57,7 +55,7 @@ describe("admin audit log queries", () => {
     const api = client();
     const observer = new QueryObserver(
       queryClient(),
-      adminAuditLogsQueryOptions(api, { page: 1 }, { enabled: false }),
+      adminAuditLogsQueryOptions(api, { limit: 20 }, { enabled: false }),
     );
     const unsubscribe = observer.subscribe(() => undefined);
     await Promise.resolve();
@@ -78,7 +76,7 @@ describe("admin audit log queries", () => {
     );
 
     await expect(
-      queryClient().fetchQuery(adminAuditLogsQueryOptions(api, { page: 1 })),
+      queryClient().fetchQuery(adminAuditLogsQueryOptions(api, { limit: 20 })),
     ).rejects.toBeInstanceOf(ApiError);
     expect(api.list).toHaveBeenCalledTimes(1);
   });
@@ -93,7 +91,7 @@ describe("admin audit log queries", () => {
     );
 
     await expect(
-      queryClient().fetchQuery(adminAuditLogsQueryOptions(api, { page: 1 })),
+      queryClient().fetchQuery(adminAuditLogsQueryOptions(api, { limit: 20 })),
     ).rejects.toBeInstanceOf(ApiError);
     expect(api.list).toHaveBeenCalledTimes(3);
   });
@@ -103,7 +101,7 @@ describe("admin audit log queries", () => {
     const api = client(
       vi
         .fn()
-        .mockResolvedValueOnce(emptyPage(1))
+        .mockResolvedValueOnce(emptyPage("opaque-2"))
         .mockImplementationOnce(
           () => new Promise((resolve) => (resolveNext = resolve)),
         ),
@@ -111,21 +109,23 @@ describe("admin audit log queries", () => {
     const qc = queryClient();
     const observer = new QueryObserver(
       qc,
-      adminAuditLogsQueryOptions(api, { page: 1 }),
+      adminAuditLogsQueryOptions(api, { limit: 20 }),
     );
     const unsubscribe = observer.subscribe(() => undefined);
     await vi.waitFor(() =>
       expect(observer.getCurrentResult().data).toBeDefined(),
     );
 
-    observer.setOptions(adminAuditLogsQueryOptions(api, { page: 2 }));
+    observer.setOptions(
+      adminAuditLogsQueryOptions(api, { cursor: "opaque-2", limit: 20 }),
+    );
     const pending = observer.getCurrentResult();
     expect(pending.isPlaceholderData).toBe(true);
-    expect(pending.data?.page).toBe(1);
+    expect(pending.data?.nextCursor).toBe("opaque-2");
 
-    resolveNext(emptyPage(2));
+    resolveNext(emptyPage(null));
     await vi.waitFor(() =>
-      expect(observer.getCurrentResult().data?.page).toBe(2),
+      expect(observer.getCurrentResult().data?.nextCursor).toBeNull(),
     );
     unsubscribe();
   });

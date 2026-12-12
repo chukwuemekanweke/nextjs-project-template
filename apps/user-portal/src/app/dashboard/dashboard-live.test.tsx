@@ -17,7 +17,7 @@ vi.mock("@template/api-react/authentication", () => ({
   useTwoFactorStatus: () => queries.twoFactor(),
 }));
 vi.mock("@template/api-react/subscriptions", () => ({
-  DEFAULT_BILLING_HISTORY_PAGE_SIZE: 20,
+  DEFAULT_BILLING_HISTORY_LIMIT: 20,
   useBillingHistory: (...args: unknown[]) => queries.history(...args),
   useCurrentSubscription: (...args: unknown[]) => queries.subscription(...args),
 }));
@@ -79,9 +79,7 @@ beforeEach(() => {
       { isCurrent: false, sessionId: "c" },
     ]),
   );
-  queries.history.mockReturnValue(
-    ready({ items: [], page: 1, pageSize: 20, totalCount: 0 }),
-  );
+  queries.history.mockReturnValue(ready({ items: [], nextCursor: null }));
   queries.kyc.mockReturnValue(
     ready({
       completedAtUtc: null,
@@ -204,11 +202,10 @@ describe("SecurityChecklistCard", () => {
 });
 
 describe("RecentBillingActivityCard", () => {
-  it("reuses the first Billing history page", () => {
+  it("reuses the first Billing history cursor", () => {
     render(RecentBillingActivityCard);
     expect(queries.history).toHaveBeenCalledWith("Stakeholder", {
-      page: 1,
-      pageSize: 20,
+      limit: 20,
     });
   });
 
@@ -227,9 +224,7 @@ describe("RecentBillingActivityCard", () => {
             planName: "Standard",
           },
         ],
-        page: 1,
-        pageSize: 20,
-        totalCount: 1,
+        nextCursor: null,
       }),
     );
     const markup = render(RecentBillingActivityCard);

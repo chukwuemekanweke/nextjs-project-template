@@ -38,3 +38,10 @@ update together:
 Keep casing and field shapes faithful at the wire boundary. Keep only genuinely
 shared types under `shared`. Do not create generated directories, whole-API
 declarations, automatic DTO/endpoint generation, or generated coverage tests.
+
+First-party server-paginated list operations use opaque `cursor` and `limit`
+requests and return `items` plus nullable `nextCursor`. Omit the cursor for the
+first request, forward returned cursors unchanged, and reset cursor history
+when any filter, range, sort, or limit changes. Frontend code must not infer
+numbered pages, last pages, or authoritative totals from a cursor page. Local
+pagination is still valid for bounded in-memory datasets.

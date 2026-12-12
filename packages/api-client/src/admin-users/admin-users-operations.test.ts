@@ -24,22 +24,19 @@ describe("admin user operations", () => {
     server.use(
       http.get(`${base}/admin/users`, ({ request }) => {
         expect(new URL(request.url).searchParams.toString()).toBe(
-          "IsLocked=true&Page=2&PageSize=25&Role=Administrator&Search=ada&TenantId=tenant-1",
+          "IsLocked=true&Cursor=opaque-2&Limit=25&Role=Administrator&Search=ada&TenantId=tenant-1",
         );
         return HttpResponse.json({
           items: [],
-          page: 2,
-          pageSize: 25,
-          totalCount: 0,
-          totalPages: 0,
+          nextCursor: null,
         });
       }),
     );
 
     await listAdminUsers(client(), {
       isLocked: true,
-      page: 2,
-      pageSize: 25,
+      cursor: "opaque-2",
+      limit: 25,
       role: "Administrator",
       search: "ada",
       tenantId: "tenant-1",

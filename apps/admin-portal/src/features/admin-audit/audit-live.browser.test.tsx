@@ -3,43 +3,21 @@ import {
   ApiProvider,
   createApiQueryClient,
 } from "@template/api-react/query-client";
-import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
+import { liveUrl as url } from "@/test/cursor-live-harness";
 import { AuditLive } from "./audit-live";
 
 /*
  * Live audit history (CAF-FE-022) through the real browser API client:
  * only same-origin `fetch` is stubbed, so the test sees the exact BFF
- * requests the page sends. The URL is an in-memory search string.
+ * requests the page sends. The URL is an in-memory history.
  */
 
-const url = vi.hoisted(() => {
-  let search = "";
-  const listeners = new Set<() => void>();
-  return {
-    get: () => search,
-    reset: () => {
-      search = "";
-    },
-    set: (next: string) => {
-      search = next.includes("?") ? next.slice(next.indexOf("?") + 1) : "";
-      listeners.forEach((listener) => listener());
-    },
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-});
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/audit",
-  useRouter: () => ({ replace: (href: string) => url.set(href) }),
-  useSearchParams: () =>
-    new URLSearchParams(useSyncExternalStore(url.subscribe, url.get, url.get)),
-}));
+vi.mock("next/navigation", async () =>
+  (await import("@/test/cursor-live-harness")).navigationModule("/audit"),
+);
 
 const PATH = "/api/v1/admin/audit-logs";
 const NOW = new Date("2026-11-30T12:00:00Z");
@@ -69,12 +47,8 @@ const record = (index: number, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const pageOf = (
-  items: unknown[],
-  page = 1,
-  totalCount = items.length,
-): Reply => ({
-  body: { items, page, pageSize: 20, totalCount },
+const pageOf = (items: unknown[], nextCursor: string | null = null): Reply => ({
+  body: { items, nextCursor },
   status: 200,
 });
 
@@ -117,7 +91,7 @@ function renderLive(fetch: typeof globalThis.fetch) {
 const params = (call: URL | undefined) =>
   Object.fromEntries(call?.searchParams ?? []);
 
-beforeEach(() => url.reset());
+beforeEach(() => url.open(""));
 afterEach(() => vi.restoreAllMocks());
 
 describe("AuditLive", () => {
@@ -130,8 +104,7 @@ describe("AuditLive", () => {
     expect(calls[0]!.pathname).toBe(PATH);
     expect(params(calls[0])).toEqual({
       FromUtc: "2026-11-01T00:00:00.000Z",
-      Page: "1",
-      PageSize: "20",
+      Limit: "20",
       ToUtc: "2026-12-01T00:00:00.000Z",
     });
     await expect
@@ -163,31 +136,109 @@ describe("AuditLive", () => {
       .toBeVisible();
   });
 
-  it("pages with the backend total and resets to page 1 when a filter changes", async () => {
+  it("uses the backend cursor, returns to the prior cursor and resets on filters", async () => {
     const items = Array.from({ length: 20 }, (_, index) => record(index + 1));
     const { calls, fetch } = stubFetch((search) =>
-      pageOf(
-        search.get("Page") === "2" ? [record(21)] : items,
-        Number(search.get("Page") ?? 1),
-        21,
-      ),
+      search.get("Cursor") === "opaque-2"
+        ? pageOf([record(21)])
+        : pageOf(items, "opaque-2"),
     );
     const screen = await renderLive(fetch);
 
     await expect.element(screen.getByText("Administrator 20")).toBeVisible();
     await screen.getByRole("button", { name: "Next" }).click();
     await expect.element(screen.getByText("Administrator 21")).toBeVisible();
-    expect(params(calls.at(-1)).Page).toBe("2");
-    expect(url.get()).toBe("page=2");
+    expect(params(calls.at(-1)).Cursor).toBe("opaque-2");
+    expect(url.get()).toBe("cursor=opaque-2");
+
+    await screen.getByRole("button", { name: "Previous" }).click();
+    await expect.element(screen.getByText("Administrator 20")).toBeVisible();
+    expect(url.get()).toBe("");
+
+    await screen.getByRole("button", { name: "Next" }).click();
+    await expect.element(screen.getByText("Administrator 21")).toBeVisible();
 
     await screen.getByLabelText("Action").selectOptions("users.roles.assigned");
     await vi.waitFor(() =>
       expect(params(calls.at(-1))).toMatchObject({
         Action: "users.roles.assigned",
-        Page: "1",
+        Limit: "20",
       }),
     );
     expect(url.get()).toBe("action=users.roles.assigned");
+  });
+
+  it("disables Next on the final page and follows browser back and forward", async () => {
+    const { calls, fetch } = stubFetch((search) =>
+      search.get("Cursor") === "opaque-2"
+        ? pageOf([record(21)])
+        : pageOf([record(1)], "opaque-2"),
+    );
+    const screen = await renderLive(fetch);
+    const next = screen.getByRole("button", { name: "Next" });
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Previous" }))
+      .toBeDisabled();
+
+    await next.click();
+    await expect.element(screen.getByText("Administrator 21")).toBeVisible();
+    await expect.element(next).toBeDisabled();
+    expect(calls.some((call) => call.searchParams.has("Page"))).toBe(false);
+    expect(calls.some((call) => call.searchParams.has("PageSize"))).toBe(false);
+
+    url.back();
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    url.forward();
+    await expect.element(screen.getByText("Administrator 21")).toBeVisible();
+  });
+
+  it("returns a directly opened cursor to the first page", async () => {
+    url.open("action=users.locked&cursor=opaque-9");
+    const { calls, fetch } = stubFetch((search) =>
+      search.get("Cursor") ? pageOf([record(9)]) : pageOf([record(1)]),
+    );
+    const screen = await renderLive(fetch);
+    await expect.element(screen.getByText("Administrator 9")).toBeVisible();
+    expect(params(calls[0])).toMatchObject({
+      Action: "users.locked",
+      Cursor: "opaque-9",
+      Limit: "20",
+    });
+
+    await screen.getByRole("button", { name: "Previous" }).click();
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    expect(params(calls.at(-1)).Cursor).toBeUndefined();
+    expect(url.get()).toBe("action=users.locked");
+  });
+
+  it("recovers from a rejected cursor without retrying it", async () => {
+    url.open("cursor=stale");
+    const { calls, fetch } = stubFetch((search) =>
+      search.get("Cursor")
+        ? { body: { detail: "The cursor is invalid." }, status: 400 }
+        : pageOf([record(1)]),
+    );
+    const screen = await renderLive(fetch);
+    await screen.getByRole("button", { name: "Back to first page" }).click();
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    expect(url.get()).toBe("");
+    expect(
+      calls.filter((call) => call.searchParams.get("Cursor") === "stale"),
+    ).toHaveLength(1);
+  });
+
+  it("offers the first page after an empty continuation", async () => {
+    url.open("cursor=gone");
+    const { fetch } = stubFetch((search) =>
+      search.get("Cursor") ? pageOf([]) : pageOf([record(1)]),
+    );
+    const screen = await renderLive(fetch);
+    await expect
+      .element(screen.getByText("No results on this page"))
+      .toBeVisible();
+    await screen.getByRole("button", { name: "Back to first page" }).click();
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
   });
 
   it("debounces search and sends only the settled value", async () => {
@@ -208,7 +259,7 @@ describe("AuditLive", () => {
   });
 
   it("applies a custom range with the end day included", async () => {
-    url.set("?range=custom&from=2024-02-28&to=2024-02-29");
+    url.open("range=custom&from=2024-02-28&to=2024-02-29");
     const { calls, fetch } = stubFetch(() => pageOf([]));
     const screen = await renderLive(fetch);
 
@@ -222,7 +273,7 @@ describe("AuditLive", () => {
   });
 
   it("does not request invalid identifier filters and explains why", async () => {
-    url.set("?actor=not-a-guid");
+    url.open("actor=not-a-guid");
     const { calls, fetch } = stubFetch(() => pageOf([]));
     const screen = await renderLive(fetch);
 

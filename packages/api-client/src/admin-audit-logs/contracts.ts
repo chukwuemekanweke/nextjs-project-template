@@ -62,9 +62,7 @@ export type AdminAuditLogItem = {
 
 export type AdminAuditLogPage = {
   items: AdminAuditLogItem[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
+  nextCursor: string | null;
 };
 
 export type ListAdminAuditLogsQuery = {
@@ -82,10 +80,10 @@ export type ListAdminAuditLogsQuery = {
   fromUtc?: string;
   /** Exclusive ISO 8601 UTC timestamp. */
   toUtc?: string;
-  /** 1-based; the backend defaults to 1. */
-  page?: number;
+  /** Opaque continuation token returned by the previous response. */
+  cursor?: string;
   /** 1–100; the backend defaults to 20. */
-  pageSize?: number;
+  limit?: number;
 };
 
 /**
@@ -136,8 +134,8 @@ export type AdminAuditTargetType = (typeof adminAuditTargetTypes)[number];
 export const adminAuditSearchMinLength = 2;
 export const adminAuditSearchMaxLength = 100;
 export const adminAuditCorrelationIdMaxLength = 128;
-export const adminAuditMaxPageSize = 100;
-export const adminAuditDefaultPageSize = 20;
+export const adminAuditMaxLimit = 100;
+export const adminAuditDefaultLimit = 20;
 
 /** Actions the backend accepts as a filter (current and retired). */
 export function isAdminAuditQueryableAction(value: string): boolean {
@@ -218,18 +216,12 @@ export function validateAdminAuditLogsQuery(
     errors.toUtc = "The end must be later than the start.";
   }
   if (
-    query.page !== undefined &&
-    (!Number.isSafeInteger(query.page) || query.page < 1)
+    query.limit !== undefined &&
+    (!Number.isSafeInteger(query.limit) ||
+      query.limit < 1 ||
+      query.limit > adminAuditMaxLimit)
   ) {
-    errors.page = "Page must be a positive whole number.";
-  }
-  if (
-    query.pageSize !== undefined &&
-    (!Number.isSafeInteger(query.pageSize) ||
-      query.pageSize < 1 ||
-      query.pageSize > adminAuditMaxPageSize)
-  ) {
-    errors.pageSize = `Page size must be between 1 and ${adminAuditMaxPageSize}.`;
+    errors.limit = `Limit must be between 1 and ${adminAuditMaxLimit}.`;
   }
   return errors;
 }

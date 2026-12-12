@@ -31,8 +31,8 @@ export const listRegisteredUsers = (
     ...options,
     query: {
       From: query.from,
-      Page: query.page,
-      PageSize: query.pageSize,
+      Cursor: query.cursor,
+      Limit: query.limit,
       TenantId: query.tenantId,
       To: query.to,
     },

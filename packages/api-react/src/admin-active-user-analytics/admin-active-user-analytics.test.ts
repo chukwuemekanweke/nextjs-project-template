@@ -21,10 +21,7 @@ function client(): AdminActiveUserAnalyticsClient {
     }),
     users: vi.fn().mockResolvedValue({
       items: [],
-      page: 1,
-      pageSize: 20,
-      totalCount: 0,
-      totalPages: 0,
+      nextCursor: null,
     }),
   };
 }
@@ -43,9 +40,13 @@ describe("admin active-user analytics queries", () => {
       }),
     );
     expect(
-      activeUserAnalyticsKeys.users({ date: "2026-11-30", page: 1 }),
+      activeUserAnalyticsKeys.users({ date: "2026-11-30", limit: 20 }),
     ).not.toEqual(
-      activeUserAnalyticsKeys.users({ date: "2026-11-29", page: 2 }),
+      activeUserAnalyticsKeys.users({
+        cursor: "opaque-2",
+        date: "2026-11-29",
+        limit: 20,
+      }),
     );
   });
 
@@ -55,7 +56,7 @@ describe("admin active-user analytics queries", () => {
       defaultOptions: { queries: { retry: false } },
     });
     const analyticsQuery = { from: "2026-11-01", to: "2026-11-30" };
-    const usersQuery = { date: "2026-11-30", page: 1 };
+    const usersQuery = { date: "2026-11-30", limit: 20 };
 
     await queryClient.fetchQuery(
       activeUserAnalyticsQueryOptions(api, analyticsQuery),

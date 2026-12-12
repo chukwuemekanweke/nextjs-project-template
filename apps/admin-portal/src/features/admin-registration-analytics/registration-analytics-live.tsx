@@ -5,6 +5,8 @@ import {
   useRegisteredUsers,
 } from "@template/api-react/admin-registration-analytics";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback } from "react";
+import { useCursorNavigation } from "@template/ui-core";
 import {
   isValidUtcDateRange,
   parseAdminRangePreset,
@@ -35,7 +37,7 @@ export function RegistrationAnalyticsLive() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const filters = readFilters(searchParams);
-  const page = positiveInteger(searchParams.get("page")) ?? 1;
+  const cursor = searchParams.get("cursor") || undefined;
   const reportingRange = selectedReportingRange(filters);
   const userRange = filters.selectedPeriod ?? reportingRange;
 
@@ -46,8 +48,8 @@ export function RegistrationAnalyticsLive() {
   });
   const users = useRegisteredUsers({
     from: userRange.start,
-    page,
-    pageSize: PAGE_SIZE,
+    cursor,
+    limit: PAGE_SIZE,
     to: userRange.end,
   });
   const chart = mapRegistrationTrend(
@@ -56,21 +58,29 @@ export function RegistrationAnalyticsLive() {
     analytics.error,
   );
 
-  function navigate(next: RegistrationAnalyticsFilters, nextPage = 1) {
-    const params = new URLSearchParams();
-    params.set("range", next.range);
-    params.set("interval", next.granularity);
-    if (next.range === "custom") {
-      params.set("from", next.customRange.start);
-      params.set("to", next.customRange.end);
-    }
-    if (next.selectedPeriod) {
-      params.set("selectedFrom", next.selectedPeriod.start);
-      params.set("selectedTo", next.selectedPeriod.end);
-    }
-    if (nextPage > 1) params.set("page", String(nextPage));
-    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }
+  const navigate = useCallback(
+    function navigate(next: RegistrationAnalyticsFilters, nextCursor?: string) {
+      const params = new URLSearchParams();
+      params.set("range", next.range);
+      params.set("interval", next.granularity);
+      if (next.range === "custom") {
+        params.set("from", next.customRange.start);
+        params.set("to", next.customRange.end);
+      }
+      if (next.selectedPeriod) {
+        params.set("selectedFrom", next.selectedPeriod.start);
+        params.set("selectedTo", next.selectedPeriod.end);
+      }
+      if (nextCursor) params.set("cursor", nextCursor);
+      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router],
+  );
+  const cursorNavigation = useCursorNavigation({
+    cursor,
+    onCursorChange: (nextCursor) => navigate(filters, nextCursor),
+    resetKey: JSON.stringify({ filters, userRange }),
+  });
 
   return (
     <RegistrationAnalyticsScreen
@@ -86,10 +96,17 @@ export function RegistrationAnalyticsLive() {
           ? { end: analytics.data.to, start: analytics.data.from }
           : reportingRange,
         trend: chart.trend,
-        users: mapRegisteredUsers(users.data, users.isPending, users.error),
+        users: mapRegisteredUsers(
+          users.data,
+          users.isPending,
+          users.error,
+          Boolean(cursor),
+        ),
       }}
       onFiltersChange={navigate}
-      onPageChange={(nextPage) => navigate(filters, nextPage)}
+      onFirstPage={cursor ? () => navigate(filters) : undefined}
+      onNext={() => cursorNavigation.next(users.data?.nextCursor)}
+      onPrevious={cursorNavigation.previous}
       supportsSearch={false}
     />
   );
@@ -143,9 +160,4 @@ function validSelectedPeriod(
     candidate.end <= reportingRange.end
     ? candidate
     : null;
-}
-
-function positiveInteger(value: string | null): number | null {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }

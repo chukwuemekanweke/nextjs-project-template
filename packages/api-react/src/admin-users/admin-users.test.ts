@@ -9,10 +9,7 @@ function client(): AdminUsersClient {
   return {
     list: vi.fn().mockResolvedValue({
       items: [],
-      page: 1,
-      pageSize: 25,
-      totalCount: 0,
-      totalPages: 0,
+      nextCursor: null,
     }),
     lock: vi.fn().mockResolvedValue({ changed: true }),
   } as unknown as AdminUsersClient;
@@ -21,7 +18,12 @@ function client(): AdminUsersClient {
 describe("admin user queries", () => {
   it("isolates every effective list parameter and forwards cancellation", async () => {
     const api = client();
-    const query = { isLocked: true, page: 2, pageSize: 25, search: "ada" };
+    const query = {
+      cursor: "opaque-2",
+      isLocked: true,
+      limit: 25,
+      search: "ada",
+    };
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -32,7 +34,7 @@ describe("admin user queries", () => {
     expect(api.list).toHaveBeenCalledWith(query, {
       signal: expect.any(AbortSignal),
     });
-    expect(adminUserKeys.list({ ...query, page: 3 })).not.toEqual(
+    expect(adminUserKeys.list({ ...query, cursor: "opaque-3" })).not.toEqual(
       adminUserKeys.list(query),
     );
   });

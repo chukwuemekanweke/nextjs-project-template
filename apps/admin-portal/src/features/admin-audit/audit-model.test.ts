@@ -8,7 +8,7 @@ import {
   buildAuditQuery,
   hasActiveAuditFilters,
   parseAuditFilters,
-  parseAuditPage,
+  parseAuditCursor,
 } from "./audit-model";
 
 const now = new Date("2026-11-30T15:45:00Z");
@@ -16,12 +16,15 @@ const guid = "019abc00-0000-7000-8000-000000000004";
 
 describe("audit query", () => {
   it("sends the preset period as [first day 00:00Z, day after today 00:00Z)", () => {
-    const { errors, query } = buildAuditQuery(DEFAULT_AUDIT_FILTERS, 1, now);
+    const { errors, query } = buildAuditQuery(
+      DEFAULT_AUDIT_FILTERS,
+      undefined,
+      now,
+    );
     expect(errors).toEqual({});
     expect(query).toEqual({
       fromUtc: "2026-11-01T00:00:00.000Z",
-      page: 1,
-      pageSize: 20,
+      limit: 20,
       toUtc: "2026-12-01T00:00:00.000Z",
     });
   });
@@ -34,7 +37,7 @@ describe("audit query", () => {
         range: "custom",
         to: "2024-02-29",
       },
-      1,
+      undefined,
       now,
     );
     expect(query.fromUtc).toBe("2024-02-28T00:00:00.000Z");
@@ -50,7 +53,7 @@ describe("audit query", () => {
         range: "custom",
         to: "2026-12-31",
       },
-      1,
+      undefined,
       now,
     );
     expect(errors).toEqual({});
@@ -69,7 +72,7 @@ describe("audit query", () => {
         targetType: "User",
         tenantId: guid,
       },
-      3,
+      "opaque-3",
       now,
     );
     expect(errors).toEqual({});
@@ -77,14 +80,14 @@ describe("audit query", () => {
       action: "users.locked",
       actorUserId: guid,
       correlationId: "corr-1",
-      page: 3,
+      cursor: "opaque-3",
       search: "takeover",
       targetId: guid,
       targetType: "User",
       tenantId: guid,
     });
     expect(
-      Object.keys(buildAuditQuery(DEFAULT_AUDIT_FILTERS, 1, now).query),
+      Object.keys(buildAuditQuery(DEFAULT_AUDIT_FILTERS, undefined, now).query),
     ).not.toContain("search");
   });
 
@@ -101,7 +104,7 @@ describe("audit query", () => {
         tenantId: "00000000-0000-0000-0000-000000000000",
         to: "2026-11-01",
       },
-      1,
+      undefined,
       now,
     );
     expect(Object.keys(errors).sort()).toEqual([
@@ -116,7 +119,7 @@ describe("audit query", () => {
 });
 
 describe("audit URL state", () => {
-  it("round-trips filters and the page, omitting defaults", () => {
+  it("round-trips filters and the opaque cursor, omitting defaults", () => {
     const filters = {
       ...DEFAULT_AUDIT_FILTERS,
       action: "users.locked",
@@ -126,24 +129,23 @@ describe("audit URL state", () => {
       range: "custom" as const,
       to: "2026-11-02",
     };
-    const params = auditUrlSearchParams(filters, 2);
+    const params = auditUrlSearchParams(filters, "opaque/+ token");
     expect(params.toString()).toBe(
-      `action=users.locked&actor=${guid}&from=2026-11-01&q=lock&range=custom&to=2026-11-02&page=2`,
+      `action=users.locked&actor=${guid}&from=2026-11-01&q=lock&range=custom&to=2026-11-02&cursor=opaque%2F%2B+token`,
     );
     expect(parseAuditFilters(params)).toEqual(filters);
-    expect(parseAuditPage(params)).toBe(2);
-    expect(auditUrlSearchParams(DEFAULT_AUDIT_FILTERS, 1).toString()).toBe("");
+    expect(parseAuditCursor(params)).toBe("opaque/+ token");
+    expect(auditUrlSearchParams(DEFAULT_AUDIT_FILTERS).toString()).toBe("");
     expect(hasActiveAuditFilters(DEFAULT_AUDIT_FILTERS)).toBe(false);
   });
 
-  it("falls back to safe defaults for an invalid period or page", () => {
+  it("falls back to safe filter defaults and ignores obsolete pages", () => {
     const params = new URLSearchParams("range=1y&page=-3&from=2026-01-01");
     expect(parseAuditFilters(params)).toMatchObject({
       from: "",
       range: "30d",
     });
-    expect(parseAuditPage(params)).toBe(1);
-    expect(parseAuditPage(new URLSearchParams("page=2.5"))).toBe(1);
+    expect(parseAuditCursor(params)).toBeUndefined();
   });
 
   it("keeps an invalid identifier so it can be reported", () => {

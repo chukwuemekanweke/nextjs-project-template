@@ -137,7 +137,9 @@ never link to preview documents as real records.
 - Billing history keeps all seven columns (date, plan, period, amount, status,
   provider, reference); below `md` rows stack with every field (OD-02). No
   status filter, CSV export, or invoice/receipt/detail row action: the contract
-  has no filter, export, `purchaseId` or invoice/receipt ids on rows.
+  has no filter, export, or `purchaseId` on rows. It pages with opaque
+  `cursor`/`limit` and `nextCursor`; no total record count is displayed. Nullable
+  invoice/receipt references remain unlinked until live document routes exist.
 - Redesigned billing views (Trello FE-UI-010) word backend facts through pure
   helpers in `lib/billing-presentation.ts` (summary line, period bar, provider
   description, next-step disclosure, purchase timeline from recorded
@@ -196,6 +198,14 @@ never link to preview documents as real records.
   action, and PDF, email, resend, export and filters stay disabled with a
   reason; Print uses the browser; links use document ids only, never purchase ids or payment references; a
   successful payment is never shown as a receipt.
+  Future live invoice and receipt lists (`GET /api/v1/invoices`, `/receipts`,
+  `/admin/invoices`, `/admin/receipts`) use `cursor`/`limit` and
+  `items`/`nextCursor` (backend PR #116), never the offset contract from PR
+  #114. Cursors are sort-aware (invoices: IssuedAt, DueAt, PaidAt, Total,
+  Number; receipts: IssuedAt, PaidAt, Amount, Number; asc/desc); changing sort
+  field or direction resets the cursor, a mismatched cursor returns HTTP 400
+  (recover to the first page), and the frontend never decodes or constructs
+  those tokens.
 
 Unsupported by the backend customer API: upgrades, downgrades, proration,
 refunds, invoices/receipts, resume, and immediate cancellation. Do not add them

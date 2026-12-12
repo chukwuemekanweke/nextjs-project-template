@@ -5,7 +5,7 @@ import type {
   GetCurrentSubscriptionQueryResponse,
 } from "@template/api-client/subscriptions";
 import {
-  DEFAULT_BILLING_HISTORY_PAGE_SIZE,
+  DEFAULT_BILLING_HISTORY_LIMIT,
   useBillingHistory,
   useCurrentSubscription,
   useSubscriptionPlans,
@@ -61,11 +61,11 @@ const descriptions: Record<BillingView["kind"], string> = {
  */
 export function BillingOverview({
   eyebrow,
-  page,
+  cursor,
   supportEmail,
 }: Readonly<{
   eyebrow: string;
-  page: number;
+  cursor?: string;
   supportEmail?: string | undefined;
 }>) {
   const ownerType = resolveBillingOwnerType();
@@ -111,19 +111,23 @@ export function BillingOverview({
             ownerType={ownerType}
             subscription={view.subscription}
           />
-          <BillingHistoryCard page={page} />
+          <BillingHistoryCard cursor={cursor} />
         </>
       ) : view.kind === "pending" ? (
         <PendingPurchase
           onRefresh={() => void current.refetch()}
           ownerType={ownerType}
-          page={page}
+          cursor={cursor}
           refreshing={current.isFetching}
           subscription={view.subscription}
           supportEmail={supportEmail}
         />
       ) : (
-        <PlanDiscovery ended={view.ended} ownerType={ownerType} page={page} />
+        <PlanDiscovery
+          cursor={cursor}
+          ended={view.ended}
+          ownerType={ownerType}
+        />
       )}
     </section>
   );
@@ -144,35 +148,35 @@ function LoadingSubscription() {
 
 function useHistoryState(
   ownerType: BillingAccountOwnerType,
-  page: number,
+  cursor?: string,
 ): BillingHistoryState {
   // Same key as BillingHistoryCard, so the table reuses this request.
   const history = useBillingHistory(ownerType, {
-    page,
-    pageSize: DEFAULT_BILLING_HISTORY_PAGE_SIZE,
+    cursor,
+    limit: DEFAULT_BILLING_HISTORY_LIMIT,
   });
   if (history.isPending) return "loading";
   if (history.isError && !history.data) return "error";
-  return history.data.totalCount;
+  return history.data.items.length > 0 || cursor ? 1 : 0;
 }
 
 function PendingPurchase({
   onRefresh,
   ownerType,
-  page,
+  cursor,
   refreshing,
   subscription,
   supportEmail,
 }: Readonly<{
   onRefresh: () => void;
   ownerType: BillingAccountOwnerType;
-  page: number;
+  cursor?: string;
   refreshing: boolean;
   subscription: GetCurrentSubscriptionQueryResponse;
   supportEmail?: string | undefined;
 }>) {
   const attempt = useRememberedCheckoutAttempt();
-  const history = useHistoryState(ownerType, page);
+  const history = useHistoryState(ownerType, cursor);
   const placement = resolveBillingHistoryPlacement({
     history,
     planCount: undefined,
@@ -188,7 +192,7 @@ function PendingPurchase({
         subscription={subscription}
         supportEmail={supportEmail}
       />
-      {placement === "inline" ? <BillingHistoryCard page={page} /> : null}
+      {placement === "inline" ? <BillingHistoryCard cursor={cursor} /> : null}
     </>
   );
 }
@@ -237,14 +241,14 @@ export function NoActiveSubscription({
 function PlanDiscovery({
   ended,
   ownerType,
-  page,
+  cursor,
 }: Readonly<{
   ended?: GetCurrentSubscriptionQueryResponse | undefined;
   ownerType: BillingAccountOwnerType;
-  page: number;
+  cursor?: string;
 }>) {
   const plans = useSubscriptionPlans();
-  const history = useHistoryState(ownerType, page);
+  const history = useHistoryState(ownerType, cursor);
   const placement = resolveBillingHistoryPlacement({
     history,
     planCount: plans.data?.length,
@@ -282,7 +286,7 @@ function PlanDiscovery({
           plans={plans.data}
         />
       )}
-      {placement === "inline" ? <BillingHistoryCard page={page} /> : null}
+      {placement === "inline" ? <BillingHistoryCard cursor={cursor} /> : null}
       {placement === "link" ? (
         <Card className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="text-small text-fg-muted">

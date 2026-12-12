@@ -89,7 +89,10 @@ durable boundaries and pure behavior rather than broad browser rendering:
   imports, route inventory and live/demo isolation) live in one named test
   such as `features/admin-preview-boundaries.test.ts`, which also renders
   every demo route and asserts the indicator, disclosures and no `fetch`. Controlled screens are
-  exercised in browser tests through a state-owning harness.
+  exercised in browser tests through a state-owning harness. Live
+  cursor-paginated admin lists use `src/test/cursor-live-harness.tsx`
+  (in-memory URL history with back/forward, stubbed same-origin `fetch`) to
+  assert the exact cursor requests, history and first-page recovery.
 
 Conventions: shared components get component tests and representative
 workbench stories; shared layouts get component tests and selective stories;

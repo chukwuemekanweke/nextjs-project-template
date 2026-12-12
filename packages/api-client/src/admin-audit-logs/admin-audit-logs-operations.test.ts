@@ -48,9 +48,7 @@ const page: AdminAuditLogPage = {
       targetTenantId: null,
     },
   ],
-  page: 2,
-  pageSize: 20,
-  totalCount: 21,
+  nextCursor: "opaque-next",
 };
 
 describe("admin audit log operations", () => {
@@ -67,9 +65,9 @@ describe("admin audit log operations", () => {
       action: "users.roles.assigned",
       actorUserId: "019abc00-0000-7000-8000-000000000002",
       correlationId: "corr/1 &x=2",
+      cursor: "opaque/+ token",
       fromUtc: "2026-11-01T00:00:00.000Z",
-      page: 2,
-      pageSize: 20,
+      limit: 20,
       search: "50% off & more",
       targetId: "019abc00-0000-7000-8000-000000000004",
       targetType: "User",
@@ -81,9 +79,9 @@ describe("admin audit log operations", () => {
       Action: "users.roles.assigned",
       ActorUserId: "019abc00-0000-7000-8000-000000000002",
       CorrelationId: "corr/1 &x=2",
+      Cursor: "opaque/+ token",
       FromUtc: "2026-11-01T00:00:00.000Z",
-      Page: "2",
-      PageSize: "20",
+      Limit: "20",
       Search: "50% off & more",
       TargetId: "019abc00-0000-7000-8000-000000000004",
       TargetType: "User",
@@ -110,11 +108,10 @@ describe("admin audit log operations", () => {
     await client().adminAuditLogs.list({
       action: "",
       correlationId: "",
-      page: 1,
       search: "",
     });
 
-    expect(Object.fromEntries(url!.searchParams)).toEqual({ Page: "1" });
+    expect(Object.fromEntries(url!.searchParams)).toEqual({});
   });
 
   it.each([
@@ -179,8 +176,7 @@ describe("admin audit log operations", () => {
         action: "users.locked",
         actorUserId: guid,
         fromUtc: "2026-11-01T00:00:00Z",
-        page: 1,
-        pageSize: 100,
+        limit: 100,
         search: "ab",
         targetType: "User",
         toUtc: "2026-11-02T00:00:00+01:00",
@@ -191,8 +187,7 @@ describe("admin audit log operations", () => {
         action: "users.deleted",
         actorUserId: "00000000-0000-0000-0000-000000000000",
         correlationId: "x".repeat(129),
-        page: 0,
-        pageSize: 101,
+        limit: 101,
         search: " a ",
         targetId: "not-a-guid",
         targetType: "Tenant",
@@ -203,8 +198,7 @@ describe("admin audit log operations", () => {
       action: expect.any(String),
       actorUserId: expect.any(String),
       correlationId: expect.any(String),
-      page: expect.any(String),
-      pageSize: expect.any(String),
+      limit: expect.any(String),
       search: expect.any(String),
       targetId: expect.any(String),
       targetType: expect.any(String),

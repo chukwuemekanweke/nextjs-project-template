@@ -15,11 +15,10 @@ describe("active-user analytics URL state", () => {
         range: "7d",
         selectedDate: "2026-12-02",
       },
-      page: 1,
     });
   });
 
-  it("accepts leap-day custom ranges and resets invalid selections/pages", () => {
+  it("accepts leap-day custom ranges and ignores obsolete page parameters", () => {
     const result = readActiveUserUrlState(
       new URLSearchParams(
         "range=custom&from=2024-02-29&to=2024-03-01&selectedDate=2024-03-02&page=0",
@@ -31,10 +30,10 @@ describe("active-user analytics URL state", () => {
       range: "custom",
       selectedDate: "2024-03-01",
     });
-    expect(result.page).toBe(1);
+    expect(result.cursor).toBeUndefined();
   });
 
-  it("serializes only custom dates and resets pagination by caller choice", () => {
+  it("serializes custom dates and an opaque cursor unchanged", () => {
     expect(
       serializeActiveUserUrlState(
         {
@@ -42,11 +41,11 @@ describe("active-user analytics URL state", () => {
           range: "custom",
           selectedDate: "2024-02-29",
         },
-        1,
+        "opaque/+ token",
         now,
       ),
     ).toBe(
-      "range=custom&from=2024-02-29&to=2024-03-01&selectedDate=2024-02-29",
+      "range=custom&from=2024-02-29&to=2024-03-01&selectedDate=2024-02-29&cursor=opaque%2F%2B+token",
     );
   });
 });

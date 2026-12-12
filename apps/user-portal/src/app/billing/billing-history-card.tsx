@@ -2,7 +2,7 @@
 
 import type { BillingHistoryItemResponse } from "@template/api-client/subscriptions";
 import {
-  DEFAULT_BILLING_HISTORY_PAGE_SIZE,
+  DEFAULT_BILLING_HISTORY_LIMIT,
   useBillingHistory,
 } from "@template/api-react/subscriptions";
 import {
@@ -14,12 +14,14 @@ import {
   CopyIcon,
   DataTable,
   ErrorState,
-  Pager,
+  CursorPager,
   Skeleton,
   formatMoney,
+  useCursorNavigation,
   type TableColumn,
 } from "@template/ui-core";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { billingRoutes, resolveBillingOwnerType } from "@/config/billing";
 import {
@@ -31,13 +33,13 @@ import { formatBillingPeriod } from "@/lib/billing-presentation";
 import { abbreviateReference } from "@/lib/billing-view";
 import { StatusBadge } from "./billing-ui";
 
-export function billingHistoryPageHref(
-  page: number,
+export function billingHistoryCursorHref(
+  cursor: string | undefined,
   basePath: string = billingRoutes.overview,
 ): string {
-  return page <= 1
-    ? basePath
-    : `${basePath}?${new URLSearchParams({ page: String(page) }).toString()}`;
+  return cursor
+    ? `${basePath}?${new URLSearchParams({ cursor }).toString()}`
+    : basePath;
 }
 
 /** Backend period boundaries only; never derived from the plan interval. */
@@ -160,22 +162,27 @@ export const billingHistoryColumns: ReadonlyArray<
 export function BillingHistoryCard({
   basePath = billingRoutes.overview,
   heading = true,
-  page,
+  cursor,
 }: Readonly<{
   basePath?: string;
   /** Hide the card title when the page heading already names the table. */
   heading?: boolean;
-  page: number;
+  cursor?: string;
 }>) {
+  const router = useRouter();
   const ownerType = resolveBillingOwnerType();
   const history = useBillingHistory(ownerType, {
-    page,
-    pageSize: DEFAULT_BILLING_HISTORY_PAGE_SIZE,
+    cursor,
+    limit: DEFAULT_BILLING_HISTORY_LIMIT,
   });
-  const totalPages = history.data
-    ? Math.max(1, Math.ceil(history.data.totalCount / history.data.pageSize))
-    : 1;
-  const totalCount = history.data?.totalCount;
+  const cursorNavigation = useCursorNavigation({
+    cursor,
+    onCursorChange: (nextCursor) =>
+      router.push(billingHistoryCursorHref(nextCursor, basePath), {
+        scroll: false,
+      }),
+    resetKey: `${ownerType}:${DEFAULT_BILLING_HISTORY_LIMIT}`,
+  });
 
   return (
     <Card
@@ -198,11 +205,6 @@ export function BillingHistoryCard({
           </CardDescription>
         </div>
         <div className="flex items-center gap-3">
-          {totalCount !== undefined && totalCount > 0 ? (
-            <span className="text-small text-fg-muted" data-record-count="">
-              {totalCount === 1 ? "1 record" : `${totalCount} records`}
-            </span>
-          ) : null}
           {basePath === billingRoutes.overview ? (
             <Link
               className="text-small text-brand-ink font-medium hover:underline"
@@ -226,6 +228,17 @@ export function BillingHistoryCard({
         </div>
       ) : history.isError && !history.data ? (
         <ErrorState
+          // A rejected continuation cursor would fail again on retry.
+          action={
+            cursor ? (
+              <Link
+                className="text-small text-brand-ink font-medium hover:underline"
+                href={billingHistoryCursorHref(undefined, basePath)}
+              >
+                Back to first page
+              </Link>
+            ) : undefined
+          }
           description={describeBillingLoadError(
             history.error,
             "billing history",
@@ -246,7 +259,7 @@ export function BillingHistoryCard({
               caption="Billing history"
               columns={billingHistoryColumns}
               emptyMessage={
-                history.data.totalCount === 0
+                history.data.items.length === 0 && !cursor
                   ? "No billing activity yet."
                   : "No billing activity on this page."
               }
@@ -256,14 +269,24 @@ export function BillingHistoryCard({
               variant="embedded"
             />
           </div>
-          {totalPages > 1 ? (
-            <Pager
-              getHref={(target) => billingHistoryPageHref(target, basePath)}
+          {cursor && history.data.items.length === 0 ? (
+            <p className="text-small px-4 pb-3 text-center md:px-6">
+              <Link
+                className="text-brand-ink font-medium hover:underline"
+                href={billingHistoryCursorHref(undefined, basePath)}
+              >
+                Back to first page
+              </Link>
+            </p>
+          ) : null}
+          {cursor || history.data.nextCursor ? (
+            <CursorPager
+              hasNextPage={history.data.nextCursor !== null}
+              hasPreviousPage={Boolean(cursor)}
               loading={history.isPlaceholderData}
-              page={Math.min(page, totalPages)}
-              pageSize={history.data.pageSize}
-              totalItems={history.data.totalCount}
-              totalPages={totalPages}
+              onNext={() => cursorNavigation.next(history.data.nextCursor)}
+              onPrevious={cursorNavigation.previous}
+              resultCount={history.data.items.length}
             />
           ) : null}
         </>

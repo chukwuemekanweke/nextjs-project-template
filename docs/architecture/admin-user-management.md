@@ -9,8 +9,9 @@ receives access, refresh, or step-up authorization tokens.
 ## Supported backend contract
 
 - `GET /api/v1/admin/users` supports `Search`, `Role`, `IsLocked`, `TenantId`,
-  `Page`, and `PageSize`. The production screen currently exposes search,
-  administrative lock status, and backend pagination. KYC, plan, and sort
+  `Cursor`, and `Limit`, returning `items` and nullable `nextCursor`. The
+  production screen currently exposes search, administrative lock status, and
+  opaque cursor navigation. KYC, plan, and sort
   controls are disabled because the endpoint does not support them. Role is
   disabled because no authoritative assignable-role catalogue is published.
 - `GET /api/v1/admin/users/{userId}` supplies account/profile data, assigned

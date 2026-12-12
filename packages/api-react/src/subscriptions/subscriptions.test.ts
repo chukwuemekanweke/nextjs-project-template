@@ -65,7 +65,7 @@ function createClient(overrides: Partial<SubscriptionsClient> = {}) {
     }),
     getBillingHistory: vi
       .fn()
-      .mockResolvedValue({ items: [], page: 1, pageSize: 20, totalCount: 0 }),
+      .mockResolvedValue({ items: [], nextCursor: null }),
     getCurrentSubscription: vi.fn(),
     getSubscriptionPurchaseStatus: vi.fn().mockResolvedValue(status()),
     listEligiblePaymentProviders: vi.fn().mockResolvedValue([]),
@@ -105,13 +105,16 @@ describe("subscription query keys", () => {
       "p-1",
     ]);
     expect(
-      subscriptionKeys.billingHistory("Stakeholder", { page: 2, pageSize: 20 }),
+      subscriptionKeys.billingHistory("Stakeholder", {
+        cursor: "opaque-2",
+        limit: 20,
+      }),
     ).toEqual([
       "subscriptions",
       "owner",
       "Stakeholder",
       "billing-history",
-      { page: 2, pageSize: 20 },
+      { cursor: "opaque-2", limit: 20 },
     ]);
     expect(subscriptionKeys.plans()).toEqual(["subscriptions", "plans"]);
   });
@@ -127,7 +130,9 @@ describe("subscription queries", () => {
       eligiblePaymentProvidersQueryOptions(client, "plan-1", "Tenant"),
     );
     await queryClient.fetchQuery(
-      billingHistoryQueryOptions(client, "Stakeholder", { page: 3 }),
+      billingHistoryQueryOptions(client, "Stakeholder", {
+        cursor: "opaque-3",
+      }),
     );
 
     expect(client.listSubscriptionPlans).toHaveBeenCalledWith({
@@ -139,7 +144,11 @@ describe("subscription queries", () => {
       { signal: expect.any(AbortSignal) },
     );
     expect(client.getBillingHistory).toHaveBeenCalledWith(
-      { BillingAccountOwnerType: "Stakeholder", Page: 3, PageSize: 20 },
+      {
+        BillingAccountOwnerType: "Stakeholder",
+        Cursor: "opaque-3",
+        Limit: 20,
+      },
       { signal: expect.any(AbortSignal) },
     );
   });

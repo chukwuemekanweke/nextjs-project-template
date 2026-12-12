@@ -77,7 +77,10 @@ export function AuditScreen({
   model,
   onAction,
   onFiltersChange,
+  onFirstPage,
+  onNext,
   onPageChange,
+  onPrevious,
   onRetry,
   range,
 }: Readonly<{
@@ -90,7 +93,10 @@ export function AuditScreen({
   model: AuditModel;
   onAction?: (action: AuditAction) => void;
   onFiltersChange?: (filters: AuditFilters) => void;
+  onFirstPage?: () => void;
+  onNext?: () => void;
   onPageChange?: (page: number) => void;
+  onPrevious?: () => void;
   onRetry?: () => void;
   /** The UTC days the list covers, when known. */
   range?: UtcDateRange;
@@ -137,7 +143,9 @@ export function AuditScreen({
           <AdminListPager
             label="Audit pages"
             loading={fetching}
+            onNext={onNext}
             onPageChange={onPageChange}
+            onPrevious={onPrevious}
             state={model}
           />
         }
@@ -275,6 +283,7 @@ export function AuditScreen({
           }
           keyField={(row) => row.id}
           loadingLabel="Loading audit events"
+          onFirstPage={onFirstPage}
           onPageChange={onPageChange}
           onRetry={onRetry}
           state={model}

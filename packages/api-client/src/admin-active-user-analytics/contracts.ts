@@ -7,8 +7,8 @@ export type ActiveUserAnalyticsQuery = {
 export type ActiveUsersQuery = {
   date: string;
   tenantId?: string;
-  page?: number;
-  pageSize?: number;
+  cursor?: string;
+  limit?: number;
 };
 
 export type ActiveUserTimelineItem = { date: string; count: number };
@@ -38,10 +38,7 @@ export type ActiveUserListItem = {
 
 export type ActiveUserListPage = {
   items: ActiveUserListItem[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
+  nextCursor: string | null;
 };
 
 export const adminActiveUserAnalyticsOperations = {

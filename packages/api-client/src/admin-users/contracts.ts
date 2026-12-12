@@ -50,10 +50,7 @@ export type AdminUserListItem = {
 
 export type AdminUserListPage = {
   items: AdminUserListItem[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
+  nextCursor: string | null;
 };
 
 export type ListAdminUsersQuery = {
@@ -61,8 +58,8 @@ export type ListAdminUsersQuery = {
   role?: string;
   isLocked?: boolean;
   tenantId?: string;
-  page?: number;
-  pageSize?: number;
+  cursor?: string;
+  limit?: number;
 };
 
 export type AdminUserDetail = {

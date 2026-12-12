@@ -460,7 +460,11 @@ describe("User Portal browser API", () => {
       owner,
     );
     await client.subscriptions.getCurrentSubscription(owner);
-    await client.subscriptions.getBillingHistory({ ...owner, Page: 2 });
+    await client.subscriptions.getBillingHistory({
+      ...owner,
+      Cursor: "opaque-2",
+      Limit: 20,
+    });
     await client.subscriptions.cancelSubscriptionAtPeriodEnd({
       billingAccountOwnerType: "Stakeholder",
     });
@@ -489,7 +493,7 @@ describe("User Portal browser API", () => {
         "same-origin",
       ],
       [
-        "/api/billing/subscriptions/billing-history?BillingAccountOwnerType=Stakeholder&Page=2",
+        "/api/billing/subscriptions/billing-history?BillingAccountOwnerType=Stakeholder&Cursor=opaque-2&Limit=20",
         "GET",
         "same-origin",
       ],

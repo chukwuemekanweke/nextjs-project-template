@@ -200,19 +200,14 @@
             }
           },
           {
-            "name": "Page",
+            "name": "Cursor",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
+              "type": "string"
             }
           },
           {
-            "name": "PageSize",
+            "name": "Limit",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -5121,19 +5116,14 @@
             }
           },
           {
-            "name": "Page",
+            "name": "Cursor",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
+              "type": "string"
             }
           },
           {
-            "name": "PageSize",
+            "name": "Limit",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -5306,19 +5296,14 @@
             }
           },
           {
-            "name": "Page",
+            "name": "Cursor",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
+              "type": "string"
             }
           },
           {
-            "name": "PageSize",
+            "name": "Limit",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -8386,19 +8371,14 @@
             }
           },
           {
-            "name": "Page",
+            "name": "Cursor",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
+              "type": "string"
             }
           },
           {
-            "name": "PageSize",
+            "name": "Limit",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -8858,19 +8838,14 @@
             }
           },
           {
-            "name": "Page",
+            "name": "Cursor",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
+              "type": "string"
             }
           },
           {
-            "name": "PageSize",
+            "name": "Limit",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -9253,19 +9228,14 @@
             }
           },
           {
-            "name": "Page",
+            "name": "Cursor",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
+              "type": "string"
             }
           },
           {
-            "name": "PageSize",
+            "name": "Limit",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -9334,19 +9304,14 @@
             }
           },
           {
-            "name": "Page",
+            "name": "Cursor",
             "in": "query",
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32"
+              "type": "string"
             }
           },
           {
-            "name": "PageSize",
+            "name": "Limit",
             "in": "query",
             "schema": {
               "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -9648,9 +9613,7 @@
       "ActiveUserListPage": {
         "required": [
           "items",
-          "page",
-          "pageSize",
-          "totalCount"
+          "nextCursor"
         ],
         "type": "object",
         "properties": {
@@ -9660,37 +9623,11 @@
               "$ref": "#/components/schemas/ActiveUserListItem"
             }
           },
-          "page": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "nextCursor": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int32"
-          },
-          "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalPages": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+            ]
           }
         }
       },
@@ -10293,9 +10230,7 @@
       "AdministrativeAuditListPage": {
         "required": [
           "items",
-          "page",
-          "pageSize",
-          "totalCount"
+          "nextCursor"
         ],
         "type": "object",
         "properties": {
@@ -10305,29 +10240,11 @@
               "$ref": "#/components/schemas/AdministrativeAuditListItem"
             }
           },
-          "page": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "nextCursor": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int32"
-          },
-          "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+            ]
           }
         }
       },
@@ -11674,9 +11591,7 @@
       "AdminUserListPage": {
         "required": [
           "items",
-          "page",
-          "pageSize",
-          "totalCount"
+          "nextCursor"
         ],
         "type": "object",
         "properties": {
@@ -11686,37 +11601,11 @@
               "$ref": "#/components/schemas/AdminUserListItem"
             }
           },
-          "page": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "nextCursor": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int32"
-          },
-          "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalPages": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+            ]
           }
         }
       },
@@ -12916,9 +12805,7 @@
       "GetBillingHistoryResponse": {
         "required": [
           "items",
-          "page",
-          "pageSize",
-          "totalCount"
+          "nextCursor"
         ],
         "type": "object",
         "properties": {
@@ -12928,29 +12815,11 @@
               "$ref": "#/components/schemas/BillingHistoryItemResponse"
             }
           },
-          "page": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "nextCursor": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int32"
-          },
-          "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+            ]
           }
         }
       },
@@ -15975,9 +15844,7 @@
       "RegisteredUserListPage": {
         "required": [
           "items",
-          "page",
-          "pageSize",
-          "totalCount"
+          "nextCursor"
         ],
         "type": "object",
         "properties": {
@@ -15987,37 +15854,11 @@
               "$ref": "#/components/schemas/RegisteredUserListItem"
             }
           },
-          "page": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
+          "nextCursor": {
             "type": [
-              "integer",
+              "null",
               "string"
-            ],
-            "format": "int32"
-          },
-          "pageSize": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalCount": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "totalPages": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
+            ]
           }
         }
       },

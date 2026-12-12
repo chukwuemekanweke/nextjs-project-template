@@ -509,9 +509,3 @@ export function firstSearchParameter(
 ): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
-
-/** Billing-history page from a query value; invalid values fall back to 1. */
-export function parseBillingPage(value: string | undefined): number {
-  if (!value || !/^\d{1,6}$/.test(value)) return 1;
-  return Math.max(1, Number(value));
-}

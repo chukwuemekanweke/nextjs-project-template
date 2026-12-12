@@ -2,6 +2,7 @@ import {
   Button,
   Card,
   CardContent,
+  CursorPager,
   DataTable,
   EmptyState,
   ErrorState,
@@ -17,6 +18,7 @@ import type { ReactNode } from "react";
 import { AdminForbidden, AdminSectionForbidden } from "./forbidden";
 import {
   isPageBeyondResults,
+  isCursorBeyondResults,
   type AdminDetailState,
   type AdminListState,
   type AdminSection,
@@ -57,6 +59,7 @@ export function AdminListTable<Row>({
   loadingLabel,
   mobileLayout = "stack",
   onPageChange,
+  onFirstPage,
   onRetry,
   state,
 }: Readonly<{
@@ -68,6 +71,7 @@ export function AdminListTable<Row>({
   loadingLabel: string;
   mobileLayout?: DataTableMobileLayout;
   onPageChange?: (page: number) => void;
+  onFirstPage?: () => void;
   onRetry?: () => void;
   /** Screens render `AdminForbidden` themselves for `forbidden`. */
   state: Exclude<AdminListState<Row>, { state: "forbidden" }>;
@@ -76,6 +80,14 @@ export function AdminListTable<Row>({
   if (state.state === "error") {
     error = (
       <ErrorState
+        // A rejected continuation cursor would fail again on retry.
+        action={
+          onFirstPage ? (
+            <Button onClick={onFirstPage} size="sm" variant="secondary">
+              Back to first page
+            </Button>
+          ) : undefined
+        }
         className="py-2"
         description={
           state.message ?? "Please try again. If it continues, contact support."
@@ -96,13 +108,17 @@ export function AdminListTable<Row>({
       title={emptyTitle}
     />
   );
-  if (state.state === "ready" && isPageBeyondResults(state)) {
+  if (
+    state.state === "ready" &&
+    (("pagination" in state && isCursorBeyondResults(state)) ||
+      (!("pagination" in state) && isPageBeyondResults(state)))
+  ) {
     empty = (
       <EmptyState
         action={
-          onPageChange ? (
+          onFirstPage || onPageChange ? (
             <Button
-              onClick={() => onPageChange(1)}
+              onClick={() => (onFirstPage ? onFirstPage() : onPageChange?.(1))}
               size="sm"
               variant="secondary"
             >
@@ -145,6 +161,8 @@ export function AdminListPager({
   label,
   loading = false,
   onPageChange,
+  onNext,
+  onPrevious,
   state,
 }: Readonly<{
   getHref?: (page: number) => string;
@@ -152,14 +170,30 @@ export function AdminListPager({
   label: string;
   loading?: boolean;
   onPageChange?: (page: number) => void;
+  onNext?: () => void;
+  onPrevious?: () => void;
   state: AdminListState<unknown>;
 }>) {
   if (state.state !== "ready") {
     return null;
   }
-  if (state.rows.length === 0 && state.page <= 1) {
-    return null;
+  if ("pagination" in state) {
+    if (state.rows.length === 0 && !state.hasPreviousPage) return null;
+    if (!onNext || !onPrevious) return null;
+    return (
+      <CursorPager
+        className="w-full border-t-0 p-0 md:p-0"
+        hasNextPage={state.hasNextPage}
+        hasPreviousPage={state.hasPreviousPage}
+        label={label}
+        loading={loading}
+        onNext={onNext}
+        onPrevious={onPrevious}
+        resultCount={state.rows.length}
+      />
+    );
   }
+  if (state.rows.length === 0 && state.page <= 1) return null;
   if (!onPageChange && !getHref) {
     return (
       <p className="text-label text-fg-muted">

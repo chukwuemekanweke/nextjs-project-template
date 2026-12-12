@@ -7,28 +7,28 @@ The frontend contract was verified against backend revision `13ccbcd`
 
 The browser makes one same-origin read through an allowlisted BFF route:
 
-- `GET /api/v1/admin/audit-logs?Search=…&Action=…&ActorUserId=…&TargetType=…&TargetId=…&TenantId=…&CorrelationId=…&FromUtc=…&ToUtc=…&Page=1&PageSize=20`
+- `GET /api/v1/admin/audit-logs?Search=…&Action=…&ActorUserId=…&TargetType=…&TargetId=…&TenantId=…&CorrelationId=…&FromUtc=…&ToUtc=…&Limit=20`
 
 It requires `audit.read` and an active session; there is no step-up. The BFF
 reads the access token from the server cookie, forwards only these parameters
 after validating them with the backend's rules (search 2–100 characters,
 catalog action and target type, non-empty GUIDs, correlation id at most 128,
-`ToUtc` later than `FromUtc`, page size 1–100), passes backend status codes
+`ToUtc` later than `FromUtc`, limit 1–100), passes backend status codes
 and problem bodies through, and marks every response `no-store, private`.
 The journal is platform-wide: `TenantId` matches the affected (target) tenant
 and only narrows results; it is never tenant or authorization context.
 
 Every filter is applied by the backend; a loaded page is never filtered
-locally. Filters and the page live in the URL; a filter change returns to page
-1, search is debounced, and identifier filters (administrator, target, target
+locally. Filters and the opaque cursor live in the URL; a filter change returns
+to the first request, search is debounced, and identifier filters (administrator, target, target
 tenant, correlation) apply on submit because no lookup endpoints exist. The
 period uses whole UTC calendar days, as the shared range filter labels it:
 `FromUtc` is the first day at 00:00Z (inclusive) and `ToUtc` is the day after
 the last selected day at 00:00Z (exclusive), so the end day is fully included.
 Filters that fail validation are reported beside the filter bar and are not
-sent. Pages come from `page`, `pageSize` and `totalCount` (page size 20, the
-backend default; the shared pager has no page-size selector). The previous page
-stays visible while the next loads.
+sent. Pages use `cursor`, `limit` and nullable `nextCursor` (limit 20). Cursor
+tokens are forwarded unchanged; the UI neither calculates pages nor displays an
+invented total. The previous result stays visible while the next loads.
 
 Rows keep backend values: actor display name, action (stable identifier mapped
 to a label; an unknown identifier from a newer backend is shown verbatim),

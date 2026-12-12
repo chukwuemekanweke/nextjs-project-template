@@ -88,6 +88,7 @@ export function mapActiveUsers(
   response: ActiveUserListPage | undefined,
   pending: boolean,
   error: unknown,
+  hasPreviousPage = false,
 ): AdminListState<ActiveUserRow> {
   if (pending) return { state: "loading" };
   const forbidden = forbiddenDetailsFromError(error, {
@@ -107,8 +108,9 @@ export function mapActiveUsers(
     };
   }
   return {
-    page: response.page,
-    pageSize: response.pageSize,
+    hasNextPage: response.nextCursor !== null,
+    hasPreviousPage,
+    pagination: "cursor",
     rows: response.items.map((user) => ({
       activityCount: user.activityCount,
       avatarUrl: user.avatarUrl,
@@ -121,8 +123,6 @@ export function mapActiveUsers(
       lastLoginAtUtc: user.lastLoginAtUtc,
     })),
     state: "ready",
-    totalItems: response.totalCount,
-    totalPages: response.totalPages,
   };
 }
 

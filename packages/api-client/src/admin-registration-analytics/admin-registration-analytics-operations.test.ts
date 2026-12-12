@@ -49,20 +49,17 @@ describe("admin registration analytics operations", () => {
     ).resolves.toEqual(response);
   });
 
-  it("serializes page pagination without inventing search", async () => {
+  it("serializes cursor pagination without inventing search", async () => {
     const response = {
       items: [],
-      page: 3,
-      pageSize: 20,
-      totalCount: 41,
-      totalPages: 3,
+      nextCursor: null,
     };
     server.use(
       http.get(`${base}/api/v1/admin/users/registrations`, ({ request }) => {
         expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({
           From: "2026-11-01",
-          Page: "3",
-          PageSize: "20",
+          Cursor: "opaque-3",
+          Limit: "20",
           To: "2026-11-30",
         });
         return HttpResponse.json(response);
@@ -72,8 +69,8 @@ describe("admin registration analytics operations", () => {
     await expect(
       client().adminRegistrationAnalytics.users({
         from: "2026-11-01",
-        page: 3,
-        pageSize: 20,
+        cursor: "opaque-3",
+        limit: 20,
         to: "2026-11-30",
       }),
     ).resolves.toEqual(response);

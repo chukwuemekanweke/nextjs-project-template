@@ -3,6 +3,72 @@ import { cn } from "../lib/cn";
 import { Button, buttonVariants } from "./button";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
+export function describeCursorResults(resultCount: number): string {
+  if (resultCount === 0) return "No results";
+  return `Showing ${resultCount} ${resultCount === 1 ? "result" : "results"}`;
+}
+
+/**
+ * Previous / next controls for an opaque backend cursor. The caller owns
+ * cursor history; this component never invents page numbers or total counts.
+ */
+export function CursorPager({
+  className,
+  hasNextPage,
+  hasPreviousPage,
+  label = "Pagination",
+  loading = false,
+  nextLabel = "Next",
+  onNext,
+  onPrevious,
+  previousLabel = "Previous",
+  resultCount,
+}: Readonly<{
+  className?: string;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  label?: string;
+  loading?: boolean;
+  nextLabel?: string;
+  onNext: () => void;
+  onPrevious: () => void;
+  previousLabel?: string;
+  resultCount: number;
+}>) {
+  return (
+    <nav
+      aria-busy={loading || undefined}
+      aria-label={label}
+      className={cn(
+        "border-border text-label text-fg-muted flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 font-normal md:px-6 md:py-3.5",
+        className,
+      )}
+    >
+      <span aria-live="polite">{describeCursorResults(resultCount)}</span>
+      <div className="flex items-center gap-2">
+        <Button
+          disabled={loading || !hasPreviousPage}
+          leadingIcon={<ChevronLeftIcon />}
+          onClick={onPrevious}
+          size="sm"
+          variant="secondary"
+        >
+          {previousLabel}
+        </Button>
+        <Button
+          disabled={loading || !hasNextPage}
+          onClick={onNext}
+          size="sm"
+          trailingIcon={<ChevronRightIcon />}
+          variant="secondary"
+        >
+          {nextLabel}
+        </Button>
+      </div>
+    </nav>
+  );
+}
+
 /** "Showing 11–20 of 42" when totals are known, otherwise "Page 2 of 5". */
 export function describePageRange({
   page,

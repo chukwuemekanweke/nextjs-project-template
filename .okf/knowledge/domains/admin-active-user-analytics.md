@@ -32,9 +32,10 @@ keys, options, hooks, and cancellation. Both backend reads require
 `users.analytics.read`.
 
 Analytics accepts inclusive DateOnly `From`/`To` only; never send an interval.
-The list accepts one required DateOnly `Date` plus page pagination. Default the
-selected day to the latest day in the reporting range, reset the page when the
-range/day changes, and use `appUserId` for `/users/[userId]` links.
+The list accepts one required DateOnly `Date` plus opaque `cursor`/`limit`
+pagination. Default the selected day to the latest day in the reporting range,
+reset cursor history when the range/day changes, and use `appUserId` for
+`/users/[userId]` links.
 
 Backend DAU, WAU, MAU, and DAU/MAU percentage are anchored to the range end and
 must not be recomputed from chart buckets or list pages. Previous-day comparison

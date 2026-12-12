@@ -8,7 +8,7 @@ import type { ActiveUserAnalyticsFilters } from "./active-user-analytics-model";
 
 export type ActiveUserUrlState = Readonly<{
   filters: ActiveUserAnalyticsFilters;
-  page: number;
+  cursor?: string;
 }>;
 
 type SearchParamsReader = Readonly<{
@@ -38,13 +38,13 @@ export function readActiveUserUrlState(
 
   return {
     filters: { customRange, range, selectedDate },
-    page: positiveInteger(params.get("page")) ?? 1,
+    cursor: params.get("cursor") || undefined,
   };
 }
 
 export function serializeActiveUserUrlState(
   filters: ActiveUserAnalyticsFilters,
-  page = 1,
+  cursor?: string,
   now = new Date(),
 ): string {
   const params = new URLSearchParams();
@@ -60,7 +60,7 @@ export function serializeActiveUserUrlState(
       ? filters.selectedDate
       : reportingRange.end,
   );
-  if (page > 1) params.set("page", String(page));
+  if (cursor) params.set("cursor", cursor);
   return params.toString();
 }
 
@@ -83,9 +83,4 @@ function isDateWithinRange(
     value >= range.start &&
     value <= range.end
   );
-}
-
-function positiveInteger(value: string | null): number | null {
-  const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 }

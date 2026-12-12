@@ -52,12 +52,18 @@ export function ActiveUserAnalyticsScreen({
   filters,
   model,
   onFiltersChange,
+  onFirstPage,
+  onNext,
   onPageChange,
+  onPrevious,
 }: Readonly<{
   filters: ActiveUserAnalyticsFilters;
   model: ActiveUserAnalyticsModel;
   onFiltersChange?: (filters: ActiveUserAnalyticsFilters) => void;
+  onFirstPage?: () => void;
+  onNext?: () => void;
   onPageChange?: (page: number) => void;
+  onPrevious?: () => void;
 }>) {
   const listDate = filters.selectedDate ?? model.listDate ?? null;
   const selectedDay = model.days.find((day) => day.date === listDate);
@@ -158,7 +164,9 @@ export function ActiveUserAnalyticsScreen({
         footer={
           <AdminListPager
             label="Active-user pages"
+            onNext={onNext}
             onPageChange={onPageChange}
+            onPrevious={onPrevious}
             state={model.users}
           />
         }
@@ -185,6 +193,7 @@ export function ActiveUserAnalyticsScreen({
             emptyTitle="No active users on this UTC day"
             keyField={(row) => row.id}
             loadingLabel="Loading active users"
+            onFirstPage={onFirstPage}
             onPageChange={onPageChange}
             state={model.users}
           />
