@@ -42,9 +42,10 @@ infinite queries for lists and disables detail reads for invalid ids.
   from the currency directory. Lists page by opaque `cursor`/`limit` with
   Load More; never derive totals or page numbers.
 - Show backend status names as-is (`Issued` is never relabelled "Due") from
-  `displayStatus`; never compute overdue. `InvoiceStatus` is the persisted
-  lifecycle (`Draft`, `Issued`, `Paid`, `Void`); `Overdue` is display-only
-  and is what the list `status` filter accepts alongside them.
+  `displayStatus`; never compute overdue. `InvoiceStatus` (persisted, may
+  record `Overdue`) and `InvoiceDisplayStatus` (read-time, also derives
+  `Overdue` from the due date; used by presentation and the list `status`
+  filter) stay separate types even though their values coincide.
 - Filters live in the URL; a sort or filter change restarts paging. Searches
   are debounced into the URL without remounting the list (focus is kept),
   on top of the newest committed filters; URL changes from navigation win.

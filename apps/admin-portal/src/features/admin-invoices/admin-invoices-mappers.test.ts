@@ -128,6 +128,20 @@ describe("invoice status presentation", () => {
     expect(describeInvoiceStatus(row.displayStatus).label).toBe("Overdue");
   });
 
+  it("keeps a persisted Overdue status and still presents displayStatus", () => {
+    const row = mapAdminInvoiceRow(
+      fixtureInvoiceSummaryResponse({
+        displayStatus: "Overdue",
+        status: "Overdue",
+      }),
+    );
+    expect(row.status).toBe("Overdue");
+    expect(describeInvoiceStatus(row.displayStatus)).toEqual({
+      label: "Overdue",
+      tone: "danger",
+    });
+  });
+
   it.each([
     ["constructor", "Constructor"],
     ["__proto__", "Proto"],

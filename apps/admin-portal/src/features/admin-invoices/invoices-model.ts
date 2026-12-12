@@ -57,11 +57,11 @@ export type AdminInvoiceRow = Readonly<{
   currencyCode: string;
   /** Currency directory precision, when known. */
   decimalPlaces?: CurrencyPrecision;
-  /** Persisted lifecycle status (`Draft`, `Issued`, `Paid`, `Void`). */
+  /** Persisted lifecycle status (may itself be `Overdue`). */
   status: string;
   /**
-   * The backend's read-time status the badge shows; `Overdue` exists only
-   * here (derived from an issued invoice's due date by the backend).
+   * The backend's read-time status the badge shows (it also reports an
+   * issued invoice past its due date as `Overdue`); never computed here.
    */
   displayStatus: string;
   isOverdue: boolean;

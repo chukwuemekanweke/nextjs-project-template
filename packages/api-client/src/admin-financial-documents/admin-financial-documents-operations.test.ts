@@ -38,12 +38,18 @@ const accountId = "0193a000-0000-7000-8000-000000000011";
 const stakeholderId = "0193a000-0000-7000-8000-000000000012";
 
 describe("admin invoice statuses", () => {
-  it("keeps Overdue out of the persisted lifecycle states", () => {
-    expect(invoiceStatuses).toEqual(["Draft", "Issued", "Paid", "Void"]);
-    expectTypeOf<"Overdue">().not.toExtend<InvoiceStatus>();
+  it("mirrors the backend persisted statuses, including Overdue", () => {
+    expect(invoiceStatuses).toEqual([
+      "Draft",
+      "Issued",
+      "Paid",
+      "Overdue",
+      "Void",
+    ]);
+    expectTypeOf<"Overdue">().toExtend<InvoiceStatus>();
   });
 
-  it("derives display statuses from the persisted ones plus Overdue", () => {
+  it("mirrors the backend display statuses as a separate list", () => {
     expect(invoiceDisplayStatuses).toEqual([
       "Draft",
       "Issued",
@@ -51,7 +57,9 @@ describe("admin invoice statuses", () => {
       "Paid",
       "Void",
     ]);
-    expectTypeOf<InvoiceStatus>().toExtend<InvoiceDisplayStatus>();
+    expect([...invoiceDisplayStatuses].sort()).toEqual(
+      [...invoiceStatuses].sort(),
+    );
     expectTypeOf<"Overdue">().toExtend<InvoiceDisplayStatus>();
     expectTypeOf<
       (typeof invoiceDisplayStatuses)[number]

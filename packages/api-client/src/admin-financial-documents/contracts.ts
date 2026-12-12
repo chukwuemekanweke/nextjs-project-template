@@ -10,15 +10,26 @@
  */
 
 /**
- * Persisted invoice lifecycle states. `Overdue` is not one of them: the
- * backend derives it at read time from an issued invoice's due date (no
- * process records it), so it appears only in `displayStatus`. Responses
+ * Persisted invoice lifecycle status (`status`), mirroring the backend
+ * `InvoiceStatus` enum, which can record `Overdue` explicitly. Responses
  * keep `| string`, so a value outside this list is still read safely.
  */
-export const invoiceStatuses = ["Draft", "Issued", "Paid", "Void"] as const;
+export const invoiceStatuses = [
+  "Draft",
+  "Issued",
+  "Paid",
+  "Overdue",
+  "Void",
+] as const;
 export type InvoiceStatus = (typeof invoiceStatuses)[number];
 
-/** Read-time presentation status; what the list `status` filter accepts. */
+/**
+ * Read-time presentation status (`displayStatus`), mirroring the backend
+ * `InvoiceDisplayStatus` enum: the backend also reports an issued invoice
+ * past its due date as `Overdue`. A separate concept from `InvoiceStatus`
+ * even though the values currently coincide; presentation and the list
+ * `status` filter use this one.
+ */
 export const invoiceDisplayStatuses = [
   "Draft",
   "Issued",
@@ -26,7 +37,7 @@ export const invoiceDisplayStatuses = [
   "Paid",
   "Void",
 ] as const;
-export type InvoiceDisplayStatus = InvoiceStatus | "Overdue";
+export type InvoiceDisplayStatus = (typeof invoiceDisplayStatuses)[number];
 
 export const invoiceSourceTypes = [
   "SubscriptionPurchase",
