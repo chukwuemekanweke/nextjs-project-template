@@ -8,6 +8,7 @@ import {
   useSetAdminSubscriptionPlanActivation,
   useUpdateAdminSubscriptionPlan,
 } from "@template/api-react/admin-subscription-plans";
+import { useCurrencies } from "@template/api-react/reference-data";
 import { Alert } from "@template/ui-core";
 import { useMemo, useState } from "react";
 import type {
@@ -111,6 +112,20 @@ export function PlansLive() {
   const activation = useSetAdminSubscriptionPlanActivation();
   const [notice, setNotice] = useState<string | null>(null);
 
+  // Authoritative price precision; unavailable, the backend still validates.
+  const currencyDirectory = useCurrencies();
+  const currencyDecimalPlaces = useMemo(
+    () =>
+      currencyDirectory.data
+        ? new Map(
+            currencyDirectory.data.map((currency) => [
+              currency.currencyId,
+              currency.decimalPlaces,
+            ]),
+          )
+        : undefined,
+    [currencyDirectory.data],
+  );
   const state = planListState(plans);
   const currencyOptions = useMemo(
     () =>
@@ -167,6 +182,7 @@ export function PlansLive() {
           ? currencyOptions.reason
           : undefined
       }
+      currencyDecimalPlaces={currencyDecimalPlaces}
       currencyOptions={currencyOptions}
       notice={
         notice ? (

@@ -37,7 +37,7 @@ function row(
     planLabel: "Fixture Standard · monthly",
     receiptNumber: `FIX-RCT-${number}`,
     status: "Paid",
-    total: 1_500_000,
+    total: 15_000,
     ...overrides,
   };
 }
@@ -82,13 +82,13 @@ export const unavailableInvoiceSummary: AdminInvoiceSummary = {
 };
 
 export const fixtureInvoiceSummary: AdminInvoiceSummary = {
-  collected: compactMoneyMetric(6_100_000, "NGN"),
+  collected: compactMoneyMetric(61_000, "NGN"),
   invoiced: withMetricContext(
-    compactMoneyMetric(6_400_000, "NGN"),
+    compactMoneyMetric(64_000, "NGN"),
     "FIXTURE · 6 invoices",
   ),
-  outstanding: compactMoneyMetric(212_000, "NGN"),
-  overdue: compactMoneyMetric(95_000, "NGN"),
+  outstanding: compactMoneyMetric(2120, "NGN"),
+  overdue: compactMoneyMetric(950, "NGN"),
 };
 
 export function fixtureInvoiceDetail(
@@ -96,9 +96,9 @@ export function fixtureInvoiceDetail(
 ): AdminInvoiceDetail {
   return {
     ...row(2),
-    adjustments: [{ amount: 104_651, id: "tax-1", label: "VAT (7.5%)" }],
+    adjustments: [{ amount: 1046.51, id: "tax-1", label: "VAT (7.5%)" }],
     amountDue: 0,
-    amountPaid: 1_500_000,
+    amountPaid: 15_000,
     billedTo: {
       addressLines: ["Fixture City, Fixtureland"],
       email: "customer2@fixture.invalid",
@@ -122,12 +122,12 @@ export function fixtureInvoiceDetail(
     issuerLegalLines: ["Fixture Issuer Ltd · Registration no. FIX-RC-0001"],
     lineItems: [
       {
-        amount: 1_395_349,
+        amount: 13953.49,
         description: "Fixture Standard plan",
         detail: "Monthly · 12 Jan – 12 Feb 2026",
         id: "line-1",
         quantity: 1,
-        unitAmount: 1_395_349,
+        unitAmount: 13953.49,
       },
     ],
     notes: ["FIXTURE: notes appear here exactly as supplied."],
@@ -142,7 +142,7 @@ export function fixtureInvoiceDetail(
     receiptNumber: "FIX-RCT-0142",
     status: "Paid",
     subscriptionId: "sub-fixture-2",
-    subtotal: 1_395_349,
+    subtotal: 13953.49,
     ...overrides,
   };
 }
@@ -169,7 +169,7 @@ export const invoiceDetailPreviews: Readonly<
   due: {
     record: fixtureInvoiceDetail({
       amountPaid: null,
-      amountDue: 1_500_000,
+      amountDue: 15_000,
       payment: null,
       receiptNumber: null,
       status: "Due",
@@ -183,7 +183,7 @@ export const invoiceDetailPreviews: Readonly<
   overdue: {
     record: fixtureInvoiceDetail({
       amountPaid: null,
-      amountDue: 1_500_000,
+      amountDue: 15_000,
       payment: null,
       receiptNumber: null,
       status: "Overdue",

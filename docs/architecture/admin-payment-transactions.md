@@ -31,9 +31,9 @@ range ending at midnight after the selected final day.
 
 ## Money and diagnostics
 
-Backend decimal values are authoritative minor currency units. They remain
-`number | string`, are never parsed through binary floating point, and use the
-shared minor-unit formatter. Null monetary values remain unavailable rather
+Backend decimal values are authoritative actual currency amounts (NGN 1,500.50
+is `1500.50`). They remain `number | string`, are never rescaled or parsed
+through binary floating point, and use the shared `formatMoney` formatter. Null monetary values remain unavailable rather
 than becoming zero. Detail rendering allowlists normalized diagnostic codes,
 safe failure summaries, webhook names/statuses, and timestamps; raw provider
 payloads and credentials are never returned by this contract or rendered.
@@ -58,8 +58,8 @@ allowlists the report name and validates every forwarded parameter.
   the selected one, otherwise the currency with most transactions in the
   unfiltered summary, and names the others. Currency options come only from
   that summary; there is no currency directory.
-- Averages that the backend returns with a fraction are rounded half-up to
-  whole minor units with string arithmetic and marked "Rounded". Rates come
+- Averages that carry more fraction digits than the currency shows are
+  rounded for display only and marked "Rounded". Rates come
   from the backend; a rate with no completed payments reads "not available",
   never 0%.
 - Each report loads, fails and reports `403` independently. Errors never fall

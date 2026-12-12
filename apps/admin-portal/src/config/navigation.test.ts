@@ -121,6 +121,7 @@ const BACKEND_PERMISSIONS = new Set([
   "subscriptions.manage",
   "subscriptions.allocate",
   "subscriptions.plans.manage",
+  "financial-documents.read",
   "tenants.read",
   "providers.manage",
   "audit.read",
@@ -181,6 +182,22 @@ describe("permission-aware navigation", () => {
     expect(visible).not.toContain("/payments");
     expect(visible).not.toContain("/audit");
     expect(visible).not.toContain("/analytics/payments");
+  });
+
+  it("keeps the preview-only invoices page ungated by financial-documents.read", () => {
+    // SupportAgent as the backend reports it: the invoices page has no live
+    // read yet, so the new permission neither shows nor hides it.
+    const support = hrefs(
+      visibleAdminNavigation([
+        "financial-documents.read",
+        "subscriptions.read",
+        "users.read",
+      ]),
+    );
+    expect(support).toContain("/invoices");
+    expect(hrefs(visibleAdminNavigation(["users.read"]))).toContain(
+      "/invoices",
+    );
   });
 
   it("drops a group left without destinations", () => {

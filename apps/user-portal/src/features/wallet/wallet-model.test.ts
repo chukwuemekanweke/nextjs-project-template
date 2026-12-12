@@ -32,7 +32,7 @@ describe("walletTransactionsFromResponse", () => {
       expect(row.reference).toBeUndefined();
     }
     expect(list.transactions[1]).toMatchObject({
-      amount: "500000",
+      amount: "5000.00",
       currencyCode: "NGN",
       transactionTitle: "Top-up",
     });
@@ -91,13 +91,22 @@ describe("status presentation", () => {
 });
 
 describe("formatting", () => {
-  it("formats minor units with the row currency", () => {
+  it("formats actual amounts with the row currency, never rescaled", () => {
+    expect(formatWalletAmount({ amount: 20_000, currencyCode: "NGN" })).toBe(
+      nb("NGN 20,000.00"),
+    );
+    expect(formatWalletAmount({ amount: 1500.5, currencyCode: "NGN" })).toBe(
+      nb("NGN 1,500.50"),
+    );
+    expect(formatWalletAmount({ amount: "10.50", currencyCode: "USD" })).toBe(
+      "$10.50",
+    );
     expect(
-      formatWalletAmount({ amountMinorUnits: 2_000_000, currencyCode: "NGN" }),
-    ).toBe(nb("NGN 20,000.00"));
-    expect(
-      formatWalletAmount({ amountMinorUnits: "1050", currencyCode: "USD" }),
-    ).toBe("$10.50");
+      formatWalletAmount({ amount: 5000, currencyCode: "XOF" }).replace(
+        /\s/g,
+        " ",
+      ),
+    ).toBe("F CFA 5,000");
   });
 
   it("formats valid timestamps and rejects missing or invalid ones", () => {
@@ -112,22 +121,44 @@ describe("formatting", () => {
 describe("top-up amount entry", () => {
   const ngn = { currencyCode: "NGN" };
 
-  it("parses grouped major units into minor units exactly", () => {
+  it("parses grouped amounts into exact actual amounts, never minor units", () => {
     expect(parseTopUpAmount("20,000", ngn)).toEqual({
-      amountMinorUnits: "2000000",
+      amount: "20000",
       ok: true,
+      value: 20000,
+    });
+    expect(parseTopUpAmount("1,500.50", ngn)).toEqual({
+      amount: "1500.50",
+      ok: true,
+      value: 1500.5,
     });
     expect(parseTopUpAmount(" 12.5 ", ngn)).toEqual({
-      amountMinorUnits: "1250",
+      amount: "12.5",
       ok: true,
+      value: 12.5,
     });
     expect(parseTopUpAmount("0.07", ngn)).toEqual({
-      amountMinorUnits: "7",
+      amount: "0.07",
       ok: true,
+      value: 0.07,
+    });
+  });
+
+  it("rejects amounts that cannot be sent exactly or whose precision is unknown", () => {
+    expect(parseTopUpAmount("90071992547409.93", ngn)).toEqual({
+      error: "Enter a smaller amount.",
+      ok: false,
     });
     expect(
-      parseTopUpAmount("90071992547409.93", ngn, { locale: "en-US" }),
-    ).toEqual({ amountMinorUnits: "9007199254740993", ok: true });
+      parseTopUpAmount("10", { currencyCode: "NGN", decimalPlaces: null }),
+    ).toEqual({
+      error: "Top-ups are not available in this currency.",
+      ok: false,
+    });
+    expect(parseTopUpAmount("10", { currencyCode: "XYZ" })).toEqual({
+      error: "Top-ups are not available in this currency.",
+      ok: false,
+    });
   });
 
   it("rejects empty, malformed, zero, negative and over-precise amounts", () => {
@@ -135,7 +166,7 @@ describe("top-up amount entry", () => {
       error: "Enter an amount.",
       ok: false,
     });
-    for (const value of ["abc", "-5", "1e3", "₦5,000", "5.", ".5"]) {
+    for (const value of ["abc", "-5", "1e3", "₦5,000", "5.", ".5", "5,00"]) {
       expect(parseTopUpAmount(value, ngn), value).toEqual({
         error: "Enter a valid amount, for example 5,000.",
         ok: false,
@@ -149,7 +180,7 @@ describe("top-up amount entry", () => {
       error: "Use at most 2 decimal places.",
       ok: false,
     });
-    expect(parseTopUpAmount("1.5", { currencyCode: "JPY" })).toEqual({
+    expect(parseTopUpAmount("1.5", { currencyCode: "XOF" })).toEqual({
       error: "Enter a whole amount.",
       ok: false,
     });
@@ -168,10 +199,11 @@ describe("top-up amount entry", () => {
   });
 
   it("turns presets into input text and recognises the selected preset", () => {
-    expect(topUpPresetInputText(500_000, "NGN")).toBe("5000");
-    expect(topUpPresetInputText("1250", "NGN")).toBe("12.50");
-    expect(selectedTopUpPreset("5,000", fixtureTopUp)).toBe("500000");
-    expect(selectedTopUpPreset("5000.00", fixtureTopUp)).toBe("500000");
+    expect(topUpPresetInputText(5_000, "NGN")).toBe("5000");
+    expect(topUpPresetInputText("12.5", "NGN")).toBe("12.50");
+    expect(topUpPresetInputText(5_000, "XOF", 0)).toBe("5000");
+    expect(selectedTopUpPreset("5,000", fixtureTopUp)).toBe("5000");
+    expect(selectedTopUpPreset("5000.00", fixtureTopUp)).toBe("5000");
     expect(selectedTopUpPreset("5001", fixtureTopUp)).toBeUndefined();
     expect(selectedTopUpPreset("", fixtureTopUp)).toBeUndefined();
   });
@@ -186,13 +218,24 @@ describe("validateTopUpDraft", () => {
       ),
     ).toEqual({
       action: {
-        amountMinorUnits: "2000000",
+        amount: 20000,
         currencyCode: "NGN",
         paymentProviderId: "fixture-provider-b",
         type: "topUp",
       },
       ok: true,
     });
+  });
+
+  it("sends the typed decimal amount unmultiplied", () => {
+    const result = validateTopUpDraft(
+      { amount: "1,500.50", providerId: "fixture-provider-a" },
+      fixtureTopUp,
+    );
+    expect(result.ok && result.action.amount).toBe(1500.5);
+    expect(result.ok && JSON.stringify({ amount: result.action.amount })).toBe(
+      '{"amount":1500.5}',
+    );
   });
 
   it("requires a listed provider and a valid amount", () => {

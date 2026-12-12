@@ -47,7 +47,7 @@ const detail = (
   historyLimit: 50,
   payments: [
     {
-      amount: 250000,
+      amount: 2500.5,
       createdAtUtc: "2026-11-01T00:00:00Z",
       currencyCode: "NGN",
       currencyId: NGN,
@@ -57,7 +57,7 @@ const detail = (
       renewalId: "ren-1",
     },
     {
-      amount: 250000,
+      amount: 2500.5,
       createdAtUtc: "2026-10-01T09:00:00Z",
       currencyCode: "NGN",
       currencyId: NGN,
@@ -71,7 +71,7 @@ const detail = (
       activationSource: "PaidRenewal",
       billingInterval: "Monthly",
       currencyId: NGN,
-      nominalPrice: 250000,
+      nominalPrice: 2500.5,
       operationId: "op-2",
       periodEndUtc: "2026-12-01T00:00:00Z",
       periodId: "per-2",
@@ -87,11 +87,11 @@ const detail = (
     id: "plan-1",
     isActive: true,
     name: "Pro",
-    prices: [{ billingInterval: "Monthly", price: 250000 }],
+    prices: [{ billingInterval: "Monthly", price: 2500.5 }],
   },
   purchase: {
     createdAtUtc: "2026-10-01T09:00:00Z",
-    expectedAmount: 250000,
+    expectedAmount: 2500.5,
     expectedCurrencyId: NGN,
     fulfilledAtUtc: "2026-10-01T09:01:00Z",
     initiatedByStakeholderId: "stk-1",
@@ -158,7 +158,7 @@ describe("subscription mapping", () => {
       currencyCode: "NGN",
       fulfillmentStatus: "Fulfilled",
       lifetimePaid: null,
-      planPrice: 250000,
+      planPrice: 2500.5,
       savedPaymentMethod: null,
       source: { kind: "purchase", providerName: null },
       tenantId: "tenant-1",
@@ -199,7 +199,7 @@ describe("subscription mapping", () => {
       detail({
         purchase: {
           createdAtUtc: "2026-10-01T09:00:00Z",
-          expectedAmount: 250000,
+          expectedAmount: 2500.5,
           expectedCurrencyId: NGN,
           fulfillmentBlockedAtUtc: "2026-10-01T09:02:00Z",
           fulfillmentBlockedReason: "Plan inactive",

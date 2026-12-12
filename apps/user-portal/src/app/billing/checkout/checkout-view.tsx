@@ -26,7 +26,7 @@ import {
   LockIcon,
   Skeleton,
   Spinner,
-  formatMinorUnits,
+  formatMoney,
 } from "@template/ui-core";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
@@ -148,7 +148,7 @@ function PlanCheckout({
   );
   const billingInterval = selectedPrice?.billingInterval ?? "";
   const price = selectedPrice
-    ? formatMinorUnits(selectedPrice.price, plan.currencyCode)
+    ? formatMoney(selectedPrice.price, plan.currencyCode)
     : "";
 
   const selectedProvider = providers.data?.find(

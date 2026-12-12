@@ -3,7 +3,7 @@ import type {
   GetCurrentSubscriptionQueryResponse,
   GetSubscriptionPurchaseStatusQueryResponse,
 } from "@template/api-client/subscriptions";
-import { formatMinorUnits } from "@template/ui-core";
+import { formatMoney } from "@template/ui-core";
 import {
   billingCadence,
   formatBillingDate,
@@ -70,7 +70,7 @@ export function subscriptionSummary(
     | "planPrice"
   >,
 ): string {
-  const price = `${formatMinorUnits(subscription.planPrice, subscription.currencyCode)} per ${billingCadence(subscription.billingInterval)}`;
+  const price = `${formatMoney(subscription.planPrice, subscription.currencyCode)} per ${billingCadence(subscription.billingInterval)}`;
   if (subscription.cancelAtPeriodEnd) {
     const until = formatBillingDate(
       subscription.cancellationEffectiveAtUtc ??

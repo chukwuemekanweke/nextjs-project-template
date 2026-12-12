@@ -6,8 +6,8 @@ import type { AdminSubscriptionPlanResponse } from "../admin-subscription-plans/
  *
  * Reads need `subscriptions.read`. Lifecycle actions need
  * `subscriptions.manage` and a single-use step-up proof bound to the exact
- * request. Money is whole minor units (`decimal` on the wire) and is never
- * converted here. Enumerated strings stay `string` because the backend may
+ * request. Money is an actual currency amount (`decimal` on the wire) and
+ * is never rescaled. Enumerated strings stay `string` because the backend may
  * add values; the literal lists document the known ones. Allocation
  * (`POST allocations`, CAF-FE-016) needs `subscriptions.allocate` and its own
  * step-up proof.
@@ -35,8 +35,8 @@ export const adminAllocationSources = [
 ] as const;
 export type AdminAllocationSource = (typeof adminAllocationSources)[number];
 
-/** Minor units as the backend serializes `decimal`. */
-export type MinorUnits = number | string;
+/** An actual currency amount as the backend serializes `decimal`. */
+export type AdminMoneyAmount = number | string;
 
 export type AdminSubscriptionSummary = {
   subscriptionId: string;
@@ -97,7 +97,7 @@ export type AdminSubscriptionDetailQuery = {
 export type AdminSubscriptionPurchase = {
   purchaseId: string;
   paymentTransactionId: string;
-  expectedAmount: MinorUnits;
+  expectedAmount: AdminMoneyAmount;
   expectedCurrencyId: string;
   initiatedByStakeholderId: string;
   createdAtUtc: string;
@@ -111,7 +111,7 @@ export type AdminSubscriptionPeriod = {
   periodStartUtc: string;
   periodEndUtc: string;
   planCode: string;
-  nominalPrice: MinorUnits;
+  nominalPrice: AdminMoneyAmount;
   currencyId: string;
   billingInterval: string;
   /** `PaidPurchase`, `AdministrativeAllocation` or `PaidRenewal`. */
@@ -123,7 +123,7 @@ export type AdminSubscriptionPeriod = {
 export type AdminSubscriptionPayment = {
   paymentTransactionId: string;
   merchantReference: string;
-  amount: MinorUnits;
+  amount: AdminMoneyAmount;
   currencyId: string;
   currencyCode: string;
   paymentStatus: string;
@@ -148,7 +148,7 @@ export type AdminSubscriptionRenewal = {
   renewalId: string;
   targetPeriodStartUtc: string;
   targetPeriodEndUtc: string;
-  expectedPrice: MinorUnits;
+  expectedPrice: AdminMoneyAmount;
   currencyId: string;
   status: string;
   createdAtUtc: string;
@@ -177,7 +177,7 @@ export type AdminSubscriptionAllocation = {
   operationId: string;
   planId: string;
   planCode: string;
-  nominalPrice: MinorUnits;
+  nominalPrice: AdminMoneyAmount;
   currencyId: string;
   billingInterval: string;
   startAtUtc: string;

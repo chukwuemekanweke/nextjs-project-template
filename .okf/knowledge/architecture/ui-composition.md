@@ -36,8 +36,9 @@ status: stable
   `SegmentedControl`, `DataTable`, `Pager`, `Alert`, skeletons and
   empty/error states; deprecated compatibility APIs (`buttonClassName`,
   `Modal`, `Pagination`, `StatusBadge`, `IconContainer`, `StatCard`,
-  `SectionHeader`, `SettingsRow`); the presentation-only `formatMinorUnits`
-  money formatter (also used by the Public Portal); and the shared theme
+  `SectionHeader`, `SettingsRow`); the presentation-only `formatMoney`
+  formatter for actual decimal amounts (also used by the Public Portal; see
+  `monetary-amounts`); and the shared theme
   (`theme.css`, `ThemeProvider`, `ThemeSwitch`, `ThemeSelect`).
 - `@template/dashboard-ui` (depends on `ui-core`) exposes reusable dashboard
   layout mechanics (FE-UI-004): `DashboardShell` (sidebar from `lg`, sticky
@@ -120,7 +121,7 @@ status: stable
   analytics screens share only the application-local, domain-neutral
   `admin-analytics-shared/` (layout, screen-state boundary, option select,
   reporting-period fields, reported-currency notice, display-only rounding of
-  fractional minor-unit amounts in `analytics-money.ts`); metrics and business
+  fractional actual amounts in `analytics-money.ts`); metrics and business
   models remain feature-local. All eight use typed test-only preview fixtures
   and expose controlled filter/action intents, while routes and navigation
   wait for authoritative admin reads (DR-134). Chart drill-down is

@@ -34,7 +34,7 @@ const plan: SubscriptionPlanResponse = {
   currencyId: "currency-1",
   id: PLAN_ID,
   name: "Pro Monthly",
-  price: 750000,
+  price: 7500,
 };
 const linkProvider = {
   id: "provider-link",
@@ -504,8 +504,8 @@ describe("CheckoutView billing intervals", () => {
     id: PLAN_ID,
     name: "Pro",
     prices: [
-      { billingInterval: "Monthly", price: 750000 },
-      { billingInterval: "Yearly", price: 7500000 },
+      { billingInterval: "Monthly", price: 7500 },
+      { billingInterval: "Yearly", price: 75000 },
     ],
   };
   const renderWith = (billingInterval?: string) =>
@@ -543,7 +543,7 @@ describe("CheckoutView billing intervals", () => {
       data: [
         {
           ...multiInterval,
-          prices: [{ billingInterval: "Yearly", price: 7500000 }],
+          prices: [{ billingInterval: "Yearly", price: 75000 }],
         },
       ],
       isPending: false,

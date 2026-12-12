@@ -15,7 +15,7 @@ export function fixturePaymentRow(
 ): AdminPaymentRow {
   const day = String(10 + index).padStart(2, "0");
   return {
-    amount: 1_500_000,
+    amount: 15_000,
     completedAtUtc: `2026-01-${day}T10:02:00Z`,
     createdAtUtc: `2026-01-${day}T10:01:00Z`,
     currencyCode: "NGN",
@@ -33,7 +33,7 @@ export function fixturePaymentRow(
 
 export const fixturePaymentRows: readonly AdminPaymentRow[] = [
   fixturePaymentRow(1),
-  fixturePaymentRow(2, { amount: 2_000_000, intent: "WalletTopUp" }),
+  fixturePaymentRow(2, { amount: 20_000, intent: "WalletTopUp" }),
   fixturePaymentRow(3, {
     completedAtUtc: null,
     intent: "WalletTopUp",

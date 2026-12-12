@@ -5,7 +5,7 @@ import {
   type SubscriptionPlanResponse,
 } from "@template/api-client/subscriptions";
 import type { PricePlan, PricingInterval } from "@template/public-ui";
-import { formatMinorUnits } from "@template/ui-core";
+import { formatMoney } from "@template/ui-core";
 
 /** User Portal route that owns authenticated subscription checkout. */
 export const SUBSCRIPTION_CHECKOUT_PATH = "/billing/checkout";
@@ -102,7 +102,7 @@ export function toPricePlan(
     features,
     id: plan.id,
     name: plan.name,
-    price: formatMinorUnits(offered.price, plan.currencyCode),
+    price: formatMoney(offered.price, plan.currencyCode),
   };
 }
 

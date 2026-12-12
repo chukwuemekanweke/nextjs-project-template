@@ -50,14 +50,14 @@ const currencyDirectory: CurrencyResponse[] = [
     currencyCode: "NGN",
     currencyId: NGN,
     isActive: true,
-    minorUnitExponent: 2,
+    decimalPlaces: 2,
     name: "Naira",
   },
   {
     currencyCode: "USD",
     currencyId: USD,
     isActive: false,
-    minorUnitExponent: 2,
+    decimalPlaces: 2,
     name: "US Dollar",
   },
 ];
@@ -105,10 +105,10 @@ function summary(
     renewalSuccessRate: 94.98,
     revenues: [
       {
-        arr: 7_440_000_000,
+        arr: 74_400_000,
         currencyCode: "NGN",
         currencyId: NGN,
-        mrr: 620_000_000,
+        mrr: 6_200_000,
       },
     ],
     snapshotAtUtc: "2026-11-30T23:59:59.9999999+00:00",
@@ -129,10 +129,10 @@ const timeline: SubscriptionAnalyticsTimelineResponse = {
       periodStart: "2026-10-26",
       revenues: [
         {
-          arr: 7_200_000_000,
+          arr: 72_000_000,
           currencyCode: "NGN",
           currencyId: NGN,
-          mrr: 600_000_000,
+          mrr: 6_000_000,
         },
       ],
       successfulRenewals: 51,
@@ -146,10 +146,10 @@ const timeline: SubscriptionAnalyticsTimelineResponse = {
       periodStart: "2026-11-02",
       revenues: [
         {
-          arr: 7_440_000_000,
+          arr: 74_400_000,
           currencyCode: "NGN",
           currencyId: NGN,
-          mrr: 620_000_000,
+          mrr: 6_200_000,
         },
       ],
       successfulRenewals: 60,
@@ -241,7 +241,7 @@ describe("mapSubscriptionAnalyticsState", () => {
     expect(metric(model, "cancel-at-period-end")?.metric).toMatchObject({
       value: "41",
     });
-    // MRR/ARR are backend values (minor units), not MRR × 12 here.
+    // MRR/ARR are backend values (actual amounts), not MRR × 12 here.
     expect(metric(model, "mrr")?.metric).toMatchObject({
       exactValue: "NGN 6,200,000.00",
       state: "ready",
@@ -280,7 +280,7 @@ describe("mapSubscriptionAnalyticsState", () => {
       ],
     });
     expect(model.mrrTrend).toMatchObject({
-      series: [{ label: "MRR (NGN)", values: [600_000_000, 620_000_000] }],
+      series: [{ label: "MRR (NGN)", values: [6_000_000, 6_200_000] }],
       summary: expect.stringContaining("each week"),
     });
     expect(model.renewalPipeline).toBe(
@@ -318,7 +318,7 @@ describe("mapSubscriptionAnalyticsState", () => {
     );
   });
 
-  it("formats fractional minor-unit revenue without converting it", () => {
+  it("formats fractional revenue for display without rescaling it", () => {
     const model = ready(
       mapSubscriptionAnalyticsState(
         reads({
@@ -326,10 +326,10 @@ describe("mapSubscriptionAnalyticsState", () => {
             summary({
               revenues: [
                 {
-                  arr: "9999999.996",
+                  arr: "99999.99996",
                   currencyCode: "NGN",
                   currencyId: NGN,
-                  mrr: "833333.333",
+                  mrr: "8333.33333",
                 },
               ],
             }),
@@ -350,12 +350,12 @@ describe("mapSubscriptionAnalyticsState", () => {
   describe("revenue currencies", () => {
     const twoCurrencies = summary({
       revenues: [
-        { arr: 1_200, currencyCode: "USD", currencyId: USD, mrr: 100 },
+        { arr: 12, currencyCode: "USD", currencyId: USD, mrr: 1 },
         {
-          arr: 12_000_000,
+          arr: 120_000,
           currencyCode: "NGN",
           currencyId: NGN,
-          mrr: 1_000_000,
+          mrr: 10_000,
         },
       ],
     });
@@ -364,7 +364,7 @@ describe("mapSubscriptionAnalyticsState", () => {
         ...bucket,
         revenues: [
           ...bucket.revenues,
-          { arr: 1_200, currencyCode: "USD", currencyId: USD, mrr: 100 },
+          { arr: 12, currencyCode: "USD", currencyId: USD, mrr: 1 },
         ],
       })),
       interval: "Week",
@@ -426,7 +426,7 @@ describe("mapSubscriptionAnalyticsState", () => {
         metric: { exactValue: "$1.00" },
       });
       expect(model.mrrTrend).toMatchObject({
-        series: [{ label: "MRR (USD)", values: [100, 100] }],
+        series: [{ label: "MRR (USD)", values: [1, 1] }],
       });
       expect(model.currencyRevenues).toBeUndefined();
     });
@@ -540,7 +540,7 @@ describe("mapSubscriptionAnalyticsState", () => {
     });
   });
 
-  it("scales amounts with the directory's minor-unit exponent and never guesses one", () => {
+  it("uses the directory's decimal places for display and never guesses one", () => {
     const XOF = "4d4d4d4d-5e5e-4f6f-8a7a-9b9b9b9b9b9b";
     const XYZ = "6e6e6e6e-7f7f-4a8a-9b9b-0c0c0c0c0c0c";
     const revenue = (currencyId: string, currencyCode: string) => ({
@@ -554,14 +554,14 @@ describe("mapSubscriptionAnalyticsState", () => {
         currencyCode: "XOF",
         currencyId: XOF,
         isActive: true,
-        minorUnitExponent: 0,
+        decimalPlaces: 0,
         name: "West African CFA franc",
       },
       {
         currencyCode: "XYZ",
         currencyId: XYZ,
         isActive: false,
-        minorUnitExponent: null,
+        decimalPlaces: null,
         name: "Example",
       },
     ]);
@@ -576,7 +576,7 @@ describe("mapSubscriptionAnalyticsState", () => {
         directory,
       ),
     );
-    expect(zeroDecimal.reportedCurrencyExponent).toBe(0);
+    expect(zeroDecimal.reportedCurrencyDecimalPlaces).toBe(0);
     expect(metric(zeroDecimal, "mrr")?.metric).toMatchObject({
       exactValue: expect.stringMatching(/5,000$/),
       state: "ready",
@@ -593,10 +593,11 @@ describe("mapSubscriptionAnalyticsState", () => {
         directory,
       ),
     );
-    expect(unknown.reportedCurrencyExponent).toBeNull();
+    expect(unknown.reportedCurrencyDecimalPlaces).toBeNull();
+    // Unknown precision: the actual amount with its own digits, unscaled.
     expect(metric(unknown, "mrr")?.metric).toEqual({
       state: "ready",
-      value: "5000 XYZ (minor units)",
+      value: expect.stringMatching(/^XYZ\s5,000$/),
     });
   });
 

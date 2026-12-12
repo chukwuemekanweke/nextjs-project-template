@@ -4,10 +4,14 @@ import type {
   WalletTransactionResponse,
 } from "@template/api-client/payments";
 import {
-  currencyMinorUnitDigits,
-  formatMinorUnits,
-  minorUnitsToDecimalString,
+  compareMoneyAmounts,
+  moneyAmountToInput,
+  parseMoneyInput,
+} from "@template/forms";
+import {
+  formatMoney,
   type BadgeTone,
+  type MoneyAmount,
 } from "@template/ui-core";
 
 /*
@@ -21,13 +25,13 @@ import {
  * marks everything else unavailable; it must never compute balances from
  * transaction pages or invent statuses, providers or references.
  *
- * Amounts are whole minor units (DR-113: the wallet contract does not state
- * its unit; the adapter must confirm it before going live).
+ * Amounts are actual decimal currency amounts (NGN 1,500.50 is `1500.50`),
+ * as every first-party backend amount is; they are never rescaled.
  */
 
-/** An authoritative amount in whole minor units with its currency. */
+/** An authoritative actual currency amount with its currency. */
 export type WalletAmount = Readonly<{
-  amountMinorUnits: number | string;
+  amount: MoneyAmount;
   currencyCode: string;
 }>;
 
@@ -105,11 +109,17 @@ export type WalletTopUpConfig =
   | Readonly<{ state: "unavailable" }>
   | Readonly<{
       currencyCode: string;
-      /** Inclusive limits in minor units, only when the source has them. */
-      maximumMinorUnits?: number | string;
-      minimumMinorUnits?: number | string;
-      /** Preset amounts in minor units (product configuration). */
-      presetsMinorUnits: readonly (number | string)[];
+      /**
+       * The currency directory's authoritative `decimalPlaces`. Omitted,
+       * `Intl`'s precision for a known ISO code is used; `null` (no
+       * authoritative precision) rejects every amount rather than guessing.
+       */
+      decimalPlaces?: number | null;
+      /** Inclusive actual-amount limits, only when the source has them. */
+      maximumAmount?: MoneyAmount;
+      minimumAmount?: MoneyAmount;
+      /** Preset actual amounts (product configuration). */
+      presets: readonly MoneyAmount[];
       providers: readonly WalletTopUpProvider[];
       state: "ready";
     }>;
@@ -130,7 +140,11 @@ export type WalletScreenModel = Readonly<{
  */
 export type WalletAction =
   | Readonly<{
-      amountMinorUnits: string;
+      /**
+       * The exact actual amount as a JSON-safe number for
+       * `InitiatePaymentMutationRequest.amount` (NGN 1,500.50 → 1500.5).
+       */
+      amount: InitiatePaymentMutationRequest["amount"];
       currencyCode: string;
       paymentProviderId: InitiatePaymentMutationRequest["paymentProviderId"];
       type: "topUp";
@@ -248,9 +262,7 @@ export function formatWalletAmount(
   amount: WalletAmount,
   { locale = DISPLAY_LOCALE }: WalletDisplayOptions = {},
 ): string {
-  return formatMinorUnits(amount.amountMinorUnits, amount.currencyCode, {
-    locale,
-  });
+  return formatMoney(amount.amount, amount.currencyCode, { locale });
 }
 
 /**
@@ -275,94 +287,99 @@ export function formatWalletDateTime(
 /* Top-up amount entry                                                       */
 /* ------------------------------------------------------------------------ */
 
-/** Minor-unit digits for a currency (2 when `Intl` does not know it). */
-function minorDigits(currencyCode: string): number {
-  return currencyMinorUnitDigits(currencyCode) ?? 2;
-}
-
-function compareMinorUnits(left: string, right: string): number {
-  const a = BigInt(left);
-  const b = BigInt(right);
-  return a === b ? 0 : a < b ? -1 : 1;
-}
-
 /**
- * Input text for a preset amount: the major-unit value without grouping and
+ * Input text for a preset amount: the actual amount without grouping and
  * without a zero fraction ("5000", "12.50").
  */
 export function topUpPresetInputText(
-  minorUnits: number | string,
+  amount: MoneyAmount,
   currencyCode: string,
+  decimalPlaces?: number | null,
 ): string {
-  const decimal = minorUnitsToDecimalString(
-    minorUnits,
-    minorDigits(currencyCode),
+  return (
+    moneyAmountToInput(amount, currencyCode, {
+      decimalPlaces,
+      omitZeroFraction: true,
+    }) ?? ""
   );
-  if (decimal === undefined) return "";
-  return decimal.replace(/\.0+$/, "");
 }
 
-const AMOUNT_PATTERN = /^\d+(?:\.\d+)?$/;
-
 export type TopUpAmountResult =
-  | Readonly<{ amountMinorUnits: string; ok: true }>
+  | Readonly<{
+      /** The exact typed amount, ungrouped ("1,500.50" → "1500.50"). */
+      amount: string;
+      ok: true;
+      /** The same amount as an exact JSON number (1500.5). */
+      value: number;
+    }>
   | Readonly<{ error: string; ok: false }>;
 
 /**
- * Parses the typed major-unit amount ("20,000", "20000.5") into whole minor
- * units with string arithmetic, then checks it against the source limits.
- * Grouping commas and spaces are ignored; signs and other symbols are not
- * accepted.
+ * Parses the typed actual amount ("20,000", "1,500.50") with the shared
+ * `parseMoneyInput` (exact decimal strings, never rounded or rescaled), then
+ * checks it against the source limits.
  */
 export function parseTopUpAmount(
   text: string,
   config: Pick<
     Extract<WalletTopUpConfig, { state: "ready" }>,
-    "currencyCode" | "maximumMinorUnits" | "minimumMinorUnits"
+    "currencyCode" | "decimalPlaces" | "maximumAmount" | "minimumAmount"
   >,
   { locale = DISPLAY_LOCALE }: WalletDisplayOptions = {},
 ): TopUpAmountResult {
-  const normalized = text.replace(/[\s,]/g, "");
-  if (!normalized) return { error: "Enter an amount.", ok: false };
-  if (!AMOUNT_PATTERN.test(normalized)) {
-    return { error: "Enter a valid amount, for example 5,000.", ok: false };
+  const parsed = parseMoneyInput(text, config.currencyCode, {
+    decimalPlaces: config.decimalPlaces,
+  });
+  if (!parsed.ok) {
+    switch (parsed.reason) {
+      case "empty":
+        return { error: "Enter an amount.", ok: false };
+      case "precision":
+        return {
+          error:
+            parsed.decimalPlaces === 0
+              ? "Enter a whole amount."
+              : `Use at most ${parsed.decimalPlaces} decimal places.`,
+          ok: false,
+        };
+      case "unsupportedCurrency":
+        return {
+          error: "Top-ups are not available in this currency.",
+          ok: false,
+        };
+      case "tooLarge":
+        return { error: "Enter a smaller amount.", ok: false };
+      default:
+        return { error: "Enter a valid amount, for example 5,000.", ok: false };
+    }
   }
-  const digits = minorDigits(config.currencyCode);
-  const [whole = "0", fraction = ""] = normalized.split(".");
-  if (fraction.length > digits) {
-    return {
-      error:
-        digits === 0
-          ? "Enter a whole amount."
-          : `Use at most ${digits} decimal places.`,
-      ok: false,
-    };
-  }
-  const minor = BigInt(`${whole}${fraction.padEnd(digits, "0")}`).toString();
-  if (minor === "0") {
+  if (compareMoneyAmounts(parsed.amount, 0) === 0) {
     return { error: "Enter an amount greater than zero.", ok: false };
   }
-  const limit = (value: number | string) =>
-    formatMinorUnits(value, config.currencyCode, { locale });
+  const limit = (value: MoneyAmount) =>
+    formatMoney(value, config.currencyCode, {
+      decimalPlaces: config.decimalPlaces,
+      locale,
+    });
   if (
-    config.minimumMinorUnits !== undefined &&
-    compareMinorUnits(minor, String(config.minimumMinorUnits)) < 0
+    config.minimumAmount !== undefined &&
+    (compareMoneyAmounts(parsed.amount, config.minimumAmount) ?? 0) < 0
   ) {
     return {
-      error: `The minimum top-up is ${limit(config.minimumMinorUnits)}.`,
+      error: `The minimum top-up is ${limit(config.minimumAmount)}.`,
       ok: false,
     };
   }
   if (
-    config.maximumMinorUnits !== undefined &&
-    compareMinorUnits(minor, String(config.maximumMinorUnits)) > 0
+    config.maximumAmount !== undefined &&
+    (compareMoneyAmounts(parsed.amount, config.maximumAmount) ?? 0) > 0
   ) {
     return {
-      error: `The maximum top-up is ${limit(config.maximumMinorUnits)}.`,
+      error: `The maximum top-up is ${limit(config.maximumAmount)}.`,
       ok: false,
     };
   }
-  return { amountMinorUnits: minor, ok: true };
+  return { amount: parsed.amount, ok: true, value: parsed.value };
 }
 
 export type TopUpDraft = Readonly<{ amount: string; providerId: string }>;
@@ -388,7 +405,7 @@ export function validateTopUpDraft(
   }
   return {
     action: {
-      amountMinorUnits: amount.amountMinorUnits,
+      amount: amount.value,
       currencyCode: config.currencyCode,
       paymentProviderId: provider.id,
       type: "topUp",
@@ -404,9 +421,10 @@ export function selectedTopUpPreset(
 ): string | undefined {
   const parsed = parseTopUpAmount(text, {
     currencyCode: config.currencyCode,
+    decimalPlaces: config.decimalPlaces,
   });
   if (!parsed.ok) return undefined;
-  return config.presetsMinorUnits
+  return config.presets
     .map(String)
-    .find((preset) => compareMinorUnits(preset, parsed.amountMinorUnits) === 0);
+    .find((preset) => compareMoneyAmounts(preset, parsed.amount) === 0);
 }

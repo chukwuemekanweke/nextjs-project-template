@@ -362,6 +362,26 @@ describe("PaymentDetailScreen", () => {
     expect(markup).not.toMatch(/invoice|refund/i);
   });
 
+  it("shows actual and underpaid amounts without rescaling", () => {
+    const markup = render(
+      <PaymentDetailScreen
+        state={{
+          record: fixturePaymentDetail({
+            amount: 1500.5,
+            amountPaid: "1200.25",
+            paymentStatus: "Underpaid",
+          }),
+          state: "ready",
+        }}
+      />,
+    ).replace(/\s/g, " ");
+    expect(markup).toContain("NGN 1,500.50");
+    expect(markup).toContain("NGN 1,200.25");
+    // Never multiplied or divided by the currency's precision.
+    expect(markup).not.toContain("150,050");
+    expect(markup).not.toContain("15.01");
+  });
+
   it("states missing history and event logs instead of fabricating them", () => {
     const markup = render(
       <PaymentDetailScreen

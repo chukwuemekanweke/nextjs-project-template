@@ -12,8 +12,9 @@ import type {
 
 /*
  * Payment analytics view model (CAF-FE-013). Figures come only from the
- * backend admin payment analytics reads; monetary amounts are whole minor
- * units in one reported currency and are never combined across currencies.
+ * backend admin payment analytics reads; monetary amounts are actual
+ * decimal currency amounts in one reported currency and are never combined
+ * across currencies.
  */
 
 export const PAYMENT_INTERVALS = ["day", "week", "month", "year"] as const;
@@ -36,7 +37,8 @@ export type PaymentBreakdownRow = Readonly<{
   id: string;
   label: string;
   count: number | null;
-  amountMinor: number | string | null;
+  /** Actual currency amount, as reported. */
+  amount: number | string | null;
   currencyCode: string;
   successRate: string | null;
   /** Filtered payment transactions behind the row, when linkable. */
@@ -69,7 +71,7 @@ export type PaymentAnalyticsModel = Readonly<{
     label: string;
     metric: AdminMetric;
   }>[];
-  /** Successful and failed volume per period (minor units, one currency). */
+  /** Successful and failed volume per period (actual amounts, one currency). */
   volumeTrend: AdminChartData;
   /** Successful, unsuccessful and processing counts per period. */
   countTrend?: AdminChartData;

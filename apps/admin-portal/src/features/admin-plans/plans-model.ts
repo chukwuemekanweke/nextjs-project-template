@@ -4,8 +4,8 @@ import {
   type CreateAdminSubscriptionPlanRequest,
   type UpdateAdminSubscriptionPlanRequest,
 } from "@template/api-client/admin-subscription-plans";
-import { minorUnitsToMoneyInput, parseMoneyInput } from "@template/forms";
-import { formatMinorUnits } from "@template/ui-core";
+import { moneyAmountToInput, parseMoneyInput } from "@template/forms";
+import { formatMoney } from "@template/ui-core";
 import { z } from "zod";
 import type { StatusPresentation } from "../admin-billing-shared/billing-model";
 
@@ -13,10 +13,13 @@ import type { StatusPresentation } from "../admin-billing-shared/billing-model";
  * Admin plan management view model (ADM-PLANS: table + editor drawer),
  * backed by `api/v1/admin/subscription-plans` (CAF-FE-014).
  *
- * Prices are whole minor units of the plan's single currency. Typed
- * amounts are parsed exactly with `parseMoneyInput` (no floating point, no
- * rounding); zero is a valid price. Client validation mirrors the backend's
- * limits for early feedback; the backend stays authoritative.
+ * Prices are actual decimal amounts of the plan's single currency (NGN
+ * 1,500.50 is `1500.50`, never minor units). Typed amounts are parsed
+ * exactly with `parseMoneyInput` (no floating point, no rounding) against
+ * the currency directory's authoritative `decimalPlaces` when it is known;
+ * more decimal places are rejected, never rounded, and zero is a valid
+ * price. Client validation mirrors the backend's limits for early feedback;
+ * the backend stays authoritative.
  */
 
 export type AdminPlan = Readonly<{
@@ -27,7 +30,7 @@ export type AdminPlan = Readonly<{
   description: string | null;
   currencyId: string;
   currencyCode: string;
-  /** One price per offered interval, in whole minor units. */
+  /** One price per offered interval, as actual currency amounts. */
   prices: readonly AdminSubscriptionPlanPrice[];
   features: readonly string[];
   isActive: boolean;
@@ -57,7 +60,7 @@ const cadence: Record<string, string> = { Monthly: "month", Yearly: "year" };
 export function planPriceLines(plan: AdminPlan): string[] {
   return plan.prices.map(
     (price) =>
-      `${formatMinorUnits(price.price, plan.currencyCode)} / ${
+      `${formatMoney(price.price, plan.currencyCode)} / ${
         cadence[price.billingInterval] ?? price.billingInterval.toLowerCase()
       }`,
   );
@@ -81,7 +84,7 @@ export type PlanFormValues = {
   code: string;
   description: string;
   currencyId: string;
-  /** Major-unit text as typed; empty means the interval is not offered. */
+  /** Amount text as typed; empty means the interval is not offered. */
   monthlyPrice: string;
   yearlyPrice: string;
   features: { value: string }[];
@@ -98,18 +101,26 @@ export type PlanFormContext = Readonly<{
   mode: PlanEditorMode;
   /** Currency code for a currency id (from the plans' own currencies). */
   currencyCodeFor: (currencyId: string) => string | undefined;
+  /**
+   * The currency directory's authoritative `decimalPlaces` for a currency
+   * id: a number when known, `null` when the backend has no precision for
+   * it (prices are then rejected), `undefined` when the directory is not
+   * available (`Intl`'s ISO 4217 precision is used; the backend still
+   * validates).
+   */
+  decimalPlacesFor?: (currencyId: string) => number | null | undefined;
   /** Edit mode: intervals the plan already offers. */
   requiredIntervals?: readonly PlanInterval[];
 }>;
 
-const PRICE_MESSAGES: Record<string, (digits?: number) => string> = {
+const PRICE_MESSAGES: Record<string, (places?: number) => string> = {
   grouping: () => "Group thousands in threes, for example 15,000.",
   invalidFormat: () => "Enter an amount such as 15000 or 15,000.50.",
   negative: () => "Prices can't be negative.",
-  precision: (digits) =>
-    digits === 0
+  precision: (places) =>
+    places === 0
       ? "Enter a whole amount."
-      : `Enter an amount with up to ${digits} decimal places.`,
+      : `Enter an amount with up to ${places} decimal places.`,
   tooLarge: () => "That amount is too large.",
   unsupportedCurrency: () =>
     "This currency's precision is unknown, so prices can't be entered.",
@@ -199,13 +210,15 @@ export function planFormSchema(context: PlanFormContext) {
           continue;
         }
         offered += 1;
-        const parsed = parseMoneyInput(text, currencyCode);
+        const parsed = parseMoneyInput(text, currencyCode, {
+          decimalPlaces: context.decimalPlacesFor?.(values.currencyId),
+        });
         if (!parsed.ok) {
           ctx.addIssue({
             code: "custom",
             message: (
               PRICE_MESSAGES[parsed.reason] ?? PRICE_MESSAGES.invalidFormat!
-            )(parsed.minorUnitDigits),
+            )(parsed.decimalPlaces),
             path: [field],
           });
         }
@@ -220,10 +233,14 @@ export function planFormSchema(context: PlanFormContext) {
     });
 }
 
-/** Form values for an existing plan (exact editable amounts) or a new one. */
+/**
+ * Form values for an existing plan (its exact actual prices, unscaled:
+ * 1500.5 is "1500.50") or a new one.
+ */
 export function planFormDefaults(
   plan: AdminPlan | undefined,
   defaultCurrencyId = "",
+  decimalPlaces?: number | null,
 ): PlanFormValues {
   if (!plan) {
     return {
@@ -240,7 +257,9 @@ export function planFormDefaults(
   const price = (interval: PlanInterval) => {
     const match = plan.prices.find((p) => p.billingInterval === interval);
     return match
-      ? (minorUnitsToMoneyInput(match.price, plan.currencyCode) ?? "")
+      ? (moneyAmountToInput(match.price, plan.currencyCode, {
+          decimalPlaces,
+        }) ?? "")
       : "";
   };
   return {
@@ -264,8 +283,10 @@ export type PlanIntent =
     }>;
 
 /**
- * The request for validated values. Only parsed minor units are sent; an
- * empty description or feature list is omitted (the backend clears it).
+ * The request for validated values. Each price is the exact typed amount as
+ * a JSON number (1,500.50 is sent as `1500.5`, never rescaled); an amount a
+ * JSON number cannot carry exactly is rejected by parsing. An empty
+ * description or feature list is omitted (the backend clears it).
  */
 export function planIntentFromValues(
   values: PlanFormValues,
@@ -277,12 +298,11 @@ export function planIntentFromValues(
   for (const interval of PLAN_INTERVALS) {
     const text = values[PRICE_FIELD[interval]].trim();
     if (!text) continue;
-    const parsed = parseMoneyInput(text, currencyCode);
-    if (!parsed.ok) return null;
-    prices.push({
-      billingInterval: interval,
-      price: Number(parsed.minorUnits),
+    const parsed = parseMoneyInput(text, currencyCode, {
+      decimalPlaces: context.decimalPlacesFor?.(values.currencyId),
     });
+    if (!parsed.ok) return null;
+    prices.push({ billingInterval: interval, price: parsed.value });
   }
   const description = values.description.trim();
   const features = values.features.map((feature) => feature.value.trim());

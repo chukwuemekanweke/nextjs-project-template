@@ -1,43 +1,62 @@
 import { describe, expect, it } from "vitest";
 import {
-  compareMinorUnits,
-  minorUnitsToMoneyInput,
+  compareMoneyAmounts,
+  moneyAmountToInput,
+  moneyAmountToJsonNumber,
   parseMoneyInput,
-  resolveCurrencyMinorUnitDigits,
+  resolveCurrencyDecimalPlaces,
 } from "./money-input";
 
-function minor(text: string, currencyCode = "USD") {
+function amount(text: string, currencyCode = "USD") {
   const result = parseMoneyInput(text, currencyCode);
-  return result.ok ? result.minorUnits.toString() : result.reason;
+  return result.ok ? result.amount : result.reason;
 }
 
-describe("resolveCurrencyMinorUnitDigits", () => {
-  it("resolves zero-, two- and three-digit currencies", () => {
-    expect(resolveCurrencyMinorUnitDigits("JPY")).toBe(0);
-    expect(resolveCurrencyMinorUnitDigits("NGN")).toBe(2);
-    expect(resolveCurrencyMinorUnitDigits("KWD")).toBe(3);
+describe("resolveCurrencyDecimalPlaces", () => {
+  it("resolves zero-, two- and three-place currencies", () => {
+    expect(resolveCurrencyDecimalPlaces("XOF")).toBe(0);
+    expect(resolveCurrencyDecimalPlaces("XAF")).toBe(0);
+    expect(resolveCurrencyDecimalPlaces("NGN")).toBe(2);
+    expect(resolveCurrencyDecimalPlaces("KWD")).toBe(3);
   });
 
   it("does not guess for unknown or malformed codes", () => {
-    expect(resolveCurrencyMinorUnitDigits("XYZ")).toBeUndefined();
-    expect(resolveCurrencyMinorUnitDigits("usd")).toBeUndefined();
-    expect(resolveCurrencyMinorUnitDigits("NG")).toBeUndefined();
-    expect(resolveCurrencyMinorUnitDigits("")).toBeUndefined();
+    expect(resolveCurrencyDecimalPlaces("XYZ")).toBeUndefined();
+    expect(resolveCurrencyDecimalPlaces("usd")).toBeUndefined();
+    expect(resolveCurrencyDecimalPlaces("NG")).toBeUndefined();
+    expect(resolveCurrencyDecimalPlaces("")).toBeUndefined();
   });
 });
 
 describe("parseMoneyInput", () => {
+  it("returns the actual amount, never minor units", () => {
+    expect(parseMoneyInput("1,500.50", "NGN")).toEqual({
+      amount: "1500.50",
+      decimalPlaces: 2,
+      ok: true,
+      value: 1500.5,
+    });
+    expect(JSON.stringify({ amount: amount("1,500.50", "NGN") })).toBe(
+      '{"amount":"1500.50"}',
+    );
+    const parsed = parseMoneyInput("1,500.50", "NGN");
+    expect(parsed.ok && JSON.stringify({ price: parsed.value })).toBe(
+      '{"price":1500.5}',
+    );
+  });
+
   it("accepts plain and correctly grouped amounts", () => {
-    expect(minor("5000")).toBe("500000");
-    expect(minor("5,000")).toBe("500000");
-    expect(minor("1,234,567.89")).toBe("123456789");
-    expect(minor("  12.5  ")).toBe("1250");
-    expect(minor("0.01")).toBe("1");
+    expect(amount("5000")).toBe("5000");
+    expect(amount("5,000")).toBe("5000");
+    expect(amount("1,234,567.89")).toBe("1234567.89");
+    expect(amount("  12.5  ")).toBe("12.5");
+    expect(amount("0.01")).toBe("0.01");
+    expect(amount("007.10")).toBe("7.10");
   });
 
   it("rejects incorrectly grouped amounts instead of joining digits", () => {
     for (const text of ["1,2", "1,2,3", "5,0,0,0", "12,34", "1,2345", ",100"]) {
-      expect(minor(text), text).toBe("grouping");
+      expect(amount(text), text).toBe("grouping");
     }
   });
 
@@ -55,96 +74,134 @@ describe("parseMoneyInput", () => {
       "1_000",
       "５",
     ]) {
-      expect(minor(text), text).toBe("invalidFormat");
+      expect(amount(text), text).toBe("invalidFormat");
     }
   });
 
   it("reports empty and negative input", () => {
-    expect(minor("")).toBe("empty");
-    expect(minor("   ")).toBe("empty");
-    expect(minor("-5")).toBe("negative");
+    expect(amount("")).toBe("empty");
+    expect(amount("   ")).toBe("empty");
+    expect(amount("-5")).toBe("negative");
   });
 
   it("returns zero as a valid amount for the caller to judge", () => {
-    expect(minor("0")).toBe("0");
-    expect(minor("0.00")).toBe("0");
+    expect(parseMoneyInput("0", "USD")).toMatchObject({
+      amount: "0",
+      value: 0,
+    });
+    expect(parseMoneyInput("0.00", "USD")).toMatchObject({
+      amount: "0.00",
+      value: 0,
+    });
   });
 
   it("rejects excess precision without rounding", () => {
-    expect(minor("12.345")).toBe("precision");
-    expect(minor("1.5", "JPY")).toBe("precision");
-    expect(minor("1500", "JPY")).toBe("1500");
-    expect(minor("1.234", "KWD")).toBe("1234");
-    expect(minor("1.2345", "KWD")).toBe("precision");
-    expect(minor("0.10", "USD")).toBe("10");
+    expect(amount("12.345")).toBe("precision");
+    expect(amount("1.5", "XOF")).toBe("precision");
+    expect(amount("1500", "XOF")).toBe("1500");
+    expect(amount("1.234", "KWD")).toBe("1.234");
+    expect(amount("1.2345", "KWD")).toBe("precision");
+    expect(amount("0.10", "USD")).toBe("0.10");
   });
 
   it("rejects currencies whose precision cannot be established", () => {
-    expect(minor("10", "XYZ")).toBe("unsupportedCurrency");
-    expect(minor("10", "")).toBe("unsupportedCurrency");
-    expect(parseMoneyInput("10", "USD", { minorUnitDigits: -1 })).toMatchObject(
+    expect(amount("10", "XYZ")).toBe("unsupportedCurrency");
+    expect(amount("10", "")).toBe("unsupportedCurrency");
+    expect(parseMoneyInput("10", "USD", { decimalPlaces: -1 })).toMatchObject({
+      ok: false,
+      reason: "unsupportedCurrency",
+    });
+    // Unknown backend precision is never treated as two places.
+    expect(parseMoneyInput("10", "NGN", { decimalPlaces: null })).toMatchObject(
       { ok: false, reason: "unsupportedCurrency" },
     );
   });
 
   it("uses an authoritative precision when supplied", () => {
     expect(
-      parseMoneyInput("1.2345", "XYZ", { minorUnitDigits: 4 }),
-    ).toMatchObject({ minorUnits: 12345n, ok: true });
+      parseMoneyInput("1.2345", "XYZ", { decimalPlaces: 4 }),
+    ).toMatchObject({ amount: "1.2345", ok: true });
+    expect(parseMoneyInput("1.5", "NGN", { decimalPlaces: 0 })).toMatchObject({
+      ok: false,
+      reason: "precision",
+    });
   });
 
-  it("converts very large amounts exactly and enforces the limit", () => {
-    expect(minor("90,071,992,547,409.91")).toBe("9007199254740991");
-    expect(minor("90071992547409.92")).toBe("tooLarge");
+  it("enforces a caller maximum exactly", () => {
     expect(
-      parseMoneyInput("123456789012345678901.23", "USD", {
-        maximumMinorUnits: 10n ** 30n,
-      }),
-    ).toMatchObject({ minorUnits: 12345678901234567890123n, ok: true });
+      parseMoneyInput("1000000.00", "NGN", { maximumAmount: 1_000_000 }),
+    ).toMatchObject({ ok: true });
+    expect(
+      parseMoneyInput("1000000.01", "NGN", { maximumAmount: "1000000" }),
+    ).toMatchObject({ ok: false, reason: "tooLarge" });
+  });
+
+  it("rejects amounts a JSON number cannot carry exactly", () => {
+    expect(amount("9,999,999,999,999.99")).toBe("9999999999999.99");
+    expect(amount("90071992547409.93")).toBe("tooLarge");
+    expect(amount("123456789012345678901.23")).toBe("tooLarge");
   });
 });
 
-describe("minorUnitsToMoneyInput", () => {
-  it("produces exact editable decimal strings", () => {
-    expect(minorUnitsToMoneyInput(1250, "USD")).toBe("12.50");
-    expect(minorUnitsToMoneyInput("5", "USD")).toBe("0.05");
-    expect(
-      minorUnitsToMoneyInput(500000, "USD", { omitZeroFraction: true }),
-    ).toBe("5000");
-    expect(minorUnitsToMoneyInput(1500, "JPY")).toBe("1500");
-    expect(minorUnitsToMoneyInput(1234, "KWD")).toBe("1.234");
-    expect(minorUnitsToMoneyInput(9007199254740993n, "USD")).toBe(
+describe("moneyAmountToJsonNumber", () => {
+  it("returns exact numbers and rejects unsafe conversions", () => {
+    expect(moneyAmountToJsonNumber("1500.50")).toBe(1500.5);
+    expect(moneyAmountToJsonNumber(0)).toBe(0);
+    expect(moneyAmountToJsonNumber("9007199254740993")).toBeUndefined();
+    expect(moneyAmountToJsonNumber("0.1000000000000000055")).toBeUndefined();
+    expect(moneyAmountToJsonNumber("abc")).toBeUndefined();
+  });
+});
+
+describe("moneyAmountToInput", () => {
+  it("produces exact editable text from actual amounts", () => {
+    expect(moneyAmountToInput(1500.5, "NGN")).toBe("1500.50");
+    expect(moneyAmountToInput("1500.500000000", "NGN")).toBe("1500.50");
+    expect(moneyAmountToInput(0.05, "USD")).toBe("0.05");
+    expect(moneyAmountToInput(5000, "USD", { omitZeroFraction: true })).toBe(
+      "5000",
+    );
+    expect(moneyAmountToInput(5000, "USD")).toBe("5000.00");
+    expect(moneyAmountToInput(1500, "XOF")).toBe("1500");
+    expect(moneyAmountToInput("1.234", "KWD")).toBe("1.234");
+    expect(moneyAmountToInput("90071992547409.93", "USD")).toBe(
       "90071992547409.93",
     );
   });
 
-  it("rejects non-integer, negative and unsupported values", () => {
-    expect(minorUnitsToMoneyInput(1.5, "USD")).toBeUndefined();
-    expect(minorUnitsToMoneyInput("-5", "USD")).toBeUndefined();
-    expect(minorUnitsToMoneyInput("12.5", "USD")).toBeUndefined();
-    expect(minorUnitsToMoneyInput(100, "XYZ")).toBeUndefined();
+  it("rejects negative, malformed, over-precise and unsupported values", () => {
+    expect(moneyAmountToInput("-5", "USD")).toBeUndefined();
+    expect(moneyAmountToInput("abc", "USD")).toBeUndefined();
+    expect(moneyAmountToInput("12.345", "USD")).toBeUndefined();
+    expect(moneyAmountToInput(1.5, "XOF")).toBeUndefined();
+    expect(moneyAmountToInput(100, "XYZ")).toBeUndefined();
+    expect(
+      moneyAmountToInput(100, "NGN", { decimalPlaces: null }),
+    ).toBeUndefined();
   });
 
-  it("round-trips with parseMoneyInput without rounding", () => {
+  it("round-trips with parseMoneyInput without rescaling", () => {
     for (const [value, code] of [
-      ["123456789", "USD"],
-      ["1", "KWD"],
+      ["1500.5", "NGN"],
+      ["1.234", "KWD"],
       ["0", "NGN"],
-      ["987654", "JPY"],
-      ["9007199254740991", "USD"],
+      ["987654", "XOF"],
+      ["9999999999999.99", "USD"],
     ] as const) {
-      const text = minorUnitsToMoneyInput(value, code);
+      const text = moneyAmountToInput(value, code);
       expect(text).toBeDefined();
       const parsed = parseMoneyInput(text ?? "", code);
-      expect(parsed.ok && parsed.minorUnits.toString()).toBe(value);
+      expect(parsed.ok && compareMoneyAmounts(parsed.amount, value)).toBe(0);
     }
   });
 });
 
-describe("compareMinorUnits", () => {
+describe("compareMoneyAmounts", () => {
   it("compares exactly beyond the safe integer range", () => {
-    expect(compareMinorUnits("9007199254740993", "9007199254740992")).toBe(1);
-    expect(compareMinorUnits(5, "5")).toBe(0);
-    expect(compareMinorUnits(4n, 5)).toBe(-1);
+    expect(compareMoneyAmounts("9007199254740993", "9007199254740992")).toBe(1);
+    expect(compareMoneyAmounts(5, "5.00")).toBe(0);
+    expect(compareMoneyAmounts("4.99", 5)).toBe(-1);
+    expect(compareMoneyAmounts("-2.5", "-2.49")).toBe(-1);
+    expect(compareMoneyAmounts("abc", 5)).toBeUndefined();
   });
 });

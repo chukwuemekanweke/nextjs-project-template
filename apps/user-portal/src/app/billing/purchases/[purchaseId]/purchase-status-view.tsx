@@ -14,7 +14,7 @@ import {
   RefreshIcon,
   Skeleton,
   buttonVariants,
-  formatMinorUnits,
+  formatMoney,
 } from "@template/ui-core";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -156,7 +156,7 @@ export function PurchaseStatusDetails({
     data.shouldContinuePolling && !pollingExhausted && !refreshFailed;
   const manualRefresh =
     !polling && (data.shouldContinuePolling || presentation.kind === "unknown");
-  const amount = formatMinorUnits(data.amount, data.currencyCode);
+  const amount = formatMoney(data.amount, data.currencyCode);
   const details = [
     { label: "Amount", value: amount },
     { label: "Payment provider", value: data.paymentProviderName },
@@ -182,6 +182,11 @@ export function PurchaseStatusDetails({
       "Current period ends",
       formatBillingDate(data.currentPeriodEndUtc),
     ),
+    // Issued asynchronously after payment: shown only once the backend
+    // returns a number, as text (no live document page exists yet). Their
+    // absence never changes the payment outcome.
+    ...optionalDetail("Invoice number", data.invoiceNumber ?? undefined),
+    ...optionalDetail("Receipt number", data.receiptNumber ?? undefined),
   ];
 
   const timeline = purchaseTimeline(data);

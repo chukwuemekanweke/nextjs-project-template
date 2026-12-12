@@ -99,7 +99,7 @@ describe("admin subscription analytics operations", () => {
 
     const result = await client().adminSubscriptionAnalytics.summary(filters);
     expect(result).toEqual(response);
-    // Fractional minor units and rates are passed through, never rounded.
+    // Fractional amounts and rates are passed through, never rounded.
     expect(result.revenues[0]?.mrr).toBe(83_333.333);
     expect(result.renewalSuccessRate).toBe(66.67);
   });

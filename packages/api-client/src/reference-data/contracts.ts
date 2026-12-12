@@ -22,10 +22,13 @@ export type CurrencyResponse = {
   currencyCode: string;
   name: string;
   /**
-   * Authoritative ISO 4217 minor-unit exponent (2 for NGN, 0 for XOF);
-   * `null` when unknown, in which case a scale must never be guessed.
+   * Authoritative decimal places an amount in this currency may carry (2 for
+   * NGN, 0 for XOF). It describes precision only: every amount the API
+   * exchanges is already an actual currency amount (NGN 1,500.50 is
+   * `1500.50`). `null` when the platform has no authoritative precision;
+   * never guess one, and reject monetary writes in that currency.
    */
-  minorUnitExponent: number | null;
+  decimalPlaces: number | null;
   isActive: boolean;
 };
 

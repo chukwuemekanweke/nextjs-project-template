@@ -84,10 +84,10 @@ export function fixtureSubscriptionDetail(
     currencyCode: "NGN",
     currentPeriodStartUtc: "2026-01-11T00:00:00Z",
     fulfillmentStatus: "Fulfilled",
-    lifetimePaid: { amount: 4_500_000, currencyCode: "NGN", paymentCount: 3 },
+    lifetimePaid: { amount: 45_000, currencyCode: "NGN", paymentCount: 3 },
     payments: [
       {
-        amount: 1_500_000,
+        amount: 15_000,
         createdAtUtc: "2026-01-11T06:00:00Z",
         currencyCode: "NGN",
         id: "p-3",
@@ -96,7 +96,7 @@ export function fixtureSubscriptionDetail(
         paymentStatus: "Succeeded",
       },
       {
-        amount: 1_500_000,
+        amount: 15_000,
         createdAtUtc: "2025-12-11T06:00:00Z",
         currencyCode: "NGN",
         id: "p-2",
@@ -105,7 +105,7 @@ export function fixtureSubscriptionDetail(
         paymentStatus: "Failed",
       },
     ],
-    planPrice: 1_500_000,
+    planPrice: 15_000,
     savedPaymentMethod: null,
     source: { kind: "purchase", providerName: "Fixture Provider" },
     startedAtUtc: "2025-11-11T00:00:00Z",

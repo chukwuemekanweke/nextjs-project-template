@@ -8,7 +8,7 @@ import { useId, type ReactNode } from "react";
  * notice and footer lines.
  *
  * Presentation only and domain-neutral: callers pass text they have already
- * formatted from authoritative data (money with `formatMinorUnits`, dates)
+ * formatted from authoritative data (money with `formatMoney`, dates)
  * and decide what the document contains. The sheet never computes amounts,
  * statuses or dates, and renders nothing for content it is not given:
  * optional columns, facts, notices and footers are simply omitted.

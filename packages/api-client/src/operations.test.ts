@@ -312,7 +312,12 @@ describe("handwritten API operations", () => {
   it("reads the caller's current administrative permissions", async () => {
     const permissions = {
       isAdminPortalEligible: true,
-      permissions: ["subscriptions.read", "users.read"],
+      // Passed through as the backend reports them, including new keys.
+      permissions: [
+        "financial-documents.read",
+        "subscriptions.read",
+        "users.read",
+      ],
       roles: ["SupportAgent"],
     };
     server.use(
@@ -582,6 +587,8 @@ describe("handwritten API operations", () => {
             timestamp: "2026-07-31T00:00:00Z",
             transactionTitle: "Top up",
             walletTransactionId: "transaction-id",
+            receiptId: "5f1d2c3b-4a59-4e6f-8a7b-9c0d1e2f3a4b",
+            receiptNumber: "RCT-2026-000001",
           });
         },
       ),
@@ -594,7 +601,11 @@ describe("handwritten API operations", () => {
       getWalletTopUpTransaction(client, {
         walletTransactionId: "transaction-id",
       }),
-    ).resolves.toMatchObject({ walletTransactionId: "transaction-id" });
+    ).resolves.toMatchObject({
+      amount: 20,
+      receiptNumber: "RCT-2026-000001",
+      walletTransactionId: "transaction-id",
+    });
   });
 
   it("creates and completes an avatar upload session", async () => {

@@ -26,8 +26,8 @@ const plan = {
   isActive: true,
   name: "Pro",
   prices: [
-    { billingInterval: "Monthly", price: 250000 },
-    { billingInterval: "Yearly", price: 2500000 },
+    { billingInterval: "Monthly", price: 2500.5 },
+    { billingInterval: "Yearly", price: 25000 },
   ],
   updatedAtUtc: null,
 };
@@ -50,7 +50,7 @@ describe("admin subscription plan operations", () => {
     expect(url?.searchParams.has("IsActive")).toBe(false);
   });
 
-  it("creates a plan with minor-unit prices and passes caller headers", async () => {
+  it("creates a plan with actual decimal prices and passes caller headers", async () => {
     let body: unknown;
     let header: string | null = null;
     server.use(
@@ -65,7 +65,7 @@ describe("admin subscription plan operations", () => {
       currencyId: plan.currencyId,
       isActive: true,
       name: "Pro",
-      prices: [{ billingInterval: "Monthly" as const, price: 250000 }],
+      prices: [{ billingInterval: "Monthly" as const, price: 1500.5 }],
       reason: "Launch",
     };
     await client().adminSubscriptionPlans.create(request, {

@@ -7,7 +7,7 @@ import type {
   BillingHistoryItemResponse,
   GetCurrentSubscriptionQueryResponse,
 } from "@template/api-client/subscriptions";
-import { formatMinorUnits, type BadgeTone } from "@template/ui-core";
+import { formatMoney, type BadgeTone } from "@template/ui-core";
 import {
   describePaymentStatus,
   describeSubscription,
@@ -277,7 +277,7 @@ export function billingActivityRows(
   limit = RECENT_ACTIVITY_LIMIT,
 ): readonly ActivityRow[] {
   return items.slice(0, limit).map((item) => ({
-    amount: formatMinorUnits(item.amount, item.currencyCode),
+    amount: formatMoney(item.amount, item.currencyCode),
     date: formatBillingDate(item.paidAtUtc ?? item.createdAtUtc) ?? "—",
     description: [item.planName, item.paymentProviderName]
       .filter(Boolean)

@@ -28,10 +28,11 @@ operations; `api-react` owns stable keys, query options and hooks
 
 The currency directory lists every recognized currency, including deactivated
 ones (`isActive` is the catalog flag, not payment eligibility), with an
-authoritative `minorUnitExponent` that is `null` when unknown; never guess a
-scale. It must be read through an authenticated BFF route (the Admin Portal
+authoritative `decimalPlaces` that is `null` when unknown; it is precision
+only (amounts are already actual currency values) and is never guessed. It must be read through an authenticated BFF route (the Admin Portal
 has `/api/v1/reference-data/currencies`). Subscription analytics uses it for
-currency options and amount scaling.
+currency options and display precision; admin plan editing uses it to
+validate price precision.
 
 The User Portal registration flow consumes countries to populate its searchable
 country field and owns loading/error UX and retry timing. The Admin Portal

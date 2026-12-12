@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   compactMoneyMetric,
   countMetric,
-  formatCompactMinorUnits,
+  formatCompactMoney,
   moneyMetric,
 } from "./admin-metric";
 import {
@@ -49,14 +49,21 @@ describe("admin metrics", () => {
   });
 
   it("never formats money without a currency", () => {
-    expect(moneyMetric(150000, null)).toEqual({
+    expect(moneyMetric(1500, null)).toEqual({
       reason: "Currency not reported.",
       state: "unavailable",
     });
     expect(moneyMetric(null, "NGN").state).toBe("unavailable");
-    const ready = moneyMetric(150000, "ngn");
+    const ready = moneyMetric(1500, "ngn");
     expect(ready.state).toBe("ready");
     expect(ready.state === "ready" && ready.value).toMatch(/^NGN\s1,500\.00$/);
+    // Actual amounts are never rescaled: NGN 1,500.50 stays 1500.50.
+    const decimal = moneyMetric("1500.50", "NGN");
+    expect(decimal.state === "ready" && decimal.value).toMatch(
+      /^NGN\s1,500\.50$/,
+    );
+    const xof = moneyMetric(1500, "XOF", 0);
+    expect(xof.state === "ready" && xof.value).toMatch(/^F\s?CFA\s1,500$/);
   });
 });
 
@@ -131,15 +138,22 @@ describe("chart axes", () => {
   it("formats compact axis numbers without losing small values", () => {
     expect(formatAxisNumber(842)).toBe("842");
     expect(formatAxisNumber(2_500_000)).toBe("2.5M");
-    expect(formatCompactMinorUnits(620_000_000, "NGN")).toBe("₦6.2M");
-    expect(formatCompactMinorUnits(79_000_000, "NGN")).toBe("₦790K");
-    expect(compactMoneyMetric(620_000_000, "NGN")).toMatchObject({
+    expect(formatCompactMoney(6_200_000, "NGN")).toBe("₦6.2M");
+    expect(formatCompactMoney(790_000, "NGN")).toBe("₦790K");
+    expect(compactMoneyMetric(6_200_000, "NGN")).toMatchObject({
       exactValue: expect.stringMatching(/^NGN\s6,200,000\.00$/),
       state: "ready",
       value: "₦6.2M",
     });
-    expect(compactMoneyMetric(261_250, "NGN")).toMatchObject({
+    expect(compactMoneyMetric(2_612.5, "NGN")).toMatchObject({
       value: "₦2,612.50",
+    });
+    expect(compactMoneyMetric("15000.00", "NGN")).toMatchObject({
+      value: "₦15,000",
+    });
+    // Unknown precision keeps the exact amount rather than guessing digits.
+    expect(compactMoneyMetric("2612.5", "NGN", null)).toMatchObject({
+      value: expect.stringMatching(/^NGN\s2,612\.5$/),
     });
     expect(compactMoneyMetric(null, "NGN")).toMatchObject({
       state: "unavailable",

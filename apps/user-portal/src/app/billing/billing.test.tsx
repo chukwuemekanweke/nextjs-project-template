@@ -60,7 +60,7 @@ function subscription(
     planCode: "PRO_MONTHLY",
     planId: "plan-1",
     planName: "Pro Monthly",
-    planPrice: 750000,
+    planPrice: 7500,
     status: "Active",
     ...overrides,
   };
@@ -77,7 +77,7 @@ function plan(
     currencyId: "currency-1",
     id: `00000000-0000-4000-8000-00000000000${index}`,
     name: `Plan ${index}`,
-    price: 500000 * (index + 1),
+    price: 5000 * (index + 1),
     ...overrides,
   };
 }
@@ -88,7 +88,7 @@ function historyItem(
   overrides: Partial<BillingHistoryItemResponse> = {},
 ): BillingHistoryItemResponse {
   return {
-    amount: 750000,
+    amount: 7500,
     billingPeriodEndUtc: "2026-12-23T12:05:00Z",
     billingPeriodStartUtc: "2026-11-23T12:05:00Z",
     createdAtUtc: "2026-11-23T12:00:00Z",
@@ -101,6 +101,10 @@ function historyItem(
     planCode: "PRO_MONTHLY",
     planName: "Pro Monthly",
     subscriptionId: "subscription-1",
+    invoiceId: null,
+    invoiceNumber: null,
+    receiptId: null,
+    receiptNumber: null,
     ...overrides,
   };
 }
@@ -424,7 +428,7 @@ describe("SubscriptionPlanGrid", () => {
     const markup = normalize(
       renderToStaticMarkup(
         createElement(SubscriptionPlanGrid, {
-          plans: [plan(0, { price: 500000 }), plan(1, { price: 5000000 })],
+          plans: [plan(0, { price: 5000 }), plan(1, { price: 50000 })],
         }),
       ),
     );
@@ -509,10 +513,10 @@ describe("SubscriptionPlanGrid billing intervals", () => {
         createElement(SubscriptionPlanGrid, {
           plans: [
             pricedPlan(0, [
-              { billingInterval: "Monthly", price: 500000 },
-              { billingInterval: "Yearly", price: 5000000 },
+              { billingInterval: "Monthly", price: 5000 },
+              { billingInterval: "Yearly", price: 50000 },
             ]),
-            pricedPlan(1, [{ billingInterval: "Yearly", price: 9000000 }]),
+            pricedPlan(1, [{ billingInterval: "Yearly", price: 90000 }]),
           ],
         }),
       ),
@@ -535,7 +539,7 @@ describe("SubscriptionPlanGrid billing intervals", () => {
   it("omits the toggle when only one interval is offered", () => {
     const markup = renderToStaticMarkup(
       createElement(SubscriptionPlanGrid, {
-        plans: [pricedPlan(0, [{ billingInterval: "Monthly", price: 500000 }])],
+        plans: [pricedPlan(0, [{ billingInterval: "Monthly", price: 5000 }])],
       }),
     );
     expect(markup).not.toContain("plan-billing-interval");
@@ -575,6 +579,29 @@ describe("BillingHistoryCard", () => {
     expect(markup).toMatch(/class="text-right[^"]*"[^>]*>Amount</);
     expect(markup).not.toContain("Invoice");
     expect(markup).not.toContain('aria-label="Pagination"');
+  });
+
+  it("shows actual decimal amounts and never links to unconnected documents", () => {
+    hooks.useBillingHistory.mockReturnValue(
+      historyPage([
+        historyItem({
+          amount: 1500.5,
+          invoiceId: "00000000-0000-4000-8000-0000000000c1",
+          invoiceNumber: "INV-2026-000042",
+          receiptId: "00000000-0000-4000-8000-0000000000d1",
+          receiptNumber: "RCT-2026-000042",
+        }),
+        // Succeeded, but documents are not issued yet: still a success.
+        historyItem({ amount: "1500.50", paymentTransactionId: "tx-2" }),
+      ]),
+    );
+    const markup = renderHistory();
+    expect(markup.match(/NGN 1,500\.50/g)).toHaveLength(2);
+    expect(markup).not.toContain("NGN 15.01");
+    expect(markup.match(/data-tone="success"[^>]*>Succeeded</g)).toHaveLength(
+      2,
+    );
+    expect(markup).not.toMatch(/href="[^"]*(invoice|receipt)/i);
   });
 
   it("shows a placeholder for a missing billing period", () => {

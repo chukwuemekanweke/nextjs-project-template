@@ -33,7 +33,7 @@ export type AdminPaymentRow = Readonly<{
   providerName: string;
   /** Raw backend intent (`Subscription` or `WalletTopUp`). */
   intent: string;
-  /** Whole minor currency units. */
+  /** Actual currency amount, as returned. */
   amount: number | string;
   currencyCode: string;
   /** Raw payment status (`Succeeded`, `Failed`, `Initiated`, …). */

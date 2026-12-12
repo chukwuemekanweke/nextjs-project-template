@@ -76,7 +76,7 @@ describe("dates", () => {
 });
 
 describe("invoiceDocumentContent", () => {
-  it("formats minor units in the invoice currency", () => {
+  it("formats actual amounts in the invoice currency without rescaling", () => {
     const content = plain(invoiceDocumentContent(fixtureDueInvoice));
     expect(content.lineItems[0]).toMatchObject({
       amount: "NGN 13,953.49",
@@ -99,7 +99,7 @@ describe("invoiceDocumentContent", () => {
         dueAtUtc: null,
         lineItems: [
           {
-            amount: 500,
+            amount: 5,
             description: "Line",
             detail: null,
             id: "l",

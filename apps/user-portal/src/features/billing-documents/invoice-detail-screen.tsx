@@ -10,7 +10,7 @@ import {
   CardTitle,
   MailIcon,
   buttonVariants,
-  formatMinorUnits,
+  formatMoney,
 } from "@template/ui-core";
 import Link from "next/link";
 import {
@@ -110,7 +110,7 @@ export function InvoiceDetailScreen({
                     label: amount.label,
                     value: (
                       <strong className="font-semibold">
-                        {formatMinorUnits(amount.value, invoice.currencyCode)}
+                        {formatMoney(amount.value, invoice.currencyCode)}
                       </strong>
                     ),
                   },

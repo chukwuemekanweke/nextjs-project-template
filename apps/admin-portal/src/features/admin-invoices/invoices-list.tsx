@@ -6,7 +6,7 @@ import {
   Avatar,
   Button,
   DownloadIcon,
-  formatMinorUnits,
+  formatMoney,
   type TableColumn,
 } from "@template/ui-core";
 import {
@@ -206,7 +206,7 @@ function invoiceColumns(
       align: "right",
       cell: (row) => (
         <span className="text-fg font-semibold whitespace-nowrap">
-          {formatMinorUnits(row.total, row.currencyCode)}
+          {formatMoney(row.total, row.currencyCode)}
         </span>
       ),
       header: "Amount",

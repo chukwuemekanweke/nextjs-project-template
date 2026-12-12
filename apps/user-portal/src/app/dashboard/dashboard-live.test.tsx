@@ -217,7 +217,7 @@ describe("RecentBillingActivityCard", () => {
       ready({
         items: [
           {
-            amount: 1500000,
+            amount: 15000,
             createdAtUtc: "2026-11-10T00:00:00Z",
             currencyCode: "NGN",
             paidAtUtc: "2026-11-14T00:00:00Z",

@@ -54,7 +54,7 @@ describe("subscriptionSummary", () => {
     currencyCode: "NGN",
     currentPeriodEndUtc: "2026-12-14T12:00:00Z",
     nextBillingAtUtc: "2026-12-14T12:00:00Z",
-    planPrice: 1500000,
+    planPrice: 15000,
   };
 
   it("presents the stored preference without guaranteeing a recurring charge", () => {
@@ -66,6 +66,15 @@ describe("subscriptionSummary", () => {
     );
     expect(summary({ ...base, autoRenew: false })).toBe(
       "NGN 15,000.00 per month · auto-renew is off.",
+    );
+  });
+
+  it("shows the actual decimal plan price without rescaling", () => {
+    expect(summary({ ...base, planPrice: "1500.50" })).toBe(
+      "NGN 1,500.50 per month · automatic renewal requested for Dec 14, 2026.",
+    );
+    expect(summary({ ...base, currencyCode: "XOF", planPrice: 5000 })).toMatch(
+      /^F\sCFA\s5,000 per month/,
     );
   });
 

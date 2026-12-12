@@ -94,12 +94,12 @@ describe.each([
 it("prints only the invoice document, light, in the dark theme", async () => {
   document.documentElement.classList.add("dark");
   const lineItems = Array.from({ length: 40 }, (_, index) => ({
-    amount: 100_000,
+    amount: 1_000,
     description: `Fixture line item ${index + 1}`,
     detail: null,
     id: `line-${index + 1}`,
     quantity: 1,
-    unitAmount: 100_000,
+    unitAmount: 1_000,
   }));
   await render(
     <Page>

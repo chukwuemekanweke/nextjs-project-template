@@ -20,15 +20,17 @@ configured with Zod, validated form context, accessible typed fields,
 password/confirmation/search controls, pending submit behavior, normalized
 backend validation mapping, and strict money input (`money-input.ts`).
 
-`parseMoneyInput` turns typed major units into exact `bigint` minor units:
+`parseMoneyInput` turns typed text into an exact actual decimal amount
+(`"1,500.50"` → `amount: "1500.50"`, `value: 1500.5`; never minor units):
 plain or three-digit comma-grouped ASCII decimals only (`1,2`, `1 2 3`,
 signs and symbols are rejected, never joined), no rounding (excess decimals
-are an error), precision from `Intl` restricted to supported ISO 4217 codes
-(no two-digit guess) or an authoritative `minorUnitDigits`, and a
-representation limit (default `Number.MAX_SAFE_INTEGER`). It returns reasons,
-not copy; zero is valid and minimum/maximum/zero rules stay in apps.
-`minorUnitsToMoneyInput` gives exact editable text; display formatting stays
-`formatMinorUnits` in `ui-core`.
+are an error), precision from an authoritative `decimalPlaces` (`null` is
+unsupported) or `Intl` restricted to supported ISO 4217 codes (no two-digit
+guess), an optional `maximumAmount`, and rejection of amounts a JSON number
+cannot carry exactly. It returns reasons, not copy; zero is valid and
+minimum/maximum/zero rules stay in apps. `moneyAmountToInput` gives exact
+editable text and `compareMoneyAmounts` compares exactly; display formatting
+stays `formatMoney` in `ui-core` (see `monetary-amounts`).
 
 Substantial business forms (for example wallet top-up, plan editing,
 subscription allocation) use `useValidatedForm` + `ValidatedForm` with an

@@ -63,6 +63,8 @@ pass ran in FE-UI-016). See the OKF `testing-strategy` concept.
   OpenAPI.
 - Use public package exports. Features must not construct backend URLs or
   implement HTTP transport.
+- First-party backend money is an actual decimal currency amount; never
+  convert to or from minor units (OKF `monetary-amounts`).
 - Keep product workflows and application composition in `apps/*`; reusable
   infrastructure and UI primitives belong in `packages/*`.
 - CI/CD is thin callers of the shared devops-toolkit workflows. Do not add

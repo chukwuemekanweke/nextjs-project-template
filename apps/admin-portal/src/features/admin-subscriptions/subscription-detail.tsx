@@ -13,7 +13,7 @@ import {
   CardTitle,
   DataTable,
   KeyValueList,
-  formatMinorUnits,
+  formatMoney,
 } from "@template/ui-core";
 import {
   AdminDetailHeader,
@@ -427,7 +427,7 @@ export function SubscriptionDetailScreen({
                 align: "right",
                 cell: (payment) => (
                   <span className="text-fg font-semibold whitespace-nowrap">
-                    {formatMinorUnits(payment.amount, payment.currencyCode)}
+                    {formatMoney(payment.amount, payment.currencyCode)}
                   </span>
                 ),
                 header: "Amount",
@@ -482,10 +482,7 @@ export function SubscriptionDetailScreen({
                 cell: (renewal) =>
                   renewal.currencyCode ? (
                     <span className="whitespace-nowrap">
-                      {formatMinorUnits(
-                        renewal.expectedPrice,
-                        renewal.currencyCode,
-                      )}
+                      {formatMoney(renewal.expectedPrice, renewal.currencyCode)}
                     </span>
                   ) : (
                     <NotAvailable />
@@ -583,17 +580,16 @@ function intervalNoun(billingInterval: string): string {
   return billingInterval.toLowerCase();
 }
 
-/** Reference KPI amount ("₦15,000"); the exact amount stays announced. */
+/**
+ * Reference KPI amount ("₦15,000") of an actual currency amount; the exact
+ * amount stays announced.
+ */
 function kpiMoney(
   amount: number | string,
   currencyCode: string,
   context: string | undefined,
 ): AdminMetric {
-  const minor = typeof amount === "number" ? amount : Number(amount);
-  const metric: AdminMetric = Number.isSafeInteger(minor)
-    ? compactMoneyMetric(minor, currencyCode)
-    : { state: "ready", value: formatMinorUnits(amount, currencyCode) };
-  return withMetricContext(metric, context);
+  return withMetricContext(compactMoneyMetric(amount, currencyCode), context);
 }
 
 function periodMetric(start: string | null, end: string | null): AdminMetric {

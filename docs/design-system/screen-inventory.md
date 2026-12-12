@@ -679,7 +679,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Status:** Missing (D); **backend:** Partial; **priority:** P3; **ticket:** FE-UI-021.
 - **QA (FE-UI-016):** surface pattern-component; no production route; **pass**; 2 compared-representative, 2 compared.
 - **Works today:** initiatePayment and getWalletTopUpTransaction operations exist.
-- **Composition (Trello FE-UI-011):** `wallet-top-up-dialog.tsx` on ui-core `Dialog` — amount (minor-unit parsing, optional limits), preset buttons (`aria-pressed`), provider select and redirect notice; submit validates and reports a `topUp` intent only (no charge, redirect or result screen). Not dismissible while pending.
+- **Composition (Trello FE-UI-011):** `wallet-top-up-dialog.tsx` on ui-core `Dialog` — amount (exact actual-amount parsing with the shared `parseMoneyInput`, optional limits), preset buttons (`aria-pressed`), provider select and redirect notice; submit validates and reports a `topUp` intent only (no charge, redirect or result screen). Not dismissible while pending.
 - **Operations:** initiatePayment POST /api/v1/payments/initiate; `getWalletTopUpTransaction`
 - **Unsupported / missing backend:** Provider list for top-ups (eligible providers); Per-intent Bachs return URLs (shared with subscriptions today)
 - **Gap:** Amount + preset chips + provider select + redirect notice; return/result handling not designed.

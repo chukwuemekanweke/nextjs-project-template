@@ -5,8 +5,8 @@ import {
   subscriptionPlanPrices,
 } from "./plan-prices";
 
-const monthly = { billingInterval: "Monthly", price: 500000 };
-const yearly = { billingInterval: "Yearly", price: 5000000 };
+const monthly = { billingInterval: "Monthly", price: 5000 };
+const yearly = { billingInterval: "Yearly", price: 50000 };
 
 describe("subscription plan prices", () => {
   it("returns backend prices unchanged and in order", () => {
@@ -18,7 +18,7 @@ describe("subscription plan prices", () => {
 
   it("falls back to the legacy single-interval fields", () => {
     expect(
-      subscriptionPlanPrices({ billingInterval: "Yearly", price: 5000000 }),
+      subscriptionPlanPrices({ billingInterval: "Yearly", price: 50000 }),
     ).toEqual([yearly]);
     expect(subscriptionPlanPrices({ prices: [] })).toEqual([]);
     expect(subscriptionPlanPrices({})).toEqual([]);

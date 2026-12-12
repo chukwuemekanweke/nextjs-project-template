@@ -39,7 +39,8 @@ type PaymentBreakdownRow = Readonly<{
   id: string;
   label: string;
   count: number | null;
-  amountMinor: number | string | null;
+  /** Actual currency amount. */
+  amount: number | string | null;
   currencyCode: string;
   successRate: string | null;
 }>;
@@ -58,10 +59,14 @@ type PaymentAnalyticsModel = Readonly<{
   intents: readonly PaymentBreakdownRow[] | null;
 }>;
 
+/** Average tickets are actual currency amounts (NGN 12,500, USD 18). */
 const currencies = {
-  NGN: { averageMinor: 1_250_000, dailyPayments: 150 },
-  USD: { averageMinor: 1_800, dailyPayments: 14 },
+  NGN: { averageAmount: 12_500, dailyPayments: 150 },
+  USD: { averageAmount: 18, dailyPayments: 14 },
 } as const;
+
+/** Sample amounts keep two decimal places, like both demo currencies. */
+const toCurrencyPrecision = (amount: number) => Number(amount.toFixed(2));
 type DemoCurrency = keyof typeof currencies;
 
 const intents = [
@@ -83,7 +88,7 @@ function providerDay(
   day: string,
   isLastDay: boolean,
 ): DayFigures {
-  const { averageMinor, dailyPayments } = currencies[currency];
+  const { averageAmount, dailyPayments } = currencies[currency];
   const key = `payments:${currency}:${provider.id}`;
   const attempts = demoDailyValue(
     key,
@@ -96,23 +101,27 @@ function providerDay(
   );
   const failed = attempts - processing - successful;
   // Average ticket varies ±10% per day.
-  const average = Math.round(
-    averageMinor * (0.9 + demoNoise(`${key}:avg`, day) * 0.2),
+  const average = toCurrencyPrecision(
+    averageAmount * (0.9 + demoNoise(`${key}:avg`, day) * 0.2),
   );
   return {
     amounts: {
-      failed: failed * average,
-      processing: processing * average,
-      successful: successful * average,
+      failed: toCurrencyPrecision(failed * average),
+      processing: toCurrencyPrecision(processing * average),
+      successful: toCurrencyPrecision(successful * average),
     },
     counts: { failed, processing, successful },
   };
 }
 
 function add(target: Totals, source: Totals): void {
-  target.successful += source.successful;
-  target.failed += source.failed;
-  target.processing += source.processing;
+  target.successful = toCurrencyPrecision(
+    target.successful + source.successful,
+  );
+  target.failed = toCurrencyPrecision(target.failed + source.failed);
+  target.processing = toCurrencyPrecision(
+    target.processing + source.processing,
+  );
 }
 
 const zero = (): Totals => ({ failed: 0, processing: 0, successful: 0 });
@@ -209,11 +218,14 @@ export function paymentAnalyticsDemoModel(
   } = aggregate(filters);
 
   const totalCount = counts.successful + counts.failed + counts.processing;
-  const totalAmount = amounts.successful + amounts.failed + amounts.processing;
+  const totalAmount = toCurrencyPrecision(
+    amounts.successful + amounts.failed + amounts.processing,
+  );
   const buckets = demoBuckets(days, filters.interval);
   const bucketAmount = (bucketDays: readonly string[], key: keyof Totals) =>
     bucketDays.reduce(
-      (sum, day) => sum + (byDay.get(day)?.amounts[key] ?? 0),
+      (sum, day) =>
+        toCurrencyPrecision(sum + (byDay.get(day)?.amounts[key] ?? 0)),
       0,
     );
 
@@ -224,10 +236,11 @@ export function paymentAnalyticsDemoModel(
       totals.counts.failed +
       totals.counts.processing;
     return {
-      amountMinor:
+      amount: toCurrencyPrecision(
         totals.amounts.successful +
-        totals.amounts.failed +
-        totals.amounts.processing,
+          totals.amounts.failed +
+          totals.amounts.processing,
+      ),
       count: providerCount,
       currencyCode: currency,
       id: provider.id,
@@ -243,13 +256,13 @@ export function paymentAnalyticsDemoModel(
     const count = last
       ? totalCount - assignedCount
       : Math.round(totalCount * intent.share);
-    const amountMinor = last
-      ? totalAmount - assignedAmount
-      : Math.round(totalAmount * intent.share);
+    const amount = toCurrencyPrecision(
+      last ? totalAmount - assignedAmount : totalAmount * intent.share,
+    );
     assignedCount += count;
-    assignedAmount += amountMinor;
+    assignedAmount = toCurrencyPrecision(assignedAmount + amount);
     return {
-      amountMinor,
+      amount,
       count,
       currencyCode: currency,
       id: intent.id,
@@ -305,7 +318,7 @@ export function paymentAnalyticsDemoModel(
         id: "average",
         label: "Average value",
         metric: compactMoneyMetric(
-          totalCount > 0 ? Math.round(totalAmount / totalCount) : 0,
+          totalCount > 0 ? toCurrencyPrecision(totalAmount / totalCount) : 0,
           currency,
         ),
       },

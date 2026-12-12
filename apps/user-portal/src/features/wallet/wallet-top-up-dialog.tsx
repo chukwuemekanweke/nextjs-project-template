@@ -122,20 +122,26 @@ export function WalletTopUpDialog({
             value={amount}
           />
         </FormField>
-        {config.presetsMinorUnits.length > 0 ? (
+        {config.presets.length > 0 ? (
           <div
             aria-label="Preset amounts"
             className="flex flex-wrap gap-2"
             role="group"
           >
-            {config.presetsMinorUnits.map((preset) => (
+            {config.presets.map((preset) => (
               <Button
                 aria-pressed={selectedPreset === String(preset)}
                 data-preset={String(preset)}
                 disabled={pending}
                 key={String(preset)}
                 onClick={() => {
-                  setAmount(topUpPresetInputText(preset, config.currencyCode));
+                  setAmount(
+                    topUpPresetInputText(
+                      preset,
+                      config.currencyCode,
+                      config.decimalPlaces,
+                    ),
+                  );
                   setAmountError(undefined);
                 }}
                 size="sm"
@@ -143,7 +149,7 @@ export function WalletTopUpDialog({
               >
                 {formatWalletAmount(
                   {
-                    amountMinorUnits: preset,
+                    amount: preset,
                     currencyCode: config.currencyCode,
                   },
                   display,

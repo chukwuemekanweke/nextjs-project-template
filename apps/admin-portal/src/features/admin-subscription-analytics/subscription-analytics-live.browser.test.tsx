@@ -95,7 +95,7 @@ function subscription(index: number) {
     planCode: "basic",
     planId: BASIC,
     planName: "Basic",
-    recurringPrice: 500000,
+    recurringPrice: 5000,
     stakeholderId: null,
     status: "Active",
     subscriptionId: `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,

@@ -19,12 +19,11 @@ const days = [
   "25 Nov",
 ];
 const successful = [
-  510_000, 620_000, 580_000, 640_000, 700_000, 660_000, 720_000, 690_000,
-  760_000, 740_000, 800_000, 770_000, 830_000, 790_000,
+  5100, 6200, 5800, 6400, 7000, 6600, 7200, 6900, 7600, 7400, 8000, 7700, 8300,
+  7900,
 ];
 const failed = [
-  12_000, 18_000, 9_000, 15_000, 22_000, 11_000, 14_000, 19_000, 8_000, 16_000,
-  13_000, 21_000, 10_000, 17_000,
+  120, 180, 90, 150, 220, 110, 140, 190, 80, 160, 130, 210, 100, 170,
 ];
 
 export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
@@ -33,7 +32,7 @@ export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
     state: "ready",
     rows: [
       {
-        amountMinor: 8_400_000,
+        amount: 84_000,
         count: 32,
         currencyCode: "NGN",
         id: "subscriptions",
@@ -41,7 +40,7 @@ export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
         successRate: "93.8%",
       },
       {
-        amountMinor: 2_100_000,
+        amount: 21_000,
         count: 14,
         currencyCode: "NGN",
         id: "wallet-top-up",
@@ -55,12 +54,12 @@ export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
     {
       id: "volume",
       label: "Processed volume",
-      metric: compactMoneyMetric(12_540_000, "NGN"),
+      metric: compactMoneyMetric(125_400, "NGN"),
     },
     {
       id: "successful-volume",
       label: "Successful volume",
-      metric: compactMoneyMetric(12_310_000, "NGN"),
+      metric: compactMoneyMetric(123_100, "NGN"),
     },
     {
       id: "success-rate",
@@ -70,7 +69,7 @@ export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
     {
       id: "failed-volume",
       label: "Failed volume",
-      metric: compactMoneyMetric(205_000, "NGN"),
+      metric: compactMoneyMetric(2050, "NGN"),
     },
     {
       id: "processing-volume",
@@ -85,14 +84,14 @@ export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
     {
       id: "average",
       label: "Average value",
-      metric: compactMoneyMetric(261_250, "NGN"),
+      metric: compactMoneyMetric(2612.5, "NGN"),
     },
   ],
   providers: {
     state: "ready",
     rows: [
       {
-        amountMinor: 7_900_000,
+        amount: 79_000,
         count: 29,
         currencyCode: "NGN",
         id: "fixture-pay",
@@ -100,7 +99,7 @@ export const paymentAnalyticsPreview: PaymentAnalyticsModel = {
         successRate: "93.1%",
       },
       {
-        amountMinor: 4_640_000,
+        amount: 46_400,
         count: 19,
         currencyCode: "NGN",
         id: "sample-gateway",
