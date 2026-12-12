@@ -73,8 +73,7 @@ export function AllocateLive() {
   });
   const usersQuery = useAdminUsers(
     {
-      page: 1,
-      pageSize: ALLOCATION_LOOKUP_PAGE_SIZE,
+      limit: ALLOCATION_LOOKUP_PAGE_SIZE,
       search: debouncedUserSearch.query || undefined,
       tenantId: debouncedUserSearch.tenantId ?? undefined,
     },
@@ -125,7 +124,7 @@ export function AllocateLive() {
     return {
       items: toAllocationUsers(usersQuery.data.items, tenantId),
       state: "ready",
-      truncated: usersQuery.data.totalCount > usersQuery.data.items.length,
+      truncated: usersQuery.data.nextCursor !== null,
     };
   }
 

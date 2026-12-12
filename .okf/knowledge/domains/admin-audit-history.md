@@ -30,14 +30,14 @@ backend action and target-type catalogs, and `validateAdminAuditLogsQuery`,
 which mirrors the backend validator. The BFF route and the browser model both
 use that validator: the BFF forwards only allowlisted, valid parameters with
 `Cache-Control: no-store, private`; the page never sends invalid filters.
-`@template/api-react/admin-audit-logs` keys every effective filter and the
-page, keeps the previous page as placeholder data, and takes `enabled: false`
+`@template/api-react/admin-audit-logs` keys every effective filter, cursor and
+limit, keeps the previous result as placeholder data, and takes `enabled: false`
 while filters are invalid.
 
 ## Rules
 
-- Filtering and paging happen on the backend (`page`/`pageSize`/`totalCount`);
-  never filter a loaded page locally.
+- Filtering and cursor paging happen on the backend (`cursor`/`limit` and
+  `nextCursor`); never filter a loaded page locally or infer a total.
 - UTC calendar days: `FromUtc` = first day 00:00Z (inclusive), `ToUtc` = day
   after the last day 00:00Z (exclusive).
 - `TenantId` is the affected tenant and only narrows results. Keep

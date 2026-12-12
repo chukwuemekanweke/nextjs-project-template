@@ -13,8 +13,9 @@ export async function GET(request: Request) {
         await createAppServerApiClient()
       ).adminActiveUserAnalytics.users({
         date,
-        page: positiveInteger(params.get("Page")) ?? 1,
-        pageSize: 20,
+        cursor: params.get("Cursor") || undefined,
+        limit: validLimit(params.get("Limit")) ?? 20,
+        tenantId: params.get("TenantId") || undefined,
       }),
     );
   } catch (error) {
@@ -30,7 +31,9 @@ function isIsoDate(value: string): boolean {
   );
 }
 
-function positiveInteger(value: string | null): number | null {
+function validLimit(value: string | null): number | null {
   const parsed = Number(value);
-  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+  return Number.isSafeInteger(parsed) && parsed > 0 && parsed <= 100
+    ? parsed
+    : null;
 }

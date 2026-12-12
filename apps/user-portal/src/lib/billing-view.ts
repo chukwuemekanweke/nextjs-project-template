@@ -92,7 +92,8 @@ export type BillingHistoryState = "error" | "loading" | number;
  * - `link`: a secondary link to `/billing/history` (expanded pricing grid).
  * - `hidden`: nothing, because there is nothing to show yet.
  *
- * `history` is the server `totalCount`, or the query state while unknown.
+ * `history` is whether the current cursor page proves history exists, or the
+ * query state while unknown. It is not a server total.
  * `planCount` is `undefined` while plans load.
  */
 export function resolveBillingHistoryPlacement({

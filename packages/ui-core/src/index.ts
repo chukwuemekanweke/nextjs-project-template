@@ -1,5 +1,6 @@
 // Utilities
 export * from "./lib/cn";
+export * from "./lib/cursor-navigation";
 
 // Actions and indicators
 export * from "./components/avatar";

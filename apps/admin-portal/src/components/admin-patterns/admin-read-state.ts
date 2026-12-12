@@ -72,13 +72,23 @@ export type AdminListPage<Row> = Readonly<{
   totalItems?: number;
 }>;
 
+/** One page of a backend list navigated by opaque continuation cursors. */
+export type AdminCursorListPage<Row> = Readonly<{
+  state: "ready";
+  pagination: "cursor";
+  rows: readonly Row[];
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}>;
+
 /** Read state of a paged admin list. */
 export type AdminListState<Row> =
   | Readonly<{ state: "loading" }>
   | Readonly<{ state: "error"; message?: string }>
   | AdminForbiddenState
   | Readonly<{ state: "unavailable"; reason: string }>
-  | AdminListPage<Row>;
+  | AdminListPage<Row>
+  | AdminCursorListPage<Row>;
 
 /** Read state of one admin record. */
 export type AdminDetailState<Item> =
@@ -148,4 +158,10 @@ export function adminOptionsUnavailableText(
  */
 export function isPageBeyondResults(page: AdminListPage<unknown>): boolean {
   return page.rows.length === 0 && page.page > 1;
+}
+
+export function isCursorBeyondResults(
+  page: AdminCursorListPage<unknown>,
+): boolean {
+  return page.rows.length === 0 && page.hasPreviousPage;
 }

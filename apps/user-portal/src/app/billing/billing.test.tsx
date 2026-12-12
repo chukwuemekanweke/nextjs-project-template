@@ -19,7 +19,7 @@ const hooks = vi.hoisted(() => ({
 // Purchase hooks are deliberately absent: the Billing page must never start a
 // purchase, so calling one would fail these tests.
 vi.mock("@template/api-react/subscriptions", () => ({
-  DEFAULT_BILLING_HISTORY_PAGE_SIZE: 20,
+  DEFAULT_BILLING_HISTORY_LIMIT: 20,
   useBillingHistory: (...args: unknown[]) => hooks.useBillingHistory(...args),
   useCancelSubscriptionAtPeriodEnd: () =>
     hooks.useCancelSubscriptionAtPeriodEnd(),
@@ -32,9 +32,13 @@ vi.mock("@/lib/use-checkout-attempt", () => ({
   useRememberedCheckoutAttempt: () => hooks.useRememberedCheckoutAttempt(),
 }));
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 import {
   BillingHistoryCard,
-  billingHistoryPageHref,
+  billingHistoryCursorHref,
   copyText,
 } from "./billing-history-card";
 import { BillingOverview } from "./billing-overview";
@@ -111,30 +115,30 @@ function historyItem(
 
 function historyPage(
   items: BillingHistoryItemResponse[],
-  { page = 1, totalCount = items.length } = {},
+  { nextCursor = null }: { nextCursor?: string | null } = {},
 ) {
   return {
-    data: { items, page, pageSize: 20, totalCount },
+    data: { items, nextCursor },
     isPending: false,
   };
 }
 
 const normalize = (markup: string) => markup.replace(/ /g, " ");
-const renderOverview = (page = 1) =>
+const renderOverview = (cursor?: string) =>
   normalize(
     renderToStaticMarkup(
       createElement(BillingOverview, {
         eyebrow: "User Portal",
-        page,
+        cursor,
         supportEmail: "support@example.com",
       }),
     ),
   );
-const renderHistory = (page = 1, basePath?: string) =>
+const renderHistory = (cursor?: string, basePath?: string) =>
   normalize(
     renderToStaticMarkup(
       createElement(BillingHistoryCard, {
-        page,
+        cursor,
         ...(basePath ? { basePath } : {}),
       }),
     ),
@@ -565,8 +569,8 @@ describe("BillingHistoryCard", () => {
     );
     const markup = renderHistory();
     expect(hooks.useBillingHistory).toHaveBeenCalledWith("Stakeholder", {
-      page: 1,
-      pageSize: 20,
+      cursor: undefined,
+      limit: 20,
     });
     for (const column of SEVEN_COLUMNS) expect(markup).toContain(`>${column}<`);
     expect(markup).toMatch(/data-tone="success"[^>]*>Succeeded</);
@@ -631,25 +635,25 @@ describe("BillingHistoryCard", () => {
     expect(markup).toContain('role="table"');
   });
 
-  it("paginates from server totals on the current route", () => {
+  it("paginates with the opaque next cursor on the current route", () => {
     hooks.useBillingHistory.mockReturnValue(
-      historyPage([historyItem()], { page: 2, totalCount: 45 }),
+      historyPage([historyItem()], { nextCursor: "opaque-3" }),
     );
-    const markup = renderHistory(2);
+    const markup = renderHistory("opaque-2");
     expect(hooks.useBillingHistory).toHaveBeenCalledWith("Stakeholder", {
-      page: 2,
-      pageSize: 20,
+      cursor: "opaque-2",
+      limit: 20,
     });
     expect(markup).toContain('aria-label="Pagination"');
-    expect(markup).toContain('href="/billing?page=3"');
-    expect(markup).toContain('href="/billing"');
-    expect(markup).toContain("Showing 21–40 of 45");
-    expect(markup).toContain("45 records");
-    expect(billingHistoryPageHref(1)).toBe("/billing");
+    expect(markup).toContain("Showing 1 result");
+    expect(markup).not.toContain("45 records");
+    expect(billingHistoryCursorHref(undefined)).toBe("/billing");
+    expect(billingHistoryCursorHref("opaque/+ token")).toBe(
+      "/billing?cursor=opaque%2F%2B+token",
+    );
 
-    const historyRoute = renderHistory(2, "/billing/history");
-    expect(historyRoute).toContain('href="/billing/history?page=3"');
-    expect(billingHistoryPageHref(1, "/billing/history")).toBe(
+    renderHistory("opaque-2", "/billing/history");
+    expect(billingHistoryCursorHref(undefined, "/billing/history")).toBe(
       "/billing/history",
     );
   });
@@ -668,6 +672,27 @@ describe("BillingHistoryCard", () => {
     });
     expect(renderHistory()).toContain(
       "Billing history could not be loaded. Refresh and try again.",
+    );
+    expect(renderHistory()).not.toContain("Back to first page");
+  });
+
+  it("offers the first page after an empty continuation or a rejected cursor", () => {
+    hooks.useBillingHistory.mockReturnValue(historyPage([]));
+    const empty = renderHistory("opaque-9", "/billing/history");
+    expect(empty).toContain("No billing activity on this page.");
+    expect(empty).toMatch(/href="\/billing\/history"[^>]*>Back to first page</);
+
+    hooks.useBillingHistory.mockReturnValue({
+      error: new ApiError({
+        kind: "validation",
+        safeMessage: "x",
+        status: 400,
+      }),
+      isError: true,
+      isPending: false,
+    });
+    expect(renderHistory("stale-cursor")).toMatch(
+      /href="\/billing"[^>]*>Back to first page</,
     );
   });
 });

@@ -7,7 +7,7 @@ revision `50834bb68381359faeabb1d2fc5f4b34d474491f`.
 The browser uses two same-origin authenticated reads:
 
 - `GET /api/v1/admin/analytics/active-users?From=2026-11-01&To=2026-11-30`
-- `GET /api/v1/admin/users/active?Date=2026-11-30&Page=1&PageSize=20`
+- `GET /api/v1/admin/users/active?Date=2026-11-30&Limit=20`
 
 Both require `users.analytics.read`. `From`, `To`, and `Date` are inclusive UTC
 calendar dates. The analytics endpoint does not accept an interval. DAU, rolling
@@ -17,8 +17,8 @@ timeline or list pages. The API does not report a previous-day comparison, so
 the screen marks it unavailable.
 
 The selected day is independent from the reporting-range query and defaults to
-the latest day in that range. Changing the range or selected day resets list
-pagination. The list uses `appUserId` for the existing `/users/[userId]` route;
+the latest day in that range. Changing the range or selected day resets opaque
+cursor history. The list uses `appUserId` for the existing `/users/[userId]` route;
 `stakeholderId` is not substituted. Analytics and list failures render
 independently because historical aggregates may include soft-deleted users that
 the list cannot show. Current-day activity is eventually consistent.

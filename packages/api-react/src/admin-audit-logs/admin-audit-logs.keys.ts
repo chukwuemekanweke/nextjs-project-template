@@ -1,6 +1,6 @@
 import type { ListAdminAuditLogsQuery } from "@template/api-client/admin-audit-logs";
 
-/** The key holds every effective filter and the page, so each combination is cached apart. */
+/** Every effective filter, cursor and limit is cached independently. */
 export const adminAuditLogKeys = {
   all: ["admin-audit-logs"] as const,
   lists: () => [...adminAuditLogKeys.all, "list"] as const,

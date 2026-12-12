@@ -13,8 +13,8 @@ export type AdminAuditLogsQueryOptions = Readonly<{
 }>;
 
 /*
- * One page of the audit journal. The previous page stays on screen while
- * the next filter or page loads (`placeholderData`); callers label it with
+ * One cursor result from the audit journal. The previous result stays on
+ * screen while the next filter or cursor loads (`placeholderData`); callers label it with
  * `isPlaceholderData`. 4xx responses are not retried (`shouldRetryQuery`)
  * and a failed read stays an error: nothing substitutes sample data.
  */

@@ -9,8 +9,8 @@ export type RegistrationUsersQuery = {
   from?: string;
   to?: string;
   tenantId?: string;
-  page?: number;
-  pageSize?: number;
+  cursor?: string;
+  limit?: number;
 };
 export type RegistrationTimelineItem = {
   from: string;
@@ -38,10 +38,7 @@ export type RegisteredUser = {
 };
 export type RegisteredUserPage = {
   items: RegisteredUser[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-  totalPages: number;
+  nextCursor: string | null;
 };
 export const adminRegistrationAnalyticsOperations = {
   analytics: { method: "GET", path: "/api/v1/admin/analytics/registrations" },

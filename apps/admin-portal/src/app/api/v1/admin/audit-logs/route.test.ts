@@ -54,9 +54,7 @@ const page = {
       targetTenantId: null,
     },
   ],
-  page: 1,
-  pageSize: 20,
-  totalCount: 1,
+  nextCursor: null,
 };
 
 let sent: Request[] = [];
@@ -91,7 +89,7 @@ describe("GET /api/v1/admin/audit-logs (BFF)", () => {
   it("forwards only allowlisted filters with the server-held bearer token", async () => {
     const response = await GET(
       new Request(
-        `${bff}?Search=%20lock%20&Action=users.locked&ActorUserId=${guid}&TargetType=User&TargetId=${guid}&TenantId=${guid}&CorrelationId=c%2F1&FromUtc=2026-11-01T00%3A00%3A00.000Z&ToUtc=2026-12-01T00%3A00%3A00.000Z&Page=2&PageSize=20&accessToken=stolen&Url=http%3A%2F%2Fevil.test&Format=csv`,
+        `${bff}?Search=%20lock%20&Action=users.locked&ActorUserId=${guid}&TargetType=User&TargetId=${guid}&TenantId=${guid}&CorrelationId=c%2F1&FromUtc=2026-11-01T00%3A00%3A00.000Z&ToUtc=2026-12-01T00%3A00%3A00.000Z&Cursor=opaque%2F%2B+token&Limit=20&Page=2&accessToken=stolen&Url=http%3A%2F%2Fevil.test&Format=csv`,
       ),
     );
 
@@ -108,9 +106,9 @@ describe("GET /api/v1/admin/audit-logs (BFF)", () => {
       Action: "users.locked",
       ActorUserId: guid,
       CorrelationId: "c/1",
+      Cursor: "opaque/+ token",
       FromUtc: "2026-11-01T00:00:00.000Z",
-      Page: "2",
-      PageSize: "20",
+      Limit: "20",
       Search: "lock",
       TargetId: guid,
       TargetType: "User",
@@ -180,10 +178,8 @@ describe("GET /api/v1/admin/audit-logs (BFF)", () => {
     "TenantId=00000000-0000-0000-0000-000000000000",
     "FromUtc=2026-11-02",
     "FromUtc=2026-11-02T00%3A00%3A00Z&ToUtc=2026-11-01T00%3A00%3A00Z",
-    "Page=0",
-    "Page=-1",
-    "PageSize=101",
-    "PageSize=abc",
+    "Limit=101",
+    "Limit=abc",
   ])("rejects %s before calling the backend", async (query) => {
     const response = await GET(new Request(`${bff}?${query}`));
 

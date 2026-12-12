@@ -43,20 +43,17 @@ describe("admin active-user analytics operations", () => {
     ).resolves.toEqual(response);
   });
 
-  it("serializes the selected day and page independently", async () => {
+  it("serializes the selected day and cursor independently", async () => {
     const response = {
       items: [],
-      page: 2,
-      pageSize: 20,
-      totalCount: 21,
-      totalPages: 2,
+      nextCursor: null,
     };
     server.use(
       http.get(`${base}/api/v1/admin/users/active`, ({ request }) => {
         expect(Object.fromEntries(new URL(request.url).searchParams)).toEqual({
           Date: "2026-11-20",
-          Page: "2",
-          PageSize: "20",
+          Cursor: "opaque-2",
+          Limit: "20",
         });
         return HttpResponse.json(response);
       }),
@@ -65,8 +62,8 @@ describe("admin active-user analytics operations", () => {
     await expect(
       client().adminActiveUserAnalytics.users({
         date: "2026-11-20",
-        page: 2,
-        pageSize: 20,
+        cursor: "opaque-2",
+        limit: 20,
       }),
     ).resolves.toEqual(response);
   });

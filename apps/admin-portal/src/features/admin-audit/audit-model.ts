@@ -1,6 +1,6 @@
 import {
   adminAuditActions,
-  adminAuditDefaultPageSize,
+  adminAuditDefaultLimit,
   adminAuditRetiredActions,
   adminAuditTargetTypes,
   validateAdminAuditLogsQuery,
@@ -98,8 +98,8 @@ export const DEFAULT_AUDIT_FILTERS: AuditFilters = {
   to: "",
 };
 
-/** The backend default; no page-size selector exists in the shared pager. */
-export const AUDIT_PAGE_SIZE = adminAuditDefaultPageSize;
+/** The backend default; no limit selector exists in the shared pager. */
+export const AUDIT_PAGE_SIZE = adminAuditDefaultLimit;
 
 /* ------------------------------------------------------------------------ */
 /* Labels                                                                    */
@@ -215,16 +215,14 @@ export function parseAuditFilters(params: SearchParamsLike): AuditFilters {
   };
 }
 
-export function parseAuditPage(params: SearchParamsLike): number {
-  const raw = params.get("page") ?? "";
-  const page = Number(raw);
-  return /^\d{1,9}$/.test(raw) && page >= 1 ? page : 1;
+export function parseAuditCursor(params: SearchParamsLike): string | undefined {
+  return params.get("cursor") || undefined;
 }
 
-/** Non-default filters and the page (omitted when 1) for the URL. */
+/** Non-default filters and the opaque cursor for the URL. */
 export function auditUrlSearchParams(
   filters: AuditFilters,
-  page = 1,
+  cursor?: string,
 ): URLSearchParams {
   const params = new URLSearchParams();
   for (const key of Object.keys(FILTER_PARAMS) as (keyof AuditFilters)[]) {
@@ -236,7 +234,7 @@ export function auditUrlSearchParams(
       params.set(FILTER_PARAMS[key], value);
     }
   }
-  if (page > 1) params.set("page", String(page));
+  if (cursor) params.set("cursor", cursor);
   return params;
 }
 
@@ -288,13 +286,13 @@ export type AuditQueryPlan = Readonly<{
 }>;
 
 /**
- * The exact backend query for the filters and page, checked with the
+ * The exact backend query for the filters and cursor, checked with the
  * backend's rules first so an invalid request is never issued. Empty
  * filters are omitted.
  */
 export function buildAuditQuery(
   filters: AuditFilters,
-  page: number,
+  cursor: string | undefined,
   now: Date,
 ): AuditQueryPlan {
   const range = resolveAuditRange(filters, now);
@@ -302,8 +300,8 @@ export function buildAuditQuery(
     action: filters.action || undefined,
     actorUserId: filters.actorUserId || undefined,
     correlationId: filters.correlationId || undefined,
-    page,
-    pageSize: AUDIT_PAGE_SIZE,
+    cursor,
+    limit: AUDIT_PAGE_SIZE,
     search: filters.query.trim() || undefined,
     targetId: filters.targetId || undefined,
     targetType: filters.targetType || undefined,

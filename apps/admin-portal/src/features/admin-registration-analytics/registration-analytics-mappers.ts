@@ -132,6 +132,7 @@ export function mapRegisteredUsers(
   response: RegisteredUserPage | undefined,
   pending: boolean,
   error: unknown,
+  hasPreviousPage = false,
 ): AdminListState<RegistrationUser> {
   if (pending) return { state: "loading" };
   const forbidden = forbiddenDetailsFromError(error, {
@@ -151,8 +152,9 @@ export function mapRegisteredUsers(
     };
   }
   return {
-    page: response.page,
-    pageSize: response.pageSize,
+    hasNextPage: response.nextCursor !== null,
+    hasPreviousPage,
+    pagination: "cursor",
     rows: response.items.map((user) => ({
       avatarUrl: user.avatarUrl,
       email: user.email,
@@ -162,7 +164,5 @@ export function mapRegisteredUsers(
       signedUpAtUtc: user.signUpTimestamp,
     })),
     state: "ready",
-    totalItems: response.totalCount,
-    totalPages: response.totalPages,
   };
 }

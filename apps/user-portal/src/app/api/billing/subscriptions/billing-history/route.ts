@@ -19,8 +19,8 @@ export async function GET(request: Request) {
     return Response.json(
       await getBillingHistory(await createAppServerApiClient(), {
         BillingAccountOwnerType: ownerType,
-        Page: positiveIntegerFromQuery(request, "Page"),
-        PageSize: positiveIntegerFromQuery(request, "PageSize"),
+        Cursor: new URL(request.url).searchParams.get("Cursor") || undefined,
+        Limit: positiveIntegerFromQuery(request, "Limit"),
       }),
     );
   } catch (error) {

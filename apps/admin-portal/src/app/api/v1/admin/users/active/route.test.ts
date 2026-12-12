@@ -13,18 +13,19 @@ import { GET } from "./route";
 beforeEach(() => mocks.users.mockReset());
 
 describe("active-user list BFF", () => {
-  it("allowlists the selected day and positive page", async () => {
+  it("allowlists the selected day, opaque cursor and bounded limit", async () => {
     mocks.users.mockResolvedValue({ items: [] });
     const response = await GET(
       new Request(
-        "http://app.test/api/v1/admin/users/active?Date=2024-02-29&Page=2&PageSize=99&TenantId=ignored",
+        "http://app.test/api/v1/admin/users/active?Date=2024-02-29&Cursor=opaque%2F%2B+token&Limit=20&Page=2&TenantId=tenant-1",
       ),
     );
     expect(response.status).toBe(200);
     expect(mocks.users).toHaveBeenCalledWith({
       date: "2024-02-29",
-      page: 2,
-      pageSize: 20,
+      cursor: "opaque/+ token",
+      limit: 20,
+      tenantId: "tenant-1",
     });
   });
 

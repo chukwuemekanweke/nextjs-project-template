@@ -28,8 +28,8 @@ export const listActiveUsers = (
     ...options,
     query: {
       Date: query.date,
-      Page: query.page,
-      PageSize: query.pageSize,
+      Cursor: query.cursor,
+      Limit: query.limit,
       TenantId: query.tenantId,
     },
   });

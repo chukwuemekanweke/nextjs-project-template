@@ -1,8 +1,8 @@
 import type { BillingAccountOwnerType } from "@template/api-client/subscriptions";
 
-export type BillingHistoryPageKey = Readonly<{
-  page: number;
-  pageSize: number;
+export type BillingHistoryCursorKey = Readonly<{
+  cursor?: string;
+  limit: number;
 }>;
 
 /**
@@ -32,10 +32,10 @@ export const subscriptionKeys = {
     [...subscriptionKeys.owner(ownerType), "billing-history"] as const,
   billingHistory: (
     ownerType: BillingAccountOwnerType,
-    { page, pageSize }: BillingHistoryPageKey,
+    { cursor, limit }: BillingHistoryCursorKey,
   ) =>
     [
       ...subscriptionKeys.billingHistories(ownerType),
-      { page, pageSize },
+      { cursor, limit },
     ] as const,
 };

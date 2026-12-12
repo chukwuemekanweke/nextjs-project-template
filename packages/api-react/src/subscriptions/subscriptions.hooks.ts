@@ -4,7 +4,7 @@ import type { BillingAccountOwnerType } from "@template/api-client/subscriptions
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useApiClient } from "../query-client/api-provider";
-import type { BillingHistoryPageKey } from "./subscriptions.keys";
+import type { BillingHistoryCursorKey } from "./subscriptions.keys";
 import {
   cancelSubscriptionAtPeriodEndMutationOptions,
   invalidateSubscriptionEntitlement,
@@ -79,10 +79,10 @@ export const useCurrentSubscription = (ownerType: BillingAccountOwnerType) =>
 
 export const useBillingHistory = (
   ownerType: BillingAccountOwnerType,
-  page?: Partial<BillingHistoryPageKey>,
+  cursor?: Partial<BillingHistoryCursorKey>,
 ) =>
   useQuery(
-    billingHistoryQueryOptions(useApiClient().subscriptions, ownerType, page),
+    billingHistoryQueryOptions(useApiClient().subscriptions, ownerType, cursor),
   );
 
 export function usePurchaseSubscription() {

@@ -7,6 +7,8 @@ import {
   useAdminUsers,
 } from "@template/api-react/admin-users";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback } from "react";
+import { useCursorNavigation } from "@template/ui-core";
 import { browserApi } from "@/lib/api";
 import {
   mapAdminUserDetail,
@@ -52,12 +54,12 @@ export function AdminUsersLive() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const filters = filtersFromSearch(searchParams);
-  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const cursor = searchParams.get("cursor") || undefined;
   const query = useAdminUsers({
+    cursor,
     isLocked:
       filters.status === "any" ? undefined : filters.status === "locked",
-    page,
-    pageSize: 25,
+    limit: 25,
     search: filters.query.trim() || undefined,
   });
   const model = query.isPending
@@ -65,21 +67,31 @@ export function AdminUsersLive() {
     : query.isError
       ? queryErrorState(query.error)
       : {
-          page: query.data.page,
-          pageSize: query.data.pageSize,
+          hasNextPage: query.data.nextCursor !== null,
+          hasPreviousPage: Boolean(cursor),
+          pagination: "cursor" as const,
           rows: query.data.items.map(mapAdminUserListItem),
           state: "ready" as const,
-          totalItems: query.data.totalCount,
-          totalPages: query.data.totalPages,
         };
 
-  function navigate(nextFilters: AdminUserFilters, nextPage = 1) {
-    const params = new URLSearchParams();
-    if (nextFilters.query.trim()) params.set("q", nextFilters.query.trim());
-    if (nextFilters.status !== "any") params.set("status", nextFilters.status);
-    if (nextPage > 1) params.set("page", String(nextPage));
-    router.replace(`${pathname}${params.size ? `?${params}` : ""}`);
-  }
+  const navigate = useCallback(
+    function navigate(nextFilters: AdminUserFilters, nextCursor?: string) {
+      const params = new URLSearchParams();
+      if (nextFilters.query.trim()) params.set("q", nextFilters.query.trim());
+      if (nextFilters.status !== "any")
+        params.set("status", nextFilters.status);
+      if (nextCursor) params.set("cursor", nextCursor);
+      router.push(`${pathname}${params.size ? `?${params}` : ""}`, {
+        scroll: false,
+      });
+    },
+    [pathname, router],
+  );
+  const cursorNavigation = useCursorNavigation({
+    cursor,
+    onCursorChange: (nextCursor) => navigate(filters, nextCursor),
+    resetKey: JSON.stringify(filters),
+  });
 
   return (
     <AdminUsersScreen
@@ -87,7 +99,9 @@ export function AdminUsersLive() {
       getUserHref={(userId) => `/users/${encodeURIComponent(userId)}`}
       model={model}
       onFiltersChange={(next) => navigate(next)}
-      onPageChange={(next) => navigate(filters, next)}
+      onFirstPage={cursor ? () => navigate(filters) : undefined}
+      onNext={() => cursorNavigation.next(query.data?.nextCursor)}
+      onPrevious={cursorNavigation.previous}
       onReload={() => void query.refetch()}
       supportsKyc={false}
       supportsSort={false}

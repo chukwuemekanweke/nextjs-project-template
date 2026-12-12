@@ -3,6 +3,7 @@
 import { isApiError } from "@template/api-client";
 import { useAdminAuditLogs } from "@template/api-react/admin-audit-logs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCursorNavigation } from "@template/ui-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   forbiddenRequestDetails,
@@ -15,7 +16,7 @@ import {
   auditUrlSearchParams,
   buildAuditQuery,
   parseAuditFilters,
-  parseAuditPage,
+  parseAuditCursor,
   resolveAuditRange,
   type AuditFilters,
   type AuditModel,
@@ -25,8 +26,8 @@ import { AuditScreen } from "./audit-screen";
 /*
  * Live administrative audit history (CAF-FE-022) on
  * `api/v1/admin/audit-logs` through the same-origin BFF. Filters and the
- * page live in the URL and are applied by the backend; search is debounced;
- * a filter change returns to page 1. Invalid filters are reported and not
+ * cursor live in the URL and are applied by the backend; search is debounced;
+ * a filter change returns to the first request. Invalid filters are reported and not
  * sent. A failed read shows its error (403 as access denied), never sample
  * data or an empty list. Export stays unavailable (FE-EXPORT-01).
  */
@@ -68,7 +69,7 @@ export function AuditLive({ now }: Readonly<{ now?: Date }> = {}) {
     <AuditContent
       key={filters.query}
       now={now}
-      page={parseAuditPage(params)}
+      cursor={parseAuditCursor(params)}
       urlFilters={filters}
     />
   );
@@ -76,9 +77,9 @@ export function AuditLive({ now }: Readonly<{ now?: Date }> = {}) {
 
 function AuditContent({
   now,
-  page,
+  cursor,
   urlFilters,
-}: Readonly<{ now?: Date; page: number; urlFilters: AuditFilters }>) {
+}: Readonly<{ now?: Date; cursor?: string; urlFilters: AuditFilters }>) {
   const router = useRouter();
   const pathname = usePathname();
   const [draftQuery, setDraftQuery] = useState(urlFilters.query);
@@ -86,9 +87,10 @@ function AuditContent({
   const today = now ?? new Date();
 
   const navigate = useCallback(
-    (next: AuditFilters, nextPage = 1) => {
-      const query = auditUrlSearchParams(next, nextPage).toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, {
+    (next: AuditFilters, nextCursor?: string, push = false) => {
+      const query = auditUrlSearchParams(next, nextCursor).toString();
+      const href = query ? `${pathname}?${query}` : pathname;
+      router[push ? "push" : "replace"](href, {
         scroll: false,
       });
     },
@@ -104,7 +106,12 @@ function AuditContent({
     return () => window.clearTimeout(timeout);
   }, [draftQuery, navigate, urlFilters]);
 
-  const plan = buildAuditQuery(urlFilters, page, today);
+  const cursorNavigation = useCursorNavigation({
+    cursor,
+    onCursorChange: (nextCursor) => navigate(urlFilters, nextCursor, true),
+    resetKey: JSON.stringify(urlFilters),
+  });
+  const plan = buildAuditQuery(urlFilters, cursor, today);
   const valid = Object.keys(plan.errors).length === 0;
   const list = useAdminAuditLogs(plan.query, { enabled: valid });
   const rows = useMemo(
@@ -123,14 +130,12 @@ function AuditContent({
   } else if (list.isPending) {
     model = { state: "loading" };
   } else {
-    const { pageSize, totalCount } = list.data;
     model = {
-      page: list.data.page,
-      pageSize,
+      hasNextPage: list.data.nextCursor !== null,
+      hasPreviousPage: Boolean(cursor),
+      pagination: "cursor",
       rows,
       state: "ready",
-      totalItems: totalCount,
-      totalPages: pageSize > 0 ? Math.ceil(totalCount / pageSize) : 0,
     };
   }
 
@@ -159,7 +164,11 @@ function AuditContent({
           // Any other change applies at once, with the current search.
           navigate(next);
         }}
-        onPageChange={(nextPage) => navigate(urlFilters, nextPage)}
+        onFirstPage={
+          cursor ? () => navigate(urlFilters, undefined, true) : undefined
+        }
+        onNext={() => cursorNavigation.next(list.data?.nextCursor)}
+        onPrevious={cursorNavigation.previous}
         onRetry={() => void list.refetch()}
         range={resolveAuditRange(urlFilters, today) ?? undefined}
       />

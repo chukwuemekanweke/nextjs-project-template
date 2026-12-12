@@ -7,7 +7,7 @@ import {
   useTwoFactorStatus,
 } from "@template/api-react/authentication";
 import {
-  DEFAULT_BILLING_HISTORY_PAGE_SIZE,
+  DEFAULT_BILLING_HISTORY_LIMIT,
   useBillingHistory,
   useCurrentSubscription,
 } from "@template/api-react/subscriptions";
@@ -213,10 +213,9 @@ export function SecurityChecklistCard() {
 
 export function RecentBillingActivityCard() {
   const ownerType = resolveBillingOwnerType();
-  // Same key as the first Billing history page, so the request is shared.
+  // Same key as the first Billing history cursor, so the request is shared.
   const history = useBillingHistory(ownerType, {
-    page: 1,
-    pageSize: DEFAULT_BILLING_HISTORY_PAGE_SIZE,
+    limit: DEFAULT_BILLING_HISTORY_LIMIT,
   });
   const failed = history.isError && !history.data;
 

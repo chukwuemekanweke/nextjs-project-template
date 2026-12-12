@@ -222,9 +222,9 @@ export type CancelSubscriptionAtPeriodEndMutationResponse = {
 };
 
 export type GetBillingHistoryQueryParams = SubscriptionOwnerQueryParams & {
-  Page?: number;
+  Cursor?: string;
   /** 1..100; the backend defaults to 20. */
-  PageSize?: number;
+  Limit?: number;
 };
 export type BillingHistoryItemResponse = {
   /** Actual currency amount. */
@@ -250,9 +250,7 @@ export type BillingHistoryItemResponse = {
 };
 export type GetBillingHistoryQueryResponse = {
   items: Array<BillingHistoryItemResponse>;
-  page: number;
-  pageSize: number;
-  totalCount: number;
+  nextCursor: string | null;
 };
 
 export const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";

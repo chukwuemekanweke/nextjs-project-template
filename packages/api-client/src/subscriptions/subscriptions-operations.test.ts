@@ -249,13 +249,13 @@ describe("subscription operations", () => {
   });
 
   it("requests billing history with owner and pagination parameters", async () => {
-    const page = { items: [], page: 2, pageSize: 10, totalCount: 11 };
+    const page = { items: [], nextCursor: null };
     server.use(
       http.get(`${base}/subscriptions/billing-history`, ({ request }) => {
         const parameters = new URL(request.url).searchParams;
         expect(parameters.get("BillingAccountOwnerType")).toBe("Stakeholder");
-        expect(parameters.get("Page")).toBe("2");
-        expect(parameters.get("PageSize")).toBe("10");
+        expect(parameters.get("Cursor")).toBe("opaque-2");
+        expect(parameters.get("Limit")).toBe("10");
         return HttpResponse.json(page);
       }),
     );
@@ -263,8 +263,8 @@ describe("subscription operations", () => {
     await expect(
       getBillingHistory(client(), {
         BillingAccountOwnerType: "Stakeholder",
-        Page: 2,
-        PageSize: 10,
+        Cursor: "opaque-2",
+        Limit: 10,
       }),
     ).resolves.toEqual(page);
   });
@@ -274,7 +274,7 @@ describe("subscription operations", () => {
       http.get(`${base}/subscriptions/billing-history`, () =>
         HttpResponse.json(
           {
-            errors: { PageSize: ["Must be between 1 and 100."] },
+            errors: { Limit: ["Must be between 1 and 100."] },
             status: 400,
             title: "Validation failed",
           },
@@ -285,12 +285,12 @@ describe("subscription operations", () => {
 
     const error = await getBillingHistory(client(), {
       BillingAccountOwnerType: "Stakeholder",
-      PageSize: 500,
+      Limit: 500,
     }).catch((caught: unknown) => caught);
 
     expect((error as ApiError).kind).toBe("validation");
     expect((error as ApiError).validationErrors).toEqual({
-      PageSize: ["Must be between 1 and 100."],
+      Limit: ["Must be between 1 and 100."],
     });
   });
 

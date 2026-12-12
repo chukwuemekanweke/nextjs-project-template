@@ -9,10 +9,10 @@ import { keepPreviousData, type QueryState } from "@tanstack/react-query";
 import { getQueryOptions } from "../query-client/get-query-options";
 import {
   subscriptionKeys,
-  type BillingHistoryPageKey,
+  type BillingHistoryCursorKey,
 } from "./subscriptions.keys";
 
-export const DEFAULT_BILLING_HISTORY_PAGE_SIZE = 20;
+export const DEFAULT_BILLING_HISTORY_LIMIT = 20;
 
 export type PurchaseStatusPollingPolicy = Readonly<{
   /** Delay between successful status reads while the backend says to poll. */
@@ -131,16 +131,16 @@ export const billingHistoryQueryOptions = (
   client: SubscriptionsClient,
   ownerType: BillingAccountOwnerType,
   {
-    page = 1,
-    pageSize = DEFAULT_BILLING_HISTORY_PAGE_SIZE,
-  }: Partial<BillingHistoryPageKey> = {},
+    cursor,
+    limit = DEFAULT_BILLING_HISTORY_LIMIT,
+  }: Partial<BillingHistoryCursorKey> = {},
 ) =>
   getQueryOptions(subscriptionsOperations.getBillingHistory, {
     placeholderData: keepPreviousData,
-    queryKey: subscriptionKeys.billingHistory(ownerType, { page, pageSize }),
+    queryKey: subscriptionKeys.billingHistory(ownerType, { cursor, limit }),
     queryFn: ({ signal }) =>
       client.getBillingHistory(
-        { BillingAccountOwnerType: ownerType, Page: page, PageSize: pageSize },
+        { BillingAccountOwnerType: ownerType, Cursor: cursor, Limit: limit },
         { signal },
       ),
   });

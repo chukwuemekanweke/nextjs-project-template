@@ -161,7 +161,7 @@ describe("subscription BFF routes", () => {
     );
     await getHistory(
       new Request(
-        `${base}/subscriptions/billing-history?BillingAccountOwnerType=Stakeholder&Page=3&PageSize=abc`,
+        `${base}/subscriptions/billing-history?BillingAccountOwnerType=Stakeholder&Cursor=opaque%2F%2B+token&Limit=abc`,
       ),
     );
 
@@ -177,8 +177,8 @@ describe("subscription BFF routes", () => {
     );
     expect(mocks.getBillingHistory).toHaveBeenCalledWith(mocks.serverClient, {
       BillingAccountOwnerType: "Stakeholder",
-      Page: 3,
-      PageSize: undefined,
+      Cursor: "opaque/+ token",
+      Limit: undefined,
     });
   });
 

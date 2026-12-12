@@ -125,7 +125,8 @@ export function ProvidersScreen({
     onFiltersChange?.({ query });
   }
 
-  const ready = model.state === "ready" ? model : null;
+  const ready =
+    model.state === "ready" && !("pagination" in model) ? model : null;
   const groups = ready
     ? PROVIDER_GROUPS.map((group) => ({
         ...group,

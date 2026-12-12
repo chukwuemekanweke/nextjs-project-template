@@ -12,10 +12,8 @@ export async function GET(request: Request) {
         ? search.get("IsLocked") === "true"
         : undefined,
       tenantId: search.get("TenantId") || undefined,
-      page: search.has("Page") ? Number(search.get("Page")) : undefined,
-      pageSize: search.has("PageSize")
-        ? Number(search.get("PageSize"))
-        : undefined,
+      cursor: search.get("Cursor") || undefined,
+      limit: search.has("Limit") ? Number(search.get("Limit")) : undefined,
     };
     return Response.json(
       await (await createAppServerApiClient()).adminUsers.list(query),

@@ -23,10 +23,7 @@ function client(): AdminRegistrationAnalyticsClient {
     analytics: vi.fn().mockResolvedValue(analyticsResponse),
     users: vi.fn().mockResolvedValue({
       items: [],
-      page: 1,
-      pageSize: 20,
-      totalCount: 0,
-      totalPages: 0,
+      nextCursor: null,
     }),
   };
 }
@@ -52,13 +49,14 @@ describe("admin registration analytics queries", () => {
     expect(
       registrationAnalyticsKeys.users({
         from: "2026-11-01",
-        page: 1,
+        limit: 20,
         to: "2026-11-07",
       }),
     ).not.toEqual(
       registrationAnalyticsKeys.users({
         from: "2026-11-08",
-        page: 2,
+        cursor: "opaque-2",
+        limit: 20,
         to: "2026-11-14",
       }),
     );
@@ -70,7 +68,7 @@ describe("admin registration analytics queries", () => {
       defaultOptions: { queries: { retry: false } },
     });
     const analyticsQuery = { from: "2026-11-01", interval: "Day" as const };
-    const usersQuery = { from: "2026-11-01", page: 1 };
+    const usersQuery = { from: "2026-11-01", limit: 20 };
 
     await queryClient.fetchQuery(
       registrationAnalyticsQueryOptions(api, analyticsQuery),

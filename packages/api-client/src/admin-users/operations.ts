@@ -24,8 +24,8 @@ export const listAdminUsers = (
     ...options,
     query: {
       IsLocked: query.isLocked,
-      Page: query.page,
-      PageSize: query.pageSize,
+      Cursor: query.cursor,
+      Limit: query.limit,
       Role: query.role,
       Search: query.search,
       TenantId: query.tenantId,

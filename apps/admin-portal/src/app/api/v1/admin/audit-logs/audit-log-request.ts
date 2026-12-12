@@ -42,10 +42,9 @@ export function parseAuditLogQuery(url: string): ParsedAuditLogQuery {
     const raw = params.get(name)?.trim();
     if (raw) value[key] = raw;
   }
-  for (const [name, key] of [
-    ["Page", "page"],
-    ["PageSize", "pageSize"],
-  ] as const) {
+  const cursor = params.get("Cursor");
+  if (cursor) value.cursor = cursor;
+  for (const [name, key] of [["Limit", "limit"]] as const) {
     const raw = params.get(name);
     if (raw === null || raw === "") continue;
     if (!INTEGER.test(raw)) {
@@ -55,7 +54,7 @@ export function parseAuditLogQuery(url: string): ParsedAuditLogQuery {
     value[key] = Number(raw);
   }
   const names = Object.fromEntries(
-    [...STRING_PARAMS, ["Page", "page"], ["PageSize", "pageSize"]].map(
+    [...STRING_PARAMS, ["Cursor", "cursor"], ["Limit", "limit"]].map(
       ([name, key]) => [key, name],
     ),
   ) as Record<keyof ListAdminAuditLogsQuery, string>;

@@ -95,6 +95,96 @@ describe("admin list pagination", () => {
   });
 });
 
+describe("admin cursor list", () => {
+  function CursorHarness({
+    onFirstPage,
+    onNext = () => undefined,
+    onPrevious = () => undefined,
+    state,
+  }: Readonly<{
+    onFirstPage?: () => void;
+    onNext?: () => void;
+    onPrevious?: () => void;
+    state: Exclude<AdminListState<Row>, { state: "forbidden" }>;
+  }>) {
+    return (
+      <AdminListCard
+        footer={
+          <AdminListPager
+            label="Records pages"
+            onNext={onNext}
+            onPrevious={onPrevious}
+            state={state}
+          />
+        }
+        title="Records"
+      >
+        <AdminListTable
+          caption="Records"
+          columns={[{ cell: (row: Row) => row.id, header: "Id" }]}
+          emptyTitle="No records"
+          keyField={(row) => row.id}
+          loadingLabel="Loading records"
+          onFirstPage={onFirstPage}
+          onRetry={() => undefined}
+          state={state}
+        />
+      </AdminListCard>
+    );
+  }
+
+  it("recovers a rejected cursor by returning to the first page", async () => {
+    const onFirstPage = vi.fn();
+    const screen = await render(
+      <CursorHarness
+        onFirstPage={onFirstPage}
+        state={{ message: "Invalid cursor.", state: "error" }}
+      />,
+    );
+    await screen.getByRole("button", { name: "Back to first page" }).click();
+    expect(onFirstPage).toHaveBeenCalledOnce();
+  });
+
+  it("offers no first-page action for a first-page error", async () => {
+    const screen = await render(
+      <CursorHarness state={{ message: "Down.", state: "error" }} />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Try again" }))
+      .toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Back to first page" }).query(),
+    ).toBeNull();
+  });
+
+  it("shows result-only text and boundary controls for a cursor page", async () => {
+    const onNext = vi.fn();
+    const onFirstPage = vi.fn();
+    const screen = await render(
+      <CursorHarness
+        onFirstPage={onFirstPage}
+        onNext={onNext}
+        state={{
+          hasNextPage: false,
+          hasPreviousPage: true,
+          pagination: "cursor",
+          rows: [],
+          state: "ready",
+        }}
+      />,
+    );
+    await expect
+      .element(screen.getByRole("navigation", { name: "Records pages" }))
+      .toHaveTextContent("No results");
+    await expect
+      .element(screen.getByRole("button", { name: "Next" }))
+      .toBeDisabled();
+    await screen.getByRole("button", { name: "Back to first page" }).click();
+    expect(onFirstPage).toHaveBeenCalledOnce();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+});
+
 describe("admin chart period selection", () => {
   function ChartHarness({
     onSelect,

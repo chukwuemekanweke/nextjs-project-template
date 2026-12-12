@@ -65,6 +65,9 @@ pass ran in FE-UI-016). See the OKF `testing-strategy` concept.
   implement HTTP transport.
 - First-party backend money is an actual decimal currency amount; never
   convert to or from minor units (OKF `monetary-amounts`).
+- First-party server-paginated lists use opaque `cursor`/`limit` requests and
+  `items`/`nextCursor` responses. Never derive numbered pages or totals from a
+  cursor page; local pagination remains valid for bounded in-memory data.
 - Keep product workflows and application composition in `apps/*`; reusable
   infrastructure and UI primitives belong in `packages/*`.
 - CI/CD is thin callers of the shared devops-toolkit workflows. Do not add

@@ -33,8 +33,10 @@ independent query keys/options/hooks. Both backend reads require
 
 Send inclusive DateOnly `From`/`To` values and explicit `Day`, `Week`, `Month`,
 or `Year` intervals. Use backend timeline bounds for chart selection. A
-selection changes only the paged user query, not the full-range analytics
-query. The browser must not aggregate pages into global figures.
+selection changes only the user list query, not the full-range analytics
+query. The list pages with opaque `cursor`/`limit` (limit 20) and nullable
+`nextCursor`; any range, interval or selection change resets the cursor and
+its history. The browser must not aggregate pages into global figures.
 
 Only all-time, reporting-period, previous-period, and percentage-change values
 are reported. Today/week/month cards and name/email search remain unavailable.

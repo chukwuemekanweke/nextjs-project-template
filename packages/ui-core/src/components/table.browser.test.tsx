@@ -1,8 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { Button } from "./button";
-import { Pager, describePageRange } from "./pagination";
+import {
+  CursorPager,
+  Pager,
+  describeCursorResults,
+  describePageRange,
+} from "./pagination";
+import { useCursorNavigation } from "../lib/cursor-navigation";
 import { ErrorState } from "./states";
 import { DataTable, type TableColumn } from "./table";
 
@@ -307,5 +314,83 @@ describe("Pager", () => {
     await expect
       .element(screen.getByRole("button", { name: "Next" }))
       .toBeDisabled();
+  });
+});
+
+describe("CursorPager", () => {
+  it("describes only the current result set and enforces boundaries", async () => {
+    const onNext = vi.fn();
+    const onPrevious = vi.fn();
+    expect(describeCursorResults(1)).toBe("Showing 1 result");
+    expect(describeCursorResults(20)).toBe("Showing 20 results");
+    expect(describeCursorResults(0)).toBe("No results");
+
+    const screen = await render(
+      <CursorPager
+        hasNextPage
+        hasPreviousPage={false}
+        onNext={onNext}
+        onPrevious={onPrevious}
+        resultCount={20}
+      />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Previous" }))
+      .toBeDisabled();
+    await screen.getByRole("button", { name: "Next" }).click();
+    expect(onNext).toHaveBeenCalledOnce();
+
+    await screen.rerender(
+      <CursorPager
+        hasNextPage={false}
+        hasPreviousPage
+        loading
+        onNext={onNext}
+        onPrevious={onPrevious}
+        resultCount={1}
+      />,
+    );
+    await expect
+      .element(screen.getByRole("button", { name: "Previous" }))
+      .toBeDisabled();
+    await expect
+      .element(screen.getByRole("button", { name: "Next" }))
+      .toBeDisabled();
+  });
+
+  it("keeps opaque cursor history and returns a direct cursor to the first page", async () => {
+    function Harness({ initial }: Readonly<{ initial?: string }>) {
+      const [cursor, setCursor] = useState(initial);
+      const navigation = useCursorNavigation({
+        cursor,
+        onCursorChange: setCursor,
+        resetKey: "filters",
+      });
+      return (
+        <>
+          <output aria-label="Current cursor">{cursor ?? "first"}</output>
+          <button onClick={() => navigation.next("opaque/+ token")}>
+            Next
+          </button>
+          <button onClick={navigation.previous}>Previous</button>
+        </>
+      );
+    }
+
+    const screen = await render(<Harness />);
+    await screen.getByRole("button", { name: "Next" }).click();
+    await expect
+      .element(screen.getByLabelText("Current cursor"))
+      .toHaveTextContent("opaque/+ token");
+    await screen.getByRole("button", { name: "Previous" }).click();
+    await expect
+      .element(screen.getByLabelText("Current cursor"))
+      .toHaveTextContent("first");
+
+    await screen.rerender(<Harness initial="direct-token" key="direct" />);
+    await screen.getByRole("button", { name: "Previous" }).click();
+    await expect
+      .element(screen.getByLabelText("Current cursor"))
+      .toHaveTextContent("first");
   });
 });
