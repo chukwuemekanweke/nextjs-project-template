@@ -91,8 +91,8 @@ describe("admin navigation", () => {
     ["/kyc/verification-1", "/kyc"],
     ["/roles/demo-role-support", "/roles"],
     ["/roles/new", "/roles"],
-    ["/invoices/demo-invoice-0001", "/invoices"],
-    ["/invoices/demo-invoice-0001/receipt", "/invoices"],
+    ["/invoices/01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f", "/invoices"],
+    ["/invoices/01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f/receipt", "/invoices"],
     ["/subscriptions/demo-subscription-001", "/subscriptions"],
     ["/subscriptions/allocate", "/subscriptions"],
     ["/analytics/payments", "/analytics/payments"],
@@ -153,6 +153,7 @@ describe("permission-aware navigation", () => {
       "/analytics/registrations": "users.analytics.read",
       "/analytics/subscriptions": "subscriptions.analytics.read",
       "/audit": "audit.read",
+      "/invoices": "financial-documents.read",
       "/kyc": "kyc.read",
       "/payments": "payments.read",
       "/plans": "subscriptions.read",
@@ -184,9 +185,8 @@ describe("permission-aware navigation", () => {
     expect(visible).not.toContain("/analytics/payments");
   });
 
-  it("keeps the preview-only invoices page ungated by financial-documents.read", () => {
-    // SupportAgent as the backend reports it: the invoices page has no live
-    // read yet, so the new permission neither shows nor hides it.
+  it("shows invoices only to callers granted financial-documents.read", () => {
+    // SupportAgent and FinanceOfficer as the backend reports them.
     const support = hrefs(
       visibleAdminNavigation([
         "financial-documents.read",
@@ -195,9 +195,12 @@ describe("permission-aware navigation", () => {
       ]),
     );
     expect(support).toContain("/invoices");
-    expect(hrefs(visibleAdminNavigation(["users.read"]))).toContain(
-      "/invoices",
-    );
+    // ComplianceOfficer holds no financial-documents.read by default.
+    expect(
+      hrefs(visibleAdminNavigation(["kyc.manage", "kyc.read", "users.read"])),
+    ).not.toContain("/invoices");
+    // Unknown permissions never narrow the navigation.
+    expect(hrefs(visibleAdminNavigation(undefined))).toContain("/invoices");
   });
 
   it("drops a group left without destinations", () => {
@@ -258,8 +261,18 @@ describe("adminBreadcrumbs", () => {
       "Role details",
     ],
     ["/roles/new", "/roles", "Roles & permissions", "New role"],
-    ["/invoices/demo-invoice-0001", "/invoices", "Invoices", "Invoice details"],
-    ["/invoices/demo-invoice-0001/receipt", "/invoices", "Invoices", "Receipt"],
+    [
+      "/invoices/01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f",
+      "/invoices",
+      "Invoices",
+      "Invoice details",
+    ],
+    [
+      "/invoices/01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f/receipt",
+      "/invoices",
+      "Invoices",
+      "Receipt",
+    ],
     [
       "/subscriptions/demo-subscription-001",
       "/subscriptions",

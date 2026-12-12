@@ -44,22 +44,19 @@ cannot render without one.
    - `features/admin-preview-boundaries.test.ts` checks all of these rules by
      scanning the source and by rendering the routes.
 3. **Make sample records recognisable.**
-   - Identifiers start with `demo-` (for example `demo-subscription-004` and
-     `demo-invoice-0007`); document numbers start with `DEMO-`.
+   - Identifiers start with `demo-` (for example `demo-role-support`);
+     document numbers start with `DEMO-`.
    - Email addresses use `example.com`, `example.test` or `example.invalid`.
    - Organisations and providers are fictional (Demo Mail, Sample Gateway).
    - No real customer data and no real credentials are used.
 4. **Keep the data consistent.**
-   - `features/admin-demo-shared` holds one seed of tenants, users, plans,
-     providers, subscriptions and payments.
+   - `features/admin-demo-shared` holds one seed of tenants, users, plans
+     and providers.
    - The reporting window ends `2026-11-30`, so every demo page reports the
      same deterministic period.
-   - A subscription's detail, its invoices and its receipts describe the same
-     records.
 5. **Never link demo pages to live detail.**
    - A sample identifier is never passed to a live detail route or endpoint:
      `/users/[userId]`, `/payments/[paymentId]` or `/kyc/[verificationId]`.
-   - Demo invoices have no payment link.
 6. **Simulate or disable actions.**
    - A simulated action changes only local state. It shows a "Demonstration
      only" notice that says nothing real changed.
@@ -70,8 +67,9 @@ cannot render without one.
 7. **Disclose sensitive pages.**
    - Financial, security and operational pages also show a visible
      sample-data disclosure under the header.
-   - Invoice and receipt documents carry the watermark
-     **"SAMPLE — NOT A VALID INVOICE OR RECEIPT"** on screen and in print.
+   - Isolated invoice and receipt previews (test fixtures) carry the
+     watermark **"SAMPLE — NOT A VALID INVOICE OR RECEIPT"** on screen and in
+     print. Live financial documents never do.
 8. **Keep security unchanged.**
    - Every route stays behind `proxy.ts` and the required admin role.
    - No fake backend endpoint is published.
@@ -83,7 +81,8 @@ When an integration ticket lands:
 
 1. Add a `*-live.tsx` composition that uses `@template/api-react` hooks.
 2. Change the route to import the live composition.
-3. Delete the demo modules for that route. If any section stays unsupported,
+3. Delete the demo modules for that route, and any shared demo module only
+   that route used. If any section stays unsupported,
    wrap it with `DemoDataScope status="partial"` and keep its sample data
    clearly marked.
 4. Update the inventory below and in
@@ -107,9 +106,9 @@ When an integration ticket lands:
 | `/kyc/[verificationId]`           | `AdminKycDetail`             | Published          | Live API                               | live               | CAF-FE-009 (done)                  |
 | `/payments`                       | `AdminPayments`              | Published          | Live API                               | live               | CAF-FE-012 (done)                  |
 | `/payments/[paymentId]`           | `AdminPaymentDetail`         | Published          | Live API                               | live               | CAF-FE-012 (done)                  |
-| `/invoices`                       | `AdminInvoices`              | Published          | Demo (`invoices-demo-data.ts`)         | demo               | BE-DS-007 (no invoice API, DR-160) |
-| `/invoices/[invoiceId]`           | `AdminInvoiceDetail`         | Published          | Demo, watermarked                      | demo               | BE-DS-007 (no invoice API, DR-160) |
-| `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Demo, watermarked                      | demo               | BE-DS-007 (no invoice API, DR-160) |
+| `/invoices`                       | `AdminInvoices`              | Published          | Live API, KPI tiles unavailable        | live               | CAF-FE-029 (done)                  |
+| `/invoices/[invoiceId]`           | `AdminInvoiceDetail`         | Published          | Live API                               | live               | CAF-FE-029 (done)                  |
+| `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Live API (receipt read by its own id)  | live               | CAF-FE-029 (done)                  |
 | `/subscriptions`                  | `AdminSubscriptions`         | Published          | Live API                               | live               | CAF-FE-015 (done)                  |
 | `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions              | live               | CAF-FE-015 (done)                  |
 | `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Live API, step-up allocation           | live               | CAF-FE-016 (done)                  |

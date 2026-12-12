@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./admin-audit-logs": "./src/admin-audit-logs/index.ts",
+    "./admin-financial-documents": "./src/admin-financial-documents/index.ts",
     "./admin-subscriptions": "./src/admin-subscriptions/index.ts",
     "./admin-subscription-analytics": "./src/admin-subscription-analytics/index.ts",
     "./admin-subscription-plans": "./src/admin-subscription-plans/index.ts",

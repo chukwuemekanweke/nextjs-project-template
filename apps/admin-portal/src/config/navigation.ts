@@ -63,7 +63,11 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
       { label: "Roles & permissions", href: "/roles" },
       { label: "KYC monitoring", href: "/kyc", permission: "kyc.read" },
       { label: "Payments", href: "/payments", permission: "payments.read" },
-      { label: "Invoices", href: "/invoices" },
+      {
+        label: "Invoices",
+        href: "/invoices",
+        permission: "financial-documents.read",
+      },
       {
         label: "Subscriptions",
         href: "/subscriptions",

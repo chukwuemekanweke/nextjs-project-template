@@ -51,7 +51,7 @@ both kinds.
   - Demo pages never link a sample id to a live detail route (users,
     payments, KYC).
 - **One seed.** `features/admin-demo-shared` holds one seed: tenants, users,
-  plans, providers, subscriptions and payments, in a fixed reporting window
+  plans and providers, in a fixed reporting window
   ending 2026-11-30. Features derive from it so that related screens agree.
 - **Actions.** Simulated actions change local state only and show
   `SimulatedActionNotice` ("Demonstration only"). Everything else is
@@ -59,8 +59,9 @@ both kinds.
   proofs, email, document issuance, provider operations, health checks or
   export.
 - **Disclosures.** Sensitive pages add a sample-data disclosure.
-  `BillingDocument` `watermark` prints "SAMPLE — NOT A VALID INVOICE OR
-  RECEIPT".
+  Only test-only preview fixtures pass the `BillingDocument` sample
+  watermark ("SAMPLE — NOT A VALID INVOICE OR RECEIPT"); live documents never
+  carry it.
 - **Security.** Routes stay behind `proxy.ts` and administrative-role admission. No backend
   endpoint is faked.
 
@@ -70,7 +71,8 @@ To replace a route's demo data:
 
 1. Add the live composition.
 2. Switch the route import.
-3. Delete that route's demo modules.
+3. Delete that route's demo modules, including shared demo modules no other
+   route still uses.
 4. Update the inventory in `features/admin-preview-boundaries.test.ts` and in
    `docs/design-system/admin-demo-data-policy.md`.
 

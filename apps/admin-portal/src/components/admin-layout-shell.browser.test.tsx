@@ -3,7 +3,7 @@ import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/invoices/demo-invoice-0001",
+  usePathname: () => "/invoices/01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f",
 }));
 vi.mock("@template/api-react/query-client", () => ({
   useApiQueryClient: () => ({

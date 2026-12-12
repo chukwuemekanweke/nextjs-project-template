@@ -3,23 +3,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { adminNavigation } from "@/config/navigation";
 import { InvoiceDetailScreen } from "./invoice-detail";
-import {
-  describeInvoiceStatus,
-  invoiceDocumentContent,
-} from "./invoices-model";
+import { InvoiceReceiptScreen } from "./invoice-receipt";
+import { describeInvoiceStatus } from "./invoices-model";
 import { InvoicesScreen } from "./invoices-list";
 import {
-  fixtureInvoiceDetail,
+  SAMPLE_DOCUMENT_WATERMARK,
   fixtureInvoiceSummary,
   invoiceDetailPreviews,
   invoiceListPreviews,
+  receiptPreviews,
   unavailableInvoiceSummary,
 } from "./invoices-preview.fixtures";
+import { DEFAULT_INVOICE_FILTERS } from "./invoices-url";
 
 /*
- * Static rendering of ADM-INVOICES and ADM-INVOICE-DETAIL (no route,
- * BE-DS-007). Layout, print and responsive behaviour are covered by
- * `invoices-screens.browser.test.tsx`.
+ * Static rendering of ADM-INVOICES, ADM-INVOICE-DETAIL and the receipt
+ * sheet from isolated fixtures. Layout, print and responsive behaviour are
+ * covered by `invoices-screens.browser.test.tsx`; live data by
+ * `admin-invoices-live.test.tsx`.
  */
 
 const render = (node: ReactNode) =>
@@ -31,8 +32,10 @@ describe("describeInvoiceStatus", () => {
       label: "Paid",
       tone: "success",
     });
+    expect(describeInvoiceStatus("Issued").label).toBe("Due");
     expect(describeInvoiceStatus("Open").label).toBe("Due");
     expect(describeInvoiceStatus("Overdue").tone).toBe("danger");
+    expect(describeInvoiceStatus("Draft").label).toBe("Draft");
   });
 
   it.each([
@@ -90,20 +93,85 @@ describe("InvoicesScreen", () => {
       "Due",
       "Overdue",
       "Void",
+      "Draft",
       "Provider review",
     ]) {
       expect(markup).toContain(`>${status}</span>`);
     }
     expect(markup).toContain("No receipt");
-    expect(markup).toContain("Showing 1–6 of 6");
+    expect(markup).toContain("Showing 1–7 of 7");
+  });
+
+  it("renders a draft by its status, without a number or issue date", () => {
+    const markup = list("ready");
+    expect(markup).toContain("Draft · no number");
+    expect(markup).toContain("Not issued");
+    expect(markup).toContain("NGN 12,500.50");
   });
 
   it("disables export and filters with their reason", () => {
     const markup = list("ready");
     expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>.*Export CSV/);
     expect(markup).toContain("Export is not available yet.");
-    expect(markup).toMatch(/<select[^>]*disabled=""/);
     expect(markup).toContain("Filtering is not available yet.");
+  });
+
+  it("offers the backend filters when filtering is live", () => {
+    const markup = list("ready", {
+      filters: DEFAULT_INVOICE_FILTERS,
+      onFiltersChange: () => undefined,
+    });
+    for (const label of [
+      "Search invoice numbers",
+      "Search customers",
+      "Status",
+      "Issued",
+      "Currency",
+      "Source",
+      "Sort",
+    ]) {
+      expect(markup, label).toContain(label);
+    }
+    expect(markup).toContain("All issued");
+    expect(markup).toContain("Any time");
+    expect(markup).not.toContain("Filtering is not available yet.");
+  });
+
+  it("disables the issue-date filter for drafts", () => {
+    const markup = list("ready", {
+      filters: { ...DEFAULT_INVOICE_FILTERS, range: "30d", status: "Draft" },
+      onFiltersChange: () => undefined,
+    });
+    expect(markup).toContain("Drafts have no issue date.");
+    expect(markup).toContain("Drafts are listed only with the Draft status");
+  });
+
+  it("replaces the pager with Load More for cursor lists", () => {
+    const more = list("ready", {
+      hasNextPage: true,
+      onLoadMore: () => undefined,
+    });
+    expect(more).toContain("Load more invoices");
+    expect(more).not.toContain("Showing 1–7");
+    expect(list("ready", { onLoadMore: () => undefined })).toMatch(
+      /disabled=""[^>]*>.*All invoices loaded/,
+    );
+    const failed = list("ready", {
+      hasNextPage: true,
+      loadMoreError: "The next invoice page could not be loaded.",
+      onLoadMore: () => undefined,
+    });
+    expect(failed).toContain('role="alert"');
+    expect(failed).toContain("Retry loading more");
+    expect(
+      list("ready", {
+        hasNextPage: true,
+        loadingMore: true,
+        onLoadMore: () => undefined,
+      }),
+    ).toMatch(
+      /<button[^>]*disabled=""[^>]*aria-busy="true"|aria-busy="true"[^>]*disabled=""/,
+    );
   });
 
   it("shows unavailable KPIs as text, never as zero", () => {
@@ -122,6 +190,7 @@ describe("InvoicesScreen", () => {
       detailHref: (row: { id: string }) => `/invoices/${row.id}`,
     });
     expect(linked).toContain('href="/invoices/inv-fixture-1"');
+    expect(linked).toContain('href="/invoices/inv-fixture-7"');
   });
 
   it("distinguishes loading, error, empty, unavailable and forbidden", () => {
@@ -149,28 +218,59 @@ describe("InvoiceDetailScreen", () => {
       />,
     );
 
-  it("renders the document, related records and history", () => {
+  it("renders the document, related records and milestones", () => {
     const markup = detail("paid", { backHref: "/invoices" });
     expect(markup).toMatch(/<h1[^>]*>FIX-INV-0142<\/h1>/);
     expect(markup).toMatch(/<article[^>]*data-print-paper=""/);
     for (const text of [
-      "Fixture Customer 2 · Fixture Standard · monthly",
+      "Fixture Customer Ltd · Fixture Standard · monthly",
       "Billed to",
+      "Fixture Issuer Ltd",
+      "Tax ID FIX-TIN-0001",
       "Amount due",
-      "Paid on 12 Jan 2026 · Fixture Provider · card · Ref FIXPAY-0002 · Receipt FIX-RCT-0142",
-      "Receipt emailed",
+      "VAT (7.5%)",
+      "NGN 12,500.50",
+      "Paid on 12 Nov 2026 · Fixture Provider · Card · Ref FIXPAY-0002 · Receipt FIX-RCT-0142",
+      "Document milestones",
+      "Settled by verified payment",
     ]) {
       expect(markup, text).toContain(text);
     }
     expect(markup).toContain('href="/invoices"');
+    expect(markup).not.toContain("data-document-watermark");
   });
 
-  it("renders due and overdue notices without payment claims", () => {
-    expect(detail("due")).toContain("Payment due by 19 Jan 2026.");
-    expect(detail("overdue")).toContain("Payment overdue since 19 Jan 2026.");
-    expect(
-      invoiceDocumentContent(fixtureInvoiceDetail({ status: "Void" })).notice,
-    ).toBeUndefined();
+  it("renders due, overdue and void notices without payment claims", () => {
+    const due = detail("due");
+    expect(due).toContain("Payment due by 19 Nov 2026.");
+    expect(due).toContain(
+      "Collected automatically from the saved payment method",
+    );
+    expect(due).toContain("Next attempt 20 Nov 2026 · 08:00 UTC");
+    expect(due).toContain("No verified payment");
+    expect(detail("overdue")).toContain("Payment overdue since 19 Nov 2026.");
+    const voided = detail("void");
+    expect(voided).toContain("Voided on 13 Nov 2026. Reason: Issued in error");
+    expect(voided).toContain("Fixture Administrator");
+  });
+
+  it("marks a draft on screen and on paper, without a number or parties", () => {
+    const markup = detail("draft");
+    expect(markup).toMatch(/<h1[^>]*>Draft invoice<\/h1>/);
+    expect(markup).toContain("DRAFT — NOT AN ISSUED INVOICE");
+    expect(markup).toContain("data-document-watermark");
+    expect(markup).toContain("Not assigned (draft)");
+    expect(markup).toContain("data-missing-snapshots");
+    expect(markup).not.toContain("Billed to");
+    expect(markup).toMatch(/disabled=""[^>]*>Issue invoice/);
+    expect(markup).toContain(
+      "Manual issuance, resending and PDF download are not available yet.",
+    );
+  });
+
+  it("keeps the sample watermark for isolated previews", () => {
+    const markup = detail("paid", { watermark: SAMPLE_DOCUMENT_WATERMARK });
+    expect(markup).toContain(SAMPLE_DOCUMENT_WATERMARK);
   });
 
   it("links related records only through ids and URL builders", () => {
@@ -178,11 +278,23 @@ describe("InvoiceDetailScreen", () => {
     const linked = detail("paid", {
       customerHref: (id: string) => `/users/${id}`,
       paymentHref: (id: string) => `/payments/${id}`,
+      receiptHref: (id: string) => `/invoices/${id}/receipt`,
       subscriptionHref: (id: string) => `/subscriptions/${id}`,
     });
-    expect(linked).toContain('href="/users/user-fixture-2"');
-    expect(linked).toContain('href="/payments/pay-fixture-2"');
-    expect(linked).toContain('href="/subscriptions/sub-fixture-2"');
+    expect(linked).toContain(
+      'href="/payments/0193a000-0000-7000-8000-000000000021"',
+    );
+    expect(linked).toContain(
+      'href="/subscriptions/0193a000-0000-7000-8000-000000000031"',
+    );
+    expect(linked).toContain(
+      'href="/invoices/01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f/receipt"',
+    );
+    // No user id is returned, so the customer is never linked.
+    expect(linked).not.toContain('href="/users/');
+    expect(
+      detail("due", { receiptHref: (id: string) => `/invoices/${id}/receipt` }),
+    ).not.toContain("/receipt");
   });
 
   it("disables resend and download with their reason, keeps print", () => {
@@ -210,12 +322,66 @@ describe("InvoiceDetailScreen", () => {
   });
 });
 
-it("publishes Invoices in navigation, under Operations", () => {
+describe("InvoiceReceiptScreen", () => {
+  const receipt = (name: keyof typeof receiptPreviews, props: object = {}) =>
+    render(
+      <InvoiceReceiptScreen
+        brandName="Template"
+        state={receiptPreviews[name]!}
+        {...props}
+      />,
+    );
+
+  it("renders the receipt's own number, amount and parties", () => {
+    const markup = receipt("invoiceLinked", {
+      invoiceHref: "/invoices/x",
+      invoiceLabel: "FIX-INV-0142",
+    });
+    expect(markup).toMatch(/<h1[^>]*>FIX-RCT-0142<\/h1>/);
+    expect(markup).toContain("Amount received");
+    expect(markup).toContain("Fixture Receipt Payer");
+    expect(markup).toContain("Fixture Receipt Issuer Ltd");
+    expect(markup).toContain("Invoice total");
+    expect(markup).toContain('href="/invoices/x"');
+    expect(markup).not.toContain("data-document-watermark");
+  });
+
+  it("renders a wallet top-up receipt without invoice line items", () => {
+    const markup = receipt("walletTopUp");
+    expect(markup).toContain("FIX-RCT-0200");
+    expect(markup).toContain("Wallet top-up");
+    expect(markup).toContain("NGN 5,000.25");
+    expect(markup).toContain("No invoice reference");
+    expect(markup).toContain("0193a000-0000-7000-8000-000000000051");
+    expect(markup).not.toContain("Invoice total");
+  });
+
+  it("offers a refresh while no receipt has been issued", () => {
+    const markup = receipt("notIssued", { onRetry: () => undefined });
+    expect(markup).toContain(
+      "No receipt has been issued for this invoice yet.",
+    );
+    expect(markup).toContain("Check again");
+    expect(markup).not.toContain("<article");
+  });
+
+  it("names the failed record in non-ready states", () => {
+    expect(receipt("notFound")).toContain("Receipt not found");
+    expect(receipt("notFound", { fallbackLabel: "Invoice" })).toContain(
+      "Invoice not found",
+    );
+    expect(receipt("forbidden")).toContain("financial-documents.read");
+    expect(receipt("loading")).toContain("Loading receipt");
+  });
+});
+
+it("publishes Invoices in navigation, under Operations, gated by financial-documents.read", () => {
   const operations = adminNavigation.find(
     (group) => group.label === "Operations",
   );
   expect(operations?.items).toContainEqual({
     href: "/invoices",
     label: "Invoices",
+    permission: "financial-documents.read",
   });
 });

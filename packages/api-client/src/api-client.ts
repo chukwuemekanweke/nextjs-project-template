@@ -14,6 +14,10 @@ import {
   createAdminRegistrationAnalyticsClient,
   type AdminRegistrationAnalyticsClient,
 } from "./admin-registration-analytics";
+import {
+  createAdminFinancialDocumentsClient,
+  type AdminFinancialDocumentsClient,
+} from "./admin-financial-documents";
 import { createAdminKycClient, type AdminKycClient } from "./admin-kyc";
 import { createAdminUsersClient, type AdminUsersClient } from "./admin-users";
 import {
@@ -57,6 +61,7 @@ import {
 
 export interface ApiClient extends ApiTransport {
   readonly adminAuditLogs: AdminAuditLogsClient;
+  readonly adminFinancialDocuments: AdminFinancialDocumentsClient;
   readonly adminPayments: AdminPaymentsClient;
   readonly adminSubscriptions: AdminSubscriptionsClient;
   readonly adminSubscriptionPlans: AdminSubscriptionPlansClient;
@@ -88,6 +93,7 @@ export function createApiClientWithTransport(
 ): ApiClient {
   return Object.assign(transport, {
     adminAuditLogs: createAdminAuditLogsClient(transport),
+    adminFinancialDocuments: createAdminFinancialDocumentsClient(transport),
     adminPayments: createAdminPaymentsClient(transport),
     adminSubscriptions: createAdminSubscriptionsClient(transport),
     adminSubscriptionPlans: createAdminSubscriptionPlansClient(transport),
