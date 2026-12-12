@@ -1,8 +1,23 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+} from "vitest";
 import { createApiClient } from "../api-client";
-import { adminFinancialDocumentsOperations } from "./contracts";
+import {
+  adminFinancialDocumentsOperations,
+  invoiceDisplayStatuses,
+  invoiceStatuses,
+  type AdminInvoicesListQuery,
+  type InvoiceDisplayStatus,
+  type InvoiceStatus,
+} from "./contracts";
 import {
   getAdminInvoiceDetail,
   getAdminReceiptDetail,
@@ -21,6 +36,34 @@ const receiptId = "01938a52-7a2b-7d3c-8e5f-6a7b8c9d0e1f";
 const tenantId = "1203d9d1-2a6b-48ef-9cc1-e561a23aff72";
 const accountId = "0193a000-0000-7000-8000-000000000011";
 const stakeholderId = "0193a000-0000-7000-8000-000000000012";
+
+describe("admin invoice statuses", () => {
+  it("keeps Overdue out of the persisted lifecycle states", () => {
+    expect(invoiceStatuses).toEqual(["Draft", "Issued", "Paid", "Void"]);
+    expectTypeOf<"Overdue">().not.toExtend<InvoiceStatus>();
+  });
+
+  it("derives display statuses from the persisted ones plus Overdue", () => {
+    expect(invoiceDisplayStatuses).toEqual([
+      "Draft",
+      "Issued",
+      "Overdue",
+      "Paid",
+      "Void",
+    ]);
+    expectTypeOf<InvoiceStatus>().toExtend<InvoiceDisplayStatus>();
+    expectTypeOf<"Overdue">().toExtend<InvoiceDisplayStatus>();
+    expectTypeOf<
+      (typeof invoiceDisplayStatuses)[number]
+    >().toEqualTypeOf<InvoiceDisplayStatus>();
+  });
+
+  it("filters lists by display status", () => {
+    expectTypeOf<
+      NonNullable<AdminInvoicesListQuery["status"]>
+    >().toEqualTypeOf<InvoiceDisplayStatus>();
+  });
+});
 
 describe("admin financial document operations", () => {
   it("declares four GET operations on the admin document paths", () => {

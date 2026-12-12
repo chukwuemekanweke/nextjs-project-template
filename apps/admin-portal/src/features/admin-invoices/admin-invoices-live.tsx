@@ -14,11 +14,10 @@ import {
 import { useCurrentPermissions } from "@template/api-react/authentication";
 import { useCurrencies } from "@template/api-react/reference-data";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   forbiddenRequestDetails,
   readErrorMessage,
-  resolveUtcRange,
   type AdminMetric,
 } from "@/components/admin-patterns";
 import { branding } from "@/config/env";
@@ -142,29 +141,47 @@ function useRelatedLinks() {
   };
 }
 
-export function AdminInvoicesLive() {
-  const params = useSearchParams();
-  const parsed = parseInvoiceFilters(params);
-  return (
-    <AdminInvoicesContent
-      initialFilters={parsed}
-      key={`${parsed.number}\u0000${parsed.customer}`}
-    />
-  );
-}
+type SearchValues = Readonly<{ number: string; customer: string }>;
 
-function AdminInvoicesContent({
-  initialFilters,
-}: Readonly<{ initialFilters: InvoiceListFilters }>) {
+const sameSearch = (a: SearchValues | null, b: SearchValues) =>
+  a !== null && a.number === b.number && a.customer === b.customer;
+
+/**
+ * The live list. One mounted composition for the whole visit: search
+ * inputs keep focus and caret while their values are debounced into the
+ * URL, and the query (with its cursor sequence) follows the URL only.
+ */
+export function AdminInvoicesLive() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
+  const committed = parseInvoiceFilters(params);
+  const committedSearch: SearchValues = {
+    customer: committed.customer,
+    number: committed.number,
+  };
   // Fixed for this view, so rolling presets resolve to the same UTC days
   // while further pages load.
   const [now] = useState(() => new Date());
-  const [draftSearch, setDraftSearch] = useState({
-    customer: initialFilters.customer,
-    number: initialFilters.number,
+  // What the search inputs show; ahead of the URL while a debounce waits.
+  const [search, setSearch] = useState<SearchValues>(committedSearch);
+  // The URL search values last seen, and the ones this view last wrote.
+  const [seen, setSeen] = useState<SearchValues>(committedSearch);
+  const [written, setWritten] = useState<SearchValues | null>(null);
+  if (!sameSearch(seen, committedSearch)) {
+    setSeen(committedSearch);
+    if (!sameSearch(written, committedSearch)) {
+      // Changed elsewhere (back/forward, a link): the URL wins, and any
+      // pending debounce for older input is dropped with it.
+      setSearch(committedSearch);
+      setWritten(null);
+    }
+  }
+
+  // The newest committed filters, for a debounce that fires later.
+  const latest = useRef(committed);
+  useEffect(() => {
+    latest.current = committed;
   });
 
   const navigate = useCallback(
@@ -177,21 +194,23 @@ function AdminInvoicesContent({
     [pathname, router],
   );
 
-  // Searches are debounced into the URL; the query follows the URL only.
+  // Searches are debounced into the URL on top of the newest committed
+  // filters, so a pending search never overwrites a later selection.
   useEffect(() => {
     if (
-      draftSearch.number === initialFilters.number &&
-      draftSearch.customer === initialFilters.customer
+      search.number === committed.number &&
+      search.customer === committed.customer
     ) {
       return;
     }
-    const timeout = window.setTimeout(
-      () => navigate({ ...initialFilters, ...draftSearch }),
-      400,
-    );
+    const timeout = window.setTimeout(() => {
+      setWritten(search);
+      navigate({ ...latest.current, ...search });
+    }, 400);
     return () => window.clearTimeout(timeout);
-  }, [draftSearch, initialFilters, navigate]);
+  }, [search, committed.number, committed.customer, navigate]);
 
+  const initialFilters = committed;
   const query = invoiceListQuery(initialFilters, now);
   const list = useAdminInvoicesList(query);
   const currencies = useCurrencyDirectory();
@@ -229,7 +248,7 @@ function AdminInvoicesContent({
     <InvoicesScreen
       currencyOptions={currencies.options}
       detailHref={(row) => invoiceDetailHref(row.id, listHref)}
-      filters={{ ...initialFilters, ...draftSearch }}
+      filters={{ ...initialFilters, ...search }}
       hasNextPage={list.hasNextPage}
       issuedRange={resolveInvoiceIssuedRange(initialFilters, now)}
       loadMoreError={
@@ -240,18 +259,17 @@ function AdminInvoicesContent({
       loadingMore={list.isFetchingNextPage}
       onFiltersChange={(next) => {
         if (
-          next.number !== draftSearch.number ||
-          next.customer !== draftSearch.customer
+          next.number !== search.number ||
+          next.customer !== search.customer
         ) {
-          setDraftSearch({ customer: next.customer, number: next.number });
+          setSearch({ customer: next.customer, number: next.number });
           return;
         }
-        if (next.range === "custom" && (!next.from || !next.to)) {
-          const range = resolveUtcRange("30d", now);
-          navigate({ ...next, from: range.start, to: range.end });
-          return;
-        }
+        // The screen applies only complete, valid custom ranges; anything
+        // else never reaches the URL or the backend.
         if (next.range === "custom" && !isValidCustomRange(next)) return;
+        // Commits any pending search with the selection.
+        if (!sameSearch(committedSearch, search)) setWritten(search);
         navigate(next);
       }}
       onLoadMore={() => void list.fetchNextPage()}
@@ -260,6 +278,51 @@ function AdminInvoicesContent({
       summary={UNAVAILABLE_INVOICE_SUMMARY}
     />
   );
+}
+
+/** GUIDs compare without regard to letter case. */
+const sameDocumentId = (a: string, b: string) =>
+  a.toLowerCase() === b.toLowerCase();
+
+const MISMATCHED_INVOICE =
+  "The invoice returned does not match the requested invoice, so it is not shown.";
+
+/**
+ * Relationships the backend guarantees between an invoice and the receipt
+ * it references (the receipt is found by the invoice's verified settlement
+ * payment within the same tenant, and issuance requires the same billing
+ * account and currency). Returns what disagrees; empty when consistent. A
+ * missing receipt backlink is allowed (issuance is asynchronous), and the
+ * receipt's payment is compared only with the settlement payment, never
+ * with the invoice's originating payment.
+ */
+export function receiptRelationshipMismatches(
+  invoice: AdminInvoiceDetailResponse,
+  receipt: AdminReceiptDetailResponse,
+): string[] {
+  const reference = invoice.receipt;
+  return [
+    reference && sameDocumentId(receipt.id, reference.id)
+      ? null
+      : "receipt reference",
+    sameDocumentId(receipt.tenantId, invoice.tenantId) ? null : "tenant",
+    sameDocumentId(receipt.billingAccountId, invoice.billingAccountId)
+      ? null
+      : "billing account",
+    receipt.currencyCode.toUpperCase() === invoice.currencyCode.toUpperCase()
+      ? null
+      : "currency",
+    receipt.invoice === null || sameDocumentId(receipt.invoice.id, invoice.id)
+      ? null
+      : "invoice backlink",
+    invoice.settlement === null ||
+    sameDocumentId(
+      receipt.payment.paymentTransactionId,
+      invoice.settlement.paymentTransactionId,
+    )
+      ? null
+      : "settlement payment",
+  ].filter((mismatch): mismatch is string => mismatch !== null);
 }
 
 export function invoiceDetailState(
@@ -279,6 +342,9 @@ export function invoiceDetailState(
       : failureState(query.error, "The invoice could not be loaded.");
   }
   if (query.isPending || !query.data) return { state: "loading" };
+  if (!sameDocumentId(query.data.id, invoiceId)) {
+    return { message: MISMATCHED_INVOICE, state: "error" };
+  }
   return {
     record: mapAdminInvoiceDetail(
       query.data,
@@ -320,8 +386,11 @@ export type ReceiptViewState = Readonly<{
   /** What a non-ready state is about. */
   subject: "Invoice" | "Receipt";
   state: AdminDetailState<AdminReceiptDetail>;
-  /** Which read a retry repeats. */
-  retry: "invoice" | "receipt";
+  /**
+   * Which read a retry repeats: the source of the failure or of the bad
+   * data (`both` when two records disagree).
+   */
+  retry: "invoice" | "receipt" | "both";
   linkNotice?: string;
 }>;
 
@@ -363,6 +432,9 @@ export function receiptViewState(
   if (invoice.isPending || !invoice.data) {
     return fromReceipt({ state: "loading" });
   }
+  if (!sameDocumentId(invoice.data.id, invoiceId)) {
+    return fromInvoice({ message: MISMATCHED_INVOICE, state: "error" });
+  }
   const reference = invoice.data.receipt;
   if (!reference) {
     return {
@@ -378,11 +450,16 @@ export function receiptViewState(
     };
   }
   if (!isFinancialDocumentId(reference.id)) {
-    return fromReceipt({
-      message:
-        "The invoice's receipt reference is not valid, so no receipt is shown.",
-      state: "error",
-    });
+    // The bad id comes from the invoice: only a fresh invoice can fix it.
+    return {
+      retry: "invoice",
+      state: {
+        message:
+          "The invoice's receipt reference is not valid, so no receipt is shown.",
+        state: "error",
+      },
+      subject: "Receipt",
+    };
   }
   if (receipt.isError) {
     return fromReceipt(
@@ -395,15 +472,16 @@ export function receiptViewState(
     return fromReceipt({ state: "loading" });
   }
   const record = receipt.data;
-  if (
-    record.id !== reference.id ||
-    (record.invoice !== null && record.invoice.id !== invoice.data.id)
-  ) {
-    return fromReceipt({
-      message:
-        "This receipt does not belong to this invoice, so it is not shown.",
-      state: "error",
-    });
+  const mismatches = receiptRelationshipMismatches(invoice.data, record);
+  if (mismatches.length > 0) {
+    return {
+      retry: "both",
+      state: {
+        message: `This receipt does not match this invoice (${mismatches.join(", ")}), so it is not shown.`,
+        state: "error",
+      },
+      subject: "Receipt",
+    };
   }
   return fromReceipt(
     {
@@ -424,9 +502,9 @@ export function AdminInvoiceReceiptLive({
   const invoice = useAdminInvoiceDetail(invoiceId);
   // Dependent read: idle until the invoice names a valid receipt id, and
   // never for a failed invoice read.
-  const receipt = useAdminReceiptDetail(
-    invoice.isError ? null : invoice.data?.receipt?.id,
-  );
+  const receiptId = invoice.isError ? null : invoice.data?.receipt?.id;
+  const receipt = useAdminReceiptDetail(receiptId);
+  const receiptReadable = isFinancialDocumentId(receiptId);
   const currencies = useCurrencyDirectory();
   const links = useRelatedLinks();
   const view = receiptViewState(
@@ -442,9 +520,13 @@ export function AdminInvoiceReceiptLive({
       invoiceHref={invoiceDetailHref(invoiceId, backHref)}
       invoiceLabel={invoice.data?.number ?? "Invoice"}
       linkNotice={view.linkNotice}
-      onRetry={() =>
-        void (view.retry === "invoice" ? invoice.refetch() : receipt.refetch())
-      }
+      onRetry={() => {
+        if (view.retry !== "receipt") void invoice.refetch();
+        // Never run the dependent read by hand without a valid receipt id.
+        if (view.retry !== "invoice" && receiptReadable) {
+          void receipt.refetch();
+        }
+      }}
       paymentHref={links.paymentHref}
       state={view.state}
       subscriptionHref={links.subscriptionHref}

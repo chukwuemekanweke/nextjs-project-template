@@ -57,9 +57,12 @@ export type AdminInvoiceRow = Readonly<{
   currencyCode: string;
   /** Currency directory precision, when known. */
   decimalPlaces?: CurrencyPrecision;
-  /** Persisted status. */
+  /** Persisted lifecycle status (`Draft`, `Issued`, `Paid`, `Void`). */
   status: string;
-  /** What the badge shows (an issued invoice past due is `Overdue`). */
+  /**
+   * The backend's read-time status the badge shows; `Overdue` exists only
+   * here (derived from an issued invoice's due date by the backend).
+   */
   displayStatus: string;
   isOverdue: boolean;
   sourceType: string | null;
@@ -134,17 +137,17 @@ export const invoiceTitle = (
   (isDraftInvoice(invoice) ? "Draft invoice" : "Invoice number not available");
 
 /**
- * Display status badge. `Issued` keeps the reference "Due" label; unknown
- * future values are shown in words with a neutral tone.
+ * Display status badge in the backend's own terms (`Issued` is a lifecycle
+ * state, not a payment obligation, so it is never relabelled "Due"). The
+ * caller passes the backend `displayStatus`; overdue is never computed
+ * here. Unknown future values are shown in words with a neutral tone.
  */
 export function describeInvoiceStatus(status: string): StatusPresentation {
   switch (status) {
     case "Paid":
       return { label: "Paid", tone: "success" };
     case "Issued":
-    case "Due":
-    case "Open":
-      return { label: "Due", tone: "warning" };
+      return { label: "Issued", tone: "warning" };
     case "Overdue":
       return { label: "Overdue", tone: "danger" };
     case "Void":
@@ -165,9 +168,14 @@ export const invoiceSourceLabels: Readonly<Record<string, string>> = {
 export const invoiceSourceLabel = (source: string | null) =>
   source ? (invoiceSourceLabels[source] ?? humanizeStatus(source)) : null;
 
+/**
+ * Payment availability says how the invoice can be collected, never that
+ * it was: only `Paid` (with the verified settlement) means settled, and
+ * no label infers a successful collection from a mechanism or an attempt.
+ */
 const availabilityText: Readonly<Record<string, StatusPresentation>> = {
   AutomaticCollection: {
-    label: "Collected automatically from the saved payment method",
+    label: "Automatic collection via saved payment method",
     tone: "info",
   },
   CollectionEnded: { label: "Collection ended unpaid", tone: "danger" },
@@ -178,7 +186,7 @@ const availabilityText: Readonly<Record<string, StatusPresentation>> = {
   },
   Paid: { label: "Settled by verified payment", tone: "success" },
   PaymentInProgress: {
-    label: "A collection attempt is in progress",
+    label: "Collection attempt in progress or being reconciled",
     tone: "info",
   },
   PaymentMethodRequired: {
@@ -186,7 +194,7 @@ const availabilityText: Readonly<Record<string, StatusPresentation>> = {
     tone: "warning",
   },
   SettlementPending: {
-    label: "Verified payment awaiting settlement",
+    label: "Settlement pending",
     tone: "info",
   },
   Void: { label: "Void: not payable", tone: "neutral" },

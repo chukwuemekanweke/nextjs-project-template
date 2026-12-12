@@ -90,7 +90,9 @@ import {
   FIXTURE_INVOICE_ID,
   FIXTURE_PAYMENT_ID,
   FIXTURE_RECEIPT_ID,
+  FIXTURE_SOURCE_PAYMENT_ID,
   FIXTURE_SUBSCRIPTION_ID,
+  FIXTURE_TENANT_ID,
   fixtureDraftInvoiceResponse,
   fixtureInvoiceResponse,
   fixtureInvoiceSummaryResponse,
@@ -233,7 +235,72 @@ describe("AdminInvoicesLive", () => {
     expect(query.issuedFromUtc).toBeUndefined();
     expect(markup).toContain("Draft · no number");
     expect(markup).toContain("Not issued");
-    expect(markup).toContain("Drafts have no issue date.");
+    expect(markup).toContain(
+      "Drafts have no issue date, so the issue-date filter does not apply.",
+    );
+    expect(markup).toContain("Not applicable to drafts");
+    // The issue-date choice is kept for when a non-draft status returns.
+    expect((lastProps(screens.list).filters as { range: string }).range).toBe(
+      "30d",
+    );
+  });
+
+  it("sends no issue-date bounds for drafts, even with a custom range", () => {
+    navigation.params = new URLSearchParams(
+      "status=Draft&issued=custom&from=2026-10-01&to=2026-10-31",
+    );
+    render(<AdminInvoicesLive />);
+    const query = hooks.invoices.mock.calls.at(-1)![0] as Record<
+      string,
+      unknown
+    >;
+    expect(query.issuedFromUtc).toBeUndefined();
+    expect(query.issuedToUtc).toBeUndefined();
+    expect(lastProps(screens.list).filters).toMatchObject({
+      from: "2026-10-01",
+      range: "custom",
+      to: "2026-10-31",
+    });
+  });
+
+  it("never sends an incomplete or reversed custom range, nor substitutes one", () => {
+    navigation.params = new URLSearchParams("issued=7d");
+    render(<AdminInvoicesLive />);
+    const props = lastProps(screens.list);
+    const filters = props.filters as Record<string, string>;
+    const change = props.onFiltersChange as (next: unknown) => void;
+    change({ ...filters, from: "", range: "custom", to: "" });
+    change({ ...filters, from: "2026-10-01", range: "custom", to: "" });
+    change({
+      ...filters,
+      from: "2026-10-31",
+      range: "custom",
+      to: "2026-10-01",
+    });
+    expect(navigation.replace).not.toHaveBeenCalled();
+    change({
+      ...filters,
+      from: "2026-10-01",
+      range: "custom",
+      to: "2026-10-31",
+    });
+    expect(navigation.replace).toHaveBeenLastCalledWith(
+      "/invoices?from=2026-10-01&issued=custom&to=2026-10-31",
+      { scroll: false },
+    );
+  });
+
+  it("restores an applied custom range from the URL as a half-open UTC query", () => {
+    navigation.params = new URLSearchParams(
+      "issued=custom&from=2026-10-01&to=2026-10-01",
+    );
+    render(<AdminInvoicesLive />);
+    expect(hooks.invoices).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        issuedFromUtc: "2026-10-01T00:00:00Z",
+        issuedToUtc: "2026-10-02T00:00:00.000Z",
+      }),
+    );
   });
 
   it("flattens pages in backend order, deduplicates by id and offers Load More", () => {
@@ -486,6 +553,32 @@ describe("AdminInvoiceDetailLive", () => {
   });
 });
 
+describe("invoice response identity", () => {
+  it("refuses an invoice response for another invoice id", () => {
+    hooks.invoice.mockReturnValue(
+      settled(fixtureInvoiceResponse({ id: ID_B })),
+    );
+    const markup = render(
+      <AdminInvoiceDetailLive invoiceId={FIXTURE_INVOICE_ID} />,
+    );
+    expect(lastProps(screens.detail).state).toEqual({
+      message:
+        "The invoice returned does not match the requested invoice, so it is not shown.",
+      state: "error",
+    });
+    expect(markup).not.toContain("<article");
+    expect(markup).not.toContain("FIX-INV-0142");
+  });
+
+  it("matches identifiers without regard to letter case", () => {
+    hooks.invoice.mockReturnValue(settled(fixtureInvoiceResponse()));
+    render(
+      <AdminInvoiceDetailLive invoiceId={FIXTURE_INVOICE_ID.toUpperCase()} />,
+    );
+    expect(lastProps(screens.detail).state.state).toBe("ready");
+  });
+});
+
 describe("AdminInvoiceReceiptLive", () => {
   const invoice = () => settled(fixtureInvoiceResponse());
 
@@ -602,10 +695,175 @@ describe("AdminInvoiceReceiptLive", () => {
     );
     expect(lastProps(screens.receipt).state).toEqual({
       message:
-        "This receipt does not belong to this invoice, so it is not shown.",
+        "This receipt does not match this invoice (invoice backlink), so it is not shown.",
       state: "error",
     });
     expect(markup).not.toContain("<article");
+  });
+
+  it.each([
+    ["tenant", { tenantId: "1203d9d1-2a6b-48ef-9cc1-000000000000" }],
+    [
+      "billing account",
+      { billingAccountId: "0193a000-0000-7000-8000-0000000000ff" },
+    ],
+    ["currency", { currencyCode: "GHS" }],
+  ])("refuses a receipt with a different %s", (label, overrides) => {
+    hooks.invoice.mockReturnValue(invoice());
+    hooks.receipt.mockReturnValue(settled(fixtureReceiptResponse(overrides)));
+    const markup = render(
+      <AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />,
+    );
+    expect(lastProps(screens.receipt).state).toEqual({
+      message: `This receipt does not match this invoice (${label}), so it is not shown.`,
+      state: "error",
+    });
+    expect(markup).not.toContain("<article");
+    expect(markup).not.toContain("FIX-RCT-0142");
+  });
+
+  it("refuses a receipt paid by another payment than the invoice's settlement", () => {
+    hooks.invoice.mockReturnValue(invoice());
+    const receipt = fixtureReceiptResponse();
+    hooks.receipt.mockReturnValue(
+      settled({
+        ...receipt,
+        payment: { ...receipt.payment, paymentTransactionId: ID_C },
+      }),
+    );
+    render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+    expect(lastProps(screens.receipt).state).toMatchObject({
+      message: expect.stringContaining("(settlement payment)"),
+      state: "error",
+    });
+  });
+
+  it("never compares the receipt payment with the originating payment", () => {
+    hooks.invoice.mockReturnValue(
+      settled(
+        fixtureInvoiceResponse({
+          sourcePaymentTransactionId: FIXTURE_SOURCE_PAYMENT_ID,
+        }),
+      ),
+    );
+    hooks.receipt.mockReturnValue(settled(fixtureReceiptResponse()));
+    render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+    expect(lastProps(screens.receipt).state.state).toBe("ready");
+  });
+
+  it("accepts an asynchronous receipt when every applicable relationship agrees", () => {
+    // No backlink yet and no loaded settlement: the remaining checks hold,
+    // and identifiers compare without regard to letter case.
+    hooks.invoice.mockReturnValue(
+      settled(
+        fixtureInvoiceResponse({
+          receipt: {
+            id: FIXTURE_RECEIPT_ID.toUpperCase(),
+            number: "FIX-RCT-0142",
+          },
+          settlement: null,
+        }),
+      ),
+    );
+    hooks.receipt.mockReturnValue(
+      settled(
+        fixtureReceiptResponse({
+          invoice: null,
+          invoiceBreakdown: null,
+          tenantId: FIXTURE_TENANT_ID.toUpperCase(),
+        }),
+      ),
+    );
+    render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+    const props = lastProps(screens.receipt);
+    expect(props.state.state).toBe("ready");
+    expect(props.linkNotice).toContain("does not reference its invoice yet");
+  });
+
+  it("refuses an invoice response for another invoice", () => {
+    hooks.invoice.mockReturnValue(
+      settled(fixtureInvoiceResponse({ id: ID_B })),
+    );
+    hooks.receipt.mockReturnValue(settled(fixtureReceiptResponse()));
+    const markup = render(
+      <AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />,
+    );
+    expect(lastProps(screens.receipt)).toMatchObject({
+      fallbackLabel: "Invoice",
+      state: { state: "error" },
+    });
+    expect(markup).not.toContain("<article");
+  });
+
+  describe("retry targets", () => {
+    const retry = () => (lastProps(screens.receipt).onRetry as () => void)();
+
+    it("refetches the invoice when the invoice read failed", () => {
+      const inv = failed(error("server", 500));
+      const rec = pending();
+      hooks.invoice.mockReturnValue(inv);
+      hooks.receipt.mockReturnValue(rec);
+      render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+      retry();
+      expect(inv.refetch).toHaveBeenCalledTimes(1);
+      expect(rec.refetch).not.toHaveBeenCalled();
+    });
+
+    it("refreshes the invoice when it names no receipt", () => {
+      const inv = settled(fixtureInvoiceResponse({ receipt: null }));
+      const rec = pending();
+      hooks.invoice.mockReturnValue(inv);
+      hooks.receipt.mockReturnValue(rec);
+      render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+      retry();
+      expect(inv.refetch).toHaveBeenCalledTimes(1);
+      expect(rec.refetch).not.toHaveBeenCalled();
+    });
+
+    it("refreshes the invoice, never the idle receipt read, for an invalid reference", () => {
+      const inv = settled(
+        fixtureInvoiceResponse({
+          receipt: { id: "not-a-guid", number: "FIX-RCT-0142" },
+        }),
+      );
+      const rec = pending();
+      hooks.invoice.mockReturnValue(inv);
+      hooks.receipt.mockReturnValue(rec);
+      render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+      expect(lastProps(screens.receipt)).toMatchObject({
+        fallbackLabel: "Receipt",
+        state: {
+          message:
+            "The invoice's receipt reference is not valid, so no receipt is shown.",
+          state: "error",
+        },
+      });
+      retry();
+      expect(inv.refetch).toHaveBeenCalledTimes(1);
+      expect(rec.refetch).not.toHaveBeenCalled();
+    });
+
+    it("retries only the receipt when the receipt read failed", () => {
+      const inv = invoice();
+      const rec = failed(error("server", 500));
+      hooks.invoice.mockReturnValue(inv);
+      hooks.receipt.mockReturnValue(rec);
+      render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+      retry();
+      expect(rec.refetch).toHaveBeenCalledTimes(1);
+      expect(inv.refetch).not.toHaveBeenCalled();
+    });
+
+    it("refreshes both records when they disagree", () => {
+      const inv = invoice();
+      const rec = settled(fixtureReceiptResponse({ currencyCode: "GHS" }));
+      hooks.invoice.mockReturnValue(inv);
+      hooks.receipt.mockReturnValue(rec);
+      render(<AdminInvoiceReceiptLive invoiceId={FIXTURE_INVOICE_ID} />);
+      retry();
+      expect(inv.refetch).toHaveBeenCalledTimes(1);
+      expect(rec.refetch).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("refuses a response for a different receipt id", () => {

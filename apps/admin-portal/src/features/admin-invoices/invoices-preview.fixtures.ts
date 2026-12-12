@@ -190,7 +190,9 @@ export const invoiceDetailPreviews: Readonly<
     record: mapAdminInvoiceDetail(fixtureDraftInvoiceResponse(), 2),
     state: "ready",
   },
-  due: {
+  error: { state: "error" },
+  forbidden: { permission: "financial-documents.read", state: "forbidden" },
+  issued: {
     record: fixtureInvoiceDetail({
       ...issuedUnpaid,
       displayStatus: "Issued",
@@ -198,8 +200,6 @@ export const invoiceDetailPreviews: Readonly<
     }),
     state: "ready",
   },
-  error: { state: "error" },
-  forbidden: { permission: "financial-documents.read", state: "forbidden" },
   loading: { state: "loading" },
   notFound: { state: "notFound" },
   overdue: {

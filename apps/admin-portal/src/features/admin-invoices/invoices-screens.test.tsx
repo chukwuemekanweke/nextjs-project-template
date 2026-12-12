@@ -32,8 +32,10 @@ describe("describeInvoiceStatus", () => {
       label: "Paid",
       tone: "success",
     });
-    expect(describeInvoiceStatus("Issued").label).toBe("Due");
-    expect(describeInvoiceStatus("Open").label).toBe("Due");
+    expect(describeInvoiceStatus("Issued")).toEqual({
+      label: "Issued",
+      tone: "warning",
+    });
     expect(describeInvoiceStatus("Overdue").tone).toBe("danger");
     expect(describeInvoiceStatus("Draft").label).toBe("Draft");
   });
@@ -90,7 +92,7 @@ describe("InvoicesScreen", () => {
     expect(markup).toContain("NGN 15,000.00");
     for (const status of [
       "Paid",
-      "Due",
+      "Issued",
       "Overdue",
       "Void",
       "Draft",
@@ -125,14 +127,16 @@ describe("InvoicesScreen", () => {
       "Search invoice numbers",
       "Search customers",
       "Status",
-      "Issued",
+      "Issue date",
       "Currency",
       "Source",
       "Sort",
     ]) {
       expect(markup, label).toContain(label);
     }
-    expect(markup).toContain("All issued");
+    expect(markup).toContain("All except drafts");
+    expect(markup).toContain('<option value="Issued">Issued</option>');
+    expect(markup).not.toContain(">Due</option>");
     expect(markup).toContain("Any time");
     expect(markup).not.toContain("Filtering is not available yet.");
   });
@@ -142,8 +146,38 @@ describe("InvoicesScreen", () => {
       filters: { ...DEFAULT_INVOICE_FILTERS, range: "30d", status: "Draft" },
       onFiltersChange: () => undefined,
     });
-    expect(markup).toContain("Drafts have no issue date.");
+    expect(markup).toContain(
+      "Drafts have no issue date, so the issue-date filter does not apply.",
+    );
     expect(markup).toContain("Drafts are listed only with the Draft status");
+    // The inert control never shows the kept 30-day choice as applied.
+    expect(markup).toContain("Not applicable to drafts");
+    expect(markup).not.toContain("Issue date 30");
+  });
+
+  it("describes the page as invoices with their associated receipts", () => {
+    const markup = list("ready");
+    expect(markup).toContain(
+      "View invoices and their associated payment receipts.",
+    );
+    expect(markup).not.toContain("Every invoice issued");
+  });
+
+  it("shows an applied custom range with its dates and an Apply action", () => {
+    const markup = list("ready", {
+      filters: {
+        ...DEFAULT_INVOICE_FILTERS,
+        from: "2026-10-01",
+        range: "custom",
+        to: "2026-10-31",
+      },
+      onFiltersChange: () => undefined,
+    });
+    expect(markup).toContain('aria-label="Custom issue-date range"');
+    expect(markup).toContain('value="2026-10-01"');
+    expect(markup).toContain('value="2026-10-31"');
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Apply<\/button>/);
+    expect(markup).not.toContain('aria-invalid="true"');
   });
 
   it("replaces the pager with Load More for cursor lists", () => {
@@ -240,12 +274,13 @@ describe("InvoiceDetailScreen", () => {
     expect(markup).not.toContain("data-document-watermark");
   });
 
-  it("renders due, overdue and void notices without payment claims", () => {
-    const due = detail("due");
+  it("renders issued, overdue and void notices without payment claims", () => {
+    const due = detail("issued");
+    // Header badge and printed sheet both use the backend status name.
+    expect(due.match(/>Issued<\/span>/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(due).not.toContain(">Due</span>");
     expect(due).toContain("Payment due by 19 Nov 2026.");
-    expect(due).toContain(
-      "Collected automatically from the saved payment method",
-    );
+    expect(due).toContain("Automatic collection via saved payment method");
     expect(due).toContain("Next attempt 20 Nov 2026 · 08:00 UTC");
     expect(due).toContain("No verified payment");
     expect(detail("overdue")).toContain("Payment overdue since 19 Nov 2026.");
@@ -293,7 +328,9 @@ describe("InvoiceDetailScreen", () => {
     // No user id is returned, so the customer is never linked.
     expect(linked).not.toContain('href="/users/');
     expect(
-      detail("due", { receiptHref: (id: string) => `/invoices/${id}/receipt` }),
+      detail("issued", {
+        receiptHref: (id: string) => `/invoices/${id}/receipt`,
+      }),
     ).not.toContain("/receipt");
   });
 

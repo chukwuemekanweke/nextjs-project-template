@@ -41,18 +41,39 @@ infinite queries for lists and disables detail reads for invalid ids.
 - Money is an actual decimal amount (`monetary-amounts`); precision comes
   from the currency directory. Lists page by opaque `cursor`/`limit` with
   Load More; never derive totals or page numbers.
-- Filters live in the URL; a sort or filter change restarts paging. Drafts
-  have no issue date, so the issued-date range is not sent for Draft.
+- Show backend status names as-is (`Issued` is never relabelled "Due") from
+  `displayStatus`; never compute overdue. `InvoiceStatus` is the persisted
+  lifecycle (`Draft`, `Issued`, `Paid`, `Void`); `Overdue` is display-only
+  and is what the list `status` filter accepts alongside them.
+- Filters live in the URL; a sort or filter change restarts paging. Searches
+  are debounced into the URL without remounting the list (focus is kept),
+  on top of the newest committed filters; URL changes from navigation win.
+- A custom issue-date range is edited locally and applied with Apply only
+  when complete and valid (half-open UTC days); the last applied range stays
+  until then, and no default range is substituted. Drafts have no issue
+  date: the filter is inert for Draft, no issue-date bounds are sent, and
+  the kept choice returns with another status. Never filter by creation
+  date instead.
 - Drafts may lack number, issue date, issuer and recipient snapshots: show
   that, never fabricate. Draft print carries the draft watermark; only
   test-only preview fixtures carry the sample watermark.
 - Invoices and receipts are separate documents. The receipt page reads the
-  receipt by `invoice.receipt.id`, never by invoice id, and checks the
-  receipt's invoice backlink. Receipts are created asynchronously after
-  payment: a paid invoice without a receipt shows "not issued yet".
+  receipt by `invoice.receipt.id`, never by invoice id. The backend links
+  them through the invoice's settlement payment in the same tenant, so
+  before showing or printing, check: response ids match the requested ids,
+  same tenant, billing account and currency, receipt payment equals the
+  settlement payment (when loaded; never the originating payment), and the
+  backlink when present. A missing backlink is valid (asynchronous
+  issuance); do not add an amount check. A paid invoice without a receipt
+  shows "not issued yet".
+- Retry the record at fault: the invoice for invoice failures and for a
+  missing or invalid receipt reference, the receipt for receipt failures,
+  both for a mismatch; never run the receipt read without a valid id.
 - Settlement (`settlement`) and payment availability (`collection`) are
-  distinct; show milestones only from real timestamps, never a reconstructed
-  history.
+  distinct. Availability describes the collection mechanism or state
+  ("Automatic collection via saved payment method"), never a completed
+  collection; only verified settlement means paid. Show milestones only from
+  real timestamps, never a reconstructed history.
 - Unavailable: KPI aggregates (shown as unavailable), CSV export, PDF,
   resend, manual issuance and payment. Keep these disabled with a reason.
 - Related payment and subscription links show only when the caller may read

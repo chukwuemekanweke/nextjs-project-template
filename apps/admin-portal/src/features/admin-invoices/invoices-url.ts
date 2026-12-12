@@ -170,6 +170,21 @@ export const isValidCustomRange = (
   filters: Pick<InvoiceListFilters, "from" | "to">,
 ) => isValidUtcDateRange({ end: filters.to, start: filters.from });
 
+/**
+ * Why an edited custom issue-date range cannot be applied, or `undefined`
+ * when it is a valid inclusive UTC day range.
+ */
+export function customRangeProblem(
+  dates: Pick<InvoiceListFilters, "from" | "to">,
+): string | undefined {
+  if (!dates.from || !dates.to) return "Choose both a start and an end date.";
+  if (isValidCustomRange(dates)) return undefined;
+  return isValidUtcDateRange({ end: dates.from, start: dates.from }) &&
+    isValidUtcDateRange({ end: dates.to, start: dates.to })
+    ? "The start date must be on or before the end date."
+    : "Enter valid dates.";
+}
+
 /** The exclusive end of an inclusive UTC calendar day. */
 export const nextUtcDay = (date: string) =>
   new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_INVOICE_FILTERS,
+  customRangeProblem,
   invoiceDetailHref,
   invoiceFiltersToSearchParams,
   invoiceListQuery,
@@ -75,7 +76,7 @@ describe("invoice list query", () => {
     });
   });
 
-  it("sends Issued for the Due choice and a half-open UTC issue range", () => {
+  it("sends the Issued status and a half-open UTC issue range", () => {
     expect(
       invoiceListQuery(
         {
@@ -127,6 +128,52 @@ describe("invoice list query", () => {
     expect(query.status).toBe("Draft");
     expect(query.issuedFromUtc).toBeUndefined();
     expect(query.issuedToUtc).toBeUndefined();
+    expect(
+      invoiceListQuery(
+        {
+          ...draft,
+          from: "2026-10-01",
+          range: "custom",
+          to: "2026-10-31",
+        },
+        now,
+      ),
+    ).not.toMatchObject({ issuedFromUtc: expect.any(String) });
+  });
+
+  it("keeps the issue-date choice in the URL while Draft is selected", () => {
+    const draft = {
+      ...DEFAULT_INVOICE_FILTERS,
+      from: "2026-10-01",
+      range: "custom" as const,
+      status: "Draft" as const,
+      to: "2026-10-31",
+    };
+    const restored = parseInvoiceFilters(invoiceFiltersToSearchParams(draft));
+    expect(restored).toEqual(draft);
+    expect(
+      invoiceListQuery({ ...restored, status: "Paid" }, now),
+    ).toMatchObject({
+      issuedFromUtc: "2026-10-01T00:00:00Z",
+      issuedToUtc: "2026-11-01T00:00:00.000Z",
+    });
+  });
+});
+
+describe("custom issue-date range validation", () => {
+  it.each([
+    [{ from: "", to: "" }, "Choose both a start and an end date."],
+    [{ from: "2026-10-01", to: "" }, "Choose both a start and an end date."],
+    [{ from: "", to: "2026-10-31" }, "Choose both a start and an end date."],
+    [
+      { from: "2026-10-31", to: "2026-10-01" },
+      "The start date must be on or before the end date.",
+    ],
+    [{ from: "2026-02-30", to: "2026-03-01" }, "Enter valid dates."],
+    [{ from: "2026-10-01", to: "2026-10-01" }, undefined],
+    [{ from: "2026-10-01", to: "2026-10-31" }, undefined],
+  ])("explains %o", (dates, problem) => {
+    expect(customRangeProblem(dates)).toBe(problem);
   });
 });
 

@@ -94,12 +94,38 @@ describe("invoice summary mapping", () => {
 describe("invoice status presentation", () => {
   it.each([
     ["Draft", "Draft", "info"],
-    ["Issued", "Due", "warning"],
+    ["Issued", "Issued", "warning"],
     ["Overdue", "Overdue", "danger"],
     ["Paid", "Paid", "success"],
     ["Void", "Void", "neutral"],
   ])("shows %s as %s", (status, label, tone) => {
     expect(describeInvoiceStatus(status)).toEqual({ label, tone });
+  });
+
+  it("never relabels a lifecycle status as a payment obligation", () => {
+    for (const status of ["Draft", "Issued", "Overdue", "Paid", "Void"]) {
+      expect(describeInvoiceStatus(status).label).not.toBe("Due");
+    }
+    // No legacy aliases: "Due" and "Open" are not backend statuses.
+    expect(describeInvoiceStatus("Due")).toEqual({
+      label: "Due",
+      tone: "neutral",
+    });
+    expect(describeInvoiceStatus("Open")).toEqual({
+      label: "Open",
+      tone: "neutral",
+    });
+  });
+
+  it("shows the backend display status, not the persisted one", () => {
+    const row = mapAdminInvoiceRow(
+      fixtureInvoiceSummaryResponse({
+        displayStatus: "Overdue",
+        status: "Issued",
+      }),
+    );
+    expect(row.status).toBe("Issued");
+    expect(describeInvoiceStatus(row.displayStatus).label).toBe("Overdue");
   });
 
   it.each([
@@ -279,6 +305,21 @@ describe("invoice detail mapping", () => {
     ]);
   });
 
+  it.each([
+    "AutomaticCollection",
+    "PaymentInProgress",
+    "PaymentMethodRequired",
+    "SettlementPending",
+    "CollectionEnded",
+  ])("never claims %s collected or settled the invoice", (availability) => {
+    const { label } = describeCollection({
+      automaticCollection: null,
+      availability,
+      isPayable: false,
+    });
+    expect(label).not.toMatch(/\bcollected\b|\bsettled\b|verified/i);
+  });
+
   it("describes collection only from supplied dates, unknown values neutrally", () => {
     expect(
       describeCollection({
@@ -295,7 +336,7 @@ describe("invoice detail mapping", () => {
         "Renewal awaiting collection",
         "Next attempt 20 Nov 2026 · 08:00 UTC",
       ],
-      label: "Collected automatically from the saved payment method",
+      label: "Automatic collection via saved payment method",
       tone: "info",
     });
     expect(
