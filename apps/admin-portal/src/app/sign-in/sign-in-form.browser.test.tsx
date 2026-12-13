@@ -8,8 +8,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render as renderInBrowser } from "vitest-browser-react";
 
-const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+const navigation = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("@/lib/admin-sign-in-navigation", () => ({
+  replaceAfterAdminSignIn: navigation.replace,
+}));
 
 import { isPortalSessionTerminating, logoutPortalSession } from "@/lib/logout";
 import { signInNotice } from "@/lib/sign-in-feedback";
@@ -94,12 +96,12 @@ describe("admin two-step sign-in", () => {
     await expect
       .element(page.getByRole("heading", { name: "Two-factor verification" }))
       .toBeVisible();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(navigation.replace).not.toHaveBeenCalled();
 
     await typeCode("123456");
     await page.getByRole("button", { name: "Verify and sign in" }).click();
     await vi.waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith("/plans"),
+      expect(navigation.replace).toHaveBeenCalledWith("/plans"),
     );
 
     const verify = calls.filter(
@@ -128,7 +130,7 @@ describe("admin two-step sign-in", () => {
     await expect
       .element(page.getByRole("button", { name: "Verify and sign in" }))
       .toBeVisible();
-    expect(router.replace).not.toHaveBeenCalled();
+    expect(navigation.replace).not.toHaveBeenCalled();
   });
 
   it("sends the admin back to the password step when the challenge ends", async () => {
@@ -165,8 +167,9 @@ describe("admin two-step sign-in", () => {
     });
     render(<SignInForm destination="/" />);
     await signInWithPassword();
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
-    expect(router.refresh).not.toHaveBeenCalled();
+    await vi.waitFor(() =>
+      expect(navigation.replace).toHaveBeenCalledWith("/"),
+    );
   });
 
   it("drops the previous session's cached data before entering the portal", async () => {
@@ -184,7 +187,9 @@ describe("admin two-step sign-in", () => {
     render(<SignInForm destination="/" />, queryClient);
     await signInWithPassword();
 
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    await vi.waitFor(() =>
+      expect(navigation.replace).toHaveBeenCalledWith("/"),
+    );
     expect(
       queryClient.getQueryData(["authentication", "current-permissions"]),
     ).toBeUndefined();
@@ -205,7 +210,9 @@ describe("admin two-step sign-in", () => {
     render(<SignInForm destination="/" />);
     await signInWithPassword();
 
-    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    await vi.waitFor(() =>
+      expect(navigation.replace).toHaveBeenCalledWith("/"),
+    );
     expect(isPortalSessionTerminating()).toBe(false);
   });
 

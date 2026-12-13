@@ -10,9 +10,9 @@ import {
 import { useApiQueryClient } from "@template/api-react/query-client";
 import { AuthHeading } from "@template/dashboard-ui";
 import { Alert, Chip } from "@template/ui-core";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
+import { replaceAfterAdminSignIn } from "@/lib/admin-sign-in-navigation";
 import { resumePortalSession } from "@/lib/session-fetch";
 import { signInFeedback, type SignInFeedback } from "@/lib/sign-in-feedback";
 import { TwoFactorStep } from "./two-factor-step";
@@ -32,7 +32,6 @@ export function SignInForm({
   /** Why the portal ended the previous session, until the next attempt. */
   notice?: SignInFeedback;
 }>) {
-  const router = useRouter();
   const queryClient = useApiQueryClient();
   const [error, setError] = useState<SignInFeedback | undefined>(notice);
   /** Set while a second factor is due; the challenge itself is HttpOnly. */
@@ -79,10 +78,9 @@ export function SignInForm({
     // forget an ended session's termination state.
     queryClient.clear();
     resumePortalSession();
-    // `replace` performs the destination navigation. Refreshing immediately
-    // after it can refresh the still-current sign-in route and win the race,
-    // leaving an authenticated administrator on this page.
-    router.replace(destination);
+    // Use a new document request so a protected route prefetched before the
+    // cookies were set cannot keep the administrator on the sign-in page.
+    replaceAfterAdminSignIn(destination);
   }
 
   if (challengeExpiresAtUtc) {

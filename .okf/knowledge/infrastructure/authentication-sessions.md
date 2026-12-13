@@ -107,9 +107,12 @@ item, warn with Retry; a failure is never "no permissions" or "ineligible"),
 and `revoked` (`200` with `isAdminPortalEligible: false`: render nothing
 privileged and terminate with `reason: "admin_access_revoked"`). An eligible
 administrator with no permissions stays admitted. The query cache is cleared
-at termination and before `router.replace` after sign-in; never let one
-session's cached reads survive into another. Browser session refreshes notify
-`onSessionRefreshed` (`lib/session-fetch.ts`, never after termination began),
+at termination and before the fresh-document navigation after sign-in; never
+let one session's cached reads survive into another. Admin sign-in enters the
+validated `returnTo` with `window.location.replace`, not App Router navigation,
+so a protected-route result prefetched before cookies were set cannot keep an
+authenticated administrator on the sign-in page. Browser session refreshes
+notify `onSessionRefreshed` (`lib/session-fetch.ts`, never after termination began),
 which the shell uses to revalidate permissions.
 
 Admin session termination has one workflow, `logoutPortalSession`

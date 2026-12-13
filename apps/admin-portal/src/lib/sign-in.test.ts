@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { safeSignInDestination, safeSignInError } from "./sign-in";
 
 describe("safeSignInDestination", () => {
+  it("keeps the root destination decoded from returnTo=%2F", () => {
+    expect(safeSignInDestination("/")).toBe("/");
+  });
+
   it("preserves local paths including their query and fragment", () => {
     expect(safeSignInDestination("/audit?page=2#event")).toBe(
       "/audit?page=2#event",
