@@ -187,15 +187,10 @@ never link to preview documents as real records.
   renewal filters only), no reactivation, no admin lifetime totals. The list
   pages by opaque `nextCursor` ("Load more"). A complimentary allocation's
   nominal price is never shown as a recurring charge.
-- User Portal invoices and receipts (Trello FE-UI-018) are preview-only
-  (DR-160): `features/billing-documents` holds local models, screens and
-  test-only fixtures on the shared `BillingDocument`; no route, navigation
-  item, adapter or history/purchase/wallet link exists. Admin invoices and
-  receipts are live (`admin-financial-documents`). Variants
-  come from the status only (overdue never from the clock); there is no Pay
-  action, and PDF, email, resend, export and filters stay disabled with a
-  reason; Print uses the browser; links use document ids only, never purchase ids or payment references; a
-  successful payment is never shown as a receipt.
+- User Portal invoices and subscription receipts are live (CAF-FE-031); see
+  `customer-financial-documents`. The FE-UI-018 fixtures remain test-only and
+  never act as an API fallback. Admin reads remain a separate
+  `admin-financial-documents` authorization boundary.
   Invoice and receipt lists (`GET /api/v1/invoices`, `/receipts`,
   `/admin/invoices`, `/admin/receipts`) use `cursor`/`limit` and
   `items`/`nextCursor` (backend PR #116), never the offset contract from PR
@@ -206,7 +201,7 @@ never link to preview documents as real records.
   those tokens.
 
 Unsupported by the backend customer API: upgrades, downgrades, proration,
-refunds, invoices/receipts, resume, and immediate cancellation. Do not add them
+refunds, invoice payment, PDF/email delivery, resume, and immediate cancellation. Do not add them
 without backend endpoints. Customer reads (including the active-only plan
 list) are never admin inventories; admin screens use only the admin
 operations.

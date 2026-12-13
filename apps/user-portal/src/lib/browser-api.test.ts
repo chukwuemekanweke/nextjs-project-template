@@ -527,6 +527,45 @@ describe("User Portal browser API", () => {
     );
   });
 
+  it("routes customer financial documents through authenticated same-origin BFF routes", async () => {
+    const fetchImplementation = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () =>
+        Response.json({ items: [], nextCursor: null }),
+      );
+    const client = createUserPortalBrowserApi({
+      apiBaseUrl: "http://api.test",
+      fetch: fetchImplementation,
+      tenantId: TENANT_ID,
+    });
+
+    await client.financialDocuments.listInvoices({
+      billingAccountOwnerType: "Stakeholder",
+      cursor: "opaque-2",
+      limit: 20,
+      status: "Paid",
+    });
+    await client.financialDocuments.invoiceDetail({ invoiceId: "invoice-1" });
+    await client.financialDocuments.listReceipts({
+      billingAccountOwnerType: "Stakeholder",
+      source: "SubscriptionPurchase",
+    });
+    await client.financialDocuments.receiptDetail({ receiptId: "receipt-1" });
+
+    expect(
+      fetchImplementation.mock.calls.map(([input]) => input.toString()),
+    ).toEqual([
+      "/api/billing/invoices?BillingAccountOwnerType=Stakeholder&Status=Paid&Cursor=opaque-2&Limit=20",
+      "/api/billing/invoices/invoice-1",
+      "/api/billing/receipts?BillingAccountOwnerType=Stakeholder&Source=SubscriptionPurchase",
+      "/api/billing/receipts/receipt-1",
+    ]);
+    for (const [, init] of fetchImplementation.mock.calls) {
+      expect(init?.credentials).toBe("same-origin");
+      expect(new Headers(init?.headers).get("Authorization")).toBeNull();
+    }
+  });
+
   it("routes KYC reads and starts through the authenticated same-origin BFF", async () => {
     const fetchImplementation = vi
       .fn<typeof fetch>()

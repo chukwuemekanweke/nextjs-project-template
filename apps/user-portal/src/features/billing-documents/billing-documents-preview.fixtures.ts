@@ -56,6 +56,7 @@ export function fixtureInvoice(
     amountDue: 15000,
     amountPaid: null,
     billedTo: customer,
+    collection: { availability: "NotSupported", nextAttemptAtUtc: null },
     dueAtUtc: "2026-01-21T00:00:00Z",
     id: "inv-fixture-0142",
     invoiceNumber: "FIX-INV-0142",

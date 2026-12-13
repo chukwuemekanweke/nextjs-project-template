@@ -73,6 +73,7 @@ export function InvoiceDetailScreen({
   const due = formatDocumentDate(invoice.dueAtUtc);
   const paidOn = formatDocumentDate(invoice.payment?.paidAtUtc);
   const receiptId = invoice.payment?.receiptId;
+  const collectionMessage = describeCollection(invoice.collection);
   const amount =
     outstanding && invoice.amountDue !== null
       ? { label: "Amount due", value: invoice.amountDue }
@@ -122,6 +123,9 @@ export function InvoiceDetailScreen({
                     : []),
                 ]}
               />
+              {collectionMessage ? (
+                <p className="text-small text-fg-muted">{collectionMessage}</p>
+              ) : null}
               <div className="grid gap-2">
                 {receiptId && receiptHref ? (
                   <Link
@@ -133,6 +137,11 @@ export function InvoiceDetailScreen({
                   >
                     View receipt
                   </Link>
+                ) : null}
+                {status.variant === "paid" && !receiptId ? (
+                  <p className="text-caption text-fg-muted text-center">
+                    Receipt being prepared.
+                  </p>
                 ) : null}
                 <Button
                   aria-describedby="document-actions-hint"
@@ -156,4 +165,31 @@ export function InvoiceDetailScreen({
       </DocumentLayout>
     </section>
   );
+}
+
+function describeCollection(
+  invoice: UserInvoice["collection"],
+): string | undefined {
+  switch (invoice.availability) {
+    case "AutomaticCollection": {
+      const next = formatDocumentDate(invoice.nextAttemptAtUtc);
+      return next
+        ? `Automatic collection will be retried on ${next}.`
+        : "Automatic collection will retry using your saved payment method.";
+    }
+    case "PaymentInProgress":
+      return "Payment is being processed. No action is needed.";
+    case "PaymentMethodRequired":
+      return "Automatic collection is waiting for a valid payment method.";
+    case "CollectionEnded":
+      return "Automatic collection has ended. Contact support for help.";
+    case "SettlementPending":
+      return "Payment was received and settlement is being finalized.";
+    case "NotSupported":
+      return "Online payment is not available for this invoice.";
+    default:
+      return ["Paid", "Void"].includes(invoice.availability)
+        ? undefined
+        : "Online payment is not available for this invoice.";
+  }
 }

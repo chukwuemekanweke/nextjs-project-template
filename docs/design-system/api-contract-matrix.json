@@ -10913,57 +10913,64 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/billing/invoices/[invoiceId]",
-        "previewOnly": true
+        "existing": "/billing/invoices/[invoiceId]",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
         "apps/user-portal/src/features/billing-documents/invoice-detail-screen.tsx",
         "apps/user-portal/src/features/billing-documents/billing-documents-model.ts"
       ],
       "inventoryClassification": {
-        "status": "Missing",
-        "classification": "D",
-        "backendSupport": "Missing"
+        "status": "Implemented",
+        "classification": "A",
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "USR-INVOICE-DETAIL.read-invoice",
           "screenId": "USR-INVOICE-DETAIL",
           "verb": "read",
           "name": "Read an owner-scoped invoice",
-          "classification": "mock-preview-only",
-          "backendCapability": "missing",
+          "classification": "live",
+          "backendCapability": "verified-existing",
           "backend": {
-            "value": null,
-            "reason": "No invoice capability (DR-160)."
+            "endpoint": "GET /api/v1/invoices/{invoiceId}",
+            "method": "GET",
+            "path": "/api/v1/invoices/{invoiceId}",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "portal": "user-portal",
+            "method": "GET",
+            "path": "/api/billing/invoices/[invoiceId]",
+            "file": "apps/user-portal/src/app/api/billing/invoices/[invoiceId]/route.ts"
           },
           "apiClient": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "domain": "financial-documents",
+            "operation": "getCustomerInvoiceDetail",
+            "export": "@template/api-client/financial-documents",
+            "metadata": "packages/api-client/src/financial-documents/contracts.ts",
+            "implementation": "packages/api-client/src/financial-documents/operations.ts"
           },
           "apiReact": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "hooks": ["useCustomerInvoiceDetail"],
+            "options": ["customerInvoiceDetailQueryOptions"],
+            "keys": ["financialDocumentsKeys.invoiceDetail(ownerType, invoiceId)"],
+            "invalidation": []
           },
           "dto": {
-            "value": null,
-            "reason": "Not applicable: no wire contract."
+            "summary": "CustomerInvoiceDetailResponse: immutable parties, lines, taxes, authoritative totals, payment availability, settlement and optional receipt."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
-          "backendAuthoritativeFields": [],
-          "evidence": [],
-          "gapIds": [
-            "GAP-017-016"
-          ],
-          "followUp": "BE-DS-007"
+          "authPolicy": "Authenticated customer with active session; backend enforces billing-account ownership and tenant isolation.",
+          "statusSemantics": "200 detail; 401 unauthenticated; 404 for missing and inaccessible invoices.",
+          "uiBehavior": "Live owner-scoped invoice with backend displayStatus; no Pay action; browser Print only.",
+          "backendAuthoritativeFields": ["displayStatus", "issuer", "recipient", "lines", "taxBreakdown", "total", "amountPaid", "amountDue", "payment", "settlement", "receipt"],
+          "evidence": ["apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"],
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "USR-INVOICE-DETAIL.print-invoice",
@@ -11695,56 +11702,63 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/billing/receipts/[receiptId]",
-        "previewOnly": true
+        "existing": "/billing/receipts/[receiptId]",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
         "apps/user-portal/src/features/billing-documents/receipt-detail-screen.tsx"
       ],
       "inventoryClassification": {
-        "status": "Missing",
-        "classification": "D",
-        "backendSupport": "Missing"
+        "status": "Implemented",
+        "classification": "A",
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "USR-RECEIPT-DETAIL.read-receipt",
           "screenId": "USR-RECEIPT-DETAIL",
           "verb": "read",
           "name": "Read an owner-scoped receipt",
-          "classification": "mock-preview-only",
-          "backendCapability": "missing",
+          "classification": "live",
+          "backendCapability": "verified-existing",
           "backend": {
-            "value": null,
-            "reason": "No receipt capability; a successful payment is never shown as a receipt."
+            "endpoint": "GET /api/v1/receipts/{receiptId}",
+            "method": "GET",
+            "path": "/api/v1/receipts/{receiptId}",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "portal": "user-portal",
+            "method": "GET",
+            "path": "/api/billing/receipts/[receiptId]",
+            "file": "apps/user-portal/src/app/api/billing/receipts/[receiptId]/route.ts"
           },
           "apiClient": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "domain": "financial-documents",
+            "operation": "getCustomerReceiptDetail",
+            "export": "@template/api-client/financial-documents",
+            "metadata": "packages/api-client/src/financial-documents/contracts.ts",
+            "implementation": "packages/api-client/src/financial-documents/operations.ts"
           },
           "apiReact": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "hooks": ["useCustomerReceiptDetail"],
+            "options": ["customerReceiptDetailQueryOptions"],
+            "keys": ["financialDocumentsKeys.receiptDetail(ownerType, receiptId)"],
+            "invalidation": []
           },
           "dto": {
-            "value": null,
-            "reason": "Not applicable: no wire contract."
+            "summary": "CustomerReceiptDetailResponse: verified payment, immutable parties, optional invoice and optional invoice breakdown."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
-          "backendAuthoritativeFields": [],
-          "evidence": [],
-          "gapIds": [
-            "GAP-017-016"
-          ],
-          "followUp": "BE-DS-007"
+          "authPolicy": "Authenticated customer with active session; backend enforces billing-account ownership and tenant isolation.",
+          "statusSemantics": "200 detail; 401 unauthenticated; 404 for missing, inaccessible and out-of-scope wallet receipts.",
+          "uiBehavior": "Live subscription receipt; nullable invoice and breakdown are shown without fabricated data; browser Print only.",
+          "backendAuthoritativeFields": ["number", "issuer", "recipient", "amountReceived", "paidAtUtc", "payment", "invoice", "invoiceBreakdown", "subscription"],
+          "evidence": ["apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"],
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "USR-RECEIPT-DETAIL.print-receipt",
@@ -14047,9 +14061,9 @@
     "sharedActions": 8,
     "actionsBySharedRef": 15,
     "actionsByClassification": {
-      "live": 114,
+      "live": 116,
       "unavailable": 33,
-      "mock-preview-only": 38,
+      "mock-preview-only": 36,
       "local-static": 37,
       "partial": 2,
       "unverified": 1
@@ -14063,8 +14077,8 @@
       "partial": 7
     },
     "screensByMappedClassification": {
-      "live": 31,
-      "mock-preview-only": 17,
+      "live": 33,
+      "mock-preview-only": 15,
       "partial": 4,
       "local-static": 10
     },

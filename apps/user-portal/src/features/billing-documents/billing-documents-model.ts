@@ -9,10 +9,10 @@ import { formatMoney, type BadgeTone } from "@template/ui-core";
  * Invoice and receipt presentation for USR-INVOICE-DETAIL and
  * USR-RECEIPT-DETAIL (Trello FE-UI-018, design `5-invoices-and-receipts`).
  *
- * PREVIEW-ONLY: the backend has no invoice or receipt capability yet
- * (BE-DS-007, DR-160), so these are local presentation types describing what
- * the reference screens show, not a backend contract. Nothing in production
- * builds them. Amounts are actual decimal currency amounts (NGN 1,500.50 is
+ * Presentation models for the live customer financial-document reads. Wire
+ * contracts are mapped into these immutable document views; issuer and
+ * recipient snapshots are never replaced with current profile data. Amounts
+ * are actual decimal currency amounts (NGN 1,500.50 is
  * `1500.50`) formatted with `formatMoney` and never rescaled; statuses,
  * totals and dates are shown as given and never computed (overdue is never
  * derived from the clock).
@@ -49,6 +49,7 @@ type DocumentBase = Readonly<{
   /** Raw status. */
   status: string;
   currencyCode: string;
+  decimalPlaces?: number | null;
   issuer: DocumentParty;
   /** Issuer legal lines for the footer (registration, tax, address). */
   issuerLegalLines: readonly string[];
@@ -76,6 +77,10 @@ export type UserInvoice = DocumentBase &
       receiptId: string | null;
       receiptNumber: string | null;
     }> | null;
+    collection: Readonly<{
+      availability: string;
+      nextAttemptAtUtc: string | null;
+    }>;
   }>;
 
 export type UserReceipt = DocumentBase &
@@ -210,7 +215,10 @@ function party(label: string, source: DocumentParty): BillingDocumentParty {
 
 /** Line items, subtotal and adjustments shared by both documents. */
 function commonContent(document: DocumentBase) {
-  const money = (amount: Money) => formatMoney(amount, document.currencyCode);
+  const money = (amount: Money) =>
+    formatMoney(amount, document.currencyCode, {
+      decimalPlaces: document.decimalPlaces,
+    });
   const subtotal: BillingDocumentTotal[] =
     document.subtotal === null
       ? []

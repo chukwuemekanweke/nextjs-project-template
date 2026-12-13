@@ -45,6 +45,10 @@ import {
   type AdminTenantsClient,
 } from "./admin-tenants";
 import { createFetchApiTransport } from "./transport/fetch-api-transport";
+import {
+  createFinancialDocumentsClient,
+  type FinancialDocumentsClient,
+} from "./financial-documents";
 import type { ApiClientConfiguration, ApiTransport } from "./client/types";
 import { createKycClient, type KycClient } from "./kyc";
 import { createPaymentsClient, type PaymentsClient } from "./payments";
@@ -73,6 +77,7 @@ export interface ApiClient extends ApiTransport {
   readonly adminKyc: AdminKycClient;
   readonly adminUsers: AdminUsersClient;
   readonly authentication: AuthenticationClient;
+  readonly financialDocuments: FinancialDocumentsClient;
   readonly kyc: KycClient;
   readonly payments: PaymentsClient;
   readonly profiles: ProfilesClient;
@@ -107,6 +112,7 @@ export function createApiClientWithTransport(
     adminKyc: createAdminKycClient(transport),
     adminUsers: createAdminUsersClient(transport),
     authentication: createAuthenticationClient(transport),
+    financialDocuments: createFinancialDocumentsClient(transport),
     kyc: createKycClient(transport),
     payments: createPaymentsClient(transport),
     profiles: createProfilesClient(transport),

@@ -157,6 +157,41 @@ export const billingHistoryColumns: ReadonlyArray<
     className: nowrap,
     cell: (item) => <MerchantReference reference={item.merchantReference} />,
   },
+  {
+    header: "Documents",
+    className: nowrap,
+    cell: (item) => {
+      const links = [
+        item.invoiceId ? (
+          <Link
+            key="invoice"
+            className="text-brand-ink font-medium hover:underline"
+            href={billingRoutes.invoice(item.invoiceId)}
+          >
+            View invoice
+          </Link>
+        ) : null,
+        item.receiptId ? (
+          <Link
+            key="receipt"
+            className="text-brand-ink font-medium hover:underline"
+            href={billingRoutes.receipt(item.receiptId)}
+          >
+            View receipt
+          </Link>
+        ) : null,
+      ].filter(Boolean);
+      return links.length ? (
+        <span className="flex flex-wrap gap-3">{links}</span>
+      ) : item.paidAtUtc ? (
+        <span className="text-caption text-fg-subtle">
+          Documents being prepared
+        </span>
+      ) : (
+        "—"
+      );
+    },
+  },
 ];
 
 export function BillingHistoryCard({

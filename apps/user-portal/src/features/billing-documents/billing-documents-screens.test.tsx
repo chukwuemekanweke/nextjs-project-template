@@ -14,8 +14,8 @@ import { InvoiceDetailScreen } from "./invoice-detail-screen";
 import { ReceiptDetailScreen } from "./receipt-detail-screen";
 
 /*
- * Static rendering of USR-INVOICE-DETAIL and USR-RECEIPT-DETAIL (no route,
- * BE-DS-007). Layout, print and responsive behaviour are covered by
+ * Static rendering of USR-INVOICE-DETAIL and USR-RECEIPT-DETAIL. Layout,
+ * print and responsive behaviour are covered by
  * `billing-documents.browser.test.tsx`.
  */
 
@@ -202,7 +202,7 @@ describe("production boundary", () => {
   const isProduction = (file: string) =>
     !/\.test\.tsx?$/.test(file) && !file.endsWith(".fixtures.ts");
 
-  it("never imports the preview fixtures or the feature from production code", () => {
+  it("never imports preview fixtures from production code", () => {
     const files = sourceFiles(sourceRoot).filter(isProduction);
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
@@ -210,32 +210,33 @@ describe("production boundary", () => {
       expect(source, file).not.toMatch(
         /from "[^"]*billing-documents-preview\.fixtures"/,
       );
-      if (!file.startsWith(featureRoot)) {
-        expect(source, file).not.toMatch(/features\/billing-documents/);
-      }
     }
   });
 
-  it("makes no API call", () => {
-    for (const file of sourceFiles(featureRoot).filter(isProduction)) {
-      const source = readFileSync(file, "utf8");
-      expect(source, file).not.toMatch(/from "@template\/api-(client|react)/);
-      expect(source, file).not.toMatch(/fetch\(|NEXT_PUBLIC_|@\/lib\/billing/);
-    }
-  });
-
-  it("adds no production route or navigation entry", () => {
-    const app = join(sourceRoot, "app");
-    for (const route of [
-      ["billing", "invoices"],
-      ["billing", "receipts"],
-      ["invoices"],
-      ["receipts"],
+  it("keeps API access in the live adapter, not presentation components", () => {
+    const live = readFileSync(
+      join(featureRoot, "billing-documents-live.tsx"),
+      "utf8",
+    );
+    expect(live).toMatch(/@template\/api-react\/financial-documents/);
+    for (const name of [
+      "invoice-detail-screen.tsx",
+      "receipt-detail-screen.tsx",
+      "billing-documents-model.ts",
     ]) {
-      expect(() => statSync(join(app, ...route))).toThrow();
+      expect(readFileSync(join(featureRoot, name), "utf8"), name).not.toMatch(
+        /@template\/api-(client|react)/,
+      );
     }
+  });
+
+  it("publishes customer document routes without a wallet route", () => {
+    const app = join(sourceRoot, "app");
+    expect(statSync(join(app, "billing", "invoices")).isDirectory()).toBe(true);
+    expect(statSync(join(app, "billing", "receipts")).isDirectory()).toBe(true);
+    expect(() => statSync(join(app, "billing", "wallet"))).toThrow();
     expect(
       readFileSync(join(sourceRoot, "config", "navigation.ts"), "utf8"),
-    ).not.toMatch(/invoice|receipt/i);
+    ).toMatch(/Invoices|Receipts/);
   });
 });

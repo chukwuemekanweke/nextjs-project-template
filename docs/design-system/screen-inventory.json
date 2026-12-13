@@ -82,20 +82,20 @@
       "state-flow": 10
     },
     "byStatus": {
-      "Implemented": 55,
-      "Missing": 4,
+      "Implemented": 57,
+      "Missing": 2,
       "Partial": 3,
       "Reference-only": 0
     },
     "byClassification": {
-      "A": 17,
+      "A": 20,
       "B": 8,
       "C": 8,
-      "D": 29
+      "D": 26
     },
     "byBackendSupport": {
-      "Existing": 24,
-      "Missing": 17,
+      "Existing": 28,
+      "Missing": 13,
       "Partial": 13,
       "Not required": 8
     },
@@ -5461,8 +5461,8 @@
           "apps/user-portal/src/app/billing/billing-history-card.tsx"
         ],
         "existingFunctionality": [
-          "Server-paginated table (page size 20) with 7 columns, reference copy button, empty/loading/error.",
-          "UI implemented (Trello FE-UI-010): seven columns stacked on phones (OD-02), server record count, Pager; filter, Export CSV and invoice/receipt actions omitted (DR-058)."
+          "Cursor-paginated table (limit 20) with the original seven fields plus authoritative invoice and receipt actions, reference copy button, empty/loading/error.",
+          "Rows stack on phones (OD-02); document actions use only nullable backend document ids and successful payments without references show that documents are being prepared."
         ]
       },
       "backend": {
@@ -5907,8 +5907,8 @@
       "kind": "page",
       "targetApplication": "user-portal",
       "route": {
-        "existing": null,
-        "proposed": "/billing/invoices/[invoiceId]",
+        "existing": "/billing/invoices/[invoiceId]",
+        "proposed": null,
         "type": "page",
         "authBoundary": "authenticated (owner-scoped)"
       },
@@ -6029,9 +6029,12 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
-        "classification": "D",
+        "status": "Implemented",
+        "classification": "A",
         "files": [
+          "apps/user-portal/src/app/billing/invoices/[invoiceId]/page.tsx",
+          "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx",
+          "apps/user-portal/src/features/billing-documents/billing-documents-mappers.ts",
           "apps/user-portal/src/features/billing-documents/invoice-detail-screen.tsx",
           "apps/user-portal/src/features/billing-documents/billing-documents-model.ts",
           "apps/user-portal/src/features/billing-documents/document-parts.tsx",
@@ -6039,16 +6042,14 @@
           "packages/dashboard-ui/src/documents/billing-document.tsx"
         ],
         "existingFunctionality": [
-          "Trello FE-UI-018 (design ad9386e): one responsive, theme-aware composition (back link, header with Print and Download PDF, invoice document sheet, summary card) for the due, overdue and paid variants, derived from the backend status only; loading/error/not found/unavailable states. Rendered only by tests from typed fixtures; no route, navigation item or API call.",
+          "CAF-FE-031 connects the responsive FE-UI-018 composition to the authenticated customer invoice detail read; display status, historical snapshots, lines, taxes, totals, settlement, collection availability and receipt reference are backend-authoritative.",
           "No Pay action; Download PDF and Email me a copy are disabled with a visible reason; Print uses the browser; View receipt links only with a real receipt id. Print CSS is scoped to pages containing the sheet: the shell, header and summary are hidden and the light document fills the page."
         ]
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
+        "support": "Existing",
+        "operations": ["getCustomerInvoiceDetail", "listCustomerInvoices"],
         "missingCapabilities": [
-          "Owner-scoped invoice read (number, status, issue/due dates, period, issuer and recipient, line items, subtotal, taxes, total, amount paid/due, payment and receipt reference)",
-          "Invoice ids on billing-history rows and purchase status",
           "Invoice PDF, email copy and invoice payment operations"
         ]
       },
@@ -6061,8 +6062,8 @@
       "roadmapTicket": "FE-UI-018",
       "discrepancies": ["DR-160", "DR-161", "DR-162", "DR-164"],
       "notes": [
-        "Preview-only: fixtures are imported only by tests (enforced); overdue is never computed from the clock.",
-        "Backend capabilities deferred to BE-DS-007 (https://trello.com/c/8JZSDXfH)."
+        "Live customer route; preview fixtures remain test-only. Overdue is read from displayStatus and never computed from the clock.",
+        "List reads use opaque cursor/limit pagination; monetary values are actual decimal currency amounts."
       ],
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
@@ -6492,8 +6493,8 @@
       "kind": "page",
       "targetApplication": "user-portal",
       "route": {
-        "existing": null,
-        "proposed": "/billing/receipts/[receiptId]",
+        "existing": "/billing/receipts/[receiptId]",
+        "proposed": null,
         "type": "page",
         "authBoundary": "authenticated (owner-scoped)"
       },
@@ -6582,9 +6583,12 @@
         ]
       },
       "implementation": {
-        "status": "Missing",
-        "classification": "D",
+        "status": "Implemented",
+        "classification": "A",
         "files": [
+          "apps/user-portal/src/app/billing/receipts/[receiptId]/page.tsx",
+          "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx",
+          "apps/user-portal/src/features/billing-documents/billing-documents-mappers.ts",
           "apps/user-portal/src/features/billing-documents/receipt-detail-screen.tsx",
           "apps/user-portal/src/features/billing-documents/billing-documents-model.ts",
           "apps/user-portal/src/features/billing-documents/document-parts.tsx",
@@ -6592,18 +6596,14 @@
           "packages/dashboard-ui/src/documents/billing-document.tsx"
         ],
         "existingFunctionality": [
-          "Trello FE-UI-018 (design ad9386e): one composition for subscription and wallet receipts (amount paid, paid time, parties, method, reference, line items, totals, payment card); the 'For' row links an invoice only by its id. Rendered only by tests from typed fixtures; no route, navigation item or API call.",
+          "CAF-FE-031 connects the FE-UI-018 subscription receipt composition to the authenticated customer receipt detail read; wallet receipts are rejected by the live route adapter.",
           "A successful purchase or wallet top-up is never shown as a receipt; Download PDF and Email me a copy are disabled with a visible reason."
         ]
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": [
-          "Owner-scoped receipt read (number, status, amount, paid time, method, reference, issuer and payer, line items, totals, related invoice or wallet transaction)",
-          "Receipt ids on billing-history, purchase status and wallet transaction rows",
-          "Receipt PDF and email copy operations"
-        ]
+        "support": "Existing",
+        "operations": ["getCustomerReceiptDetail", "listCustomerReceipts"],
+        "missingCapabilities": ["Receipt PDF and email copy operations"]
       },
       "uiGaps": [
         "No invoice or receipt entity, read, render, email or payment operation exists in the backend or api-client (DR-160)."
@@ -6617,8 +6617,8 @@
       "roadmapTicket": "FE-UI-018",
       "discrepancies": ["DR-160", "DR-161", "DR-162", "DR-164"],
       "notes": [
-        "Preview-only: fixtures are imported only by tests (enforced).",
-        "Backend capabilities deferred to BE-DS-007 (https://trello.com/c/8JZSDXfH)."
+        "Live customer route supports subscription purchase and renewal receipts only; preview fixtures remain test-only.",
+        "A nullable related invoice and breakdown are rendered without fabricated data."
       ],
       "qa": {
         "ticket": "FE-UI-016 (Trello)",

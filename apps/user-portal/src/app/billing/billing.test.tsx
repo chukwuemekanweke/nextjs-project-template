@@ -163,6 +163,7 @@ const SEVEN_COLUMNS = [
   "Status",
   "Provider",
   "Reference",
+  "Documents",
 ];
 
 beforeEach(() => {
@@ -581,11 +582,11 @@ describe("BillingHistoryCard", () => {
     expect(markup).toContain("Bachs");
     expect(markup).toContain("Nov 23, 2026 – Dec 23, 2026");
     expect(markup).toMatch(/class="text-right[^"]*"[^>]*>Amount</);
-    expect(markup).not.toContain("Invoice");
+    expect(markup).toContain("Documents");
     expect(markup).not.toContain('aria-label="Pagination"');
   });
 
-  it("shows actual decimal amounts and never links to unconnected documents", () => {
+  it("shows actual decimal amounts and links only authoritative document ids", () => {
     hooks.useBillingHistory.mockReturnValue(
       historyPage([
         historyItem({
@@ -605,7 +606,13 @@ describe("BillingHistoryCard", () => {
     expect(markup.match(/data-tone="success"[^>]*>Succeeded</g)).toHaveLength(
       2,
     );
-    expect(markup).not.toMatch(/href="[^"]*(invoice|receipt)/i);
+    expect(markup).toContain(
+      'href="/billing/invoices/00000000-0000-4000-8000-0000000000c1"',
+    );
+    expect(markup).toContain(
+      'href="/billing/receipts/00000000-0000-4000-8000-0000000000d1"',
+    );
+    expect(markup).toContain("Documents being prepared");
   });
 
   it("shows a placeholder for a missing billing period", () => {

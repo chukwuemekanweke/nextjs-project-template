@@ -46,6 +46,14 @@ const userBreadcrumbTrails: Readonly<
     { label: "Billing", href: "/billing" },
     { label: "History" },
   ],
+  "/billing/invoices": [
+    { label: "Billing", href: "/billing" },
+    { label: "Invoices" },
+  ],
+  "/billing/receipts": [
+    { label: "Billing", href: "/billing" },
+    { label: "Receipts" },
+  ],
   "/billing/purchases": [
     { label: "Billing", href: "/billing" },
     { label: "History", href: "/billing/history" },
