@@ -79,8 +79,10 @@ export function SignInForm({
     // forget an ended session's termination state.
     queryClient.clear();
     resumePortalSession();
+    // `replace` performs the destination navigation. Refreshing immediately
+    // after it can refresh the still-current sign-in route and win the race,
+    // leaving an authenticated administrator on this page.
     router.replace(destination);
-    router.refresh();
   }
 
   if (challengeExpiresAtUtc) {

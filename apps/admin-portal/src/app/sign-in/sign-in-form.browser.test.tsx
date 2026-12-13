@@ -166,6 +166,7 @@ describe("admin two-step sign-in", () => {
     render(<SignInForm destination="/" />);
     await signInWithPassword();
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(router.refresh).not.toHaveBeenCalled();
   });
 
   it("drops the previous session's cached data before entering the portal", async () => {
