@@ -38,7 +38,7 @@ describe("ReferenceDataScreen", () => {
       .element(screen.getByRole("tab", { name: "Currencies" }))
       .toHaveAttribute("aria-selected", "true");
     await expect
-      .element(screen.getByRole("columnheader", { name: "Dial code" }))
+      .element(screen.getByRole("columnheader", { name: "Calling code" }))
       .not.toBeInTheDocument();
 
     await screen.getByLabelText("Search reference data").fill("cedi");

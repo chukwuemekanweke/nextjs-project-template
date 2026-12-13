@@ -10,6 +10,14 @@ export const countriesQueryOptions = (client: ReferenceDataClient) =>
     staleTime: 24 * 60 * 60 * 1_000,
   });
 
+/** Supported application languages are a small, relatively static catalogue. */
+export const languagesQueryOptions = (client: ReferenceDataClient) =>
+  getQueryOptions(referenceDataOperations.getLanguages, {
+    queryKey: referenceDataKeys.languages(),
+    queryFn: ({ signal }) => client.getLanguages({ signal }),
+    staleTime: 24 * 60 * 60 * 1_000,
+  });
+
 /**
  * The recognized-currency directory. The backend reads it uncached so a
  * deactivation shows at once; a short stale time keeps that true here.

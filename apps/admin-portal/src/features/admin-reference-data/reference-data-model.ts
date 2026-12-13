@@ -10,9 +10,13 @@ export type ReferenceDataCategory = (typeof REFERENCE_DATA_CATEGORIES)[number];
 export type ReferenceDataRow = Readonly<{
   id: string;
   code: string;
-  name: string;
+  /** Preview-only legacy field; the live country contract has no currency. */
   currency?: string | null;
+  name: string;
+  decimalPlaces?: number | null;
   dialCode?: string | null;
+  flagUrl?: string | null;
+  nativeName?: string | null;
   status?: string | null;
 }>;
 

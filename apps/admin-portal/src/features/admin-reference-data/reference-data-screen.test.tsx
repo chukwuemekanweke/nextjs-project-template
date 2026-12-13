@@ -6,7 +6,7 @@ import { ReferenceDataScreen } from "./reference-data-screen";
 const filters = { query: "" };
 
 describe("ReferenceDataScreen", () => {
-  it("renders read-only values with unreported status kept neutral", () => {
+  it("renders the enabled-country catalogue without fabricated metadata", () => {
     const markup = renderToStaticMarkup(
       <ReferenceDataScreen
         category="countries"
@@ -16,8 +16,10 @@ describe("ReferenceDataScreen", () => {
     );
     expect(markup).toContain("Reference data");
     expect(markup).toContain("Nigeria");
-    expect(markup).toContain("Dial code");
-    expect(markup).toContain("Not reported");
+    expect(markup).toContain("Enabled countries returned by the platform");
+    expect(markup).toContain("Calling code");
+    expect(markup).not.toContain("Currency");
+    expect(markup).not.toContain("Status");
   });
 
   it("explains inert category tabs and search", () => {
@@ -83,5 +85,55 @@ describe("ReferenceDataScreen", () => {
         />,
       ),
     ).toContain("Error 403");
+  });
+
+  it("renders supported language and currency fields", () => {
+    const languages = renderToStaticMarkup(
+      <ReferenceDataScreen
+        category="languages"
+        filters={filters}
+        model={{
+          page: 1,
+          pageSize: 20,
+          rows: [
+            {
+              code: "fr",
+              id: "fr",
+              name: "French",
+              nativeName: "Français",
+            },
+          ],
+          state: "ready",
+          totalPages: 1,
+        }}
+      />,
+    );
+    expect(languages).toContain("Native name");
+    expect(languages).toContain("Français");
+
+    const currencies = renderToStaticMarkup(
+      <ReferenceDataScreen
+        category="currencies"
+        filters={filters}
+        model={{
+          page: 1,
+          pageSize: 20,
+          rows: [
+            {
+              code: "XOF",
+              decimalPlaces: 0,
+              id: "xof",
+              name: "CFA franc",
+              status: "Inactive",
+            },
+          ],
+          state: "ready",
+          totalPages: 1,
+        }}
+      />,
+    );
+    expect(currencies).toContain("Decimal places");
+    expect(currencies).toContain(">0<");
+    expect(currencies).toContain("Inactive");
   });
 });

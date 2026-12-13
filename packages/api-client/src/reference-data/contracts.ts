@@ -9,6 +9,14 @@ export type CountryResponse = {
 
 export type GetCountriesQueryResponse = Array<CountryResponse>;
 
+export type LanguageResponse = {
+  code: string;
+  name: string;
+  nativeName: string;
+};
+
+export type GetLanguagesQueryResponse = Array<LanguageResponse>;
+
 /**
  * A currency the platform recognizes (backend `CurrenciesController`, any
  * signed-in user with an active session). Deactivated currencies stay
@@ -37,5 +45,6 @@ export type GetCurrenciesQueryResponse = Array<CurrencyResponse>;
 
 export const referenceDataOperations = {
   getCountries: { method: "GET", path: "/api/v1/reference-data/countries" },
+  getLanguages: { method: "GET", path: "/api/v1/reference-data/languages" },
   getCurrencies: { method: "GET", path: "/api/v1/reference-data/currencies" },
 } as const;

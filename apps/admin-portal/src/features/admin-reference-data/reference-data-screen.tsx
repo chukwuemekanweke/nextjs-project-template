@@ -32,6 +32,14 @@ const singularLabels: Readonly<Record<ReferenceDataCategory, string>> = {
   languages: "Language",
 };
 
+const categoryDescriptions: Readonly<Record<ReferenceDataCategory, string>> = {
+  countries:
+    "Enabled countries returned by the platform, including available flags and calling codes.",
+  currencies:
+    "Recognized active and inactive currencies. Status does not indicate payment support.",
+  languages: "Languages currently supported by the platform.",
+};
+
 const CATEGORY_UNAVAILABLE = "Switching categories is not available yet.";
 
 /**
@@ -69,7 +77,7 @@ export function ReferenceDataScreen({
     <section className="grid gap-5 md:gap-6">
       <AdminPageHeader
         title="Reference data"
-        description="Countries, currencies and languages. Read-only here."
+        description={`${categoryDescriptions[category]} Read-only here.`}
       />
       <AdminListCard
         hideTitle
@@ -122,7 +130,9 @@ export function ReferenceDataScreen({
         <AdminListTable
           caption={`${categoryLabels[category]} reference data`}
           columns={referenceColumns(category)}
-          emptyTitle={`No ${category}`}
+          emptyTitle={
+            filters.query.trim() ? `No matching ${category}` : `No ${category}`
+          }
           keyField={(row) => row.id}
           loadingLabel={`Loading ${category}`}
           onPageChange={onPageChange}
@@ -140,7 +150,21 @@ function referenceColumns(
     {
       header: "Code",
       cell: (row) => (
-        <span className="font-mono text-[13px] whitespace-nowrap">
+        <span className="flex items-center gap-2 font-mono text-[13px] whitespace-nowrap">
+          {category === "countries" && row.flagUrl ? (
+            // The backend URL can become unavailable independently of this read.
+            // Hiding the broken image leaves the country code as the fallback.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              alt=""
+              className="h-4 w-6 rounded-xs object-cover"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.hidden = true;
+              }}
+              src={row.flagUrl}
+            />
+          ) : null}
           {row.code}
         </span>
       ),
@@ -151,21 +175,33 @@ function referenceColumns(
     },
   ];
   if (category === "countries") {
-    columns.push(
-      { header: "Currency", cell: (row) => row.currency ?? "Not available" },
-      { header: "Dial code", cell: (row) => row.dialCode ?? "Not available" },
-    );
+    columns.push({
+      header: "Calling code",
+      cell: (row) => row.dialCode ?? "Not available",
+    });
   }
-  columns.push({
-    header: "Status",
-    cell: (row) =>
-      row.status ? (
+  if (category === "languages") {
+    columns.push({
+      header: "Native name",
+      cell: (row) => row.nativeName ?? "Not available",
+    });
+  }
+  if (category === "currencies") {
+    columns.push({
+      header: "Decimal places",
+      cell: (row) =>
+        row.decimalPlaces === null || row.decimalPlaces === undefined
+          ? "Not available"
+          : String(row.decimalPlaces),
+    });
+    columns.push({
+      header: "Status",
+      cell: (row) => (
         <Badge tone={row.status === "Active" ? "success" : "neutral"}>
           {row.status}
         </Badge>
-      ) : (
-        <span className="text-fg-subtle">Not reported</span>
       ),
-  });
+    });
+  }
   return columns;
 }
