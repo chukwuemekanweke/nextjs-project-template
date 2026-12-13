@@ -15,6 +15,7 @@ code_refs:
     apps/admin-portal/src/app/api/v1/admin/receipts/**,
     apps/admin-portal/src/features/admin-invoices/**,
     packages/api-client/src/admin-financial-documents/**,
+    packages/api-client/src/shared/financial-document-contracts.ts,
     packages/api-react/src/admin-financial-documents/**,
   ]
 sources:
@@ -35,6 +36,9 @@ non-GUID id is `404` without a backend call), never let a query parameter
 override the tenant header, and answer `Cache-Control: no-store, private`.
 `@template/api-react/admin-financial-documents` keys every filter, uses
 infinite queries for lists and disables detail reads for invalid ids.
+Customer and admin operations stay independently authorized; common immutable
+party, line, tax, reference, subscription, status and source wire shapes alone
+live in `api-client/src/shared/financial-document-contracts.ts`.
 
 ## Rules
 

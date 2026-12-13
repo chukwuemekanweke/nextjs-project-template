@@ -1,3 +1,42 @@
+import type {
+  BillingAccountOwnerType,
+  DocumentPartyResponse,
+  FinancialDocumentReferenceResponse,
+  FinancialDocumentSubscriptionResponse,
+  InvoiceBreakdownResponse,
+  InvoiceDisplayStatus,
+  InvoiceLineResponse,
+  InvoicePaymentResponse,
+  InvoiceSourceType,
+  InvoiceStatus,
+  ReceiptSource,
+  TaxBreakdownResponse,
+} from "../shared/financial-document-contracts";
+
+export {
+  invoiceDisplayStatuses,
+  invoicePaymentAvailabilities,
+  invoiceSourceTypes,
+  invoiceStatuses,
+  receiptSources,
+} from "../shared/financial-document-contracts";
+export type {
+  BillingAccountOwnerType,
+  DocumentPartyResponse,
+  FinancialDocumentReferenceResponse,
+  FinancialDocumentSubscriptionResponse,
+  InvoiceAutomaticCollectionResponse,
+  InvoiceBreakdownResponse,
+  InvoiceDisplayStatus,
+  InvoiceLineResponse,
+  InvoicePaymentAvailability,
+  InvoicePaymentResponse,
+  InvoiceSourceType,
+  InvoiceStatus,
+  ReceiptSource,
+  TaxBreakdownResponse,
+} from "../shared/financial-document-contracts";
+
 /*
  * Administrative invoice and receipt reads (backend PR #114, decimal money
  * PR #115, cursor pagination PR #116). All four operations require
@@ -14,45 +53,6 @@
  * `InvoiceStatus` enum, which can record `Overdue` explicitly. Responses
  * keep `| string`, so a value outside this list is still read safely.
  */
-export const invoiceStatuses = [
-  "Draft",
-  "Issued",
-  "Paid",
-  "Overdue",
-  "Void",
-] as const;
-export type InvoiceStatus = (typeof invoiceStatuses)[number];
-
-/**
- * Read-time presentation status (`displayStatus`), mirroring the backend
- * `InvoiceDisplayStatus` enum: the backend also reports an issued invoice
- * past its due date as `Overdue`. A separate concept from `InvoiceStatus`
- * even though the values currently coincide; presentation and the list
- * `status` filter use this one.
- */
-export const invoiceDisplayStatuses = [
-  "Draft",
-  "Issued",
-  "Overdue",
-  "Paid",
-  "Void",
-] as const;
-export type InvoiceDisplayStatus = (typeof invoiceDisplayStatuses)[number];
-
-export const invoiceSourceTypes = [
-  "SubscriptionPurchase",
-  "SubscriptionRenewal",
-  "ExternalBusinessOperation",
-] as const;
-export type InvoiceSourceType = (typeof invoiceSourceTypes)[number];
-
-export const receiptSources = [
-  "SubscriptionPurchase",
-  "SubscriptionRenewal",
-  "WalletTopUp",
-] as const;
-export type ReceiptSource = (typeof receiptSources)[number];
-
 export const invoiceSortFields = [
   "IssuedAt",
   "DueAt",
@@ -76,22 +76,6 @@ export const financialDocumentSortDirections = [
 ] as const;
 export type FinancialDocumentSortDirection =
   (typeof financialDocumentSortDirections)[number];
-
-export type BillingAccountOwnerType = "Tenant" | "Stakeholder";
-
-export const invoicePaymentAvailabilities = [
-  "NotIssued",
-  "Paid",
-  "Void",
-  "SettlementPending",
-  "PaymentInProgress",
-  "AutomaticCollection",
-  "PaymentMethodRequired",
-  "CollectionEnded",
-  "NotSupported",
-] as const;
-export type InvoicePaymentAvailability =
-  (typeof invoicePaymentAvailabilities)[number];
 
 /** Backend list defaults and validator limits. */
 export const financialDocumentListDefaultLimit = 20;
@@ -155,61 +139,6 @@ export type AdminReceiptsListRequest = AdminReceiptsListQuery & {
 
 type Money = number | string;
 
-/** Issuer or recipient exactly as snapshotted when the document was created. */
-export type DocumentPartyResponse = {
-  name: string;
-  addressLine1: string | null;
-  addressLine2: string | null;
-  city: string | null;
-  region: string | null;
-  postalCode: string | null;
-  countryCode: string;
-  email: string | null;
-  phone: string | null;
-  taxIdentifier: string | null;
-};
-
-/** A persisted line; `total = subtotal - discount + taxAmount`. */
-export type InvoiceLineResponse = {
-  sequence: number;
-  description: string;
-  quantity: Money;
-  unitAmount: Money;
-  discount: Money;
-  subtotal: Money;
-  taxPolicyType: string;
-  taxCode: string;
-  taxRate: Money;
-  taxAmount: Money;
-  total: Money;
-};
-
-/** Line tax grouped by tax snapshot. */
-export type TaxBreakdownResponse = {
-  taxPolicyType: string;
-  taxCode: string;
-  taxRate: Money;
-  taxableAmount: Money;
-  taxAmount: Money;
-};
-
-export type InvoiceAutomaticCollectionResponse = {
-  /** The renewal's own status name. */
-  renewalStatus: string;
-  nextAttemptAtUtc: string | null;
-  collectionDeadlineUtc: string | null;
-};
-
-/**
- * Payment eligibility decided by the server; independent of display status
- * and of verified settlement.
- */
-export type InvoicePaymentResponse = {
-  isPayable: boolean;
-  availability: InvoicePaymentAvailability | string;
-  automaticCollection: InvoiceAutomaticCollectionResponse | null;
-};
-
 /** A verified payment (administrative view). */
 export type AdminFinancialDocumentPaymentResponse = {
   paymentTransactionId: string;
@@ -218,34 +147,6 @@ export type AdminFinancialDocumentPaymentResponse = {
   merchantReference: string;
   providerReference: string | null;
   completedAtUtc: string | null;
-};
-
-/** An issued document's real id and public number. */
-export type FinancialDocumentReferenceResponse = {
-  id: string;
-  number: string;
-};
-
-export type FinancialDocumentSubscriptionResponse = {
-  subscriptionId: string;
-  subscriptionPurchaseId: string | null;
-  subscriptionRenewalId: string | null;
-  planCode: string | null;
-  /** The plan's current display name: a reference, not part of the document. */
-  planName: string | null;
-  billingInterval: string | null;
-  periodStartUtc: string | null;
-  periodEndUtc: string | null;
-};
-
-/** Lines and totals of the invoice a receipt's payment settled. */
-export type InvoiceBreakdownResponse = {
-  subtotal: Money;
-  totalDiscount: Money;
-  taxAmount: Money;
-  total: Money;
-  lines: InvoiceLineResponse[];
-  taxBreakdown: TaxBreakdownResponse[];
 };
 
 export type AdminInvoiceSummaryResponse = {

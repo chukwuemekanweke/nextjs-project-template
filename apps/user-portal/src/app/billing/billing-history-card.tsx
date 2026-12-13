@@ -5,6 +5,7 @@ import {
   DEFAULT_BILLING_HISTORY_LIMIT,
   useBillingHistory,
 } from "@template/api-react/subscriptions";
+import { useCurrencies } from "@template/api-react/reference-data";
 import {
   Card,
   CardDescription,
@@ -22,7 +23,7 @@ import {
 } from "@template/ui-core";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { billingRoutes, resolveBillingOwnerType } from "@/config/billing";
 import {
   describeBillingLoadError,
@@ -111,53 +112,110 @@ function MerchantReference({ reference }: Readonly<{ reference: string }>) {
 
 const nowrap = "whitespace-nowrap";
 
-export const billingHistoryColumns: ReadonlyArray<
-  TableColumn<BillingHistoryItemResponse>
-> = [
-  {
-    header: "Date",
-    className: nowrap,
-    cell: (item) =>
-      item.paidAtUtc ? (
-        formatBillingDate(item.paidAtUtc)
-      ) : (
-        <span>
-          {formatBillingDate(item.createdAtUtc)}
-          <span className="text-caption text-fg-subtle block">Not paid</span>
+type CurrencyPrecision = (currencyCode: string) => number | null | undefined;
+
+export function createBillingHistoryColumns(
+  precision: CurrencyPrecision,
+): ReadonlyArray<TableColumn<BillingHistoryItemResponse>> {
+  return [
+    {
+      header: "Date",
+      className: nowrap,
+      cell: (item) =>
+        item.paidAtUtc ? (
+          formatBillingDate(item.paidAtUtc)
+        ) : (
+          <span>
+            {formatBillingDate(item.createdAtUtc)}
+            <span className="text-caption text-fg-subtle block">Not paid</span>
+          </span>
+        ),
+    },
+    { header: "Plan", className: nowrap, cell: (item) => item.planName },
+    { header: "Billing period", className: nowrap, cell: billingPeriod },
+    {
+      header: "Amount",
+      align: "right",
+      className: nowrap,
+      cell: (item) => (
+        <span className="text-fg font-medium tabular-nums">
+          {formatMoney(item.amount, item.currencyCode, {
+            decimalPlaces: precision(item.currencyCode),
+          })}
         </span>
       ),
-  },
-  { header: "Plan", className: nowrap, cell: (item) => item.planName },
-  { header: "Billing period", className: nowrap, cell: billingPeriod },
-  {
-    header: "Amount",
-    align: "right",
-    className: nowrap,
-    cell: (item) => (
-      <span className="text-fg font-medium tabular-nums">
-        {formatMoney(item.amount, item.currencyCode)}
-      </span>
-    ),
-  },
-  {
-    header: "Status",
-    className: nowrap,
-    cell: (item) => {
-      const status = describePaymentStatus(item.paymentStatus);
-      return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
     },
-  },
-  {
-    header: "Provider",
-    className: nowrap,
-    cell: (item) => item.paymentProviderName,
-  },
-  {
-    header: "Reference",
-    className: nowrap,
-    cell: (item) => <MerchantReference reference={item.merchantReference} />,
-  },
-];
+    {
+      header: "Status",
+      className: nowrap,
+      cell: (item) => {
+        const status = describePaymentStatus(item.paymentStatus);
+        return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+      },
+    },
+    {
+      header: "Provider",
+      className: nowrap,
+      cell: (item) => item.paymentProviderName,
+    },
+    {
+      header: "Reference",
+      className: nowrap,
+      cell: (item) => <MerchantReference reference={item.merchantReference} />,
+    },
+    {
+      header: "Documents",
+      className: nowrap,
+      cell: (item) => {
+        const documents = [
+          item.invoiceId ? (
+            <Link
+              key="invoice"
+              className="text-brand-ink font-medium hover:underline"
+              href={billingRoutes.invoice(item.invoiceId)}
+            >
+              View invoice
+            </Link>
+          ) : null,
+          item.paidAtUtc && !item.invoiceId ? (
+            <span
+              key="invoice-unavailable"
+              className="text-caption text-fg-subtle"
+            >
+              Invoice not yet available
+            </span>
+          ) : null,
+          item.receiptId ? (
+            <Link
+              key="receipt"
+              className="text-brand-ink font-medium hover:underline"
+              href={billingRoutes.receipt(item.receiptId)}
+            >
+              View receipt
+            </Link>
+          ) : null,
+          item.paidAtUtc && !item.receiptId ? (
+            <span
+              key="receipt-unavailable"
+              className="text-caption text-fg-subtle"
+            >
+              Receipt not yet available
+            </span>
+          ) : null,
+        ].filter(Boolean);
+        return documents.length ? (
+          <span className="flex flex-wrap gap-3">{documents}</span>
+        ) : (
+          "—"
+        );
+      },
+    },
+  ];
+}
+
+export const billingHistoryColumns = createBillingHistoryColumns(
+  () => undefined,
+);
 
 export function BillingHistoryCard({
   basePath = billingRoutes.overview,
@@ -171,6 +229,18 @@ export function BillingHistoryCard({
 }>) {
   const router = useRouter();
   const ownerType = resolveBillingOwnerType();
+  const currencies = useCurrencies();
+  const columns = useMemo(() => {
+    const values = new Map(
+      (currencies.data ?? []).map((currency) => [
+        currency.currencyCode.toUpperCase(),
+        currency.decimalPlaces,
+      ]),
+    );
+    return createBillingHistoryColumns((currencyCode) =>
+      values.get(currencyCode.toUpperCase()),
+    );
+  }, [currencies.data]);
   const history = useBillingHistory(ownerType, {
     cursor,
     limit: DEFAULT_BILLING_HISTORY_LIMIT,
@@ -257,7 +327,7 @@ export function BillingHistoryCard({
           >
             <DataTable
               caption="Billing history"
-              columns={billingHistoryColumns}
+              columns={columns}
               emptyMessage={
                 history.data.items.length === 0 && !cursor
                   ? "No billing activity yet."

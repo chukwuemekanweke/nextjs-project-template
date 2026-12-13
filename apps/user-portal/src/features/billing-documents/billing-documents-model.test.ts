@@ -29,7 +29,7 @@ describe("statuses", () => {
       tone: "success",
       variant: "paid",
     });
-    expect(describeInvoiceStatus("Open").variant).toBe("due");
+    expect(describeInvoiceStatus("Issued").variant).toBe("due");
     expect(describeInvoiceStatus("Overdue").tone).toBe("danger");
     expect(describeReceiptStatus("Paid").tone).toBe("success");
   });
@@ -57,9 +57,9 @@ describe("statuses", () => {
 
   it("never derives overdue from a past due date", () => {
     const content = invoiceDocumentContent(
-      fixtureInvoice({ dueAtUtc: "2000-01-01T00:00:00Z", status: "Due" }),
+      fixtureInvoice({ dueAtUtc: "2000-01-01T00:00:00Z", status: "Issued" }),
     );
-    expect(content.status?.label).toBe("Due");
+    expect(content.status?.label).toBe("Issued");
     expect(content.notice?.tone).toBe("warning");
   });
 });
@@ -85,10 +85,41 @@ describe("invoiceDocumentContent", () => {
     });
     expect(content.totals?.map(({ label, value }) => [label, value])).toEqual([
       ["Subtotal", "NGN 13,953.49"],
-      ["VAT (7.5%)", "NGN 1,046.51"],
+      ["VAT · 7.5% · on NGN 13,953.49", "NGN 1,046.51"],
       ["Total", "NGN 15,000.00"],
       ["Amount due", "NGN 15,000.00"],
     ]);
+  });
+
+  it("uses authoritative zero and fractional currency precision consistently", () => {
+    const zero = plain(
+      invoiceDocumentContent(
+        fixtureInvoice({
+          currencyCode: "JPY",
+          decimalPlaces: 0,
+          subtotal: 1500,
+          taxBreakdown: [],
+          total: 1500,
+        }),
+      ),
+    );
+    const fractional = plain(
+      invoiceDocumentContent(
+        fixtureInvoice({
+          currencyCode: "KWD",
+          decimalPlaces: 3,
+          subtotal: "1.234",
+          taxBreakdown: [],
+          total: "1.234",
+        }),
+      ),
+    );
+    expect(
+      zero.totals?.find(({ label }) => label === "Total")?.value,
+    ).toContain("1,500");
+    expect(
+      fractional.totals?.find(({ label }) => label === "Total")?.value,
+    ).toBe("KWD 1.234");
   });
 
   it("omits values that were not supplied", () => {
@@ -104,11 +135,19 @@ describe("invoiceDocumentContent", () => {
             detail: null,
             id: "l",
             quantity: null,
+            discount: 0,
+            subtotal: 5,
+            taxAmount: 0,
+            taxCode: "",
+            taxPolicyType: "Exempt",
+            taxRate: 0,
             unitAmount: null,
           },
         ],
         periodEndUtc: null,
         subtotal: null,
+        subscription: null,
+        taxBreakdown: [],
       }),
     );
     expect(content.totals?.map(({ label }) => label)).toEqual(["Total"]);
@@ -152,8 +191,16 @@ describe("receiptDocumentContent", () => {
       value: "NGN 15,000.00",
     });
     expect(content.facts).toEqual([
+      { label: "Issue date", value: "14 Jan 2026 · 10:02 UTC" },
+      { label: "Description", value: "Fixture Standard plan payment" },
       { label: "Payment method", value: "Fixture Provider · card" },
       { label: "Payment reference", mono: true, value: "FIXPAY-8812" },
+      { label: "Related invoice", mono: true, value: "FIX-INV-0142" },
+      {
+        label: "Plan",
+        value: "Fixture Standard · FIXTURE · Monthly",
+      },
+      { label: "Billing period", value: "14 Jan 2026 – 14 Feb 2026" },
       { label: "Currency", value: "NGN" },
     ]);
     expect(content.totals?.at(-1)).toEqual({
@@ -177,6 +224,10 @@ describe("receiptDocumentContent", () => {
       "Fees",
       "Total paid",
     ]);
-    expect(content.facts?.map(({ label }) => label)).toEqual(["Currency"]);
+    expect(content.facts?.map(({ label }) => label)).toEqual([
+      "Issue date",
+      "Description",
+      "Currency",
+    ]);
   });
 });

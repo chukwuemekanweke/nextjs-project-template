@@ -25,6 +25,12 @@ vi.mock("@template/api-react/subscriptions", () => ({
     hooks.useCancelSubscriptionAtPeriodEnd(),
 }));
 
+vi.mock("@template/api-react/reference-data", () => ({
+  useCurrencies: () => ({
+    data: [{ currencyCode: "NGN", decimalPlaces: 2 }],
+  }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));

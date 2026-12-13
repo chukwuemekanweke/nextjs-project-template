@@ -17,6 +17,12 @@ export const billingRoutes = {
   overview: "/billing",
   /** Full billing history; linked when the pricing grid replaces it on /billing. */
   history: "/billing/history",
+  invoices: "/billing/invoices",
+  invoice: (invoiceId: string) =>
+    `/billing/invoices/${encodeURIComponent(invoiceId)}`,
+  receipts: "/billing/receipts",
+  receipt: (receiptId: string) =>
+    `/billing/receipts/${encodeURIComponent(receiptId)}`,
   dashboard: "/dashboard",
   checkout: "/billing/checkout",
   /**

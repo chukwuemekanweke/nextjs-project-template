@@ -9,10 +9,10 @@ import { formatMoney, type BadgeTone } from "@template/ui-core";
  * Invoice and receipt presentation for USR-INVOICE-DETAIL and
  * USR-RECEIPT-DETAIL (Trello FE-UI-018, design `5-invoices-and-receipts`).
  *
- * PREVIEW-ONLY: the backend has no invoice or receipt capability yet
- * (BE-DS-007, DR-160), so these are local presentation types describing what
- * the reference screens show, not a backend contract. Nothing in production
- * builds them. Amounts are actual decimal currency amounts (NGN 1,500.50 is
+ * Presentation models for the live customer financial-document reads. Wire
+ * contracts are mapped into these immutable document views; issuer and
+ * recipient snapshots are never replaced with current profile data. Amounts
+ * are actual decimal currency amounts (NGN 1,500.50 is
  * `1500.50`) formatted with `formatMoney` and never rescaled; statuses,
  * totals and dates are shown as given and never computed (overdue is never
  * derived from the clock).
@@ -24,6 +24,8 @@ type Money = number | string;
 export type DocumentParty = Readonly<{
   name: string;
   email: string | null;
+  phone: string | null;
+  taxIdentifier: string | null;
   addressLines: readonly string[];
 }>;
 
@@ -31,9 +33,24 @@ export type DocumentLineItem = Readonly<{
   id: string;
   description: string;
   detail: string | null;
-  quantity: number | null;
+  quantity: Money | null;
   unitAmount: Money | null;
+  subtotal: Money;
+  discount: Money;
+  taxPolicyType: string;
+  taxCode: string;
+  taxRate: Money;
+  taxAmount: Money;
   amount: Money;
+}>;
+
+export type DocumentTaxBreakdown = Readonly<{
+  id: string;
+  taxPolicyType: string;
+  taxCode: string;
+  taxRate: Money;
+  taxableAmount: Money;
+  taxAmount: Money;
 }>;
 
 /** A labelled tax, discount or fee line. */
@@ -49,13 +66,23 @@ type DocumentBase = Readonly<{
   /** Raw status. */
   status: string;
   currencyCode: string;
+  decimalPlaces?: number | null;
   issuer: DocumentParty;
   /** Issuer legal lines for the footer (registration, tax, address). */
   issuerLegalLines: readonly string[];
   lineItems: readonly DocumentLineItem[];
   subtotal: Money | null;
   adjustments: readonly DocumentAdjustment[];
+  taxBreakdown: readonly DocumentTaxBreakdown[];
   notes: readonly string[];
+}>;
+
+export type DocumentSubscription = Readonly<{
+  planCode: string | null;
+  planName: string | null;
+  billingInterval: string | null;
+  periodStartUtc: string | null;
+  periodEndUtc: string | null;
 }>;
 
 export type UserInvoice = DocumentBase &
@@ -70,19 +97,29 @@ export type UserInvoice = DocumentBase &
     amountPaid: Money | null;
     amountDue: Money | null;
     payment: Readonly<{
-      paidAtUtc: string;
+      paidAtUtc: string | null;
       method: string | null;
       reference: string | null;
       receiptId: string | null;
       receiptNumber: string | null;
     }> | null;
+    collection: Readonly<{
+      availability: string;
+      nextAttemptAtUtc: string | null;
+      collectionDeadlineUtc: string | null;
+      renewalStatus: string | null;
+    }>;
+    subscription: DocumentSubscription | null;
+    voidedAtUtc: string | null;
   }>;
 
 export type UserReceipt = DocumentBase &
   Readonly<{
     receiptNumber: string;
+    description: string;
     kind: "subscription" | "wallet";
     payer: DocumentParty;
+    issuedAtUtc: string;
     paidAtUtc: string;
     amountPaid: Money;
     totalPaid: Money;
@@ -92,6 +129,7 @@ export type UserReceipt = DocumentBase &
     invoice: Readonly<{ id: string | null; invoiceNumber: string }> | null;
     /** The wallet transaction reference of a wallet receipt. */
     walletReference: string | null;
+    subscription: DocumentSubscription | null;
   }>;
 
 /** Read state of one owner-scoped document. */
@@ -118,9 +156,8 @@ export function describeInvoiceStatus(
   switch (status) {
     case "Paid":
       return { label: "Paid", tone: "success", variant: "paid" };
-    case "Due":
-    case "Open":
-      return { label: "Due", tone: "warning", variant: "due" };
+    case "Issued":
+      return { label: "Issued", tone: "warning", variant: "due" };
     case "Overdue":
       return { label: "Overdue", tone: "danger", variant: "overdue" };
     case "Void":
@@ -196,21 +233,31 @@ function formatPeriod(
 /* Document sheet content                                                    */
 /* ------------------------------------------------------------------------ */
 
-const quantityFormat = new Intl.NumberFormat("en-US");
+const quantityFormat = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 9,
+});
 
 type SheetContent = Omit<BillingDocumentProps, "brandName">;
 
 function party(label: string, source: DocumentParty): BillingDocumentParty {
   return {
     label,
-    lines: [...(source.email ? [source.email] : []), ...source.addressLines],
+    lines: [
+      ...(source.email ? [source.email] : []),
+      ...(source.phone ? [source.phone] : []),
+      ...source.addressLines,
+      ...(source.taxIdentifier ? [`Tax ID: ${source.taxIdentifier}`] : []),
+    ],
     name: source.name,
   };
 }
 
 /** Line items, subtotal and adjustments shared by both documents. */
 function commonContent(document: DocumentBase) {
-  const money = (amount: Money) => formatMoney(amount, document.currencyCode);
+  const money = (amount: Money) =>
+    formatMoney(amount, document.currencyCode, {
+      decimalPlaces: document.decimalPlaces,
+    });
   const subtotal: BillingDocumentTotal[] =
     document.subtotal === null
       ? []
@@ -223,6 +270,15 @@ function commonContent(document: DocumentBase) {
         label: adjustment.label,
         value: money(adjustment.amount),
       })),
+      ...document.taxBreakdown.map((tax) => ({
+        id: tax.id,
+        label: [
+          tax.taxCode || tax.taxPolicyType || "Tax",
+          `${String(tax.taxRate)}%`,
+          `on ${money(tax.taxableAmount)}`,
+        ].join(" · "),
+        value: money(tax.taxAmount),
+      })),
     ],
     footerDetails: document.issuerLegalLines,
     footerNotes: document.notes,
@@ -230,12 +286,24 @@ function commonContent(document: DocumentBase) {
     lineItems: document.lineItems.map((item) => ({
       amount: money(item.amount),
       description: item.description,
-      detail: item.detail ?? undefined,
+      detail:
+        [
+          item.detail,
+          `Subtotal ${money(item.subtotal)}`,
+          Number(item.discount) !== 0
+            ? `Discount ${money(item.discount)}`
+            : undefined,
+          item.taxCode || item.taxPolicyType
+            ? `${item.taxPolicyType || "Tax"}${item.taxCode ? ` ${item.taxCode}` : ""} ${String(item.taxRate)}% · ${money(item.taxAmount)}`
+            : undefined,
+        ]
+          .filter(Boolean)
+          .join(" · ") || undefined,
       id: item.id,
       quantity:
         item.quantity === null
           ? undefined
-          : quantityFormat.format(item.quantity),
+          : quantityFormat.format(Number(item.quantity)),
       unitPrice: item.unitAmount === null ? undefined : money(item.unitAmount),
     })),
     money,
@@ -284,12 +352,57 @@ export function invoiceDocumentContent(invoice: UserInvoice): SheetContent {
   const issued = formatDocumentDate(invoice.issuedAtUtc);
   const due = formatDocumentDate(invoice.dueAtUtc);
   const period = formatPeriod(invoice.periodStartUtc, invoice.periodEndUtc);
+  const collectionDeadline = formatDocumentDate(
+    invoice.collection.collectionDeadlineUtc,
+  );
+  const nextCollectionAttempt = formatDocumentDate(
+    invoice.collection.nextAttemptAtUtc,
+  );
+  const voided = formatDocumentDate(invoice.voidedAtUtc);
   return {
     ...common,
     facts: [
       ...(issued ? [{ label: "Issue date", value: issued }] : []),
       ...(due ? [{ label: "Due date", value: due }] : []),
       ...(period ? [{ label: "Billing period", value: period }] : []),
+      ...(invoice.subscription?.planName || invoice.subscription?.planCode
+        ? [
+            {
+              label: "Plan",
+              value: [
+                invoice.subscription.planName,
+                invoice.subscription.planCode,
+                invoice.subscription.billingInterval,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            },
+          ]
+        : []),
+      ...(collectionDeadline
+        ? [{ label: "Collection deadline", value: collectionDeadline }]
+        : []),
+      ...(nextCollectionAttempt
+        ? [{ label: "Next collection attempt", value: nextCollectionAttempt }]
+        : []),
+      ...(invoice.collection.renewalStatus
+        ? [
+            {
+              label: "Renewal collection",
+              value: invoice.collection.renewalStatus,
+            },
+          ]
+        : []),
+      ...(voided ? [{ label: "Void date", value: voided }] : []),
+      ...(invoice.payment?.receiptNumber
+        ? [
+            {
+              label: "Receipt",
+              mono: true,
+              value: invoice.payment.receiptNumber,
+            },
+          ]
+        : []),
       { label: "Currency", value: invoice.currencyCode },
     ],
     lineItemsCaption: `Invoice ${invoice.invoiceNumber} line items`,
@@ -324,9 +437,18 @@ export function invoiceDocumentContent(invoice: UserInvoice): SheetContent {
 export function receiptDocumentContent(receipt: UserReceipt): SheetContent {
   const { adjustments, money, ...common } = commonContent(receipt);
   const paidAt = formatDocumentDateTime(receipt.paidAtUtc);
+  const issuedAt = formatDocumentDateTime(receipt.issuedAtUtc);
+  const period = formatPeriod(
+    receipt.subscription?.periodStartUtc ?? null,
+    receipt.subscription?.periodEndUtc ?? null,
+  );
   return {
     ...common,
     facts: [
+      ...(issuedAt ? [{ label: "Issue date", value: issuedAt }] : []),
+      ...(receipt.description
+        ? [{ label: "Description", value: receipt.description }]
+        : []),
       ...(receipt.paymentMethod
         ? [{ label: "Payment method", value: receipt.paymentMethod }]
         : []),
@@ -339,6 +461,30 @@ export function receiptDocumentContent(receipt: UserReceipt): SheetContent {
             },
           ]
         : []),
+      ...(receipt.invoice
+        ? [
+            {
+              label: "Related invoice",
+              mono: true,
+              value: receipt.invoice.invoiceNumber,
+            },
+          ]
+        : []),
+      ...(receipt.subscription?.planName || receipt.subscription?.planCode
+        ? [
+            {
+              label: "Plan",
+              value: [
+                receipt.subscription.planName,
+                receipt.subscription.planCode,
+                receipt.subscription.billingInterval,
+              ]
+                .filter(Boolean)
+                .join(" · "),
+            },
+          ]
+        : []),
+      ...(period ? [{ label: "Billing period", value: period }] : []),
       { label: "Currency", value: receipt.currencyCode },
     ],
     highlight: {

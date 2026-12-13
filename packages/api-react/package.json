@@ -18,6 +18,7 @@
     "./admin-kyc": "./src/admin-kyc/index.ts",
     "./admin-users": "./src/admin-users/index.ts",
     "./authentication": "./src/authentication/index.ts",
+    "./financial-documents": "./src/financial-documents/index.ts",
     "./kyc": "./src/kyc/index.ts",
     "./payments": "./src/payments/index.ts",
     "./profiles": "./src/profiles/index.ts",
