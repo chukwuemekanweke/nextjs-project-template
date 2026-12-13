@@ -11,7 +11,7 @@ import type {
   InvoiceStatus,
   ReceiptSource,
   TaxBreakdownResponse,
-} from "../admin-financial-documents/contracts";
+} from "../shared/financial-document-contracts";
 
 export type {
   BillingAccountOwnerType,
@@ -39,6 +39,18 @@ export const subscriptionReceiptSources = [
   "SubscriptionPurchase",
   "SubscriptionRenewal",
 ] as const satisfies ReadonlyArray<ReceiptSource>;
+
+export function isCustomerInvoiceDisplayStatus(
+  value: string,
+): value is (typeof customerInvoiceDisplayStatuses)[number] {
+  return customerInvoiceDisplayStatuses.some((status) => status === value);
+}
+
+export function isSubscriptionReceiptSource(
+  value: string,
+): value is (typeof subscriptionReceiptSources)[number] {
+  return subscriptionReceiptSources.some((source) => source === value);
+}
 
 export const financialDocumentListDefaultLimit = 20;
 export const financialDocumentListMaxLimit = 100;

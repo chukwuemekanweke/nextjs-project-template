@@ -1,10 +1,11 @@
 "use client";
 
 import { isApiError } from "@template/api-client";
-import type {
-  CustomerInvoiceSummaryResponse,
-  CustomerReceiptSummaryResponse,
-  InvoiceDisplayStatus,
+import {
+  isCustomerInvoiceDisplayStatus,
+  isSubscriptionReceiptSource,
+  type CustomerInvoiceSummaryResponse,
+  type CustomerReceiptSummaryResponse,
 } from "@template/api-client/financial-documents";
 import {
   isFinancialDocumentId,
@@ -31,6 +32,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { billingRoutes, resolveBillingOwnerType } from "@/config/billing";
 import { branding } from "@/config/env";
+import { parseDocumentDateRange } from "./billing-document-date-range";
+import { billingDocumentListHref } from "./billing-document-list-state";
 import {
   mapCustomerInvoice,
   mapCustomerReceipt,
@@ -39,8 +42,6 @@ import {
   describeInvoiceStatus,
   formatDocumentDate,
   type DocumentReadState,
-  type UserInvoice,
-  type UserReceipt,
 } from "./billing-documents-model";
 import { InvoiceDetailScreen } from "./invoice-detail-screen";
 import { ReceiptDetailScreen } from "./receipt-detail-screen";
@@ -62,17 +63,6 @@ function usePrecision() {
   }, [currencies.data]);
 }
 
-function utcStart(value: string | null): string | undefined {
-  return value ? `${value}T00:00:00Z` : undefined;
-}
-
-function utcExclusiveEnd(value: string | null): string | undefined {
-  if (!value) return undefined;
-  const date = new Date(`${value}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + 1);
-  return date.toISOString();
-}
-
 function useListNavigation(resetKey: string) {
   const router = useRouter();
   const pathname = usePathname();
@@ -81,17 +71,7 @@ function useListNavigation(resetKey: string) {
   const href = (
     nextCursor?: string,
     changes: Record<string, string | undefined> = {},
-  ) => {
-    const next = new URLSearchParams(params);
-    next.delete("cursor");
-    for (const [name, value] of Object.entries(changes)) {
-      if (value) next.set(name, value);
-      else next.delete(name);
-    }
-    if (nextCursor) next.set("cursor", nextCursor);
-    const query = next.toString();
-    return `${pathname}${query ? `?${query}` : ""}`;
-  };
+  ) => billingDocumentListHref(pathname, params, nextCursor, changes);
   const navigation = useCursorNavigation({
     cursor,
     onCursorChange: (next) => router.push(href(next), { scroll: false }),
@@ -105,7 +85,7 @@ function StatusBadge({ status }: { status: string }) {
   return <Badge tone={described.tone}>{described.label}</Badge>;
 }
 
-function ListFrame<T>({
+function ListFrame<T extends { id: string }>({
   caption,
   columns,
   cursor,
@@ -117,6 +97,7 @@ function ListFrame<T>({
   onFirst,
   onNext,
   onPrevious,
+  onRetry,
   rows,
 }: {
   caption: string;
@@ -130,6 +111,7 @@ function ListFrame<T>({
   onFirst: string;
   onNext: () => void;
   onPrevious: () => void;
+  onRetry: () => void;
   rows?: T[];
 }) {
   if (isPending) {
@@ -149,6 +131,8 @@ function ListFrame<T>({
             cursor ? <Link href={onFirst}>Back to first page</Link> : undefined
           }
           description={isApiError(error) ? error.safeMessage : undefined}
+          onRetry={onRetry}
+          retrying={isFetching}
           title={`We couldn't load ${caption.toLowerCase()}`}
         />
       </Card>
@@ -164,12 +148,22 @@ function ListFrame<T>({
           caption={caption}
           columns={columns}
           emptyMessage={empty}
-          keyField={(row) => (row as { id: string }).id}
+          keyField={(row) => row.id}
           mobileLayout="stack"
           rows={rows}
           variant="embedded"
         />
       </div>
+      {cursor && rows.length === 0 ? (
+        <p className="text-small px-4 pb-3 text-center md:px-6">
+          <Link
+            className="text-brand-ink font-medium hover:underline"
+            href={onFirst}
+          >
+            Back to first page
+          </Link>
+        </p>
+      ) : null}
       {cursor || nextCursor ? (
         <CursorPager
           hasNextPage={Boolean(nextCursor)}
@@ -193,14 +187,25 @@ export function CustomerInvoicesLive() {
   const status = nav.params.get("status") || undefined;
   const from = nav.params.get("from");
   const to = nav.params.get("to");
-  const query = useCustomerInvoicesList({
-    billingAccountOwnerType: owner,
-    cursor: nav.cursor,
-    issuedFromUtc: utcStart(from),
-    issuedToUtc: utcExclusiveEnd(to),
-    limit: LIMIT,
-    status: status as Exclude<InvoiceDisplayStatus, "Draft"> | undefined,
-  });
+  const dateRange = parseDocumentDateRange(from, to);
+  const invoiceStatus =
+    status && isCustomerInvoiceDisplayStatus(status) ? status : undefined;
+  const filterError =
+    dateRange.error ??
+    (status && !invoiceStatus
+      ? "The invoice status filter is invalid."
+      : undefined);
+  const query = useCustomerInvoicesList(
+    {
+      billingAccountOwnerType: owner,
+      cursor: nav.cursor,
+      issuedFromUtc: dateRange.issuedFromUtc,
+      issuedToUtc: dateRange.issuedToUtc,
+      limit: LIMIT,
+      status: invoiceStatus,
+    },
+    !filterError,
+  );
   const precision = usePrecision();
   const columns = useMemo<
     ReadonlyArray<TableColumn<CustomerInvoiceSummaryResponse>>
@@ -303,24 +308,45 @@ export function CustomerInvoicesLive() {
           View receipts
         </Link>
       </Card>
-      <ListFrame
-        caption="Invoices"
-        columns={columns}
-        cursor={nav.cursor}
-        empty={
-          nav.cursor
-            ? "No invoices on this page."
-            : "No invoices match these filters."
-        }
-        error={query.error}
-        isFetching={query.isPlaceholderData}
-        isPending={query.isPending}
-        nextCursor={query.data?.nextCursor}
-        onFirst={nav.href()}
-        onNext={() => nav.navigation.next(query.data?.nextCursor ?? null)}
-        onPrevious={nav.navigation.previous}
-        rows={query.data?.items}
-      />
+      {filterError ? (
+        <Card>
+          <ErrorState
+            action={
+              <Link
+                href={nav.href(undefined, {
+                  from: undefined,
+                  status: undefined,
+                  to: undefined,
+                })}
+              >
+                Clear invalid filters
+              </Link>
+            }
+            description={filterError}
+            title="Check the invoice filters"
+          />
+        </Card>
+      ) : (
+        <ListFrame
+          caption="Invoices"
+          columns={columns}
+          cursor={nav.cursor}
+          empty={
+            nav.cursor
+              ? "No invoices on this page."
+              : "No invoices match these filters."
+          }
+          error={query.error}
+          isFetching={query.isFetching}
+          isPending={query.isPending}
+          nextCursor={query.data?.nextCursor}
+          onFirst={nav.href()}
+          onNext={() => nav.navigation.next(query.data?.nextCursor ?? null)}
+          onPrevious={nav.navigation.previous}
+          onRetry={() => void query.refetch()}
+          rows={query.data?.items}
+        />
+      )}
     </section>
   );
 }
@@ -331,20 +357,30 @@ export function CustomerReceiptsLive() {
   const nav = useListNavigation(
     `receipts:${currentParams.get("source") ?? ""}:${currentParams.get("from") ?? ""}:${currentParams.get("to") ?? ""}`,
   );
+  const rawSource = nav.params.get("source");
   const source =
-    nav.params.get("source") === "SubscriptionRenewal"
-      ? "SubscriptionRenewal"
+    rawSource && isSubscriptionReceiptSource(rawSource)
+      ? rawSource
       : "SubscriptionPurchase";
   const from = nav.params.get("from");
   const to = nav.params.get("to");
-  const query = useCustomerReceiptsList({
-    billingAccountOwnerType: owner,
-    cursor: nav.cursor,
-    issuedFromUtc: utcStart(from),
-    issuedToUtc: utcExclusiveEnd(to),
-    limit: LIMIT,
-    source,
-  });
+  const dateRange = parseDocumentDateRange(from, to);
+  const filterError =
+    dateRange.error ??
+    (rawSource && !isSubscriptionReceiptSource(rawSource)
+      ? "The receipt source filter is invalid."
+      : undefined);
+  const query = useCustomerReceiptsList(
+    {
+      billingAccountOwnerType: owner,
+      cursor: nav.cursor,
+      issuedFromUtc: dateRange.issuedFromUtc,
+      issuedToUtc: dateRange.issuedToUtc,
+      limit: LIMIT,
+      source,
+    },
+    !filterError,
+  );
   const precision = usePrecision();
   const columns = useMemo<
     ReadonlyArray<TableColumn<CustomerReceiptSummaryResponse>>
@@ -361,6 +397,10 @@ export function CustomerReceiptsLive() {
           item.source === "SubscriptionRenewal"
             ? "Subscription renewal"
             : "Subscription purchase",
+      },
+      {
+        header: "Issued",
+        cell: (item) => formatDocumentDate(item.issuedAtUtc) ?? "—",
       },
       {
         header: "Payment date",
@@ -451,43 +491,61 @@ export function CustomerReceiptsLive() {
           View invoices
         </Link>
       </Card>
-      <ListFrame
-        caption="Receipts"
-        columns={columns}
-        cursor={nav.cursor}
-        empty={
-          nav.cursor
-            ? "No receipts on this page."
-            : "No subscription receipts yet."
-        }
-        error={query.error}
-        isFetching={query.isPlaceholderData}
-        isPending={query.isPending}
-        nextCursor={query.data?.nextCursor}
-        onFirst={nav.href()}
-        onNext={() => nav.navigation.next(query.data?.nextCursor ?? null)}
-        onPrevious={nav.navigation.previous}
-        rows={query.data?.items}
-      />
+      {filterError ? (
+        <Card>
+          <ErrorState
+            action={
+              <Link
+                href={nav.href(undefined, {
+                  from: undefined,
+                  source: undefined,
+                  to: undefined,
+                })}
+              >
+                Clear invalid filters
+              </Link>
+            }
+            description={filterError}
+            title="Check the receipt filters"
+          />
+        </Card>
+      ) : (
+        <ListFrame
+          caption="Receipts"
+          columns={columns}
+          cursor={nav.cursor}
+          empty={
+            nav.cursor
+              ? "No receipts on this page."
+              : "No subscription receipts yet."
+          }
+          error={query.error}
+          isFetching={query.isFetching}
+          isPending={query.isPending}
+          nextCursor={query.data?.nextCursor}
+          onFirst={nav.href()}
+          onNext={() => nav.navigation.next(query.data?.nextCursor ?? null)}
+          onPrevious={nav.navigation.previous}
+          onRetry={() => void query.refetch()}
+          rows={query.data?.items}
+        />
+      )}
     </section>
   );
 }
 
-function detailState<T>(
+function detailState<T extends { id: string }, Document>(
   id: string,
   query: { data?: T; error: unknown; isError: boolean; isPending: boolean },
-  map: (value: T) => UserInvoice | UserReceipt | null,
-): DocumentReadState<UserInvoice | UserReceipt> {
+  map: (value: T) => Document | null,
+): DocumentReadState<Document> {
   if (!isFinancialDocumentId(id)) return { state: "notFound" };
   if (query.isPending) return { state: "loading" };
   if (query.isError)
     return isApiError(query.error) && query.error.kind === "not-found"
       ? { state: "notFound" }
       : { state: "error" };
-  if (
-    !query.data ||
-    (query.data as { id?: string }).id?.toLowerCase() !== id.toLowerCase()
-  )
+  if (!query.data || query.data.id.toLowerCase() !== id.toLowerCase())
     return { state: "notFound" };
   const document = map(query.data);
   return document ? { document, state: "ready" } : { state: "notFound" };
@@ -503,13 +561,14 @@ export function CustomerInvoiceDetailLive({
   const precision = usePrecision();
   const state = detailState(invoiceId, query, (value) =>
     mapCustomerInvoice(value, precision(value.currencyCode)),
-  ) as DocumentReadState<UserInvoice>;
+  );
   return (
     <InvoiceDetailScreen
       back={{ href: billingRoutes.invoices, label: "All invoices" }}
       brandName={branding.productName}
       onRetry={() => void query.refetch()}
       receiptHref={billingRoutes.receipt}
+      refreshing={query.isFetching}
       state={state}
     />
   );
@@ -525,7 +584,7 @@ export function CustomerReceiptDetailLive({
   const precision = usePrecision();
   const state = detailState(receiptId, query, (value) =>
     mapCustomerReceipt(value, precision(value.currencyCode)),
-  ) as DocumentReadState<UserReceipt>;
+  );
   return (
     <ReceiptDetailScreen
       back={{ href: billingRoutes.receipts, label: "All receipts" }}

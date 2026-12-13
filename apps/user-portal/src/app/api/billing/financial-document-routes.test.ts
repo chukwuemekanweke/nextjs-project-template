@@ -74,6 +74,44 @@ describe("customer financial document BFF routes", () => {
     expect(valid.headers.get("cache-control")).toBe("no-store, private");
   });
 
+  it.each(["SubscriptionPurchase", "SubscriptionRenewal"])(
+    "returns a %s receipt with private caching",
+    async (source) => {
+      mocks.getCustomerReceiptDetail.mockResolvedValue({
+        id: receiptId,
+        number: "RCT-1",
+        source,
+      });
+      const response = await receiptDetail(
+        new Request(`${base}/receipts/${receiptId}`),
+        { params: Promise.resolve({ receiptId }) },
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store, private");
+      expect(await response.json()).toMatchObject({ source });
+    },
+  );
+
+  it.each(["WalletTopUp", "FutureReceiptSource"])(
+    "returns not found without exposing a %s receipt payload",
+    async (source) => {
+      mocks.getCustomerReceiptDetail.mockResolvedValue({
+        id: receiptId,
+        number: "SECRET-RCT",
+        source,
+      });
+      const response = await receiptDetail(
+        new Request(`${base}/receipts/${receiptId}`),
+        { params: Promise.resolve({ receiptId }) },
+      );
+      const body = JSON.stringify(await response.json());
+      expect(response.status).toBe(404);
+      expect(response.headers.get("cache-control")).toBe("no-store, private");
+      expect(body).not.toContain("SECRET-RCT");
+      expect(body).not.toContain(source);
+    },
+  );
+
   it("reads detail documents by their own ids and preserves not-found", async () => {
     mocks.getCustomerInvoiceDetail.mockResolvedValue({ id: invoiceId });
     mocks.getCustomerReceiptDetail.mockRejectedValue(
@@ -109,5 +147,25 @@ describe("customer financial document BFF routes", () => {
     );
     expect(response.status).toBe(404);
     expect(mocks.getCustomerInvoiceDetail).not.toHaveBeenCalled();
+
+    const receiptResponse = await receiptDetail(
+      new Request(`${base}/receipts/not-an-id`),
+      { params: Promise.resolve({ receiptId: "not-an-id" }) },
+    );
+    expect(receiptResponse.status).toBe(404);
+    expect(mocks.getCustomerReceiptDetail).not.toHaveBeenCalled();
   });
+
+  it.each([
+    "IssuedFromUtc=invalid-date",
+    "IssuedFromUtc=2026-02-30T00%3A00%3A00Z",
+    "IssuedFromUtc=2026-12-13T00%3A00%3A00Z&IssuedToUtc=2026-12-12T00%3A00%3A00Z",
+  ])(
+    "rejects invalid date filters without calling the backend: %s",
+    async (query) => {
+      const response = await invoices(new Request(`${base}/invoices?${query}`));
+      expect(response.status).toBe(400);
+      expect(mocks.listCustomerInvoices).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -28,6 +28,12 @@ vi.mock("@template/api-react/subscriptions", () => ({
   useSubscriptionPlans: () => hooks.useSubscriptionPlans(),
 }));
 
+vi.mock("@template/api-react/reference-data", () => ({
+  useCurrencies: () => ({
+    data: [{ currencyCode: "NGN", decimalPlaces: 2 }],
+  }),
+}));
+
 vi.mock("@/lib/use-checkout-attempt", () => ({
   useRememberedCheckoutAttempt: () => hooks.useRememberedCheckoutAttempt(),
 }));
@@ -612,7 +618,8 @@ describe("BillingHistoryCard", () => {
     expect(markup).toContain(
       'href="/billing/receipts/00000000-0000-4000-8000-0000000000d1"',
     );
-    expect(markup).toContain("Documents being prepared");
+    expect(markup).toContain("Invoice not yet available");
+    expect(markup).toContain("Receipt not yet available");
   });
 
   it("shows a placeholder for a missing billing period", () => {

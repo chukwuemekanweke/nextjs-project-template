@@ -1,8 +1,8 @@
 import "server-only";
 
 import {
-  customerInvoiceDisplayStatuses,
-  subscriptionReceiptSources,
+  isCustomerInvoiceDisplayStatus,
+  isSubscriptionReceiptSource,
   type CustomerInvoicesListQuery,
   type CustomerReceiptsListQuery,
 } from "@template/api-client/financial-documents";
@@ -26,6 +26,15 @@ const TIMESTAMP =
 const DOCUMENT_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function hasValidCalendarDate(value: string): boolean {
+  const calendarDate = value.slice(0, 10);
+  const date = new Date(`${calendarDate}T00:00:00Z`);
+  return (
+    Number.isFinite(date.valueOf()) &&
+    date.toISOString().slice(0, 10) === calendarDate
+  );
+}
+
 export const isDocumentId = (value: string) => DOCUMENT_ID.test(value);
 
 function parseCommon(request: Request) {
@@ -34,7 +43,11 @@ function parseCommon(request: Request) {
   const timestamp = (name: string) => {
     const value = params.get(name)?.trim();
     if (!value) return undefined;
-    if (!TIMESTAMP.test(value) || !Number.isFinite(Date.parse(value))) {
+    if (
+      !TIMESTAMP.test(value) ||
+      !hasValidCalendarDate(value) ||
+      !Number.isFinite(Date.parse(value))
+    ) {
       errors[name] = [`${name} must be an ISO 8601 timestamp with an offset.`];
       return undefined;
     }
@@ -46,11 +59,20 @@ function parseCommon(request: Request) {
   if (rawLimit && (limit === undefined || limit < 1 || limit > 100)) {
     errors.Limit = ["Limit must be between 1 and 100."];
   }
+  const issuedFromUtc = timestamp("IssuedFromUtc");
+  const issuedToUtc = timestamp("IssuedToUtc");
+  if (
+    issuedFromUtc &&
+    issuedToUtc &&
+    Date.parse(issuedToUtc) <= Date.parse(issuedFromUtc)
+  ) {
+    errors.IssuedToUtc = ["IssuedToUtc must be later than IssuedFromUtc."];
+  }
   return {
     cursor: params.get("Cursor") || undefined,
     errors,
-    issuedFromUtc: timestamp("IssuedFromUtc"),
-    issuedToUtc: timestamp("IssuedToUtc"),
+    issuedFromUtc,
+    issuedToUtc,
     limit,
     params,
   };
@@ -70,7 +92,7 @@ export function parseCustomerInvoicesQuery(
 ): Parsed<CustomerInvoicesListQuery> {
   const read = parseCommon(request);
   const status = read.params.get("Status")?.trim() || undefined;
-  if (status && !customerInvoiceDisplayStatuses.includes(status as never)) {
+  if (status && !isCustomerInvoiceDisplayStatus(status)) {
     read.errors.Status = ["Status must be Issued, Overdue, Paid or Void."];
   }
   return finish(
@@ -80,7 +102,8 @@ export function parseCustomerInvoicesQuery(
       issuedFromUtc: read.issuedFromUtc,
       issuedToUtc: read.issuedToUtc,
       limit: read.limit,
-      status: status as CustomerInvoicesListQuery["status"],
+      status:
+        status && isCustomerInvoiceDisplayStatus(status) ? status : undefined,
     },
     read.errors,
   );
@@ -91,7 +114,7 @@ export function parseCustomerReceiptsQuery(
 ): Parsed<CustomerReceiptsListQuery> {
   const read = parseCommon(request);
   const source = read.params.get("Source")?.trim();
-  if (!source || !subscriptionReceiptSources.includes(source as never)) {
+  if (!source || !isSubscriptionReceiptSource(source)) {
     read.errors.Source = [
       "Source must be SubscriptionPurchase or SubscriptionRenewal.",
     ];
@@ -103,7 +126,10 @@ export function parseCustomerReceiptsQuery(
       issuedFromUtc: read.issuedFromUtc,
       issuedToUtc: read.issuedToUtc,
       limit: read.limit,
-      source: source as CustomerReceiptsListQuery["source"],
+      source:
+        source && isSubscriptionReceiptSource(source)
+          ? source
+          : "SubscriptionPurchase",
     },
     read.errors,
   );

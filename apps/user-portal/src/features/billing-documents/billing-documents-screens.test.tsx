@@ -49,7 +49,7 @@ describe("InvoiceDetailScreen", () => {
       "Payment due by 21 Jan 2026.",
       "Amount due",
       "NGN 15,000.00",
-      ">Due</span>",
+      ">Issued</span>",
     ]) {
       expect(markup, text).toContain(text);
     }

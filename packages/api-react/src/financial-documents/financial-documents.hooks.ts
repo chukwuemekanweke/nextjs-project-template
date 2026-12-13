@@ -14,9 +14,16 @@ import {
   customerReceiptsListQueryOptions,
 } from "./financial-documents.queries";
 
-export const useCustomerInvoicesList = (query: CustomerInvoicesListQuery) =>
+export const useCustomerInvoicesList = (
+  query: CustomerInvoicesListQuery,
+  enabled = true,
+) =>
   useQuery(
-    customerInvoicesListQueryOptions(useApiClient().financialDocuments, query),
+    customerInvoicesListQueryOptions(
+      useApiClient().financialDocuments,
+      query,
+      enabled,
+    ),
   );
 
 export const useCustomerInvoiceDetail = (
@@ -31,9 +38,16 @@ export const useCustomerInvoiceDetail = (
     ),
   );
 
-export const useCustomerReceiptsList = (query: CustomerReceiptsListQuery) =>
+export const useCustomerReceiptsList = (
+  query: CustomerReceiptsListQuery,
+  enabled = true,
+) =>
   useQuery(
-    customerReceiptsListQueryOptions(useApiClient().financialDocuments, query),
+    customerReceiptsListQueryOptions(
+      useApiClient().financialDocuments,
+      query,
+      enabled,
+    ),
   );
 
 export const useCustomerReceiptDetail = (

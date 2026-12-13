@@ -6,6 +6,7 @@ import {
 } from "@template/api-client/admin-payments";
 import { getInfiniteQueryOptions } from "../query-client/get-infinite-query-options";
 import { getQueryOptions } from "../query-client/get-query-options";
+import { isUuid } from "../utils/uuid";
 import { adminPaymentsKeys } from "./admin-payments.keys";
 
 export const adminPaymentsListQueryOptions = (
@@ -39,7 +40,4 @@ export const adminPaymentProvidersQueryOptions = (
     queryFn: ({ signal }) => client.providers({ signal }),
   });
 
-export const isUuid = (value: string) =>
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
+export { isUuid } from "../utils/uuid";

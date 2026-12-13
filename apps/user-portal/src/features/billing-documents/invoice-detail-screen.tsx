@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
   MailIcon,
+  RefreshIcon,
   buttonVariants,
   formatMoney,
 } from "@template/ui-core";
@@ -33,8 +34,8 @@ import {
 /*
  * User invoice detail (reference `UserInvoiceDetail-{due,overdue,paid}*`):
  * one responsive, theme-aware composition; the variant comes from the
- * status. PREVIEW-ONLY (BE-DS-007, DR-160): no route, navigation item or
- * production import. There is no Pay action: no integration can pay an
+ * status. This component serves the live customer route and isolated preview
+ * fixtures. There is no Pay action: no integration can pay an
  * invoice, so a due or overdue invoice never offers one. "View receipt"
  * links only with a receipt id and a caller-supplied URL builder.
  */
@@ -44,6 +45,7 @@ export function InvoiceDetailScreen({
   brandName,
   onRetry,
   receiptHref,
+  refreshing = false,
   state,
 }: Readonly<{
   back?: DocumentBackLink;
@@ -51,6 +53,7 @@ export function InvoiceDetailScreen({
   brandName: string;
   onRetry?: () => void;
   receiptHref?: (receiptId: string) => string;
+  refreshing?: boolean;
   state: DocumentReadState<UserInvoice>;
 }>) {
   if (state.state !== "ready") {
@@ -111,7 +114,9 @@ export function InvoiceDetailScreen({
                     label: amount.label,
                     value: (
                       <strong className="font-semibold">
-                        {formatMoney(amount.value, invoice.currencyCode)}
+                        {formatMoney(amount.value, invoice.currencyCode, {
+                          decimalPlaces: invoice.decimalPlaces,
+                        })}
                       </strong>
                     ),
                   },
@@ -139,9 +144,23 @@ export function InvoiceDetailScreen({
                   </Link>
                 ) : null}
                 {status.variant === "paid" && !receiptId ? (
-                  <p className="text-caption text-fg-muted text-center">
-                    Receipt being prepared.
-                  </p>
+                  <div className="grid gap-2 text-center">
+                    <p className="text-caption text-fg-muted">
+                      Receipt not yet available.
+                    </p>
+                    {onRetry ? (
+                      <Button
+                        fullWidth
+                        leadingIcon={<RefreshIcon />}
+                        loading={refreshing}
+                        onClick={onRetry}
+                        type="button"
+                        variant="secondary"
+                      >
+                        {refreshing ? "Checking…" : "Check for receipt"}
+                      </Button>
+                    ) : null}
+                  </div>
                 ) : null}
                 <Button
                   aria-describedby="document-actions-hint"

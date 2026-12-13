@@ -5,6 +5,7 @@ import { financialDocumentsKeys } from "./financial-documents.keys";
 import {
   customerInvoiceDetailQueryOptions,
   customerInvoicesListQueryOptions,
+  nextInvoiceDetailPoll,
 } from "./financial-documents.queries";
 
 const invoiceId = "01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f";
@@ -55,5 +56,26 @@ describe("customer financial document queries", () => {
     );
     expect(options.enabled).toBe(false);
     expect(options.queryFn).toBe(skipToken);
+  });
+
+  it("polls only processing invoice states and stops at the bound", () => {
+    const state = (availability: string, dataUpdateCount = 1) => ({
+      data: { payment: { availability } },
+      dataUpdateCount,
+      status: "success" as const,
+    });
+    expect(
+      nextInvoiceDetailPoll(state("PaymentInProgress"), {
+        intervalMs: 10,
+        maxPolls: 2,
+      }),
+    ).toBe(10);
+    expect(
+      nextInvoiceDetailPoll(state("SettlementPending", 2), {
+        intervalMs: 10,
+        maxPolls: 2,
+      }),
+    ).toBe(false);
+    expect(nextInvoiceDetailPoll(state("AutomaticCollection"))).toBe(false);
   });
 });

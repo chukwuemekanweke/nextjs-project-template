@@ -5,9 +5,9 @@ import {
   type AdminReceiptsListQuery,
 } from "@template/api-client/admin-financial-documents";
 import { skipToken } from "@tanstack/react-query";
-import { isUuid } from "../admin-payments/admin-payments.queries";
 import { getInfiniteQueryOptions } from "../query-client/get-infinite-query-options";
 import { getQueryOptions } from "../query-client/get-query-options";
+import { isUuid } from "../utils/uuid";
 import { adminFinancialDocumentsKeys } from "./admin-financial-documents.keys";
 
 /** True for a well-formed document id; anything else is never requested. */
