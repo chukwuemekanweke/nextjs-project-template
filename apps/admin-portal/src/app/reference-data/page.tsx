@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { ReferenceDataDemo } from "@/features/admin-reference-data/reference-data-demo";
+import { ReferenceDataLive } from "@/features/admin-reference-data/reference-data-live";
 
 export const metadata: Metadata = { title: "Reference data" };
 
-// Integration status: demo (sample catalogue; no admin reference-data read).
+// Integration status: live (authenticated countries, languages and currencies).
 export default function ReferenceDataPage() {
   return (
     <Suspense fallback={null}>
-      <ReferenceDataDemo />
+      <ReferenceDataLive />
     </Suspense>
   );
 }

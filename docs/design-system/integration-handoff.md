@@ -231,15 +231,15 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-023 — Integrate admin payment providers](https://trello.com/c/QRIuHX4b/44-caf-fe-023-integrate-admin-payment-providers); [BE-DS-004 — Review operational provider and system-health API requirements](https://trello.com/c/MHDBW420/41-be-ds-004-review-operational-provider-and-system-health-api-requirements)
 - **Affected actions:** `ADM-PROVIDERS.read-payment-providers`, `ADM-PROVIDERS.toggle-payment-provider`, `ADM-PROVIDERS.make-provider-active`, `ADM-PROVIDERS.configure-provider`, `ADM-PROVIDERS.test-provider`.
 
-### <a id="gap-017-013"></a>GAP-017-013: Reference data: no currencies or admin mutation endpoints
+### <a id="gap-017-013"></a>GAP-017-013: Reference-data management mutations remain out of scope
 
 - **Severity:** low (not a blocker). **Kind:** backend-missing. **Owner:** backend.
-- **Observed:** Only GET countries (anonymous) and GET languages exist.
-- **Desired:** Product decision; backend endpoints if admin management is required.
+- **Observed:** GET countries, languages and currencies are integrated read-only by CAF-FE-030. Countries includes enabled entries only; currencies includes active and inactive entries with nullable authoritative `decimalPlaces`. No management mutations exist.
+- **Desired:** Product decision and backend endpoints only if administrative management is required.
 - **Evidence:** `src/BackendProjectTemplate.WebAPI/Features/ReferenceData@1fcad50`.
 - **Prerequisite:** Product decision.
-- **Acceptance criteria:** Tabs without a source stay unavailable.
-- **Tests:** n/a until endpoints exist.
+- **Acceptance criteria:** The live read-only tabs do not imply management support; no edit, creation, deletion or activation actions are exposed.
+- **Tests:** CAF-FE-030 API client, query, BFF, mapper and live composition coverage.
 - **Sequencing:** Low.
 - **Existing tickets:** [BE-DS-010 — Decide admin reference-data management scope](https://trello.com/c/TUdcT0bq/47-be-ds-010-decide-admin-reference-data-management-scope)
 - **Affected actions:** `ADM-REFERENCE-DATA.read-countries`, `ADM-REFERENCE-DATA.read-languages`, `ADM-REFERENCE-DATA.read-currencies`, `ADM-REFERENCE-DATA.edit-reference-data`.

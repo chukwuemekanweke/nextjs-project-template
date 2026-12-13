@@ -75,7 +75,7 @@ const inventory: readonly RouteRecord[] = [
   { route: "/subscriptions/allocate", status: "live" },
   { route: "/plans", status: "live" },
   { route: "/providers", sensitive: true, status: "demo" },
-  { route: "/reference-data", status: "demo" },
+  { route: "/reference-data", status: "live" },
   { route: "/audit", status: "live" },
   { route: "/system-health", sensitive: true, status: "demo" },
   { route: "/security", status: "live" },
@@ -113,12 +113,13 @@ const demoModules = productionFiles.filter(
 /** Live feature modules and server code that must never read sample data. */
 const liveModules = productionFiles.filter(
   (path) =>
-    /features[\\/]admin-(audit|users|kyc|invoices|payments|payment-analytics|plans|subscriptions|subscription-analytics|registration-analytics|active-user-analytics)[\\/]/.test(
+    !demoModules.includes(path) &&
+    (/features[\\/]admin-(audit|users|kyc|invoices|payments|payment-analytics|plans|reference-data|subscriptions|subscription-analytics|registration-analytics|active-user-analytics)[\\/]/.test(
       path,
     ) ||
-    path.startsWith(join(app, "api")) ||
-    path.startsWith(join(src, "lib")) ||
-    path === join(src, "proxy.ts"),
+      path.startsWith(join(app, "api")) ||
+      path.startsWith(join(src, "lib")) ||
+      path === join(src, "proxy.ts")),
 );
 
 function routeOf(file: string): string {

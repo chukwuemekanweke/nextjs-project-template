@@ -5,19 +5,16 @@ export const referenceDataPreview: ReferenceDataModel = {
   rows: [
     {
       code: "NG",
-      currency: "NGN",
       dialCode: "+234",
+      flagUrl: "https://cdn.example.test/flags/ng.svg",
       id: "fixture-ng",
       name: "Nigeria",
-      status: "Active",
     },
     {
       code: "GH",
-      currency: "GHS",
       dialCode: "+233",
       id: "fixture-gh",
       name: "Ghana",
-      status: null,
     },
   ],
   state: "ready",

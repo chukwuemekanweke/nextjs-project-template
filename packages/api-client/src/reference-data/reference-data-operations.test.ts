@@ -1,9 +1,18 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { createApiClient } from "../api-client";
 import { ApiError } from "../client";
 import { referenceDataOperations } from "./contracts";
+import { getLanguages } from "./operations";
 
 const base = "http://api.test";
 const server = setupServer();
@@ -31,6 +40,39 @@ const currencies = [
 ];
 
 describe("reference data operations", () => {
+  it("lists supported languages from the language endpoint", async () => {
+    const languages = [
+      { code: "en", name: "English", nativeName: "English" },
+      { code: "fr", name: "French", nativeName: "Français" },
+    ];
+    expect(referenceDataOperations.getLanguages).toEqual({
+      method: "GET",
+      path: "/api/v1/reference-data/languages",
+    });
+    server.use(
+      http.get(`${base}/api/v1/reference-data/languages`, () =>
+        HttpResponse.json(languages),
+      ),
+    );
+
+    await expect(client().referenceData.getLanguages()).resolves.toEqual(
+      languages,
+    );
+  });
+
+  it("forwards cancellation to the language operation", async () => {
+    const request = vi.fn().mockResolvedValue([]);
+    const signal = new AbortController().signal;
+
+    await getLanguages({ request } as never, { signal });
+
+    expect(request).toHaveBeenCalledWith({
+      method: "GET",
+      path: "/api/v1/reference-data/languages",
+      signal,
+    });
+  });
+
   it("lists recognized currencies with their decimal places", async () => {
     expect(referenceDataOperations.getCurrencies).toEqual({
       method: "GET",
