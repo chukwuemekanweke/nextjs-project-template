@@ -1,5 +1,6 @@
 import { TENANT_ID_HEADER } from "@template/api-client";
 import { createBrowserApiClient } from "@template/api-client/browser";
+import { financialDocumentsOperations } from "@template/api-client/financial-documents";
 import { authenticationOperations } from "@template/api-client/authentication";
 import { kycOperations } from "@template/api-client/kyc";
 import { profilesOperations } from "@template/api-client/profiles";
@@ -87,12 +88,31 @@ const SUBSCRIPTION_BFF_OPERATIONS = [
   method,
   pattern: new RegExp(`^${path.replace(/\{[^}]+\}/g, SEGMENT)}$`),
 }));
+const FINANCIAL_DOCUMENT_BFF_OPERATIONS = Object.values(
+  financialDocumentsOperations,
+).map(({ method, path }) => ({
+  method,
+  pattern: new RegExp(`^${path.replace(/\{[^}]+\}/g, SEGMENT)}$`),
+}));
 
 function subscriptionBffPath(
   method: string | undefined,
   pathname: string,
 ): string | undefined {
   const matches = SUBSCRIPTION_BFF_OPERATIONS.some(
+    (operation) =>
+      operation.method === method && operation.pattern.test(pathname),
+  );
+  return matches
+    ? `${BILLING_BFF_PREFIX}${pathname.slice(BACKEND_VERSION_PREFIX.length)}`
+    : undefined;
+}
+
+function financialDocumentBffPath(
+  method: string | undefined,
+  pathname: string,
+): string | undefined {
+  const matches = FINANCIAL_DOCUMENT_BFF_OPERATIONS.some(
     (operation) =>
       operation.method === method && operation.pattern.test(pathname),
   );
@@ -238,6 +258,17 @@ export function createUserPortalBrowserApi({
       );
       if (billingRoute) {
         return fetchImplementation(`${billingRoute}${requestUrl.search}`, {
+          ...init,
+          credentials: "same-origin",
+        });
+      }
+
+      const documentRoute = financialDocumentBffPath(
+        init?.method,
+        requestUrl.pathname,
+      );
+      if (documentRoute) {
+        return fetchImplementation(`${documentRoute}${requestUrl.search}`, {
           ...init,
           credentials: "same-origin",
         });

@@ -155,7 +155,14 @@ export function PurchaseStatusDetails({
   const polling =
     data.shouldContinuePolling && !pollingExhausted && !refreshFailed;
   const manualRefresh =
-    !polling && (data.shouldContinuePolling || presentation.kind === "unknown");
+    !polling &&
+    (data.shouldContinuePolling ||
+      presentation.kind === "unknown" ||
+      Boolean(
+        data.isTerminal &&
+        data.paymentCompletedAtUtc &&
+        (!data.invoiceId || !data.receiptId),
+      ));
   const amount = formatMoney(data.amount, data.currencyCode);
   const details = [
     { label: "Amount", value: amount },
@@ -182,9 +189,8 @@ export function PurchaseStatusDetails({
       "Current period ends",
       formatBillingDate(data.currentPeriodEndUtc),
     ),
-    // Issued asynchronously after payment: shown only once the backend
-    // returns a number, as text (no live document page exists yet). Their
-    // absence never changes the payment outcome.
+    // Issued asynchronously after payment and linked only when the backend
+    // returns authoritative references. Their absence never changes payment.
     ...optionalDetail("Invoice number", data.invoiceNumber ?? undefined),
     ...optionalDetail("Receipt number", data.receiptNumber ?? undefined),
   ];
@@ -239,6 +245,12 @@ export function PurchaseStatusDetails({
               is shown below.
             </Alert>
           ) : null}
+          {data.paymentCompletedAtUtc && !data.invoiceId ? (
+            <Alert variant="info">Invoice not yet available.</Alert>
+          ) : null}
+          {data.paymentCompletedAtUtc && !data.receiptId ? (
+            <Alert variant="info">Receipt not yet available.</Alert>
+          ) : null}
           {presentation.kind === "blocked" && data.fulfillmentBlockedAtUtc ? (
             <Alert variant="warning">
               Contact{" "}
@@ -264,6 +276,22 @@ export function PurchaseStatusDetails({
             >
               {isFetching ? "Checking…" : "Check again"}
             </Button>
+          ) : null}
+          {data.invoiceId ? (
+            <Link
+              className={secondaryButtonClass}
+              href={billingRoutes.invoice(data.invoiceId)}
+            >
+              View invoice
+            </Link>
+          ) : null}
+          {data.receiptId ? (
+            <Link
+              className={secondaryButtonClass}
+              href={billingRoutes.receipt(data.receiptId)}
+            >
+              View receipt
+            </Link>
           ) : null}
           {presentation.kind === "payment-unsuccessful" ? (
             <Link className={primaryButtonClass} href={retryHref}>

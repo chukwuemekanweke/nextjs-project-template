@@ -79,13 +79,27 @@ export function BillingOverview({
     >
       <DashboardHeader
         actions={
-          <Link
-            className={buttonVariants({ variant: "secondary" })}
-            href={billingRoutes.history}
-          >
-            <HistoryIcon />
-            Billing history
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              className={buttonVariants({ variant: "secondary" })}
+              href={billingRoutes.invoices}
+            >
+              Invoices
+            </Link>
+            <Link
+              className={buttonVariants({ variant: "secondary" })}
+              href={billingRoutes.receipts}
+            >
+              Receipts
+            </Link>
+            <Link
+              className={buttonVariants({ variant: "secondary" })}
+              href={billingRoutes.history}
+            >
+              <HistoryIcon />
+              Billing history
+            </Link>
+          </div>
         }
         description={descriptions[view.kind]}
         eyebrow={eyebrow}

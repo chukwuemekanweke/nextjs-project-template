@@ -38,9 +38,9 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Inventory screens mapped                                        | **62 / 62**                                                                                                           |
 | Actions                                                         | **225** (217 on screens + 8 shared; 15 use `sharedActionRef`)                                                         |
-| Actions by classification                                       | live 114 · mock-preview-only 38 · local-static 37 · unavailable 33 · partial 2 · unverified 1                         |
+| Actions by classification                                       | live 116 · mock-preview-only 36 · local-static 37 · unavailable 33 · partial 2 · unverified 1                         |
 | Actions by backend capability                                   | verified-existing 79 · not-required 46 · verified-existing-not-integrated 34 · integrated 32 · missing 27 · partial 7 |
-| Screens by overall classification                               | live 31 · mock-preview-only 17 · local-static 10 · partial 4                                                          |
+| Screens by overall classification                               | live 33 · mock-preview-only 15 · local-static 10 · partial 4                                                          |
 | Backend endpoints at `1fcad50`                                  | 100 (95 non-webhook + 5 provider webhooks)                                                                            |
 | Non-webhook backend endpoints referenced by at least one action | **95 / 95**                                                                                                           |
 | Frontend `api-client` operations                                | 51; all 51 match a backend method and path                                                                            |
@@ -77,8 +77,8 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 ## Commercial (B5)
 
 - **Pricing, plans, checkout and return** are live. The backend is authoritative for price, currency (actual decimal amounts), interval, eligibility, payment link and status. The purchase call sends `Idempotency-Key`. Bachs uses intent-specific subscription return URLs and appends `purchaseId`; the frontend validates that lookup key, falls back to matching browser state only when it is absent, and reads the outcome only from owner-scoped purchase status. Canonical navigation preserves the id. Cache invalidation is scoped to the billing owner.
-- **Billing history** uses page/pageSize, with no filters, export or row drill-down ([GAP-017-025](./integration-handoff.md#gap-017-025)).
-- **Invoices and receipts** have no backend (BE-DS-007, [GAP-017-016](./integration-handoff.md#gap-017-016)). Browser print is `local-static`. Server PDF download is `unavailable`.
+- **Billing history** uses page/pageSize, with no filters or export. Rows link to invoice and receipt detail only when the backend supplies authoritative document identifiers ([GAP-017-025](./integration-handoff.md#gap-017-025)).
+- **Customer invoices and subscription receipts** are live through owner-scoped, cursor-paginated reads and same-origin BFF routes. Browser print is `local-static`; server PDF download, email delivery and invoice payment remain `unavailable` ([GAP-017-016](./integration-handoff.md#gap-017-016)). Admin document reads remain unsupported.
 - **Wallet.** Transactions, top-up lookup and payment initiation exist on the backend, but there is no balance read model (BE-DS-005) and no customer list of providers. The initiate amount is a decimal with no idempotency key ([GAP-017-019](./integration-handoff.md#gap-017-019)).
 - **Customer KYC.** CAF-FE-006 integrates status and start/resume/restart through authenticated BFF routes. The frontend navigates only to the backend-returned `verificationUrl`, re-reads authoritative state on `/verification`, and polls `Pending`/`InProgress` with a bounded budget. The provider return URL remains environment-specific backend configuration.
 
@@ -157,12 +157,12 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 | `USR-CHECKOUT`               | user-portal   | /billing/checkout                            | live              |       5 | live 5                                             | —                  |
 | `USR-CHECKOUT-RESULT`        | user-portal   | /billing/checkout/{success,cancelled,return} | live              |       2 | live 2                                             | —                  |
 | `USR-DASHBOARD`              | user-portal   | /dashboard                                   | live              |       6 | live 4, unavailable 1, local-static 1              | 019                |
-| `USR-INVOICE-DETAIL`         | user-portal   | /billing/invoices/[invoiceId] (proposed)     | mock-preview-only |       3 | mock-preview-only 1, unavailable 1, local-static 1 | 016                |
+| `USR-INVOICE-DETAIL`         | user-portal   | /billing/invoices/[invoiceId]                | live              |       3 | live 1, unavailable 1, local-static 1              | —                  |
 | `USR-NAV-MOBILE`             | user-portal   | layout                                       | live              |       3 | live 2, local-static 1                             | —                  |
 | `USR-PREFERENCES`            | user-portal   | /preferences                                 | local-static      |       4 | local-static 1, unavailable 3                      | 018, 024           |
 | `USR-PROFILE`                | user-portal   | /profile                                     | live              |       4 | live 3, unavailable 1                              | 001                |
 | `USR-PURCHASE-DETAIL`        | user-portal   | /billing/purchases/[purchaseId]              | live              |       1 | live 1                                             | 016                |
-| `USR-RECEIPT-DETAIL`         | user-portal   | /billing/receipts/[receiptId] (proposed)     | mock-preview-only |       2 | mock-preview-only 1, local-static 1                | 016                |
+| `USR-RECEIPT-DETAIL`         | user-portal   | /billing/receipts/[receiptId]                | live              |       2 | live 1, local-static 1                             | —                  |
 | `USR-SECURITY`               | user-portal   | /security?tab=…                              | live              |      16 | live 15, local-static 1                            | —                  |
 | `USR-TWO-FACTOR-SETUP`       | user-portal   | /security (dialog)                           | live              |       4 | live 2, local-static 2                             | —                  |
 | `USR-VERIFICATION`           | user-portal   | /verification                                | live              |       4 | live 4                                             | —                  |

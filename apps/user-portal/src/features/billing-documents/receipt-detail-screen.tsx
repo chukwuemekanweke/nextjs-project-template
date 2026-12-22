@@ -30,7 +30,8 @@ import {
  * User receipt detail (reference `UserReceiptDetail-{subscription,wallet}*`):
  * one composition for both kinds; only the "For" row and line items differ.
  * A receipt is only ever an issued document, never a successful purchase or
- * top-up. PREVIEW-ONLY (BE-DS-007, DR-160).
+ * top-up. The live customer route accepts subscription receipts only; wallet
+ * states remain isolated design fixtures.
  */
 
 /** What the payment was for, from the receipt's own references only. */
@@ -112,7 +113,9 @@ export function ReceiptDetailScreen({
                     label: "Amount paid",
                     value: (
                       <strong className="font-semibold">
-                        {formatMoney(receipt.amountPaid, receipt.currencyCode)}
+                        {formatMoney(receipt.amountPaid, receipt.currencyCode, {
+                          decimalPlaces: receipt.decimalPlaces,
+                        })}
                       </strong>
                     ),
                   },

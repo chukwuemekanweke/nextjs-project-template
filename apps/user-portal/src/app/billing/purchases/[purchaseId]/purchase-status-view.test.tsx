@@ -162,8 +162,13 @@ describe("PurchaseStatusView", () => {
     markup = render();
     expect(markup).toContain("INV-2026-000042");
     expect(markup).toContain("RCT-2026-000042");
-    // Shown as text: no live document page exists to link to.
-    expect(markup).not.toMatch(/href="[^"]*(invoice|receipt)/i);
+    // Authoritative references are shown and link to the live document routes.
+    expect(markup).toContain(
+      'href="/billing/invoices/00000000-0000-4000-8000-0000000000c1"',
+    );
+    expect(markup).toContain(
+      'href="/billing/receipts/00000000-0000-4000-8000-0000000000d1"',
+    );
   });
 
   it("shows the actual decimal amount without rescaling", () => {
