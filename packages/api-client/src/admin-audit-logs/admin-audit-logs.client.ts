@@ -1,11 +1,19 @@
 import type { ApiOperationOptions, ApiTransport } from "../client";
-import type { ListAdminAuditLogsQuery } from "./contracts";
-import { listAdminAuditLogs } from "./operations";
+import type {
+  ExportAdminAuditLogsRequest,
+  ListAdminAuditLogsQuery,
+} from "./contracts";
+import { listAdminAuditLogs, requestAdminAuditExport } from "./operations";
 
 export function createAdminAuditLogsClient(transport: ApiTransport) {
   return {
     list: (query?: ListAdminAuditLogsQuery, options?: ApiOperationOptions) =>
       listAdminAuditLogs(transport, query, options),
+    requestExport: (
+      request: ExportAdminAuditLogsRequest,
+      idempotencyKey: string,
+      options?: ApiOperationOptions,
+    ) => requestAdminAuditExport(transport, request, idempotencyKey, options),
   };
 }
 

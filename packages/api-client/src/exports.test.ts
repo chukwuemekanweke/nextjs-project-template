@@ -22,6 +22,7 @@ describe("package boundaries", () => {
       "./admin-users",
       "./authentication",
       "./browser",
+      "./exports",
       "./financial-documents",
       "./kyc",
       "./payments",

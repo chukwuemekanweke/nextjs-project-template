@@ -86,6 +86,16 @@ export type ListAdminAuditLogsQuery = {
   limit?: number;
 };
 
+export type ExportAdminAuditLogsRequest = Omit<
+  ListAdminAuditLogsQuery,
+  "cursor" | "limit"
+>;
+
+export type AdminAuditExportAcceptedResponse = {
+  exportId: string;
+  status: "Pending" | (string & {});
+};
+
 /**
  * Backend `AdministrativeAuditActions.All`: actions recorded today. Never
  * renamed; a retired action moves to `adminAuditRetiredActions`.
@@ -228,4 +238,5 @@ export function validateAdminAuditLogsQuery(
 
 export const adminAuditLogsOperations = {
   list: { method: "GET", path: "/api/v1/admin/audit-logs" },
+  requestExport: { method: "POST", path: "/api/v1/admin/audit-logs/export" },
 } as const;

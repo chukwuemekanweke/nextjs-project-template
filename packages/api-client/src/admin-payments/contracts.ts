@@ -101,6 +101,20 @@ export type AdminPaymentProviderResponse = {
   isActive: boolean;
 };
 
+export type SetAdminPaymentProviderActivationPath = {
+  providerId: string;
+};
+
+export type SetAdminPaymentProviderActivationRequest = {
+  isActive: boolean;
+  reason?: string;
+};
+
+export const adminPaymentProviderReasonMaxLength = 1000;
+export const adminPaymentProviderStepUpOperations = {
+  setActivation: "admin.payment-providers.set-activation",
+} as const;
+
 export const adminPaymentsOperations = {
   list: { method: "GET", path: "/api/v1/admin/payments" },
   detail: {
@@ -108,4 +122,8 @@ export const adminPaymentsOperations = {
     path: "/api/v1/admin/payments/{paymentId}",
   },
   providers: { method: "GET", path: "/api/v1/payment-providers" },
+  setProviderActivation: {
+    method: "PUT",
+    path: "/api/v1/payment-providers/{providerId}/activation",
+  },
 } as const;

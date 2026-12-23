@@ -15,7 +15,13 @@ const emptyPage = (nextCursor: string | null = null): AdminAuditLogPage => ({
 });
 
 function client(list = vi.fn().mockResolvedValue(emptyPage())) {
-  return { list } satisfies AdminAuditLogsClient;
+  return {
+    list,
+    requestExport: vi.fn().mockResolvedValue({
+      exportId: "01900000-0000-7000-8000-000000000001",
+      status: "Pending",
+    }),
+  } satisfies AdminAuditLogsClient;
 }
 
 const queryClient = () =>

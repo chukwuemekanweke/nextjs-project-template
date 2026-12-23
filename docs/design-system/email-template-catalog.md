@@ -16,7 +16,7 @@ The catalog documents designs and proposed content contracts for the backend not
 | Locked previews       | `email-pages/screens/` (tree `a84c1c0`): 88 files, identical to `6-emails/` apart from the preview background; never deploy             |
 | Backend inspected     | https://github.com/chukwuemekanweke/dotnet-core-project-template at 1fcad50 (origin/main; local checkout c0e439d has an identical tree) |
 
-**22 templates.** Variants and the duplicated `screens/` exports are not extra notification types, and none of these files are screens: they are not in `screen-inventory.json`.
+**22 design templates plus one backend-owned generic export notification.** Variants and the duplicated `screens/` exports are not extra notification types, and none of these files are screens: they are not in `screen-inventory.json`. `ExportReady` has no design-repository visual yet; its contract is recorded because the backend template and frontend redemption route are live.
 
 Reference paths per template follow one pattern: live `email-pages/live/<Name>.html`; desktop light/dark `6-emails/Email<Name>.html`, `Email<Name>Dark.html`; mobile light/dark `Email<Name>Mobile.html`, `Email<Name>MobileDark.html`; previews `email-pages/screens/<Name>{,Dark,Mobile,MobileDark}.html`.
 
@@ -24,30 +24,31 @@ Reference paths per template follow one pattern: live `email-pages/live/<Name>.h
 
 "Design type" is the `NotificationType` column of the gallery. "Backend type" is the verified enum member in `src/BackendProjectTemplate.Contracts/Commands/Notifications/NotificationType.cs` (value in brackets); "—" means no enum member exists. Statuses: _Implemented and verified_, _Partially implemented_, _Backend trigger exists but template missing_, _Proposed notification_, _Contract not verified_, _Not supported_.
 
-| #   | Template                    | Design type                   | Design status | Backend type                       | Category       | Coverage                                    | Follow-up   |
-| --- | --------------------------- | ----------------------------- | ------------- | ---------------------------------- | -------------- | ------------------------------------------- | ----------- |
-| 1   | AccountCreated              | `AccountCreated`              | Existing      | `AccountCreated` (1)               | account        | Partially implemented                       | BE-NOTIF-02 |
-| 2   | ConfirmEmail                | `EmailConfirmationOtp`        | Existing      | `EmailConfirmationOtp` (2)         | authentication | Implemented and verified                    | BE-NOTIF-02 |
-| 3   | EmailConfirmationFollowUp   | `EmailConfirmationFollowUp`   | Existing      | `EmailConfirmationFollowUp` (5)    | account        | Partially implemented                       | BE-NOTIF-02 |
-| 4   | ResetPassword               | `ResetPasswordOtp`            | Existing      | `ResetPasswordOtp` (3)             | security       | Implemented and verified                    | BE-NOTIF-02 |
-| 5   | PasswordResetSuccessful     | `PasswordResetSuccessful`     | Existing      | `PasswordResetSuccessful` (4)      | security       | Partially implemented                       | BE-NOTIF-02 |
-| 6   | SignInSuccessful            | `SignInSuccessful`            | Existing      | `SignInSuccessful` (6)             | security       | Implemented and verified                    | BE-NOTIF-02 |
-| 7   | AccountLocked               | `AccountLocked`               | Existing      | `AccountLocked` (7)                | security       | Implemented and verified                    | BE-NOTIF-02 |
-| 8   | TrialExpired                | `TrialExpired`                | Existing      | `TrialExpired` (8)                 | subscriptions  | Partially implemented                       | BE-NOTIF-03 |
-| 9   | CancelledSubscription       | `SubscriptionCancelled`       | Existing      | `SubscriptionCancelled` (9)        | subscriptions  | Partially implemented                       | BE-NOTIF-03 |
-| 10  | Invoice                     | `SubscriptionInvoice`         | Existing      | `SubscriptionInvoice` (10)         | invoices       | Partially implemented                       | BE-NOTIF-07 |
-| 11  | InvoiceIssued               | `InvoiceIssued`               | Proposed      | —                                  | invoices       | Not supported                               | BE-NOTIF-07 |
-| 12  | InvoiceOverdue              | `InvoiceOverdue`              | Proposed      | —                                  | invoices       | Not supported                               | BE-NOTIF-07 |
-| 13  | SubscriptionRenewalReminder | `SubscriptionRenewalReminder` | Existing      | `SubscriptionRenewalReminder` (11) | payments       | Backend trigger exists but template missing | BE-NOTIF-01 |
-| 14  | SecuritySettingChanged      | `SecuritySettingChanged`      | Proposed      | —                                  | security       | Backend trigger exists but template missing | BE-NOTIF-02 |
-| 15  | KycVerified                 | `KycVerified`                 | Proposed      | —                                  | kyc            | Backend trigger exists but template missing | BE-NOTIF-05 |
-| 16  | KycRejected                 | `KycRejected`                 | Proposed      | —                                  | kyc            | Proposed notification                       | BE-NOTIF-05 |
-| 17  | WalletTopUpSucceeded        | `WalletTopUpSucceeded`        | Proposed      | —                                  | wallet         | Backend trigger exists but template missing | BE-NOTIF-04 |
-| 18  | PaymentFailed               | `PaymentFailed`               | Proposed      | —                                  | payments       | Backend trigger exists but template missing | BE-NOTIF-04 |
-| 19  | SubscriptionActivated       | `SubscriptionActivated`       | Proposed      | —                                  | subscriptions  | Backend trigger exists but template missing | BE-NOTIF-03 |
-| 20  | UpcomingRenewal             | `UpcomingRenewal`             | Proposed      | —                                  | subscriptions  | Proposed notification                       | BE-NOTIF-03 |
-| 21  | SubscriptionAllocated       | `SubscriptionAllocated`       | Proposed      | —                                  | subscriptions  | Backend trigger exists but template missing | BE-NOTIF-03 |
-| 22  | AdminRoleChanged            | `AdminRoleChanged`            | Proposed      | —                                  | security       | Backend trigger exists but template missing | BE-NOTIF-06 |
+| #   | Template                    | Design type                   | Design status | Backend type                       | Category       | Coverage                                    | Follow-up    |
+| --- | --------------------------- | ----------------------------- | ------------- | ---------------------------------- | -------------- | ------------------------------------------- | ------------ |
+| 1   | AccountCreated              | `AccountCreated`              | Existing      | `AccountCreated` (1)               | account        | Partially implemented                       | BE-NOTIF-02  |
+| 2   | ConfirmEmail                | `EmailConfirmationOtp`        | Existing      | `EmailConfirmationOtp` (2)         | authentication | Implemented and verified                    | BE-NOTIF-02  |
+| 3   | EmailConfirmationFollowUp   | `EmailConfirmationFollowUp`   | Existing      | `EmailConfirmationFollowUp` (5)    | account        | Partially implemented                       | BE-NOTIF-02  |
+| 4   | ResetPassword               | `ResetPasswordOtp`            | Existing      | `ResetPasswordOtp` (3)             | security       | Implemented and verified                    | BE-NOTIF-02  |
+| 5   | PasswordResetSuccessful     | `PasswordResetSuccessful`     | Existing      | `PasswordResetSuccessful` (4)      | security       | Partially implemented                       | BE-NOTIF-02  |
+| 6   | SignInSuccessful            | `SignInSuccessful`            | Existing      | `SignInSuccessful` (6)             | security       | Implemented and verified                    | BE-NOTIF-02  |
+| 7   | AccountLocked               | `AccountLocked`               | Existing      | `AccountLocked` (7)                | security       | Implemented and verified                    | BE-NOTIF-02  |
+| 8   | TrialExpired                | `TrialExpired`                | Existing      | `TrialExpired` (8)                 | subscriptions  | Partially implemented                       | BE-NOTIF-03  |
+| 9   | CancelledSubscription       | `SubscriptionCancelled`       | Existing      | `SubscriptionCancelled` (9)        | subscriptions  | Partially implemented                       | BE-NOTIF-03  |
+| 10  | Invoice                     | `SubscriptionInvoice`         | Existing      | `SubscriptionInvoice` (10)         | invoices       | Partially implemented                       | BE-NOTIF-07  |
+| 11  | InvoiceIssued               | `InvoiceIssued`               | Proposed      | —                                  | invoices       | Not supported                               | BE-NOTIF-07  |
+| 12  | InvoiceOverdue              | `InvoiceOverdue`              | Proposed      | —                                  | invoices       | Not supported                               | BE-NOTIF-07  |
+| 13  | SubscriptionRenewalReminder | `SubscriptionRenewalReminder` | Existing      | `SubscriptionRenewalReminder` (11) | payments       | Backend trigger exists but template missing | BE-NOTIF-01  |
+| 14  | SecuritySettingChanged      | `SecuritySettingChanged`      | Proposed      | —                                  | security       | Backend trigger exists but template missing | BE-NOTIF-02  |
+| 15  | KycVerified                 | `KycVerified`                 | Proposed      | —                                  | kyc            | Backend trigger exists but template missing | BE-NOTIF-05  |
+| 16  | KycRejected                 | `KycRejected`                 | Proposed      | —                                  | kyc            | Proposed notification                       | BE-NOTIF-05  |
+| 17  | WalletTopUpSucceeded        | `WalletTopUpSucceeded`        | Proposed      | —                                  | wallet         | Backend trigger exists but template missing | BE-NOTIF-04  |
+| 18  | PaymentFailed               | `PaymentFailed`               | Proposed      | —                                  | payments       | Backend trigger exists but template missing | BE-NOTIF-04  |
+| 19  | SubscriptionActivated       | `SubscriptionActivated`       | Proposed      | —                                  | subscriptions  | Backend trigger exists but template missing | BE-NOTIF-03  |
+| 20  | UpcomingRenewal             | `UpcomingRenewal`             | Proposed      | —                                  | subscriptions  | Proposed notification                       | BE-NOTIF-03  |
+| 21  | SubscriptionAllocated       | `SubscriptionAllocated`       | Proposed      | —                                  | subscriptions  | Backend trigger exists but template missing | BE-NOTIF-03  |
+| 22  | AdminRoleChanged            | `AdminRoleChanged`            | Proposed      | —                                  | security       | Backend trigger exists but template missing | BE-NOTIF-06  |
+| 23  | ExportReady                 | —                             | Backend-owned | `ExportReady` (21)                 | account        | Implemented and verified                    | FE-EXPORT-01 |
 
 Coverage totals: Partially implemented 6 · Implemented and verified 4 · Not supported 2 · Backend trigger exists but template missing 8 · Proposed notification 2. The 11 templates the gallery marks "Existing" match the 11 backend enum members exactly; the 11 "Proposed" ones have no enum member.
 
@@ -79,6 +80,7 @@ Design template names and backend type names differ for four templates (`Confirm
 | UpcomingRenewal             | None. Renewal is scheduled at period end (RenewSubscriptionCommand); there is no pre-renewal notice.                                                                                                                        | —                                           | —                                                      | —                                                                                          | enum member, template, producer, design-aligned template               |
 | SubscriptionAllocated       | AllocateSubscription (admin) and ActivateAllocatedSubscriptionHandler; send nothing.                                                                                                                                        | —                                           | —                                                      | —                                                                                          | enum member, template, producer, design-aligned template               |
 | AdminRoleChanged            | Admin role assignment/removal (Infrastructure/Persistence/AdminUserRoleAdministration.cs; audited as users.roles.assigned / users.roles.removed by AdminUserMutationExecutor); no event or notification.                    | —                                           | —                                                      | —                                                                                          | enum member, template, producer, design-aligned template               |
+| ExportReady                 | Completed private export; delivery is suppressed unless the request and verified owner remain eligible.                                                                                                                     | Consumer export generator                   | `ExportReady.html`; `en`, `fr`; enum 21                | `ExportId`, `ExportType`, `FileName`, `ExpiresAtUtc`; URL derived server-side              | design-system visual only; runtime contract and redemption are live    |
 
 Every row also needs the design-aligned layout, because the current backend templates are plain single-column HTML inside a generic `BaseTemplate.html` ([handoff §4](./email-notification-handoff.md#4-gaps-between-the-design-and-the-backend-today)).
 

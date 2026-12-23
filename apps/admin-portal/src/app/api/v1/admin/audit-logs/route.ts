@@ -9,7 +9,7 @@ import { parseAuditLogQuery } from "./audit-log-request";
  * filters are forwarded; the backend authorizes `audit.read` and its
  * status codes and problem bodies pass through. Responses name
  * administrators and are never cached or shared (`no-store, private`).
- * The CSV export endpoint is intentionally not proxied (FE-EXPORT-01).
+ * Export requests are handled by the sibling `/export` route.
  */
 export async function GET(request: Request) {
   const parsed = parseAuditLogQuery(request.url);

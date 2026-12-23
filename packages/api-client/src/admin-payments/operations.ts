@@ -5,6 +5,8 @@ import {
   type AdminPaymentDetailQuery,
   type AdminPaymentDetailResponse,
   type AdminPaymentProviderResponse,
+  type SetAdminPaymentProviderActivationPath,
+  type SetAdminPaymentProviderActivationRequest,
   type AdminPaymentsListRequest,
   type AdminPaymentsListResponse,
 } from "./contracts";
@@ -53,4 +55,17 @@ export const listAdminPaymentProviders = (
   transport.request<AdminPaymentProviderResponse[]>({
     ...adminPaymentsOperations.providers,
     ...options,
+  });
+
+export const setAdminPaymentProviderActivation = (
+  transport: ApiTransport,
+  pathParams: SetAdminPaymentProviderActivationPath,
+  request: SetAdminPaymentProviderActivationRequest,
+  options?: ApiOperationOptions,
+) =>
+  transport.request<void, SetAdminPaymentProviderActivationRequest>({
+    ...adminPaymentsOperations.setProviderActivation,
+    ...options,
+    body: request,
+    pathParams,
   });

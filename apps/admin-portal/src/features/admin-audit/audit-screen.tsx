@@ -75,6 +75,7 @@ export function AuditScreen({
   fetching = false,
   filters,
   model,
+  notice,
   onAction,
   onFiltersChange,
   onFirstPage,
@@ -91,6 +92,7 @@ export function AuditScreen({
   fetching?: boolean;
   filters: AuditFilters;
   model: AuditModel;
+  notice?: ReactNode;
   onAction?: (action: AuditAction) => void;
   onFiltersChange?: (filters: AuditFilters) => void;
   onFirstPage?: () => void;
@@ -138,6 +140,7 @@ export function AuditScreen({
         description="Every administrative action, who did it and why."
         title="Audit history"
       />
+      {notice}
       <AdminListCard
         footer={
           <AdminListPager

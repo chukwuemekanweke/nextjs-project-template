@@ -2,7 +2,12 @@
 export type ActivateProviderRequest = {
   providerKey: string;
   providerType: string;
+  reason?: string;
 };
+
+export const providerStepUpOperations = {
+  setActive: "admin.providers.activate",
+} as const;
 export type SetActiveProviderMutationRequest = ActivateProviderRequest;
 export type SetActiveProviderMutationResponse = void;
 

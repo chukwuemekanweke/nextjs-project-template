@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { ProvidersDemo } from "@/features/admin-providers/providers-demo";
+import { ProvidersLive } from "@/features/admin-providers/providers-live";
 
 export const metadata: Metadata = { title: "Providers" };
 
-// Integration status: demo (sample data until CAF-FE-023).
 export default function ProvidersPage() {
-  return <ProvidersDemo />;
+  return <ProvidersLive />;
 }

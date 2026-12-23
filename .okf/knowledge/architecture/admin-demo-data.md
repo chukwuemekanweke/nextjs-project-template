@@ -13,7 +13,6 @@ code_refs:
     apps/admin-portal/src/features/admin-demo-shared/**,
     apps/admin-portal/src/features/*/*-demo.tsx,
     apps/admin-portal/src/features/*/*-demo-data.ts,
-    apps/admin-portal/src/app/_dashboard/admin-dashboard-demo*.ts*,
     apps/admin-portal/src/features/admin-preview-boundaries.test.ts,
     apps/admin-portal/src/config/navigation.ts,
   ]
@@ -52,7 +51,9 @@ both kinds.
     payments, KYC).
 - **One seed.** `features/admin-demo-shared` holds one seed: tenants, users,
   plans and providers, in a fixed reporting window
-  ending 2026-11-30. Features derive from it so that related screens agree.
+  ending 2026-11-30. Remaining demo features derive from it so that related
+  screens agree; the dashboard and providers routes are live and do not consume
+  this seed.
 - **Actions.** Simulated actions change local state only and show
   `SimulatedActionNotice` ("Demonstration only"). Everything else is
   unavailable and gives a reason. Demo pages never request MFA, step-up

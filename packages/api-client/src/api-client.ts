@@ -49,6 +49,7 @@ import {
   createFinancialDocumentsClient,
   type FinancialDocumentsClient,
 } from "./financial-documents";
+import { createExportsClient, type ExportsClient } from "./exports";
 import type { ApiClientConfiguration, ApiTransport } from "./client/types";
 import { createKycClient, type KycClient } from "./kyc";
 import { createPaymentsClient, type PaymentsClient } from "./payments";
@@ -78,6 +79,7 @@ export interface ApiClient extends ApiTransport {
   readonly adminUsers: AdminUsersClient;
   readonly authentication: AuthenticationClient;
   readonly financialDocuments: FinancialDocumentsClient;
+  readonly exports: ExportsClient;
   readonly kyc: KycClient;
   readonly payments: PaymentsClient;
   readonly profiles: ProfilesClient;
@@ -113,6 +115,7 @@ export function createApiClientWithTransport(
     adminUsers: createAdminUsersClient(transport),
     authentication: createAuthenticationClient(transport),
     financialDocuments: createFinancialDocumentsClient(transport),
+    exports: createExportsClient(transport),
     kyc: createKycClient(transport),
     payments: createPaymentsClient(transport),
     profiles: createProfilesClient(transport),

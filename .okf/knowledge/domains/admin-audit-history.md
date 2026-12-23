@@ -2,8 +2,8 @@
 type: domain
 title: Admin Audit History
 description:
-  Live administrative audit journal in the admin portal; backend filtering,
-  UTC bounds, tenant semantics and the export boundary
+  Live administrative audit journal and asynchronous export request/redemption
+  workflow in the admin portal
 resource: okf://knowledge/domains/admin-audit-history
 tags: [context, admin, audit, react-query, bff]
 governance: context
@@ -12,8 +12,13 @@ code_refs:
     apps/admin-portal/src/app/audit/**,
     apps/admin-portal/src/app/api/v1/admin/audit-logs/**,
     apps/admin-portal/src/features/admin-audit/**,
+    apps/admin-portal/src/features/admin-exports/**,
+    apps/admin-portal/src/app/exports/**,
+    apps/admin-portal/src/app/api/v1/exports/**,
     packages/api-client/src/admin-audit-logs/**,
+    packages/api-client/src/exports/**,
     packages/api-react/src/admin-audit-logs/**,
+    packages/api-react/src/exports/**,
   ]
 sources:
   - kind: file
@@ -47,5 +52,11 @@ while filters are invalid.
   verbatim and send identifiers unchanged. Add new backend actions to the
   catalog (retired ones go to `adminAuditRetiredActions`).
 - Render `changes` as typed JSON text, never HTML.
-- Export is not part of this feature: do not call
-  `/admin/audit-logs/export`; asynchronous export is FE-EXPORT-01.
+- Export sends the effective audit filters without cursor/limit to
+  `POST /api/v1/admin/audit-logs/export` with a UUID `Idempotency-Key`.
+  Keep one key for retries of the same dialog submission and prevent duplicate
+  concurrent submissions.
+- Poll `GET /api/v1/exports/{exportId}` only while pending/processing. Redeem
+  completed files through the authenticated BFF download route: it follows the
+  backend's authorization and identity checks, returns the short-lived redirect
+  without buffering the file, and never exposes a bearer token to browser code.

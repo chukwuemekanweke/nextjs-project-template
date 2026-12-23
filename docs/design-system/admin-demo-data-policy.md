@@ -1,7 +1,7 @@
 # Admin Portal demo data policy
 
-Every Admin Portal sidebar destination is now a working page. Most of the
-pages are still waiting for a backend capability. Those pages run on
+Every Admin Portal sidebar destination is now a working page. A few pages are
+still waiting for a backend capability. Those pages run on
 **intentional, deterministic sample data**, and they say so on the page. This
 document defines how demo data may be used, and lists the data source of
 every admin route.
@@ -92,7 +92,7 @@ When an integration ticket lands:
 
 | Route                             | Design reference             | Publication status | Data source                            | Integration status | Integration ticket         |
 | --------------------------------- | ---------------------------- | ------------------ | -------------------------------------- | ------------------ | -------------------------- |
-| `/`                               | `AdminDashboard`             | Published          | Demo (`admin-dashboard-demo-data.ts`)  | demo               | CAF-FE-021                 |
+| `/`                               | `AdminDashboard`             | Published          | Live APIs, independent panel states    | live               | CAF-FE-021 (done)          |
 | `/analytics/registrations`        | `AdminRegistrations`         | Published          | Live API                               | live               | CAF-FE-010 (done)          |
 | `/analytics/active-users`         | `AdminActiveUsers`           | Published          | Live API                               | live               | CAF-FE-011 (done)          |
 | `/analytics/payments`             | `AdminPaymentAnalytics`      | Published          | Live API                               | live               | CAF-FE-013 (done)          |
@@ -113,9 +113,10 @@ When an integration ticket lands:
 | `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions              | live               | CAF-FE-015 (done)          |
 | `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Live API, step-up allocation           | live               | CAF-FE-016 (done)          |
 | `/plans`                          | `AdminPlans`                 | Published          | Live API, step-up writes               | live               | CAF-FE-014 (done)          |
-| `/providers`                      | `AdminProviders`             | Published          | Demo, simulated switch                 | demo               | CAF-FE-023                 |
+| `/providers`                      | `AdminProviders`             | Published          | Live API, step-up activation           | live               | CAF-FE-023 (done)          |
 | `/reference-data`                 | `AdminReferenceData`         | Published          | Live read-only catalogues              | live               | CAF-FE-030 (done)          |
-| `/audit`                          | `AdminAudit`                 | Published          | Live API, export disabled              | live               | CAF-FE-022 (done)          |
+| `/audit`                          | `AdminAudit`                 | Published          | Live API and asynchronous export       | live               | CAF-FE-022 / FE-EXPORT-01  |
+| `/exports/[exportId]`             | Export redemption            | Published          | Live status and authenticated download | live               | FE-EXPORT-01 (done)        |
 | `/system-health`                  | `AdminSystemHealth`          | Published          | Demo, refresh disabled                 | demo               | None: no monitoring source |
 | `/sign-in`                        | `AdminSignIn`                | Published          | Live authentication                    | live               | Done                       |
 

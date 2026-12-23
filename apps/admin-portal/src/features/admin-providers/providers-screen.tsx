@@ -52,6 +52,7 @@ const statusLabel: Readonly<Record<ProviderStatus, string>> = {
 
 const actionLabels: Readonly<Record<ProviderActionType, string>> = {
   configure: "Configure",
+  deactivate: "Deactivate",
   makeActive: "Make active",
   test: "Test",
 };

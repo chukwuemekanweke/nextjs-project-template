@@ -48,7 +48,7 @@ type RouteRecord = Readonly<{
 
 /** Every Admin Portal page and its integration status. */
 const inventory: readonly RouteRecord[] = [
-  { route: "/", sensitive: true, status: "demo" },
+  { route: "/", status: "live" },
   { route: "/analytics/registrations", status: "live" },
   { route: "/analytics/active-users", status: "live" },
   { route: "/analytics/payments", status: "live" },
@@ -74,11 +74,16 @@ const inventory: readonly RouteRecord[] = [
   { route: "/subscriptions/[subscriptionId]", status: "live" },
   { route: "/subscriptions/allocate", status: "live" },
   { route: "/plans", status: "live" },
-  { route: "/providers", sensitive: true, status: "demo" },
+  { route: "/providers", status: "live" },
   { route: "/reference-data", status: "live" },
   { route: "/audit", status: "live" },
   { route: "/system-health", sensitive: true, status: "demo" },
   { route: "/security", status: "live" },
+  {
+    params: { exportId: "019abc00-0000-7000-8000-000000000099" },
+    route: "/exports/[exportId]",
+    status: "live",
+  },
 ];
 
 /** First render imports a whole route graph; allow for a cold module cache. */
@@ -114,7 +119,7 @@ const demoModules = productionFiles.filter(
 const liveModules = productionFiles.filter(
   (path) =>
     !demoModules.includes(path) &&
-    (/features[\\/]admin-(audit|users|kyc|invoices|payments|payment-analytics|plans|reference-data|subscriptions|subscription-analytics|registration-analytics|active-user-analytics)[\\/]/.test(
+    (/features[\\/]admin-(audit|exports|users|kyc|invoices|payments|payment-analytics|plans|providers|reference-data|subscriptions|subscription-analytics|registration-analytics|active-user-analytics)[\\/]/.test(
       path,
     ) ||
       path.startsWith(join(app, "api")) ||

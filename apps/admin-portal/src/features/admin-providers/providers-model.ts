@@ -8,6 +8,7 @@ export type ProviderStatus =
 
 export const PROVIDER_ACTION_TYPES = [
   "makeActive",
+  "deactivate",
   "configure",
   "test",
 ] as const;

@@ -2,7 +2,7 @@
   "$schemaVersion": "1.0.0",
   "ticket": "FE-UI-017",
   "title": "Screen/action to backend API contract matrix",
-  "generatedOn": "2026-11-28",
+  "generatedOn": "2026-12-23",
   "canonical": true,
   "humanReadable": "./api-contract-matrix.md",
   "handoff": "./integration-handoff.md",
@@ -15,7 +15,7 @@
     },
     "backend": {
       "repository": "https://github.com/chukwuemekanweke/dotnet-core-project-template",
-      "commit": "1fcad50e82198a02e2e0909efb78c9c1cafb3947",
+      "commit": "78210937",
       "subject": "feat(auditing): record and expose unified administrative audit history (#92)",
       "committedAt": "2026-11-26T10:15:38+01:00",
       "method": "Static read of controllers, EndpointUrl, request/response records, permission catalogue and docs. The API was not run; no OpenAPI document was generated from it."
@@ -137,22 +137,26 @@
       "frontendOperation": "@template/api-client/admin-audit-logs listAdminAuditLogs",
       "webhook": false
     },
-    "GET /api/v1/admin/audit-logs/export": {
-      "method": "GET",
+    "POST /api/v1/admin/audit-logs/export": {
+      "method": "POST",
       "path": "/api/v1/admin/audit-logs/export",
       "authorization": "permission audit.export (active session required)",
       "stepUpOperation": null,
       "rateLimitPolicy": null,
       "declaredStatuses": [
+        202,
         400,
         401,
         403,
+        409,
         422
       ],
-      "declaredResponses": null,
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:57@1fcad50",
-      "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "declaredResponses": [
+        "202:AdministrativeAuditExportAcceptedResponse"
+      ],
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs@78210937",
+      "inCheckedInOpenApi": false,
+      "frontendOperation": "@template/api-client/admin-audit-logs requestAdminAuditExport",
       "webhook": false
     },
     "GET /api/v1/admin/kyc": {
@@ -2906,41 +2910,40 @@
           "screenId": "ADM-AUDIT",
           "verb": "export",
           "name": "Export filtered audit history",
-          "classification": "unavailable",
-          "backendCapability": "verified-existing-not-integrated",
+      "classification": "live",
+      "backendCapability": "verified-integrated",
           "backend": {
-            "endpoint": "GET /api/v1/admin/audit-logs/export",
-            "method": "GET",
+        "endpoint": "POST /api/v1/admin/audit-logs/export",
+        "method": "POST",
             "path": "/api/v1/admin/audit-logs/export",
             "stepUpOperation": null,
-            "inCheckedInOpenApi": false
+        "inCheckedInOpenApi": true
           },
           "bff": {
-            "value": null,
-            "reason": "Out of scope for CAF-FE-022: export moves to an asynchronous, emailed export (BE-EXPORT-01 / FE-EXPORT-01)."
+        "value": "POST /api/v1/admin/audit-logs/export",
+        "reason": "Allowlisted same-origin BFF forwards filters without pagination and the UUID Idempotency-Key."
           },
           "apiClient": {
-            "value": null,
-            "reason": "Not integrated by design (FE-EXPORT-01)."
+        "value": "requestAdminAuditExport",
+        "reason": "Handwritten operation; 202 response and idempotency header are explicit."
           },
           "apiReact": {
-            "value": null,
-            "reason": "Not integrated by design (FE-EXPORT-01)."
+        "value": "useRequestAdminAuditExport",
+        "reason": "Non-retrying mutation with duplicate-submit prevention in the request dialog."
           },
           "dto": {
-            "summary": "See backend source; no response type declared via ProducesResponseType."
+        "summary": "JSON filters matching the audit list (without cursor/limit); 202 { exportId, status }."
           },
           "authPolicy": "permission audit.export (Administrator only)",
-          "statusSemantics": "Declared: 400, 401, 403, 422.",
-          "uiBehavior": "Export CSV button is disabled with a reason on the live page; the synchronous export endpoint is never called. Replaced by the asynchronous export of BE-EXPORT-01 / FE-EXPORT-01.",
+      "statusSemantics": "202 queued; 400 invalid filters/key; 401 unauthenticated; 403 unauthorized/unavailable requester; 409 idempotency conflict; 422 verified email required.",
+      "uiBehavior": "Confirms the filtered asynchronous request, prevents duplicate submission, and explains that completion is emailed. /exports/{exportId} polls owner-visible status and redeems through an authenticated BFF redirect without buffering the file or exposing bearer tokens.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:57@1fcad50"
+        "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs@7821093",
+        "src/BackendProjectTemplate.WebAPI/Features/Exports/ExportsController.cs@7821093"
           ],
-          "gapIds": [
-            "GAP-017-011"
-          ],
-          "followUp": "FE-EXPORT-01 (https://trello.com/c/rNEibr53); backend BE-EXPORT-01 (https://trello.com/c/qz49op6g)"
+      "gapIds": [],
+      "followUp": null
         }
       ]
     },
@@ -13466,16 +13469,16 @@
     {
       "id": "GAP-017-005",
       "severity": "high",
-      "kind": "missing-integration",
-      "title": "Admin dashboard shows every panel unavailable although BE-DS-002 endpoints exist",
+      "kind": "resolved-integration",
+      "title": "Admin dashboard integrates the BE-DS-002 read endpoints",
       "owner": "frontend",
-      "observed": "productionAdminDashboard hard-codes 'unavailable' with reasons claiming no admin analytics/KYC/provider API (DR-070, DR-074). Backend 503a4e5 closed BE-DS-002 with registrations, active-users, payment and subscription analytics, KYC summary and payment-provider listing.",
-      "desired": "admin api-client operations + server reads; independent per-section loading/error/forbidden; period control mapped to from/to.",
+      "observed": "The live dashboard composes registration, active-user, payment, subscription, KYC summary and payment-provider reads. Each panel owns loading/error/forbidden state; the period maps to UTC from/to values and money is never combined across currencies.",
+      "desired": "Complete for the BE-DS-002 read surface.",
       "evidence": [
         "apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts",
         "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)"
       ],
-      "prerequisite": "GAP-017-001 refreshed spec (recommended).",
+      "prerequisite": "BE-DS-002 (delivered).",
       "acceptanceCriteria": [
         "Each panel reads its own endpoint under its own permission.",
         "No sample or computed figures; currency per backend."
@@ -13483,7 +13486,7 @@
       "tests": [
         "HTTP-boundary tests per operation; dashboard composition tests for ready/forbidden/error per panel."
       ],
-      "sequencing": "First admin read integration (reads need no step-up).",
+      "sequencing": "Implemented after the underlying analytics and directory operations.",
       "relatedTickets": [
         "CAF-FE-021 — Integrate live Admin Portal dashboard (https://trello.com/c/tBtw7iJ2/42-caf-fe-021-integrate-live-admin-portal-dashboard)"
       ],
@@ -13637,25 +13640,25 @@
     {
       "id": "GAP-017-011",
       "severity": "medium",
-      "kind": "missing-integration",
-      "title": "Admin audit history integrated; asynchronous export tracked separately",
+      "kind": "resolved-integration",
+      "title": "Admin audit history and asynchronous export integrated",
       "owner": "frontend",
-      "observed": "GET /admin/audit-logs (audit.read, page/pageSize) is integrated by CAF-FE-022 (handwritten operation, allowlisted no-store BFF, live /audit). The synchronous GET /admin/audit-logs/export (audit.export) is deliberately not integrated: export moves to an asynchronous, emailed export.",
-      "desired": "History: done (CAF-FE-022). Export: asynchronous request generated in the Consumer project and emailed to the requester (BE-EXPORT-01, FE-EXPORT-01); no BFF download, Blob or polling in the history feature.",
+      "observed": "GET /admin/audit-logs (audit.read, cursor/limit) and POST /admin/audit-logs/export (audit.export, JSON filters, UUID Idempotency-Key) are integrated through allowlisted no-store BFF routes. Export status and authenticated redemption use /exports/{exportId}; files are never buffered by Next.js and bearer tokens never reach the browser.",
+      "desired": "Complete: asynchronous requests are generated by Consumer, completion is emailed through the generic ExportReady template, and the application route revalidates status and ownership before a short-lived private download redirect.",
       "evidence": [
         "docs/architecture/administrative-audit.md@13ccbcd (backend)",
         "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts"
       ],
-      "prerequisite": "None.",
+      "prerequisite": "BE-EXPORT-01 (delivered).",
       "acceptanceCriteria": [
-        "History: backend filtering and paging, 403 shown as access denied, no sample-data fallback (done).",
-        "Export: never exposes bearer tokens; delivered asynchronously by email (FE-EXPORT-01)."
+        "History: backend filtering and cursor paging, 403 shown as access denied, no sample-data fallback.",
+        "Export: exact filters without pagination, queued 202 feedback, duplicate-submit prevention, authenticated redemption, and no browser bearer token or synchronous file proxy."
       ],
       "tests": [
-        "History: operation, BFF and live-page tests (done).",
-        "Export: covered by FE-EXPORT-01."
+        "History: operation, BFF and live-page tests.",
+        "Export: operation, BFF, mutation/request UX, status and redemption boundary tests."
       ],
-      "sequencing": "Any time after GAP-017-004.",
+      "sequencing": "Implemented after BE-EXPORT-01.",
       "relatedTickets": [
         "CAF-FE-022 — Integrate live admin audit history (https://trello.com/c/WOcgyG3l)",
         "BE-EXPORT-01 — Asynchronous export backend (https://trello.com/c/qz49op6g)",
@@ -13667,24 +13670,24 @@
     {
       "id": "GAP-017-012",
       "severity": "medium",
-      "kind": "contract-drift",
-      "title": "Provider operations lack step-up and reason; configure/test missing",
-      "owner": "frontend / backend",
-      "observed": "Frontend setPaymentProviderActivation {isActive} and setActiveProvider {providerKey, providerType} omit backend optional reason and cannot send X-Step-Up-Authorization. GET /payment-providers exists without a frontend operation. No configure/test or non-payment provider listing endpoints.",
-      "desired": "Extend operations (reason, step-up header); add list operation; keep configure/test disabled.",
+      "kind": "resolved-integration",
+      "title": "Admin payment-provider directory and activation integrated",
+      "owner": "frontend",
+      "observed": "GET /payment-providers and PUT /payment-providers/{id}/activation are integrated with optional reason and server-held step-up proof. Configure/test and non-payment-provider listing remain disabled because the backend exposes no contract for them.",
+      "desired": "Complete for the available backend surface; unsupported actions remain explicit and disabled.",
       "evidence": [
         "packages/api-client/src/payments/contracts.ts",
         "packages/api-client/src/providers/contracts.ts",
         "src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs@1fcad50"
       ],
-      "prerequisite": "GAP-017-002.",
+      "prerequisite": "GAP-017-002 (delivered).",
       "acceptanceCriteria": [
-        "Operations send header + reason; HTTP-boundary tests updated."
+        "Directory read is live; activation sends reason and a proof bound to the exact intended request."
       ],
       "tests": [
         "api-client operation tests."
       ],
-      "sequencing": "With GAP-017-002.",
+      "sequencing": "Implemented after GAP-017-002.",
       "relatedTickets": [
         "CAF-FE-023 — Integrate admin payment providers (https://trello.com/c/QRIuHX4b/44-caf-fe-023-integrate-admin-payment-providers)",
         "BE-DS-004 — Review operational provider and system-health API requirements (https://trello.com/c/MHDBW420/41-be-ds-004-review-operational-provider-and-system-health-api-requirements)"

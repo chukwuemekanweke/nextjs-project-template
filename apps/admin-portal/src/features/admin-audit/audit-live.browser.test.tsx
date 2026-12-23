@@ -110,11 +110,47 @@ describe("AuditLive", () => {
     await expect
       .element(screen.getByRole("cell", { name: "Account locked" }))
       .toBeVisible();
-    // Export stays unavailable and is never requested.
+    // Export is available but is never requested without confirmation.
     await expect
       .element(screen.getByRole("button", { name: "Export CSV" }))
-      .toBeDisabled();
+      .toBeEnabled();
     expect(calls.some((call) => call.pathname.includes("export"))).toBe(false);
+  });
+
+  it("confirms one asynchronous export with the current filters", async () => {
+    const sent: Request[] = [];
+    const fetch = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        sent.push(request.clone());
+        return request.url.endsWith("/export")
+          ? Response.json(
+              { exportId: GUID, status: "Pending" },
+              { status: 202 },
+            )
+          : Response.json({ items: [record(1)], nextCursor: null });
+      },
+    );
+    const screen = await renderLive(fetch);
+
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await screen.getByRole("button", { name: "Export CSV" }).click();
+    const dialog = screen.getByRole("dialog", {
+      name: "Export filtered audit history?",
+    });
+    await expect.element(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Request export" }).click();
+    await expect.element(screen.getByText(/Export queued/)).toBeVisible();
+
+    expect(sent).toHaveLength(2);
+    expect(new URL(sent[1]!.url).pathname).toBe(`${PATH}/export`);
+    expect(sent[1]!.headers.get("Idempotency-Key")).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(await sent[1]!.json()).toEqual({
+      fromUtc: "2026-11-01T00:00:00.000Z",
+      toUtc: "2026-12-01T00:00:00.000Z",
+    });
   });
 
   it("opens a record's details and renders changed values as text", async () => {

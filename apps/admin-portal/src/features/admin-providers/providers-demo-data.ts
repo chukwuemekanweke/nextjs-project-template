@@ -48,6 +48,10 @@ export function providersDemoRows(
     return {
       actions: {
         configure: CONFIGURE_UNAVAILABLE,
+        deactivate: {
+          reason: "Live deactivation is not available in the sample preview.",
+          state: "unavailable",
+        },
         makeActive:
           isPayment && !isActive
             ? {

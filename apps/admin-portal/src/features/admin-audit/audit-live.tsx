@@ -1,9 +1,16 @@
 "use client";
 
 import { isApiError } from "@template/api-client";
-import { useAdminAuditLogs } from "@template/api-react/admin-audit-logs";
+import {
+  useAdminAuditLogs,
+  useRequestAdminAuditExport,
+} from "@template/api-react/admin-audit-logs";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCursorNavigation } from "@template/ui-core";
+import {
+  Alert,
+  ExportRequestDialog,
+  useCursorNavigation,
+} from "@template/ui-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   forbiddenRequestDetails,
@@ -29,13 +36,10 @@ import { AuditScreen } from "./audit-screen";
  * cursor live in the URL and are applied by the backend; search is debounced;
  * a filter change returns to the first request. Invalid filters are reported and not
  * sent. A failed read shows its error (403 as access denied), never sample
- * data or an empty list. Export stays unavailable (FE-EXPORT-01).
+ * data or an empty list. Export requests are asynchronous and email-delivered.
  */
 
 const SEARCH_DEBOUNCE_MS = 400;
-
-export const AUDIT_EXPORT_UNAVAILABLE =
-  "Export is not available yet. It is planned as a separate, asynchronous feature.";
 
 export function auditErrorState(
   error: unknown,
@@ -84,6 +88,10 @@ function AuditContent({
   const pathname = usePathname();
   const [draftQuery, setDraftQuery] = useState(urlFilters.query);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportKey, setExportKey] = useState<string | null>(null);
   const today = now ?? new Date();
 
   const navigate = useCallback(
@@ -114,6 +122,7 @@ function AuditContent({
   const plan = buildAuditQuery(urlFilters, cursor, today);
   const valid = Object.keys(plan.errors).length === 0;
   const list = useAdminAuditLogs(plan.query, { enabled: valid });
+  const exportRequest = useRequestAdminAuditExport();
   const rows = useMemo(
     () => list.data?.items.map(mapAuditRecord) ?? [],
     [list.data],
@@ -143,15 +152,31 @@ function AuditContent({
     <>
       <AuditScreen
         errors={plan.errors}
-        exportAction={{
-          reason: AUDIT_EXPORT_UNAVAILABLE,
-          state: "unavailable",
-        }}
+        exportAction={
+          valid
+            ? { pending: exportRequest.isPending, state: "available" }
+            : {
+                reason: "Fix the filters before requesting an export.",
+                state: "unavailable",
+              }
+        }
         fetching={valid && list.isFetching && !list.isPending}
         filters={{ ...urlFilters, query: draftQuery }}
         model={model}
+        notice={
+          exportNotice ? (
+            <Alert onDismiss={() => setExportNotice(null)} variant="success">
+              {exportNotice}
+            </Alert>
+          ) : null
+        }
         onAction={(action) => {
           if (action.type === "viewDetails") setSelectedId(action.eventId);
+          if (action.type === "exportCsv" && valid) {
+            setExportError(null);
+            setExportKey(null);
+            setExportOpen(true);
+          }
         }}
         onFiltersChange={(next) => {
           const others = (filters: AuditFilters) =>
@@ -180,6 +205,38 @@ function AuditContent({
         }
         onClose={() => setSelectedId(null)}
         onFilter={(patch) => navigate({ ...urlFilters, ...patch })}
+      />
+      <ExportRequestDialog
+        error={exportError}
+        onCancel={() => {
+          if (!exportRequest.isPending) setExportOpen(false);
+        }}
+        onConfirm={() => {
+          if (exportRequest.isPending) return;
+          const idempotencyKey = exportKey ?? crypto.randomUUID();
+          setExportKey(idempotencyKey);
+          setExportError(null);
+          const { cursor: _cursor, limit: _limit, ...request } = plan.query;
+          void _cursor;
+          void _limit;
+          void exportRequest
+            .mutateAsync({ idempotencyKey, request })
+            .then((accepted) => {
+              setExportOpen(false);
+              setExportKey(null);
+              setExportNotice(
+                `Export queued (${accepted.exportId}). It will be sent to your verified email when ready.`,
+              );
+            })
+            .catch((error: unknown) => {
+              setExportError(
+                readErrorMessage(error, "The export could not be requested."),
+              );
+            });
+        }}
+        open={exportOpen}
+        pending={exportRequest.isPending}
+        title="Export filtered audit history?"
       />
     </>
   );

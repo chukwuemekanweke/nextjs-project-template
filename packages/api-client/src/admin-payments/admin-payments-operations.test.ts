@@ -56,4 +56,28 @@ describe("admin payment operations", () => {
     );
     await expect(listAdminPaymentProviders(client())).resolves.toEqual([]);
   });
+
+  it("sets payment-provider activation with the exact reason and proof header", async () => {
+    const id = "01900000-0000-7000-8000-000000000001";
+    server.use(
+      http.put(
+        `http://api.test/api/v1/payment-providers/${id}/activation`,
+        async ({ request }) => {
+          expect(request.headers.get("X-Step-Up-Authorization")).toBe("proof");
+          expect(await request.json()).toEqual({
+            isActive: false,
+            reason: "Provider outage",
+          });
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    await expect(
+      client().adminPayments.setProviderActivation(
+        { providerId: id },
+        { isActive: false, reason: "Provider outage" },
+        { headers: { "X-Step-Up-Authorization": "proof" } },
+      ),
+    ).resolves.toBeUndefined();
+  });
 });

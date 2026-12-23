@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import Home from "../page";
 import { AdminDashboard } from "./admin-dashboard";
 import type { AdminDashboardData } from "./admin-dashboard-data";
 import { adminDashboardDemoData } from "./admin-dashboard-demo-data";
@@ -17,59 +16,23 @@ function sectionState(markup: string, attribute: string, name: string) {
   )?.[1];
 }
 
-describe("admin dashboard route (demo data source)", () => {
-  const markup = renderToStaticMarkup(<Home />);
-
-  it("renders the operations overview with one h1 and the demo indicator", () => {
-    expect(markup.match(/<h1/g)).toHaveLength(1);
-    expect(markup).toContain("Operations overview");
-    expect(markup).toContain('data-data-source="demo"');
-    expect(markup).toContain(
-      'aria-label="API integration pending — sample data"',
+describe("admin dashboard route (live data source)", () => {
+  it("selects only the live composition", () => {
+    const page = readFileSync(
+      fileURLToPath(new URL("../page.tsx", import.meta.url)),
+      "utf8",
     );
-    expect(markup).toContain("Sample figures — not live platform activity");
+    expect(page).toContain("admin-dashboard-live");
+    expect(page).not.toMatch(/admin-dashboard-demo|DemoDataScope/);
   });
 
-  it("fills every panel from the intentional sample source", () => {
-    for (const label of [
-      "Total users",
-      "Daily active users",
-      "Payment volume",
-      "MRR",
-    ]) {
-      expect(sectionState(markup, "kpi", label), label).toBe("ready");
-    }
-    for (const title of [
-      "New registrations",
-      "Payments · successful vs failed",
-    ]) {
-      expect(sectionState(markup, "chart", title), title).toBe("ready");
-    }
-    expect(markup).toContain("12,480");
-    expect(markup).toContain("DemoPay");
-    expect(markup).not.toContain("Some figures are not available yet");
-    expect(markup).not.toContain("never show sample");
-  });
-
-  it("links to the reference destinations, all of which are published", () => {
-    const hrefs = [...markup.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(
-      (match) => match[1],
-    );
-    expect(hrefs).toEqual([
+  it("keeps every dashboard destination published", () => {
+    for (const href of [
       "/analytics/registrations",
       "/kyc",
       "/subscriptions",
       "/providers",
-    ]);
-    for (const label of [
-      "Open report",
-      "Open KYC monitoring",
-      "Review subscriptions",
-      "Manage providers",
     ]) {
-      expect(markup).toContain(label);
-    }
-    for (const href of hrefs) {
       expect(
         existsSync(
           fileURLToPath(new URL(`..${href}/page.tsx`, import.meta.url)),
@@ -77,11 +40,6 @@ describe("admin dashboard route (demo data source)", () => {
         href,
       ).toBe(true);
     }
-  });
-
-  it("states the fixed sample window on an enabled UTC period filter", () => {
-    expect(markup).not.toMatch(/<select[^>]*disabled=""/);
-    expect(markup).toContain("1 Nov – 30 Nov 2026 (UTC)");
   });
 });
 
