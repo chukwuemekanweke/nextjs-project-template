@@ -2,6 +2,7 @@
 
 import { isApiError, isUuid } from "@template/api-client";
 import { useExport } from "@template/api-react/exports";
+import { useCurrentPermissions } from "@template/api-react/authentication";
 import { useApiClient } from "@template/api-react/query-client";
 import {
   Alert,
@@ -14,10 +15,12 @@ import {
   LoadingStatus,
 } from "@template/ui-core";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supportReference } from "@/components/admin-patterns";
 
-function downloadFailure(status: number): string {
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+function downloadFailure(status: number, retryAfter?: string): string {
   switch (status) {
     case 401:
       return "Your session could not be restored. Sign in again to continue from this export page.";
@@ -30,7 +33,9 @@ function downloadFailure(status: number): string {
     case 410:
       return "This export has expired. Request a new export from audit history.";
     case 429:
-      return "Too many download attempts were made. Wait a moment and try again.";
+      return /^\d{1,6}$/.test(retryAfter ?? "")
+        ? `Too many download attempts were made. Try again in ${retryAfter} seconds.`
+        : "Too many download attempts were made. Wait a moment and try again.";
     default:
       return status >= 500
         ? "The download service is temporarily unavailable. Try again."
@@ -40,15 +45,59 @@ function downloadFailure(status: number): string {
 
 export function ExportRedemption({ exportId }: Readonly<{ exportId: string }>) {
   const query = useExport(exportId);
+  const permissions = useCurrentPermissions({ enabled: false });
   const { exports } = useApiClient();
   const report = query.data;
   const validExportId = isUuid(exportId);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadRejection, setDownloadRejection] = useState<
+    403 | 404 | 409 | 410 | null
+  >(null);
+  const [expiredExpiry, setExpiredExpiry] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const revalidatedExpiry = useRef<string | null>(null);
   const unavailable =
     isApiError(query.error) &&
     [401, 403, 404, 410].includes(query.error.status ?? 0);
+  const auditPermissionRemoved =
+    report?.exportType === "AdministrativeAudit" &&
+    permissions.data?.isAdminPortalEligible === true &&
+    !permissions.data.permissions.includes("audit.export");
+  const expiredAtClock =
+    report?.status === "Completed" &&
+    report.expiresAtUtc !== null &&
+    report.expiresAtUtc === expiredExpiry;
+  const refetchStatus = query.refetch;
+
+  useEffect(() => {
+    if (report?.status !== "Completed" || !report.expiresAtUtc) {
+      return;
+    }
+    const expiresAt = Date.parse(report.expiresAtUtc);
+    if (!Number.isFinite(expiresAt)) return;
+    const expire = () => {
+      setExpiredExpiry(report.expiresAtUtc);
+      if (revalidatedExpiry.current !== report.expiresAtUtc) {
+        revalidatedExpiry.current = report.expiresAtUtc;
+        void refetchStatus();
+      }
+    };
+    let timeout: number | undefined;
+    const schedule = () => {
+      const remaining = expiresAt - Date.now();
+      if (remaining <= 0) {
+        expire();
+        return;
+      }
+      timeout = window.setTimeout(
+        schedule,
+        Math.min(remaining, MAX_TIMEOUT_MS),
+      );
+    };
+    schedule();
+    return () => window.clearTimeout(timeout);
+  }, [refetchStatus, report?.expiresAtUtc, report?.status]);
 
   async function download() {
     if (inFlight.current || !validExportId) return;
@@ -72,10 +121,23 @@ export function ExportRedemption({ exportId }: Readonly<{ exportId: string }>) {
       window.location.assign(destination.href);
     } catch (error) {
       if (isApiError(error) && error.status !== undefined) {
+        const rejected = [403, 404, 409, 410].includes(error.status);
         setDownloadError(
-          downloadFailure(error.status) + supportReference(error),
+          rejected
+            ? null
+            : downloadFailure(error.status, error.retryAfter) +
+                supportReference(error),
         );
-        if (error.status === 409) void query.refetch();
+        if (rejected) {
+          setDownloadRejection(error.status as 403 | 404 | 409 | 410);
+        }
+        if (error.status === 409) {
+          const refreshed = await query.refetch();
+          if (!refreshed.isError) {
+            setDownloadRejection(null);
+            setDownloadError(null);
+          }
+        }
       } else {
         setDownloadError(
           "The download could not be started. Check your connection and try again.",
@@ -84,6 +146,14 @@ export function ExportRedemption({ exportId }: Readonly<{ exportId: string }>) {
     } finally {
       inFlight.current = false;
       setDownloading(false);
+    }
+  }
+
+  async function retryStatus() {
+    const refreshed = await query.refetch();
+    if (!refreshed.isError && downloadRejection === 409) {
+      setDownloadRejection(null);
+      setDownloadError(null);
     }
   }
 
@@ -118,12 +188,26 @@ export function ExportRedemption({ exportId }: Readonly<{ exportId: string }>) {
               {!unavailable ? (
                 <Button
                   loading={query.isFetching}
-                  onClick={() => void query.refetch()}
+                  onClick={() => void retryStatus()}
                 >
                   Retry status
                 </Button>
               ) : null}
             </>
+          ) : auditPermissionRemoved || downloadRejection === 403 ? (
+            <Alert variant="error">
+              You are no longer authorized to download this export.
+            </Alert>
+          ) : downloadRejection === 404 ? (
+            <Alert variant="error">This export is no longer available.</Alert>
+          ) : downloadRejection === 410 || expiredAtClock ? (
+            <Alert variant="warning">
+              This export has expired. Request a new export from audit history.
+            </Alert>
+          ) : downloadRejection === 409 ? (
+            <Alert variant="info">
+              This export is not ready. Retry its status before downloading.
+            </Alert>
           ) : report?.status === "Pending" ||
             report?.status === "Processing" ? (
             <Alert variant="info">

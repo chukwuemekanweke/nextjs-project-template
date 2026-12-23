@@ -46,6 +46,7 @@ import { AuditScreen } from "./audit-screen";
  */
 
 const SEARCH_DEBOUNCE_MS = 400;
+const normalizeSearch = (value: string) => value.trim();
 
 export type ExportSubmission = Readonly<{
   idempotencyKey: string;
@@ -97,13 +98,8 @@ function AuditContent({
   const router = useRouter();
   const pathname = usePathname();
   const [draftQuery, setDraftQuery] = useState(urlFilters.query);
-  const [seenQuery, setSeenQuery] = useState(urlFilters.query);
-  const [writtenQuery, setWrittenQuery] = useState<string>();
-  if (seenQuery !== urlFilters.query) {
-    setSeenQuery(urlFilters.query);
-    if (writtenQuery !== urlFilters.query) setDraftQuery(urlFilters.query);
-    setWrittenQuery(undefined);
-  }
+  const writtenQuery = useRef<string | null>(null);
+  const immediateQuery = useRef<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -111,10 +107,24 @@ function AuditContent({
     useState<AdminAuditExportAcceptedResponse | null>(null);
   const [exportSubmission, setExportSubmission] =
     useState<ExportSubmission | null>(null);
+  const [previousCanExport, setPreviousCanExport] = useState<boolean | null>(
+    null,
+  );
   const [deniedAt, setDeniedAt] = useState<number>();
   const [checkingPermission, setCheckingPermission] = useState(false);
   const submittingExport = useRef(false);
   const today = now ?? new Date();
+
+  useEffect(() => {
+    if (writtenQuery.current === urlFilters.query) {
+      writtenQuery.current = null;
+    } else if (immediateQuery.current !== urlFilters.query) {
+      setDraftQuery(urlFilters.query);
+    }
+    if (immediateQuery.current === urlFilters.query) {
+      immediateQuery.current = null;
+    }
+  }, [urlFilters.query]);
 
   const navigate = useCallback(
     (next: AuditFilters, nextCursor?: string, push = false) => {
@@ -128,10 +138,13 @@ function AuditContent({
   );
 
   useEffect(() => {
-    if (draftQuery === urlFilters.query) return;
+    const query = normalizeSearch(draftQuery);
+    if (query === urlFilters.query || immediateQuery.current === query) {
+      return;
+    }
     const timeout = window.setTimeout(() => {
-      setWrittenQuery(draftQuery);
-      navigate({ ...urlFilters, query: draftQuery });
+      writtenQuery.current = query;
+      navigate({ ...urlFilters, query });
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timeout);
   }, [draftQuery, navigate, urlFilters]);
@@ -146,19 +159,32 @@ function AuditContent({
   const list = useAdminAuditLogs(plan.query, { enabled: valid });
   const exportRequest = useRequestAdminAuditExport();
   const permissions = useCurrentPermissions({ enabled: false });
+  const auditReadRemoved =
+    permissions.data?.isAdminPortalEligible === true &&
+    !permissions.data.permissions.includes("audit.read");
   const canExport =
-    permissions.isSuccess &&
-    permissions.data.isAdminPortalEligible &&
+    permissions.data?.isAdminPortalEligible === true &&
     permissions.data.permissions.includes("audit.export") &&
     deniedAt !== permissions.dataUpdatedAt;
-  const searchPending = draftQuery !== urlFilters.query;
+  const searchPending = normalizeSearch(draftQuery) !== urlFilters.query;
   const rows = useMemo(
     () => list.data?.items.map(mapAuditRecord) ?? [],
     [list.data],
   );
 
+  if (previousCanExport !== canExport) {
+    setPreviousCanExport(canExport);
+    if (!canExport && exportOpen) {
+      setExportOpen(false);
+      setExportSubmission(null);
+      setExportError(null);
+    }
+  }
+
   let model: AuditModel;
-  if (!valid) {
+  if (auditReadRemoved) {
+    model = { permission: "audit.read", state: "forbidden" };
+  } else if (!valid) {
     model = {
       reason: "Fix the filters above to load audit records.",
       state: "unavailable",
@@ -246,8 +272,10 @@ function AuditContent({
             return;
           }
           // Any other change applies at once, with the current search.
-          setWrittenQuery(next.query);
-          navigate(next);
+          const query = normalizeSearch(next.query);
+          immediateQuery.current = query;
+          setDraftQuery(next.query);
+          navigate({ ...next, query });
         }}
         onFirstPage={
           cursor ? () => navigate(urlFilters, undefined, true) : undefined

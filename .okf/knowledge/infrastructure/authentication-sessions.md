@@ -114,7 +114,10 @@ validated `returnTo` with `window.location.replace`, not App Router navigation,
 so a protected-route result prefetched before cookies were set cannot keep an
 authenticated administrator on the sign-in page. Browser session refreshes
 notify `onSessionRefreshed` (`lib/session-fetch.ts`, never after termination began),
-which the shell uses to revalidate permissions.
+which the shell uses to revalidate permissions. Confirmed grant changes
+invalidate only their affected feature queries, including export status after
+`audit.export` changes; a failed permission refresh retains the prior snapshot
+and is never treated as revocation.
 
 Admin session termination has one workflow, `logoutPortalSession`
 (`lib/logout.ts`), entered through `terminatePortalSession` (sign-out,

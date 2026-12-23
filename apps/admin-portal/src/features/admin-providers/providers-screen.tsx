@@ -232,10 +232,12 @@ function ProviderRow({
   onRequest?: (action: ProviderAction, provider: AdminProvider) => void;
   provider: AdminProvider;
 }>) {
-  // Only operations the record reports as possible are offered (reference:
-  // "Make active" appears only on an inactive provider that can be active).
+  // Possible operations are offered; a source may also keep a temporarily
+  // unavailable operation visible so its disabled reason is discoverable.
   const offered = PROVIDER_ACTION_TYPES.filter(
-    (type) => provider.actions[type].state === "available",
+    (type) =>
+      provider.actions[type].state === "available" ||
+      provider.actions[type].visibleWhenUnavailable,
   );
   const details =
     provider.description ??

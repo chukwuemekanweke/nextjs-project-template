@@ -43,6 +43,9 @@ while filters are invalid.
 
 - Filtering and cursor paging happen on the backend (`cursor`/`limit` and
   `nextCursor`); never filter a loaded page locally or infer a total.
+- Search drafts are trimmed before URL/query comparison. Debounced search and
+  immediate filter changes reset the cursor; URL back/forward restores the
+  applied search without remounting the export workflow.
 - UTC calendar days: `FromUtc` = first day 00:00Z (inclusive), `ToUtc` = day
   after the last day 00:00Z (exclusive).
 - `TenantId` is the affected tenant and only narrows results. Keep
@@ -65,3 +68,7 @@ while filters are invalid.
   session-refresh transport to request the short-lived destination and then
   navigates to it. The BFF also supports direct redirect delivery. Neither path
   buffers the file or exposes backend bearer tokens.
+- Completed exports become unavailable when `expiresAtUtc` is reached and
+  revalidate once. Download 403/404/410 answers suppress the action; 409
+  revalidates status, while 429 and transient failures stay retryable. Forward
+  backend `Retry-After` through the download BFF.

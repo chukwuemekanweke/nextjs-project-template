@@ -7,6 +7,7 @@ import { paymentAnalyticsKeys } from "@template/api-react/admin-payment-analytic
 import { adminPaymentsKeys } from "@template/api-react/admin-payments";
 import { registrationAnalyticsKeys } from "@template/api-react/admin-registration-analytics";
 import { subscriptionAnalyticsKeys } from "@template/api-react/admin-subscription-analytics";
+import { exportKeys } from "@template/api-react/exports";
 
 import {
   invalidateCurrentPermissions,
@@ -162,6 +163,7 @@ function AdminShellFrame({
       ["kyc.read", adminKycKeys.all],
       ["payments.read", adminPaymentsKeys.providers()],
       ["audit.read", adminAuditLogKeys.all],
+      ["audit.export", exportKeys.all],
     ] as const;
     for (const [permission, queryKey] of affected) {
       if (

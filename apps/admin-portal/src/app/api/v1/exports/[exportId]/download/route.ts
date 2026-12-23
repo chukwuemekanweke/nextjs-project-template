@@ -42,13 +42,18 @@ export async function GET(
       },
     );
     if (response.status >= 400) {
+      const retryAfter = response.headers.get("retry-after");
       if (
         response.headers
           .get("content-type")
           ?.includes("application/problem+json")
       ) {
         return new Response(response.body, {
-          headers: { ...noStore, "Content-Type": "application/problem+json" },
+          headers: {
+            ...noStore,
+            "Content-Type": "application/problem+json",
+            ...(retryAfter ? { "Retry-After": retryAfter } : {}),
+          },
           status: response.status,
         });
       }
@@ -57,6 +62,7 @@ export async function GET(
         "Export download unavailable",
       );
       problem.headers.set("Cache-Control", noStore["Cache-Control"]);
+      if (retryAfter) problem.headers.set("Retry-After", retryAfter);
       return problem;
     }
     const location = response.headers.get("location");

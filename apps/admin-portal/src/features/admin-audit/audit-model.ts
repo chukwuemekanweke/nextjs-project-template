@@ -206,7 +206,7 @@ export function parseAuditFilters(params: SearchParamsLike): AuditFilters {
     actorUserId: clean(params.get(FILTER_PARAMS.actorUserId)),
     correlationId: clean(params.get(FILTER_PARAMS.correlationId)),
     from: range === "custom" ? from : "",
-    query: params.get(FILTER_PARAMS.query) ?? "",
+    query: clean(params.get(FILTER_PARAMS.query)),
     range,
     targetId: clean(params.get(FILTER_PARAMS.targetId)),
     targetType: clean(params.get(FILTER_PARAMS.targetType)),

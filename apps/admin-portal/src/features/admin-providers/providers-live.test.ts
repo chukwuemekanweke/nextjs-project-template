@@ -38,4 +38,26 @@ describe("the live payment provider directory", () => {
     expect(inactive.status).toBe("inactive");
     expect(inactive.actions.makeActive.state).toBe("available");
   });
+
+  it("retains cached providers but disables changes while the directory is stale", () => {
+    const model = providerListState(
+      {
+        data: [provider],
+        error: new Error("Refresh failed"),
+        isPending: false,
+      },
+      { query: "" },
+      undefined,
+      true,
+      true,
+    );
+    expect(model.state).toBe("ready");
+    if (model.state !== "ready") return;
+    expect(model.rows[0]?.name).toBe("Fixture payment provider");
+    expect(model.rows[0]?.actions.deactivate).toEqual({
+      reason: "Refresh the stale provider information before making changes.",
+      state: "unavailable",
+      visibleWhenUnavailable: true,
+    });
+  });
 });

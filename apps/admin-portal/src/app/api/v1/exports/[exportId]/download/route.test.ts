@@ -107,4 +107,28 @@ describe("GET export download (BFF)", () => {
     expect(response.status).toBe(502);
     expect(response.headers.get("location")).toBeNull();
   });
+
+  it("preserves Retry-After from a backend problem response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json(
+          { code: "rate_limited", status: 429, title: "Too many requests" },
+          {
+            headers: {
+              "Content-Type": "application/problem+json",
+              "Retry-After": "30",
+            },
+            status: 429,
+          },
+        ),
+      ),
+    );
+    const response = await GET(new Request("https://admin.test"), {
+      params: Promise.resolve({ exportId }),
+    });
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("30");
+    expect(response.headers.get("cache-control")).toBe("no-store, private");
+  });
 });

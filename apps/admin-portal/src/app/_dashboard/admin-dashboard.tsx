@@ -31,10 +31,22 @@ const countFormatter = new Intl.NumberFormat("en-US");
  */
 export function AdminDashboard({
   data,
+  links = {
+    kyc: "/kyc",
+    providers: "/providers",
+    registrations: "/analytics/registrations",
+    subscriptions: "/subscriptions",
+  },
   onPeriodChange,
   onRetry,
 }: Readonly<{
   data: AdminDashboardData;
+  links?: Readonly<{
+    kyc?: string;
+    providers?: string;
+    registrations?: string;
+    subscriptions?: string;
+  }>;
   /** Only when a live source can re-query for the chosen period. */
   onPeriodChange?: (preset: AdminRangePreset) => void;
   /** Retries only reads that are currently failed. */
@@ -102,11 +114,12 @@ export function AdminDashboard({
       <div className="grid min-w-0 grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
         <AdminChartSection
           actions={
-            data.registrations.state === "ready" ||
-            data.registrations.state === "empty" ? (
+            links.registrations &&
+            (data.registrations.state === "ready" ||
+              data.registrations.state === "empty") ? (
               <Link
                 className="text-small text-brand-ink font-medium hover:underline"
-                href="/analytics/registrations"
+                href={links.registrations}
               >
                 Open report
               </Link>
@@ -127,9 +140,9 @@ export function AdminDashboard({
       <AdminSummaryGrid>
         <AdminSummaryCard
           action={
-            data.kycQueue.state === "ready" ? (
+            links.kyc && data.kycQueue.state === "ready" ? (
               <Button asChild size="sm" variant="secondary">
-                <Link href="/kyc">Open KYC monitoring</Link>
+                <Link href={links.kyc}>Open KYC monitoring</Link>
               </Button>
             ) : undefined
           }
@@ -138,9 +151,10 @@ export function AdminDashboard({
         />
         <AdminSummaryCard
           action={
+            links.subscriptions &&
             data.subscriptionsNeedingAttention.state === "ready" ? (
               <Button asChild size="sm" variant="secondary">
-                <Link href="/subscriptions">Review subscriptions</Link>
+                <Link href={links.subscriptions}>Review subscriptions</Link>
               </Button>
             ) : undefined
           }
@@ -149,9 +163,9 @@ export function AdminDashboard({
         />
         <AdminSummaryCard
           action={
-            data.paymentProviders.state === "ready" ? (
+            links.providers && data.paymentProviders.state === "ready" ? (
               <Button asChild size="sm" variant="secondary">
-                <Link href="/providers">View providers</Link>
+                <Link href={links.providers}>View providers</Link>
               </Button>
             ) : undefined
           }

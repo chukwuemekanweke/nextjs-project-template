@@ -9,6 +9,7 @@ const reads = vi.hoisted(() => ({
   kyc: vi.fn(),
   paymentSummary: vi.fn(),
   paymentTimeline: vi.fn(),
+  permissions: vi.fn(),
   providers: vi.fn(),
   registrations: vi.fn(),
   subscriptions: vi.fn(),
@@ -36,6 +37,9 @@ vi.mock("@template/api-react/admin-subscription-analytics", () => ({
 vi.mock("@template/api-react/reference-data", () => ({
   useCurrencies: reads.currencies,
 }));
+vi.mock("@template/api-react/authentication", () => ({
+  useCurrentPermissions: reads.permissions,
+}));
 
 const result = (data: unknown, error: unknown = null) => ({
   data,
@@ -49,6 +53,20 @@ const providerRows = [
 const currency = { currencyCode: "JPY", currencyId: "jpy" };
 
 beforeEach(() => {
+  reads.permissions.mockReturnValue(
+    result({
+      isAdminPortalEligible: true,
+      permissions: [
+        "users.analytics.read",
+        "payments.analytics.read",
+        "subscriptions.analytics.read",
+        "subscriptions.read",
+        "kyc.read",
+        "payments.read",
+      ],
+      roles: [],
+    }),
+  );
   reads.active.mockReturnValue(
     result({ dailyActiveUsers: 0, dailyToMonthlyPercentage: 0 }),
   );
@@ -129,5 +147,57 @@ describe("the live dashboard", () => {
     expect(markup).toContain("You do not have permission");
     expect(markup).toContain("10.123456");
     expect(markup).toContain("Loading total users");
+  });
+
+  it("hides a confirmed revoked panel and uses an authorized analytics destination", () => {
+    reads.permissions.mockReturnValue(
+      result({
+        isAdminPortalEligible: true,
+        permissions: [
+          "users.analytics.read",
+          "payments.analytics.read",
+          "subscriptions.analytics.read",
+          "kyc.read",
+        ],
+        roles: [],
+      }),
+    );
+    const markup = renderToStaticMarkup(<AdminDashboardLive />);
+    expect(markup).not.toContain("Live provider");
+    expect(markup).not.toContain('href="/providers"');
+    expect(markup).toContain('href="/analytics/subscriptions"');
+    expect(markup).not.toContain('href="/subscriptions"');
+    expect(markup).toContain("10.123456");
+  });
+
+  it("keeps the last confirmed access after a failed permission refresh and restores revoked data", () => {
+    const snapshot = {
+      isAdminPortalEligible: true,
+      permissions: [
+        "users.analytics.read",
+        "payments.analytics.read",
+        "subscriptions.analytics.read",
+        "subscriptions.read",
+        "kyc.read",
+        "payments.read",
+      ],
+      roles: [],
+    };
+    reads.permissions.mockReturnValue(result(snapshot, new Error("Offline")));
+    expect(renderToStaticMarkup(<AdminDashboardLive />)).toContain(
+      "Live provider",
+    );
+
+    reads.permissions.mockReturnValue(
+      result({ ...snapshot, permissions: ["users.analytics.read"] }),
+    );
+    expect(renderToStaticMarkup(<AdminDashboardLive />)).not.toContain(
+      "Live provider",
+    );
+
+    reads.permissions.mockReturnValue(result(snapshot));
+    expect(renderToStaticMarkup(<AdminDashboardLive />)).toContain(
+      "Live provider",
+    );
   });
 });

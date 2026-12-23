@@ -7,8 +7,8 @@ import {
   useSetAdminPaymentProviderActivation,
 } from "@template/api-react/admin-payments";
 import { useCurrentPermissions } from "@template/api-react/authentication";
-import { Alert } from "@template/ui-core";
-import { useMemo, useRef, useState } from "react";
+import { Alert, Button } from "@template/ui-core";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AdminStepUpDialog,
   describeAdminActionFailure,
@@ -24,16 +24,19 @@ import type {
 } from "./providers-model";
 import { ProvidersScreen } from "./providers-screen";
 
-const unavailable = (reason: string) =>
-  ({ reason, state: "unavailable" }) as const;
+const unavailable = (reason: string, visibleWhenUnavailable = false) =>
+  ({ reason, state: "unavailable", visibleWhenUnavailable }) as const;
 
 export function mapPaymentProvider(
   provider: AdminPaymentProviderResponse,
   pending = false,
   canManage = true,
+  managementUnavailableReason?: string,
 ): AdminProvider {
   const manageUnavailable = unavailable(
-    "The payments.manage permission is required to change providers.",
+    managementUnavailableReason ??
+      "The payments.manage permission is required to change providers.",
+    Boolean(managementUnavailableReason),
   );
   return {
     actions: {
@@ -68,6 +71,7 @@ export function providerListState(
   filters: ProviderFilters,
   pendingProviderId?: string,
   canManage = true,
+  stale = false,
 ): ProvidersModel {
   if (query.isPending) return { state: "loading" };
   if (isApiError(query.error) && query.error.kind === "forbidden") {
@@ -98,7 +102,10 @@ export function providerListState(
       mapPaymentProvider(
         provider,
         provider.id === pendingProviderId,
-        canManage,
+        canManage && !stale,
+        stale
+          ? "Refresh the stale provider information before making changes."
+          : undefined,
       ),
     );
   return {
@@ -115,23 +122,30 @@ export function ProvidersLive() {
   const providers = useAdminPaymentProviders();
   const activation = useSetAdminPaymentProviderActivation();
   const permissions = useCurrentPermissions({ enabled: false });
+  const canRead =
+    permissions.data?.isAdminPortalEligible !== true ||
+    permissions.data.permissions.includes("payments.read");
   const canManage =
-    permissions.isSuccess &&
-    permissions.data.isAdminPortalEligible &&
+    permissions.data?.isAdminPortalEligible === true &&
     permissions.data.permissions.includes("payments.manage");
+  const stale =
+    providers.data !== undefined &&
+    providers.isError &&
+    !(isApiError(providers.error) && providers.error.kind === "forbidden");
   const submitting = useRef(false);
   const [checkingPermission, setCheckingPermission] = useState(false);
   const [filters, setFilters] = useState<ProviderFilters>({ query: "" });
   const [intent, setIntent] = useState<ProviderAction | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const model = useMemo(
+  const listModel = useMemo(
     () =>
       providerListState(
         providers,
         filters,
         activation.isPending ? activation.variables?.providerId : undefined,
         canManage,
+        stale,
       ),
     [
       activation.isPending,
@@ -139,12 +153,34 @@ export function ProvidersLive() {
       canManage,
       filters,
       providers,
+      stale,
     ],
   );
+  const model: ProvidersModel = canRead
+    ? listModel
+    : { permission: "payments.read", state: "forbidden" };
   const selected =
     intent && model.state === "ready"
       ? model.rows.find((row) => row.id === intent.providerId)
       : undefined;
+  const selectedProvider = intent
+    ? providers.data?.find((provider) => provider.id === intent.providerId)
+    : undefined;
+  const intentIsApplicable = Boolean(
+    intent &&
+    selectedProvider &&
+    canRead &&
+    canManage &&
+    !stale &&
+    selectedProvider.isActive === (intent.type === "deactivate"),
+  );
+
+  useEffect(() => {
+    if (intent && !intentIsApplicable && !submitting.current) {
+      setIntent(null);
+      setError(null);
+    }
+  }, [intent, intentIsApplicable]);
 
   async function submit(stepUp: StepUpSubmission) {
     if (!intent || !selected || !canManage || submitting.current) return;
@@ -163,7 +199,22 @@ export function ProvidersLive() {
         );
         return;
       }
+      const currentProviders = await providers.refetch();
+      const currentProvider = currentProviders.data?.find(
+        (provider) => provider.id === intent.providerId,
+      );
       const isActive = intent.type === "makeActive";
+      if (currentProviders.isError) {
+        setError(
+          "Provider information could not be refreshed. Refresh the directory before trying again.",
+        );
+        return;
+      }
+      if (!currentProvider || currentProvider.isActive === isActive) {
+        setIntent(null);
+        setError(null);
+        return;
+      }
       await activation.mutateAsync({
         providerId: intent.providerId,
         request: {
@@ -189,11 +240,32 @@ export function ProvidersLive() {
         filters={filters}
         model={model}
         notice={
-          notice ? (
-            <Alert onDismiss={() => setNotice(null)} variant="success">
-              {notice}
-            </Alert>
-          ) : null
+          <>
+            {notice ? (
+              <Alert onDismiss={() => setNotice(null)} variant="success">
+                {notice}
+              </Alert>
+            ) : null}
+            {stale ? (
+              <Alert
+                action={
+                  <Button
+                    loading={providers.isFetching}
+                    onClick={() => void providers.refetch()}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    Refresh
+                  </Button>
+                }
+                title="Provider information may be out of date"
+                variant="warning"
+              >
+                Activation states could not be refreshed. Changes are disabled
+                until current provider information is available.
+              </Alert>
+            ) : null}
+          </>
         }
         onAction={(action) => {
           if (

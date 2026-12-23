@@ -35,8 +35,11 @@ server-side. The list requires `payments.read`; changing activation requires
 read hides cached rows and actions. The browser refresh transport never
 replays writes carrying the step-up header. The directory and dashboard show
 `isActive` as Active or Inactive, an administrative setting independent of
-operational health. Search is
-bounded local filtering because the directory response is not paginated.
+operational health. A failed background list refresh keeps cached rows with a
+stale warning and disabled activation controls; a successful mutation remains
+successful even if its follow-up refresh fails. Confirmation rechecks current
+permissions and provider state, and is dismissed when either changes. Search
+is bounded local filtering because the directory response is not paginated.
 
 Configure, connection-test and non-payment-provider directory actions remain
 disabled because the backend exposes no contract for them. Keep transport in

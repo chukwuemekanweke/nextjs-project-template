@@ -11,6 +11,7 @@ import { useAdminPaymentProviders } from "@template/api-react/admin-payments";
 import { useRegistrationAnalytics } from "@template/api-react/admin-registration-analytics";
 import { useSubscriptionAnalyticsSummary } from "@template/api-react/admin-subscription-analytics";
 import { useCurrencies } from "@template/api-react/reference-data";
+import { useCurrentPermissions } from "@template/api-react/authentication";
 import { useEffect, useMemo, useState } from "react";
 import {
   compactMoneyMetric,
@@ -105,30 +106,43 @@ export function AdminDashboardLive() {
   const kyc = useAdminKycSummary({});
   const providers = useAdminPaymentProviders();
   const currencies = useCurrencies();
+  const permissions = useCurrentPermissions({ enabled: false });
+  const grants =
+    permissions.data?.isAdminPortalEligible === true
+      ? permissions.data.permissions
+      : undefined;
 
   const data = useMemo<AdminDashboardData>(() => {
+    const denied = (permission: string) =>
+      grants !== undefined && !grants.includes(permission);
     const decimalPlaces = new Map(
       (currencies.data ?? []).map((currency) => [
         currency.currencyId,
         currency.decimalPlaces,
       ]),
     );
-    const registrationFailure = metricFailure(
-      registrations,
-      "Registration totals could not be loaded.",
-    );
-    const activeFailure = metricFailure(
-      activeUsers,
-      "Active-user metrics could not be loaded.",
-    );
-    const paymentFailure = metricFailure(
-      paymentSummary,
-      "Payment volume could not be loaded.",
-    );
-    const subscriptionFailure = metricFailure(
-      subscriptionSummary,
-      "Recurring revenue could not be loaded.",
-    );
+    const permissionFailure = {
+      reason: "You do not have permission to view this panel.",
+      state: "unavailable" as const,
+    };
+    const registrationFailure = denied("users.analytics.read")
+      ? permissionFailure
+      : metricFailure(
+          registrations,
+          "Registration totals could not be loaded.",
+        );
+    const activeFailure = denied("users.analytics.read")
+      ? permissionFailure
+      : metricFailure(activeUsers, "Active-user metrics could not be loaded.");
+    const paymentFailure = denied("payments.analytics.read")
+      ? permissionFailure
+      : metricFailure(paymentSummary, "Payment volume could not be loaded.");
+    const subscriptionFailure = denied("subscriptions.analytics.read")
+      ? permissionFailure
+      : metricFailure(
+          subscriptionSummary,
+          "Recurring revenue could not be loaded.",
+        );
     const precision = (currencyId: string) =>
       currencies.isError ? null : (decimalPlaces.get(currencyId) ?? null);
     const paymentCurrencies = paymentSummary.data?.currencies ?? [];
@@ -148,23 +162,27 @@ export function AdminDashboardLive() {
       paymentBuckets.set(bucket.periodStart, current);
     }
 
-    const registrationChartFailure = chartFailure(
-      registrations,
-      "Registration activity could not be loaded.",
-    );
-    const paymentChartFailure = chartFailure(
-      paymentTimeline,
-      "Payment activity could not be loaded.",
-    );
-    const kycFailure = summaryFailure(kyc, "KYC queue could not be loaded.");
-    const providerFailure = summaryFailure(
-      providers,
-      "Payment providers could not be loaded.",
-    );
-    const subscriptionAttentionFailure = summaryFailure(
-      subscriptionSummary,
-      "Subscription attention metrics could not be loaded.",
-    );
+    const registrationChartFailure = denied("users.analytics.read")
+      ? permissionFailure
+      : chartFailure(
+          registrations,
+          "Registration activity could not be loaded.",
+        );
+    const paymentChartFailure = denied("payments.analytics.read")
+      ? permissionFailure
+      : chartFailure(paymentTimeline, "Payment activity could not be loaded.");
+    const kycFailure = denied("kyc.read")
+      ? permissionFailure
+      : summaryFailure(kyc, "KYC queue could not be loaded.");
+    const providerFailure = denied("payments.read")
+      ? permissionFailure
+      : summaryFailure(providers, "Payment providers could not be loaded.");
+    const subscriptionAttentionFailure = denied("subscriptions.analytics.read")
+      ? permissionFailure
+      : summaryFailure(
+          subscriptionSummary,
+          "Subscription attention metrics could not be loaded.",
+        );
 
     return {
       kpis: {
@@ -339,6 +357,7 @@ export function AdminDashboardLive() {
     activeUsers,
     currencies.data,
     currencies.isError,
+    grants,
     kyc,
     paymentSummary,
     paymentTimeline,
@@ -352,6 +371,20 @@ export function AdminDashboardLive() {
   return (
     <AdminDashboard
       data={data}
+      links={{
+        ...(grants?.includes("users.analytics.read")
+          ? { registrations: "/analytics/registrations" }
+          : {}),
+        ...(grants?.includes("kyc.read") ? { kyc: "/kyc" } : {}),
+        ...(grants?.includes("subscriptions.read")
+          ? { subscriptions: "/subscriptions" }
+          : grants?.includes("subscriptions.analytics.read")
+            ? { subscriptions: "/analytics/subscriptions" }
+            : {}),
+        ...(grants?.includes("payments.read")
+          ? { providers: "/providers" }
+          : {}),
+      }}
       onPeriodChange={setPreset}
       onRetry={() => {
         for (const query of [
