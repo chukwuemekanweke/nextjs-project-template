@@ -141,7 +141,7 @@ describe("AdminLayoutShell access (real permissions query)", () => {
     expect(shell.requests).toEqual(["/api/v1/authentication/me/permissions"]);
   });
 
-  it("degrades to every destination with a recoverable note when the endpoint is down", async () => {
+  it("offers a retry and hides Providers when the permissions endpoint is down", async () => {
     const shell = await renderShell([
       unavailable,
       unavailable,
@@ -154,6 +154,7 @@ describe("AdminLayoutShell access (real permissions query)", () => {
       .toBeVisible();
     await expect.element(page.getByText(/Request ID: 0HN8:5/)).toBeVisible();
     await expect.element(navLink("Audit history")).toBeInTheDocument();
+    await expect.element(navLink("Providers")).not.toBeInTheDocument();
     await expect.element(page.getByText("Users page")).toBeVisible();
     // One read plus the shared policy's two retries; no session action.
     expect(shell.requests).toHaveLength(3);
