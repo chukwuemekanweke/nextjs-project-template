@@ -156,14 +156,23 @@ describe("permission-aware navigation", () => {
       "/invoices": "financial-documents.read",
       "/kyc": "kyc.read",
       "/payments": "payments.read",
+      "/providers": "payments.read",
       "/plans": "subscriptions.read",
       "/subscriptions": "subscriptions.read",
       "/users": "users.read",
     });
   });
 
-  it("shows everything when the caller's permissions are unknown", () => {
-    expect(visibleAdminNavigation(undefined)).toBe(adminNavigation);
+  it("requires a known payment reader grant before showing Providers", () => {
+    expect(hrefs(visibleAdminNavigation(undefined))).not.toContain(
+      "/providers",
+    );
+    expect(hrefs(visibleAdminNavigation(["payments.manage"]))).not.toContain(
+      "/providers",
+    );
+    expect(hrefs(visibleAdminNavigation(["payments.read"]))).toContain(
+      "/providers",
+    );
   });
 
   it("shows everything to a caller holding the whole catalogue (Administrator)", () => {

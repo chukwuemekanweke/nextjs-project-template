@@ -16,6 +16,12 @@ export type AdminTrend = "up" | "down" | "neutral";
 /** A change against a previous period; the label must state the direction. */
 export type AdminMetricDelta = Readonly<{ label: string; trend: AdminTrend }>;
 
+export type AdminMetricBreakdownValue = Readonly<{
+  key: string;
+  value: string;
+  exactValue?: string;
+}>;
+
 export type AdminMetric =
   | Readonly<{
       state: "ready";
@@ -29,6 +35,8 @@ export type AdminMetric =
       delta?: AdminMetricDelta;
       /** Secondary context, for example "vs previous 30 days". */
       context?: string;
+      /** Separate, non-additive figures such as one monetary value per currency. */
+      values?: readonly AdminMetricBreakdownValue[];
     }>
   | Readonly<{ state: "loading" }>
   | Readonly<{ state: "unavailable"; reason: string }>

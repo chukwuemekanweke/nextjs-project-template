@@ -37,6 +37,7 @@ import {
 } from "./providers-model";
 
 const statusTone: Readonly<Record<ProviderStatus, BadgeTone>> = {
+  active: "success",
   degraded: "warning",
   inactive: "neutral",
   operational: "success",
@@ -44,6 +45,7 @@ const statusTone: Readonly<Record<ProviderStatus, BadgeTone>> = {
 };
 
 const statusLabel: Readonly<Record<ProviderStatus, string>> = {
+  active: "Active",
   degraded: "Degraded",
   inactive: "Inactive",
   operational: "Operational",

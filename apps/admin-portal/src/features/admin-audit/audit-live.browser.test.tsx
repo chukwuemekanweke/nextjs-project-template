@@ -1,4 +1,5 @@
 import { createBrowserApiClient } from "@template/api-client/browser";
+import { authenticationKeys } from "@template/api-react/authentication";
 import {
   ApiProvider,
   createApiQueryClient,
@@ -70,7 +71,10 @@ function stubFetch(reply: (search: URLSearchParams) => Reply) {
   return { calls, fetch };
 }
 
-function renderLive(fetch: typeof globalThis.fetch) {
+function renderLive(
+  fetch: typeof globalThis.fetch,
+  permissions = ["audit.read", "audit.export"],
+) {
   const apiClient = createBrowserApiClient({
     baseUrl: window.location.origin,
     fetch,
@@ -80,6 +84,11 @@ function renderLive(fetch: typeof globalThis.fetch) {
   queryClient.setDefaultOptions({
     ...queryClient.getDefaultOptions(),
     queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+  });
+  queryClient.setQueryData(authenticationKeys.currentPermissions(), {
+    isAdminPortalEligible: true,
+    permissions,
+    roles: [],
   });
   return render(
     <ApiProvider apiClient={apiClient} queryClient={queryClient}>
@@ -122,13 +131,24 @@ describe("AuditLive", () => {
     const fetch = vi.fn(
       async (input: RequestInfo | URL, init?: RequestInit) => {
         const request = new Request(input, init);
+        if (request.url.endsWith("/me/permissions")) {
+          return Response.json({
+            isAdminPortalEligible: true,
+            permissions: ["audit.read", "audit.export"],
+            roles: [],
+          });
+        }
         sent.push(request.clone());
-        return request.url.endsWith("/export")
-          ? Response.json(
-              { exportId: GUID, status: "Pending" },
-              { status: 202 },
-            )
-          : Response.json({ items: [record(1)], nextCursor: null });
+        if (!request.url.endsWith("/export")) {
+          return Response.json({ items: [record(1)], nextCursor: null });
+        }
+        if (sent.filter((call) => call.url.endsWith("/export")).length === 1) {
+          throw new TypeError("Network failure");
+        }
+        return Response.json(
+          { exportId: GUID, status: "Processing" },
+          { status: 202 },
+        );
       },
     );
     const screen = await renderLive(fetch);
@@ -140,17 +160,37 @@ describe("AuditLive", () => {
     });
     await expect.element(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Request export" }).click();
-    await expect.element(screen.getByText(/Export queued/)).toBeVisible();
+    await expect.element(dialog.getByRole("alert")).toBeVisible();
+    url.open("q=updated");
+    await dialog.getByRole("button", { name: "Request export" }).click();
+    await expect
+      .element(screen.getByRole("link", { name: "View export status" }))
+      .toHaveAttribute("href", `/exports/${GUID}`);
 
-    expect(sent).toHaveLength(2);
-    expect(new URL(sent[1]!.url).pathname).toBe(`${PATH}/export`);
-    expect(sent[1]!.headers.get("Idempotency-Key")).toMatch(
+    const exports = sent.filter((call) => call.url.endsWith("/export"));
+    expect(exports).toHaveLength(2);
+    expect(new URL(exports[0]!.url).pathname).toBe(`${PATH}/export`);
+    expect(exports[0]!.headers.get("Idempotency-Key")).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
     );
-    expect(await sent[1]!.json()).toEqual({
+    expect(exports[1]!.headers.get("Idempotency-Key")).toBe(
+      exports[0]!.headers.get("Idempotency-Key"),
+    );
+    const body = await exports[0]!.json();
+    expect(await exports[1]!.json()).toEqual(body);
+    expect(body).toEqual({
       fromUtc: "2026-11-01T00:00:00.000Z",
       toUtc: "2026-12-01T00:00:00.000Z",
     });
+  });
+
+  it("keeps audit history available without exposing export to read-only administrators", async () => {
+    const { fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch, ["audit.read"]);
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Export CSV" }))
+      .not.toBeInTheDocument();
   });
 
   it("opens a record's details and renders changed values as text", async () => {

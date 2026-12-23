@@ -25,7 +25,7 @@ export const providersPreview: ProvidersModel = {
       description: "Fictional payment provider",
       id: "fixture-provider-1",
       name: "FixturePay",
-      status: "operational",
+      status: "active",
     },
     {
       actions: {

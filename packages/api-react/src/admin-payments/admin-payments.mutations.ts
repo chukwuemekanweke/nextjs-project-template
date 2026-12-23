@@ -11,6 +11,7 @@ export const setAdminPaymentProviderActivationMutationOptions = (
   queryClient?: QueryClient,
 ) =>
   mutationOptions({
+    gcTime: 0,
     mutationKey: [...adminPaymentsKeys.providers(), "set-activation"],
     mutationFn: (variables: {
       providerId: string;

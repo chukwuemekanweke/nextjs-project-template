@@ -14,6 +14,8 @@ export type AdminNavigationItem = Readonly<{
    * answered with its 403.
    */
   permission?: string;
+  /** Hide this destination until a permissions snapshot grants access. */
+  requiresKnownPermission?: boolean;
 }>;
 
 export type AdminNavigationGroup = Readonly<{
@@ -79,7 +81,12 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
   {
     label: "Platform",
     items: [
-      { label: "Providers", href: "/providers" },
+      {
+        label: "Providers",
+        href: "/providers",
+        permission: "payments.read",
+        requiresKnownPermission: true,
+      },
       { label: "Reference data", href: "/reference-data" },
       { label: "Audit history", href: "/audit", permission: "audit.read" },
       { label: "System health", href: "/system-health" },
@@ -91,20 +98,23 @@ export const adminNavigation: readonly AdminNavigationGroup[] = [
  * The navigation an administrator is shown. With the caller's effective
  * permissions (a successful `GET /authentication/me/permissions`), items
  * whose permission is missing are hidden and emptied groups dropped. Without
- * them (loading, failed, unavailable) every item is shown and the backend's
- * 403 remains the answer: navigation is never narrowed on a guess.
+ * them, items requiring a known grant stay hidden. Other destinations
+ * continue to rely on backend authorization.
  */
 export function visibleAdminNavigation(
   permissions: readonly string[] | undefined,
   groups: readonly AdminNavigationGroup[] = adminNavigation,
 ): readonly AdminNavigationGroup[] {
-  if (!permissions) return groups;
-  const granted = new Set(permissions);
+  const granted = permissions ? new Set(permissions) : undefined;
   return groups
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => !item.permission || granted.has(item.permission),
+        (item) =>
+          !item.permission ||
+          (granted
+            ? granted.has(item.permission)
+            : !item.requiresKnownPermission),
       ),
     }))
     .filter((group) => group.items.length > 0);

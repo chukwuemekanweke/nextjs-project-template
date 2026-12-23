@@ -87,7 +87,7 @@ export function AuditScreen({
 }: Readonly<{
   /** Filters that cannot be sent as they are; nothing is requested. */
   errors?: AuditFilterErrors;
-  exportAction: AdminActionAvailability;
+  exportAction?: AdminActionAvailability;
   /** A new page or filter is loading while the previous rows stay visible. */
   fetching?: boolean;
   filters: AuditFilters;
@@ -128,14 +128,16 @@ export function AuditScreen({
     <section className="grid gap-5 md:gap-6">
       <AdminPageHeader
         actions={
-          <ActionWithReason
-            availability={exportAction}
-            label="Export CSV"
-            leadingIcon={<DownloadIcon />}
-            onRequest={
-              onAction ? () => onAction({ type: "exportCsv" }) : undefined
-            }
-          />
+          exportAction ? (
+            <ActionWithReason
+              availability={exportAction}
+              label="Export CSV"
+              leadingIcon={<DownloadIcon />}
+              onRequest={
+                onAction ? () => onAction({ type: "exportCsv" }) : undefined
+              }
+            />
+          ) : undefined
         }
         description="Every administrative action, who did it and why."
         title="Audit history"

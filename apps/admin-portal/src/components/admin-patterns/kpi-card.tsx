@@ -119,19 +119,47 @@ function KpiBody({
     case "ready":
       return (
         <>
-          <p
-            className="text-stat text-fg mt-1 break-words md:mt-2"
-            title={metric.exactValue}
-          >
-            {metric.exactValue ? (
-              <>
-                <span aria-hidden="true">{metric.value}</span>
-                <span className="sr-only">{metric.exactValue}</span>
-              </>
-            ) : (
-              metric.value
-            )}
-          </p>
+          {metric.values ? (
+            <dl className="mt-1 grid gap-1 md:mt-2">
+              {metric.values.map((item) => (
+                <div
+                  className="flex min-w-0 items-baseline justify-between gap-2"
+                  key={item.key}
+                >
+                  <dt className="text-caption text-fg-muted font-medium">
+                    {item.key}
+                  </dt>
+                  <dd
+                    className="text-h3 text-fg min-w-0 text-right break-words"
+                    title={item.exactValue}
+                  >
+                    {item.exactValue ? (
+                      <>
+                        <span aria-hidden="true">{item.value}</span>
+                        <span className="sr-only">{item.exactValue}</span>
+                      </>
+                    ) : (
+                      item.value
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p
+              className="text-stat text-fg mt-1 break-words md:mt-2"
+              title={metric.exactValue}
+            >
+              {metric.exactValue ? (
+                <>
+                  <span aria-hidden="true">{metric.value}</span>
+                  <span className="sr-only">{metric.exactValue}</span>
+                </>
+              ) : (
+                metric.value
+              )}
+            </p>
+          )}
           {metric.delta || metric.context ? (
             <p className="text-small flex flex-wrap items-center gap-x-2 gap-y-0.5">
               {metric.delta ? (

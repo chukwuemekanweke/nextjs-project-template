@@ -30,7 +30,12 @@ The Admin Portal lists payment providers through
 `GET /api/v1/payment-providers` and activates/deactivates one through
 `PUT /api/v1/payment-providers/{id}/activation`. Activation verifies step-up
 for the exact method, path and `{ isActive, reason? }` body; the proof remains
-server-side. A 403 on the read is a page-level permission state. Search is
+server-side. The list requires `payments.read`; changing activation requires
+`payments.manage` and a current effective-permissions check. A 403 on the
+read hides cached rows and actions. The browser refresh transport never
+replays writes carrying the step-up header. The directory and dashboard show
+`isActive` as Active or Inactive, an administrative setting independent of
+operational health. Search is
 bounded local filtering because the directory response is not paginated.
 
 Configure, connection-test and non-payment-provider directory actions remain

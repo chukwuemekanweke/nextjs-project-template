@@ -6,8 +6,9 @@ import {
   useAdminPaymentProviders,
   useSetAdminPaymentProviderActivation,
 } from "@template/api-react/admin-payments";
+import { useCurrentPermissions } from "@template/api-react/authentication";
 import { Alert } from "@template/ui-core";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AdminStepUpDialog,
   describeAdminActionFailure,
@@ -29,16 +30,24 @@ const unavailable = (reason: string) =>
 export function mapPaymentProvider(
   provider: AdminPaymentProviderResponse,
   pending = false,
+  canManage = true,
 ): AdminProvider {
+  const manageUnavailable = unavailable(
+    "The payments.manage permission is required to change providers.",
+  );
   return {
     actions: {
       configure: unavailable("Provider configuration has no backend endpoint."),
-      deactivate: provider.isActive
-        ? { pending, state: "available" }
-        : unavailable("This provider is already inactive."),
-      makeActive: provider.isActive
-        ? unavailable("This provider is already active.")
-        : { pending, state: "available" },
+      deactivate: !canManage
+        ? manageUnavailable
+        : provider.isActive
+          ? { pending, state: "available" }
+          : unavailable("This provider is already inactive."),
+      makeActive: !canManage
+        ? manageUnavailable
+        : provider.isActive
+          ? unavailable("This provider is already active.")
+          : { pending, state: "available" },
       test: unavailable("Provider connection testing has no backend endpoint."),
     },
     capabilities: [],
@@ -46,7 +55,7 @@ export function mapPaymentProvider(
     description: provider.providerKey,
     id: provider.id,
     name: provider.providerName,
-    status: provider.isActive ? "operational" : "inactive",
+    status: provider.isActive ? "active" : "inactive",
   };
 }
 
@@ -58,22 +67,24 @@ export function providerListState(
   }>,
   filters: ProviderFilters,
   pendingProviderId?: string,
+  canManage = true,
 ): ProvidersModel {
   if (query.isPending) return { state: "loading" };
+  if (isApiError(query.error) && query.error.kind === "forbidden") {
+    return {
+      permission: "payments.read",
+      requestDetails: forbiddenRequestDetails(query.error),
+      state: "forbidden",
+    };
+  }
   if (!query.data) {
-    return isApiError(query.error) && query.error.kind === "forbidden"
-      ? {
-          permission: "payments.read",
-          requestDetails: forbiddenRequestDetails(query.error),
-          state: "forbidden",
-        }
-      : {
-          message: readErrorMessage(
-            query.error,
-            "Payment providers could not be loaded.",
-          ),
-          state: "error",
-        };
+    return {
+      message: readErrorMessage(
+        query.error,
+        "Payment providers could not be loaded.",
+      ),
+      state: "error",
+    };
   }
   const term = filters.query.trim().toLocaleLowerCase();
   const rows = query.data
@@ -84,7 +95,11 @@ export function providerListState(
         provider.providerKey.toLocaleLowerCase().includes(term),
     )
     .map((provider) =>
-      mapPaymentProvider(provider, provider.id === pendingProviderId),
+      mapPaymentProvider(
+        provider,
+        provider.id === pendingProviderId,
+        canManage,
+      ),
     );
   return {
     page: 1,
@@ -99,6 +114,13 @@ export function providerListState(
 export function ProvidersLive() {
   const providers = useAdminPaymentProviders();
   const activation = useSetAdminPaymentProviderActivation();
+  const permissions = useCurrentPermissions({ enabled: false });
+  const canManage =
+    permissions.isSuccess &&
+    permissions.data.isAdminPortalEligible &&
+    permissions.data.permissions.includes("payments.manage");
+  const submitting = useRef(false);
+  const [checkingPermission, setCheckingPermission] = useState(false);
   const [filters, setFilters] = useState<ProviderFilters>({ query: "" });
   const [intent, setIntent] = useState<ProviderAction | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -109,10 +131,12 @@ export function ProvidersLive() {
         providers,
         filters,
         activation.isPending ? activation.variables?.providerId : undefined,
+        canManage,
       ),
     [
       activation.isPending,
       activation.variables?.providerId,
+      canManage,
       filters,
       providers,
     ],
@@ -123,9 +147,22 @@ export function ProvidersLive() {
       : undefined;
 
   async function submit(stepUp: StepUpSubmission) {
-    if (!intent || !selected) return;
+    if (!intent || !selected || !canManage || submitting.current) return;
+    submitting.current = true;
+    setCheckingPermission(true);
     setError(null);
     try {
+      const currentPermissions = await permissions.refetch();
+      if (
+        currentPermissions.isError ||
+        !currentPermissions.data?.isAdminPortalEligible ||
+        !currentPermissions.data?.permissions.includes("payments.manage")
+      ) {
+        setError(
+          "Your provider-management permission is unavailable. Reconfirm after your permissions have been refreshed.",
+        );
+        return;
+      }
       const isActive = intent.type === "makeActive";
       await activation.mutateAsync({
         providerId: intent.providerId,
@@ -139,6 +176,10 @@ export function ProvidersLive() {
       setIntent(null);
     } catch (cause) {
       setError(describeAdminActionFailure(cause).message);
+    } finally {
+      activation.reset();
+      submitting.current = false;
+      setCheckingPermission(false);
     }
   }
 
@@ -155,7 +196,10 @@ export function ProvidersLive() {
           ) : null
         }
         onAction={(action) => {
-          if (action.type === "makeActive" || action.type === "deactivate") {
+          if (
+            canManage &&
+            (action.type === "makeActive" || action.type === "deactivate")
+          ) {
             setError(null);
             setIntent(action);
           }
@@ -163,7 +207,7 @@ export function ProvidersLive() {
         onFiltersChange={setFilters}
         onRetry={() => void providers.refetch()}
       />
-      {intent && selected ? (
+      {intent && selected && canManage ? (
         <AdminStepUpDialog
           action={{
             description: `This changes whether ${selected.name} can be used for new payments.`,
@@ -176,11 +220,11 @@ export function ProvidersLive() {
           description="Changing a payment provider requires a fresh authenticator code."
           error={error}
           onCancel={() => {
-            if (!activation.isPending) setIntent(null);
+            if (!submitting.current) setIntent(null);
           }}
           onSubmit={(stepUp) => void submit(stepUp)}
           open
-          pending={activation.isPending}
+          pending={checkingPermission || activation.isPending}
           reason={{
             hint: "Recorded in administrative audit history. Do not include personal or financial data.",
             label: "Reason (optional)",

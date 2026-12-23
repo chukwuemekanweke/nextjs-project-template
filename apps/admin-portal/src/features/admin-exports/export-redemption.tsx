@@ -1,7 +1,8 @@
 "use client";
 
-import { isApiError } from "@template/api-client";
+import { isApiError, isUuid } from "@template/api-client";
 import { useExport } from "@template/api-react/exports";
+import { useApiClient } from "@template/api-react/query-client";
 import {
   Alert,
   Button,
@@ -13,10 +14,78 @@ import {
   LoadingStatus,
 } from "@template/ui-core";
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { supportReference } from "@/components/admin-patterns";
+
+function downloadFailure(status: number): string {
+  switch (status) {
+    case 401:
+      return "Your session could not be restored. Sign in again to continue from this export page.";
+    case 403:
+      return "You are no longer authorized to download this export.";
+    case 404:
+      return "This export is no longer available.";
+    case 409:
+      return "This export is not ready yet. Its status has been refreshed.";
+    case 410:
+      return "This export has expired. Request a new export from audit history.";
+    case 429:
+      return "Too many download attempts were made. Wait a moment and try again.";
+    default:
+      return status >= 500
+        ? "The download service is temporarily unavailable. Try again."
+        : "The export could not be downloaded. Try again.";
+  }
+}
 
 export function ExportRedemption({ exportId }: Readonly<{ exportId: string }>) {
   const query = useExport(exportId);
+  const { exports } = useApiClient();
   const report = query.data;
+  const validExportId = isUuid(exportId);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const inFlight = useRef(false);
+  const unavailable =
+    isApiError(query.error) &&
+    [401, 403, 404, 410].includes(query.error.status ?? 0);
+
+  async function download() {
+    if (inFlight.current || !validExportId) return;
+    inFlight.current = true;
+    setDownloading(true);
+    setDownloadError(null);
+    try {
+      const reply = await exports.getDownloadDestination({ exportId });
+      const destination =
+        typeof reply.location === "string" ? URL.parse(reply.location) : null;
+      if (
+        destination?.protocol !== "https:" ||
+        destination.username ||
+        destination.password
+      ) {
+        setDownloadError(
+          "The download service returned an invalid response. Try again.",
+        );
+        return;
+      }
+      window.location.assign(destination.href);
+    } catch (error) {
+      if (isApiError(error) && error.status !== undefined) {
+        setDownloadError(
+          downloadFailure(error.status) + supportReference(error),
+        );
+        if (error.status === 409) void query.refetch();
+      } else {
+        setDownloadError(
+          "The download could not be started. Check your connection and try again.",
+        );
+      }
+    } finally {
+      inFlight.current = false;
+      setDownloading(false);
+    }
+  }
 
   return (
     <section className="mx-auto grid w-full max-w-2xl gap-5">
@@ -29,15 +98,32 @@ export function ExportRedemption({ exportId }: Readonly<{ exportId: string }>) {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4">
-          {query.isPending ? (
+          {downloadError ? (
+            <Alert variant="error">{downloadError}</Alert>
+          ) : null}
+          {!validExportId ? (
+            <Alert variant="error">
+              This export link is malformed or unavailable. Return to audit
+              history and open a valid export link.
+            </Alert>
+          ) : query.isPending ? (
             <LoadingStatus label="Checking export status" />
           ) : query.isError ? (
-            <Alert variant="error">
-              {isApiError(query.error) &&
-              (query.error.kind === "forbidden" || query.error.status === 404)
-                ? "This export is unavailable or you are not allowed to access it."
-                : "The export status could not be loaded. Try again."}
-            </Alert>
+            <>
+              <Alert variant="error">
+                {unavailable
+                  ? "This export is unavailable or you are not allowed to access it."
+                  : "The export status could not be loaded. Try again."}
+              </Alert>
+              {!unavailable ? (
+                <Button
+                  loading={query.isFetching}
+                  onClick={() => void query.refetch()}
+                >
+                  Retry status
+                </Button>
+              ) : null}
+            </>
           ) : report?.status === "Pending" ||
             report?.status === "Processing" ? (
             <Alert variant="info">
@@ -75,10 +161,8 @@ export function ExportRedemption({ exportId }: Readonly<{ exportId: string }>) {
                 </div>
               </dl>
               <div className="flex flex-wrap gap-3">
-                <Button asChild>
-                  <a href={`/api/v1/exports/${exportId}/download`}>
-                    Download export
-                  </a>
+                <Button loading={downloading} onClick={() => void download()}>
+                  Download export
                 </Button>
                 <Button asChild variant="secondary">
                   <Link href="/audit">Back to audit history</Link>

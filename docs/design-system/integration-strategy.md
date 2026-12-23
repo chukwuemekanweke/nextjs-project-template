@@ -105,3 +105,15 @@ Goal: every reference state can be previewed and visually tested, while producti
 | A marketing section or its typed content shape                                                          | `packages/public-ui`    |
 | A connected form field or validation helper                                                             | `packages/forms`        |
 | Navigation items, copy, page composition, status→badge mapping, workflows, BFFs, fixtures for app views | `apps/<portal>`         |
+
+## Live administrative reporting
+
+The operations dashboard shows payment volume and MRR separately per currency.
+Panel errors are independent and permission denials hide previously fetched
+data. The provider directory uses payments read and manage permissions
+separately, and activation requires fresh step-up confirmation.
+
+Audit exports use a dedicated export permission and an immutable idempotent
+submission. The acceptance links to status, and the status page uses the
+shared admin session refresh to redeem a private download. Email remains the
+primary delivery channel.

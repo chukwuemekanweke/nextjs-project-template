@@ -1,5 +1,13 @@
 "use client";
 
+import { activeUserAnalyticsKeys } from "@template/api-react/admin-active-user-analytics";
+import { adminAuditLogKeys } from "@template/api-react/admin-audit-logs";
+import { adminKycKeys } from "@template/api-react/admin-kyc";
+import { paymentAnalyticsKeys } from "@template/api-react/admin-payment-analytics";
+import { adminPaymentsKeys } from "@template/api-react/admin-payments";
+import { registrationAnalyticsKeys } from "@template/api-react/admin-registration-analytics";
+import { subscriptionAnalyticsKeys } from "@template/api-react/admin-subscription-analytics";
+
 import {
   invalidateCurrentPermissions,
   useCurrentPermissions,
@@ -138,6 +146,31 @@ function AdminShellFrame({
   );
   const permissions = useCurrentPermissions({ enabled: !terminating });
   const access = adminAccessState(permissions);
+  const previousGrants = useRef<readonly string[] | undefined>(undefined);
+  const currentGrants =
+    access.status === "ready" ? access.snapshot.permissions : undefined;
+  useEffect(() => {
+    if (!currentGrants) return;
+    const previous = previousGrants.current;
+    previousGrants.current = currentGrants;
+    if (!previous) return;
+    const affected = [
+      ["users.analytics.read", registrationAnalyticsKeys.all],
+      ["users.analytics.read", activeUserAnalyticsKeys.all],
+      ["payments.analytics.read", paymentAnalyticsKeys.all],
+      ["subscriptions.analytics.read", subscriptionAnalyticsKeys.all],
+      ["kyc.read", adminKycKeys.all],
+      ["payments.read", adminPaymentsKeys.providers()],
+      ["audit.read", adminAuditLogKeys.all],
+    ] as const;
+    for (const [permission, queryKey] of affected) {
+      if (
+        previous.includes(permission) !== currentGrants.includes(permission)
+      ) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    }
+  }, [currentGrants, queryClient]);
 
   // Terminations that start outside React (`session_inactive`, a failed
   // refresh) cancel and clear this query client too.

@@ -4,7 +4,7 @@ import type {
 } from "@/components/admin-patterns";
 
 export type ProviderStatus =
-  "operational" | "degraded" | "inactive" | "unknown";
+  "active" | "operational" | "degraded" | "inactive" | "unknown";
 
 export const PROVIDER_ACTION_TYPES = [
   "makeActive",

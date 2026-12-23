@@ -11,7 +11,7 @@ import { useAdminPaymentProviders } from "@template/api-react/admin-payments";
 import { useRegistrationAnalytics } from "@template/api-react/admin-registration-analytics";
 import { useSubscriptionAnalyticsSummary } from "@template/api-react/admin-subscription-analytics";
 import { useCurrencies } from "@template/api-react/reference-data";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   compactMoneyMetric,
   countMetric,
@@ -42,13 +42,13 @@ function failedState(
   | { state: "error"; message: string }
   | null {
   if (query.isPending) return { state: "loading" };
-  if (query.data !== undefined) return null;
   if (isApiError(query.error) && query.error.kind === "forbidden") {
     return {
       reason: "You do not have permission to view this panel.",
       state: "unavailable",
     };
   }
+  if (!query.error && query.data !== undefined) return null;
   return { message: fallback, state: "error" };
 }
 
@@ -80,7 +80,20 @@ function percent(value: number | string): string {
 
 export function AdminDashboardLive() {
   const [preset, setPreset] = useState<AdminRangePreset>("30d");
-  const range = useMemo(() => resolveUtcRange(preset, new Date()), [preset]);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const nextUtcDay = Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate() + 1,
+    );
+    const timeout = window.setTimeout(
+      () => setNow(new Date()),
+      Math.max(1, nextUtcDay - Date.now() + 25),
+    );
+    return () => window.clearTimeout(timeout);
+  }, [now]);
+  const range = useMemo(() => resolveUtcRange(preset, now), [now, preset]);
   const interval = preset === "90d" ? "Week" : "Day";
   const base = { from: range.start, to: range.end };
 
@@ -116,14 +129,10 @@ export function AdminDashboardLive() {
       subscriptionSummary,
       "Recurring revenue could not be loaded.",
     );
-    const paymentCurrency =
-      paymentSummary.data?.currencies.length === 1
-        ? paymentSummary.data.currencies[0]
-        : undefined;
-    const subscriptionRevenue =
-      subscriptionSummary.data?.revenues.length === 1
-        ? subscriptionSummary.data.revenues[0]
-        : undefined;
+    const precision = (currencyId: string) =>
+      currencies.isError ? null : (decimalPlaces.get(currencyId) ?? null);
+    const paymentCurrencies = paymentSummary.data?.currencies ?? [];
+    const subscriptionRevenues = subscriptionSummary.data?.revenues ?? [];
 
     const paymentBuckets = new Map<
       string,
@@ -166,34 +175,54 @@ export function AdminDashboardLive() {
         },
         paymentVolume:
           paymentFailure ??
-          (paymentCurrency
+          (paymentCurrencies.length > 0
             ? {
-                ...compactMoneyMetric(
-                  paymentCurrency.successfulVolume,
-                  paymentCurrency.currencyCode,
-                  decimalPlaces.get(paymentCurrency.currencyId),
-                ),
                 context: `${percent(paymentSummary.data!.successRate)} success rate`,
+                state: "ready",
+                value: "",
+                values: paymentCurrencies.map((currency) => {
+                  const metric = compactMoneyMetric(
+                    currency.successfulVolume,
+                    currency.currencyCode,
+                    precision(currency.currencyId),
+                  );
+                  return {
+                    exactValue:
+                      metric.state === "ready" ? metric.exactValue : undefined,
+                    key: currency.currencyCode,
+                    value:
+                      metric.state === "ready" ? metric.value : "Not available",
+                  };
+                }),
               }
             : {
-                reason:
-                  "Select one currency in the payment report; currencies are never combined.",
+                reason: "No payment volume was reported for this period.",
                 state: "unavailable",
               }),
         recurringRevenue:
           subscriptionFailure ??
-          (subscriptionRevenue
+          (subscriptionRevenues.length > 0
             ? {
-                ...compactMoneyMetric(
-                  subscriptionRevenue.mrr,
-                  subscriptionRevenue.currencyCode,
-                  decimalPlaces.get(subscriptionRevenue.currencyId),
-                ),
                 context: `${count.format(subscriptionSummary.data!.activeSubscriptions)} active subscriptions`,
+                state: "ready",
+                value: "",
+                values: subscriptionRevenues.map((revenue) => {
+                  const metric = compactMoneyMetric(
+                    revenue.mrr,
+                    revenue.currencyCode,
+                    precision(revenue.currencyId),
+                  );
+                  return {
+                    exactValue:
+                      metric.state === "ready" ? metric.exactValue : undefined,
+                    key: revenue.currencyCode,
+                    value:
+                      metric.state === "ready" ? metric.value : "Not available",
+                  };
+                }),
               }
             : {
-                reason:
-                  "Select one currency in the subscription report; currencies are never combined.",
+                reason: "No recurring revenue was reported for this period.",
                 state: "unavailable",
               }),
         totalUsers: registrationFailure ?? {
@@ -309,6 +338,7 @@ export function AdminDashboardLive() {
   }, [
     activeUsers,
     currencies.data,
+    currencies.isError,
     kyc,
     paymentSummary,
     paymentTimeline,
@@ -319,5 +349,29 @@ export function AdminDashboardLive() {
     subscriptionSummary,
   ]);
 
-  return <AdminDashboard data={data} onPeriodChange={setPreset} />;
+  return (
+    <AdminDashboard
+      data={data}
+      onPeriodChange={setPreset}
+      onRetry={() => {
+        for (const query of [
+          registrations,
+          activeUsers,
+          paymentSummary,
+          paymentTimeline,
+          subscriptionSummary,
+          kyc,
+          providers,
+          currencies,
+        ]) {
+          if (
+            query.isError &&
+            !(isApiError(query.error) && query.error.kind === "forbidden")
+          ) {
+            void query.refetch();
+          }
+        }
+      }}
+    />
+  );
 }

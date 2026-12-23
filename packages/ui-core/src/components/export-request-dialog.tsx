@@ -6,6 +6,7 @@ import { Dialog } from "./dialog";
 
 /** Reusable confirmation and pending/error UX for asynchronous email exports. */
 export function ExportRequestDialog({
+  confirmDisabled = false,
   error,
   onCancel,
   onConfirm,
@@ -13,6 +14,7 @@ export function ExportRequestDialog({
   pending = false,
   title = "Request export?",
 }: Readonly<{
+  confirmDisabled?: boolean;
   error?: string | null;
   onCancel: () => void;
   onConfirm: () => void;
@@ -29,7 +31,11 @@ export function ExportRequestDialog({
           <Button disabled={pending} onClick={onCancel} variant="ghost">
             Cancel
           </Button>
-          <Button loading={pending} onClick={onConfirm}>
+          <Button
+            disabled={confirmDisabled}
+            loading={pending}
+            onClick={onConfirm}
+          >
             Request export
           </Button>
         </>

@@ -31,7 +31,7 @@ const CONFIGURE_UNAVAILABLE: ProviderActionState = {
 
 /**
  * Sample providers with `activeProviderId` as the active payment provider:
- * it is operational, other payment providers are inactive and offer the
+ * it is active, other payment providers are inactive and offer the
  * (simulated) "Make active" confirmation.
  */
 export function providersDemoRows(
@@ -42,7 +42,7 @@ export function providersDemoRows(
     const isActive = isPayment && provider.id === activeProviderId;
     const status: ProviderStatus = isPayment
       ? isActive
-        ? "operational"
+        ? "active"
         : "inactive"
       : (serviceStatuses[provider.id] ?? "unknown");
     return {

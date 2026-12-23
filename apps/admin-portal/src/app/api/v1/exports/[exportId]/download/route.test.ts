@@ -67,4 +67,44 @@ describe("GET export download (BFF)", () => {
     expect(response.status).toBe(401);
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it("returns a short-lived destination to an application request without following it", async () => {
+    const location = "https://private-storage.test/export?signature=fixture";
+    const fetch = vi.fn(
+      async () =>
+        new Response(null, {
+          headers: { Location: location },
+          status: 302,
+        }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const response = await GET(
+      new Request("https://admin.test", {
+        headers: { Accept: "application/json" },
+      }),
+      { params: Promise.resolve({ exportId }) },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store, private");
+    expect(await response.json()).toEqual({ location });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a non-HTTPS download destination", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(null, {
+            headers: { Location: "javascript:alert(1)" },
+            status: 302,
+          }),
+      ),
+    );
+    const response = await GET(new Request("https://admin.test"), {
+      params: Promise.resolve({ exportId }),
+    });
+    expect(response.status).toBe(502);
+    expect(response.headers.get("location")).toBeNull();
+  });
 });

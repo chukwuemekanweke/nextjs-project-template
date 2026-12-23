@@ -43,3 +43,16 @@ nothing falls back to sample data, and sign-out clears the query cache.
 Export is out of scope. The synchronous `GET /api/v1/admin/audit-logs/export`
 is not integrated and "Export CSV" stays disabled with a reason. Export becomes
 an asynchronous, emailed feature owned by BE-EXPORT-01 and FE-EXPORT-01.
+
+## Asynchronous audit exports
+
+Audit history uses `audit.read`. Export requests separately require
+`audit.export`. Opening the confirmation dialog snapshots the applied filters
+without pagination. Retries in the dialog reuse the captured body and its
+idempotency key. Acceptance links to the export status page and email remains
+the primary delivery channel.
+
+The status page polls while a report is Pending or Processing and stops on
+terminal states or failed reads. Download redemption uses the shared browser
+session refresh against the BFF and navigates to the validated short-lived
+HTTPS destination. Files go directly from private object storage to the browser.

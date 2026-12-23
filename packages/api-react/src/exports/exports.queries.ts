@@ -12,6 +12,7 @@ export const exportQueryOptions = (client: ExportsClient, exportId: string) =>
     queryKey: exportKeys.detail(exportId),
     queryFn: ({ signal }) => client.get({ exportId }, { signal }),
     refetchInterval: (query) => {
+      if (query.state.error) return false;
       const status = query.state.data?.status;
       return status === "Pending" || status === "Processing" ? 5000 : false;
     },

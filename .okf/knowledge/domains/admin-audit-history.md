@@ -52,11 +52,16 @@ while filters are invalid.
   verbatim and send identifiers unchanged. Add new backend actions to the
   catalog (retired ones go to `adminAuditRetiredActions`).
 - Render `changes` as typed JSON text, never HTML.
-- Export sends the effective audit filters without cursor/limit to
+- Export requires `audit.export` independently of `audit.read`. The dialog
+  captures the applied filters once, excludes cursor/limit, and rechecks
+  effective permissions on confirmation. It submits to
   `POST /api/v1/admin/audit-logs/export` with a UUID `Idempotency-Key`.
-  Keep one key for retries of the same dialog submission and prevent duplicate
-  concurrent submissions.
+  Keep the exact body and key together for retries, and prevent concurrent
+  submissions. Acceptance links to `/exports/{exportId}`; email remains the
+  primary delivery channel.
 - Poll `GET /api/v1/exports/{exportId}` only while pending/processing. Redeem
   completed files through the authenticated BFF download route: it follows the
-  backend's authorization and identity checks, returns the short-lived redirect
-  without buffering the file, and never exposes a bearer token to browser code.
+  backend's authorization and identity checks. The status page uses the
+  session-refresh transport to request the short-lived destination and then
+  navigates to it. The BFF also supports direct redirect delivery. Neither path
+  buffers the file or exposes backend bearer tokens.

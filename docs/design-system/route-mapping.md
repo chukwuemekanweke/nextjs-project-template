@@ -147,3 +147,15 @@ These are live and must keep working. Restyle them with the new primitives; do n
 | User   | Overview, Profile, Verification, Billing, Security, Preferences                                       | Overview, Profile, Verification, Wallet, Billing, Security, Preferences; mobile tab bar Home, Wallet, Billing, Security, Account                                                                        | Verification is live. Add Wallet only when its route exists; the tab bar uses the items that exist ([DR-023](./discrepancy-register.md#dr-023)). |
 | Admin  | Dashboard, Users, Roles & permissions, Reference data, Audit history, System health (five return 404) | Dashboard; **Analytics** (4 items); **Operations** (Users, Roles & permissions, KYC monitoring, Payments, Subscriptions, Plans); **Platform** (Providers, Reference data, Audit history, System health) | Add grouped-section support to the nav model; show only routes that exist and drop the dead links ([DR-071](./discrepancy-register.md#dr-071)).  |
 | Public | Home, Features, Pricing, About, Contact, Blog; footer Privacy, Terms                                  | Product (home), Features, Pricing, About, Blog, Contact; footer Product / Company / Legal columns                                                                                                       | Adopt; content stays in `apps/public-portal/src/config/site.ts`.                                                                                 |
+
+## Live admin dashboard, providers and export routes
+
+- `/` displays live administrative panels independently. Payment volume and
+  MRR retain separate amounts for each reported currency.
+- `/providers` lists providers with `payments.read`. Activation changes
+  require `payments.manage` and fresh authenticator confirmation. Active and
+  Inactive describe administrative enablement.
+- `/audit` requires `audit.read` for history and `audit.export` to request an
+  asynchronous export. Accepted requests link to `/exports/{exportId}`.
+- `/exports/{exportId}` polls in-progress exports and redeems completed files
+  using the active admin session. Email remains the primary delivery channel.

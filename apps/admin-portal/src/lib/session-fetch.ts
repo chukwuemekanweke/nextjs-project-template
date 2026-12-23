@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_STEP_UP_CODE_HEADER } from "@template/api-client";
 import {
   createBffSession,
   isSessionAuthenticationFailure,
@@ -125,9 +126,8 @@ export function createPortalSessionFetch(
 }
 
 /**
- * Every admin write carries a fresh step-up code (CAF-FE-019). After a
- * session refresh it is never resent automatically: the administrator
- * confirms again with a new code.
+ * Preserve the admin-prefix write guard and cover step-up writes on other
+ * routes. The administrator must confirm again with a new code after refresh.
  */
 function isPrivilegedMutation(
   input: RequestInfo | URL,
@@ -137,6 +137,10 @@ function isPrivilegedMutation(
     init?.method ?? (input instanceof Request ? input.method : "GET")
   ).toUpperCase();
   if (SAFE_METHODS.has(method)) return false;
+  const headers = new Headers(
+    init?.headers ?? (input instanceof Request ? input.headers : undefined),
+  );
+  if (headers.has(ADMIN_STEP_UP_CODE_HEADER)) return true;
   try {
     const url = input instanceof Request ? input.url : input.toString();
     return new URL(url, "http://bff.local").pathname.startsWith(

@@ -1,17 +1,23 @@
 "use client";
 
 import { isApiError } from "@template/api-client";
+import type {
+  AdminAuditExportAcceptedResponse,
+  ExportAdminAuditLogsRequest,
+} from "@template/api-client/admin-audit-logs";
 import {
   useAdminAuditLogs,
   useRequestAdminAuditExport,
 } from "@template/api-react/admin-audit-logs";
+import { useCurrentPermissions } from "@template/api-react/authentication";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Alert,
   ExportRequestDialog,
   useCursorNavigation,
 } from "@template/ui-core";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   forbiddenRequestDetails,
   readErrorMessage,
@@ -40,6 +46,11 @@ import { AuditScreen } from "./audit-screen";
  */
 
 const SEARCH_DEBOUNCE_MS = 400;
+
+export type ExportSubmission = Readonly<{
+  idempotencyKey: string;
+  request: Readonly<ExportAdminAuditLogsRequest>;
+}>;
 
 export function auditErrorState(
   error: unknown,
@@ -71,7 +82,6 @@ export function AuditLive({ now }: Readonly<{ now?: Date }> = {}) {
   const filters = parseAuditFilters(params);
   return (
     <AuditContent
-      key={filters.query}
       now={now}
       cursor={parseAuditCursor(params)}
       urlFilters={filters}
@@ -87,11 +97,23 @@ function AuditContent({
   const router = useRouter();
   const pathname = usePathname();
   const [draftQuery, setDraftQuery] = useState(urlFilters.query);
+  const [seenQuery, setSeenQuery] = useState(urlFilters.query);
+  const [writtenQuery, setWrittenQuery] = useState<string>();
+  if (seenQuery !== urlFilters.query) {
+    setSeenQuery(urlFilters.query);
+    if (writtenQuery !== urlFilters.query) setDraftQuery(urlFilters.query);
+    setWrittenQuery(undefined);
+  }
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
-  const [exportKey, setExportKey] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] =
+    useState<AdminAuditExportAcceptedResponse | null>(null);
+  const [exportSubmission, setExportSubmission] =
+    useState<ExportSubmission | null>(null);
+  const [deniedAt, setDeniedAt] = useState<number>();
+  const [checkingPermission, setCheckingPermission] = useState(false);
+  const submittingExport = useRef(false);
   const today = now ?? new Date();
 
   const navigate = useCallback(
@@ -107,10 +129,10 @@ function AuditContent({
 
   useEffect(() => {
     if (draftQuery === urlFilters.query) return;
-    const timeout = window.setTimeout(
-      () => navigate({ ...urlFilters, query: draftQuery }),
-      SEARCH_DEBOUNCE_MS,
-    );
+    const timeout = window.setTimeout(() => {
+      setWrittenQuery(draftQuery);
+      navigate({ ...urlFilters, query: draftQuery });
+    }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timeout);
   }, [draftQuery, navigate, urlFilters]);
 
@@ -123,6 +145,13 @@ function AuditContent({
   const valid = Object.keys(plan.errors).length === 0;
   const list = useAdminAuditLogs(plan.query, { enabled: valid });
   const exportRequest = useRequestAdminAuditExport();
+  const permissions = useCurrentPermissions({ enabled: false });
+  const canExport =
+    permissions.isSuccess &&
+    permissions.data.isAdminPortalEligible &&
+    permissions.data.permissions.includes("audit.export") &&
+    deniedAt !== permissions.dataUpdatedAt;
+  const searchPending = draftQuery !== urlFilters.query;
   const rows = useMemo(
     () => list.data?.items.map(mapAuditRecord) ?? [],
     [list.data],
@@ -153,12 +182,16 @@ function AuditContent({
       <AuditScreen
         errors={plan.errors}
         exportAction={
-          valid
-            ? { pending: exportRequest.isPending, state: "available" }
-            : {
-                reason: "Fix the filters before requesting an export.",
-                state: "unavailable",
-              }
+          !canExport
+            ? undefined
+            : valid && !searchPending
+              ? { pending: exportRequest.isPending, state: "available" }
+              : {
+                  reason: searchPending
+                    ? "Wait for the search filter to be applied before exporting."
+                    : "Fix the filters before requesting an export.",
+                  state: "unavailable",
+                }
         }
         fetching={valid && list.isFetching && !list.isPending}
         filters={{ ...urlFilters, query: draftQuery }}
@@ -166,15 +199,41 @@ function AuditContent({
         notice={
           exportNotice ? (
             <Alert onDismiss={() => setExportNotice(null)} variant="success">
-              {exportNotice}
+              <span>
+                The export request was received
+                {["Pending", "Processing"].includes(exportNotice.status)
+                  ? " and is being generated in the background"
+                  : ` with status ${exportNotice.status}`}
+                .{" "}
+                {["Pending", "Processing"].includes(exportNotice.status)
+                  ? "An email will be sent when the export is ready. "
+                  : " "}
+                <Link
+                  className="font-medium underline"
+                  href={`/exports/${encodeURIComponent(exportNotice.exportId)}`}
+                >
+                  View export status
+                </Link>
+              </span>
             </Alert>
           ) : null
         }
         onAction={(action) => {
           if (action.type === "viewDetails") setSelectedId(action.eventId);
-          if (action.type === "exportCsv" && valid) {
+          if (
+            action.type === "exportCsv" &&
+            valid &&
+            !searchPending &&
+            canExport
+          ) {
+            const { cursor: _cursor, limit: _limit, ...request } = plan.query;
+            void _cursor;
+            void _limit;
             setExportError(null);
-            setExportKey(null);
+            setExportSubmission({
+              idempotencyKey: crypto.randomUUID(),
+              request: Object.freeze(request),
+            });
             setExportOpen(true);
           }
         }}
@@ -187,6 +246,7 @@ function AuditContent({
             return;
           }
           // Any other change applies at once, with the current search.
+          setWrittenQuery(next.query);
           navigate(next);
         }}
         onFirstPage={
@@ -207,35 +267,75 @@ function AuditContent({
         onFilter={(patch) => navigate({ ...urlFilters, ...patch })}
       />
       <ExportRequestDialog
+        confirmDisabled={
+          deniedAt === permissions.dataUpdatedAt ||
+          (permissions.isSuccess && !canExport)
+        }
         error={exportError}
         onCancel={() => {
-          if (!exportRequest.isPending) setExportOpen(false);
+          if (!exportRequest.isPending && !submittingExport.current) {
+            setExportOpen(false);
+            setExportSubmission(null);
+          }
         }}
         onConfirm={() => {
-          if (exportRequest.isPending) return;
-          const idempotencyKey = exportKey ?? crypto.randomUUID();
-          setExportKey(idempotencyKey);
+          if (
+            exportRequest.isPending ||
+            submittingExport.current ||
+            !exportSubmission ||
+            deniedAt === permissions.dataUpdatedAt
+          ) {
+            return;
+          }
+          submittingExport.current = true;
+          setCheckingPermission(true);
           setExportError(null);
-          const { cursor: _cursor, limit: _limit, ...request } = plan.query;
-          void _cursor;
-          void _limit;
-          void exportRequest
-            .mutateAsync({ idempotencyKey, request })
-            .then((accepted) => {
+          void permissions
+            .refetch()
+            .then(async (currentPermissions) => {
+              if (
+                currentPermissions.isError ||
+                !currentPermissions.data?.isAdminPortalEligible ||
+                !currentPermissions.data?.permissions.includes("audit.export")
+              ) {
+                setExportError(
+                  "Your audit export permission could not be confirmed. Try again after refreshing your permissions.",
+                );
+                return;
+              }
+              const accepted = await exportRequest
+                .mutateAsync(exportSubmission)
+                .catch((error: unknown) => {
+                  if (isApiError(error) && error.kind === "forbidden") {
+                    setDeniedAt(currentPermissions.dataUpdatedAt);
+                  }
+                  throw error;
+                });
               setExportOpen(false);
-              setExportKey(null);
-              setExportNotice(
-                `Export queued (${accepted.exportId}). It will be sent to your verified email when ready.`,
-              );
+              setExportSubmission(null);
+              setExportNotice(accepted);
             })
             .catch((error: unknown) => {
               setExportError(
-                readErrorMessage(error, "The export could not be requested."),
+                isApiError(error) && error.code === "verified_email_required"
+                  ? "Verify your email address before requesting an export." +
+                      supportReference(error)
+                  : isApiError(error) && error.kind === "forbidden"
+                    ? "You are no longer authorized to export audit history." +
+                      supportReference(error)
+                    : readErrorMessage(
+                        error,
+                        "The export could not be requested. Retry to safely reuse the same request.",
+                      ),
               );
+            })
+            .finally(() => {
+              submittingExport.current = false;
+              setCheckingPermission(false);
             });
         }}
         open={exportOpen}
-        pending={exportRequest.isPending}
+        pending={checkingPermission || exportRequest.isPending}
         title="Export filtered audit history?"
       />
     </>
