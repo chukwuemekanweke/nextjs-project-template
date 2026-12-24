@@ -10,9 +10,9 @@
 # operator sets its repository variable (DEVELOPMENT_DEPLOY_ENABLED,
 # PRODUCTION_DEPLOY_ENABLED) to `true`.
 #
-# Toolkit pin: devops-toolkit has no release tag yet, so every call uses the
-# same reviewed full commit SHA (main at DEVOPS-013 integration). Upgrade all
-# toolkit references together; see docs/architecture/10-ci-cd-and-deployment.md.
+# Toolkit pin: every call uses the same immutable devops-toolkit v1.0.0 release.
+# Upgrade all toolkit references together; see
+# docs/architecture/10-ci-cd-and-deployment.md.
 name: Frontend CI/CD
 
 on:
@@ -62,7 +62,7 @@ jobs:
     name: Verify monorepo
     permissions:
       contents: read
-    uses: chukwuemekanweke/devops-toolkit/.github/workflows/nextjs-ci.yml@190253ec766e10185629ef3e6e123bf3d603aadf
+    uses: chukwuemekanweke/devops-toolkit/.github/workflows/nextjs-ci.yml@v1.0.0
     with:
       node-version-file: .node-version
       # Must match the root package.json packageManager declaration.
@@ -79,7 +79,7 @@ jobs:
     name: Check release configuration
     permissions:
       contents: read
-    uses: chukwuemekanweke/devops-toolkit/.github/workflows/release-config-check.yml@190253ec766e10185629ef3e6e123bf3d603aadf
+    uses: chukwuemekanweke/devops-toolkit/.github/workflows/release-config-check.yml@v1.0.0
     with:
       image-config-path: .github/docker-images.json
       deploy-config-path: .github/vps-deploy.production.json
@@ -94,7 +94,7 @@ jobs:
     name: Check development release configuration
     permissions:
       contents: read
-    uses: chukwuemekanweke/devops-toolkit/.github/workflows/release-config-check.yml@190253ec766e10185629ef3e6e123bf3d603aadf
+    uses: chukwuemekanweke/devops-toolkit/.github/workflows/release-config-check.yml@v1.0.0
     with:
       image-config-path: .github/docker-images.json
       # Must match the deploy-development inputs below.
@@ -112,7 +112,7 @@ jobs:
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     permissions:
       contents: read
-    uses: chukwuemekanweke/devops-toolkit/.github/workflows/docker-publish.yml@190253ec766e10185629ef3e6e123bf3d603aadf
+    uses: chukwuemekanweke/devops-toolkit/.github/workflows/docker-publish.yml@v1.0.0
     with:
       # Write-once release identity: images are tagged release-<sha> and the
       # manifest records each image digest.
@@ -133,7 +133,7 @@ jobs:
       vars.DEVELOPMENT_DEPLOY_ENABLED == 'true'
     permissions:
       contents: read
-    uses: chukwuemekanweke/devops-toolkit/.github/workflows/vps-deploy.yml@190253ec766e10185629ef3e6e123bf3d603aadf
+    uses: chukwuemekanweke/devops-toolkit/.github/workflows/vps-deploy.yml@v1.0.0
     with:
       environment: development
       stack-name: frontendprojecttemplate-development
@@ -164,7 +164,7 @@ jobs:
       vars.PRODUCTION_DEPLOY_ENABLED == 'true'
     permissions:
       contents: read
-    uses: chukwuemekanweke/devops-toolkit/.github/workflows/vps-deploy.yml@190253ec766e10185629ef3e6e123bf3d603aadf
+    uses: chukwuemekanweke/devops-toolkit/.github/workflows/vps-deploy.yml@v1.0.0
     with:
       # GitHub Environment (protection rules) and deployment/audit label.
       environment: production

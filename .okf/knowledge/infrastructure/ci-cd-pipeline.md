@@ -2,7 +2,7 @@
 type: infrastructure
 title: CI/CD Pipeline Ownership
 description:
-  Thin devops-toolkit workflow callers, pinned toolkit revision, release
+  Thin devops-toolkit workflow callers, immutable toolkit release pin, release
   configuration files, and what this repository must not reimplement
 resource: okf://knowledge/infrastructure/ci-cd-pipeline
 tags: [constraint, infrastructure, ci, cd, github-actions, devops-toolkit]
@@ -19,7 +19,7 @@ sources:
     path: .github/workflows/frontend-ci.yml
   - kind: file
     path: docs/architecture/10-ci-cd-and-deployment.md
-generated: { at: "2026-11-22T00:00:00Z", by: human }
+generated: { at: "2026-12-24T00:00:00Z", by: human }
 status: stable
 ---
 
@@ -33,8 +33,9 @@ with its own release-config check.
 - Do not add install, build, scan, publish, manifest, or deploy steps to the
   caller or to local scripts. Missing capability is a generic toolkit
   enhancement, never an app-specific workaround.
-- Pin every toolkit call to the same reviewed full SHA (or later an immutable
-  release tag); never `@main` or feature branches. Upgrade all of them together.
+- Pin every toolkit call to the same immutable release tag (`v1.0.0`
+  currently) or a reviewed full SHA; never `@main`, the mutable `@v1`
+  alias, or feature branches. Upgrade all of them together.
 - Jobs declare `contents: read`; workflow default `permissions: {}`; map
   secrets explicitly, never `secrets: inherit`. Only trusted `main` pushes
   publish or deploy. Deploy credentials are GitHub Environment secrets (the
