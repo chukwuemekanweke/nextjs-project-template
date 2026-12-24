@@ -41,15 +41,15 @@ The path filters include `apps/**`, `packages/**`, `deploy/**`, root workspace a
 
 ### Toolkit version pinning
 
-The toolkit has no release tag yet. All `uses:` references therefore pin the same reviewed full commit SHA, `190253ec766e10185629ef3e6e123bf3d603aadf` (toolkit `main` when this integration was made; it is the first revision that contains `release-config-check.yml`). Never use `@main` or a feature branch.
+All `uses:` references pin the same immutable toolkit release, `v1.0.0`. Never use `@main`, a feature branch, or the mutable `@v1` alias for this production workflow.
 
 To upgrade:
 
-1. Read the toolkit changelog and the diff between the pinned SHA and the candidate.
+1. Read the toolkit changelog and the diff between `v1.0.0` and the candidate.
 2. Change all references together. The workflows share contracts (image configuration, manifest, and deployment configuration), so mixing revisions is not supported.
 3. Let `verify-monorepo` and `check-release-config` pass on a pull request, then observe the first publish and deploy on `main`.
 
-Once the toolkit publishes immutable release tags, pin `@v1.x.y` (or keep a full SHA). Use the mutable `@v1` alias only if automatic compatible updates are acceptable for production.
+Pin future upgrades to an immutable `@v1.x.y` release tag (or a reviewed full SHA). Use the mutable `@v1` alias only if automatic compatible updates are explicitly acceptable for production.
 
 ## Images
 
@@ -162,7 +162,7 @@ Each deploy job is off until its repository variable is `true`: `DEVELOPMENT_DEP
 
 Follow devops-toolkit `docs/vps-deployment.md`. The steps below use the production names; for the development VPS substitute `development` (stack `frontendprojecttemplate-development`, `/srv/frontendprojecttemplate/development`, `deploy/vps-deploy-stack.development.json`, `deploy/stack.development.env.example`). Both targets use `deploy/compose.production.yml`, which is environment-agnostic; `APP_ENVIRONMENT` comes from the host `stack.env`. A target needs its own deploy key, because each key is bound to one stack.
 
-1. Install the helper from a checkout of the pinned toolkit SHA, and create the `vps-deploy` account (once per host).
+1. Install the helper from a checkout of the pinned toolkit release, and create the `vps-deploy` account (once per host).
 2. Create `/srv/frontendprojecttemplate/production` (root-owned, `0750`).
 3. Install `deploy/vps-deploy-stack.production.json` as `/etc/vps-deploy/stacks/frontendprojecttemplate-production.json` (root-owned, `0644`). Keep the repository copy identical; it is what pull requests validate.
 4. Create `/srv/frontendprojecttemplate/production/stack.env` from `deploy/stack.env.example` with production values (root-owned, not group/world writable, no secrets).
