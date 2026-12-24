@@ -1,0 +1,29 @@
+$kind: http-request
+name: Request audit export
+order: 1000
+method: POST
+url: "{{base_url}}/api/v1/admin/audit-logs/export"
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Cookie
+    value: "__Host-admin-session={{admin_session_token}}"
+  - key: Idempotency-Key
+    value: "{{$guid}}"
+body:
+  type: json
+  content: |-
+    {
+      "action": "users.locked"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('export request is queued', () => pm.response.to.have.status(202));
+      const body = pm.response.json();
+      pm.test('response identifies a pending export', () => {
+        pm.expect(body.exportId).to.be.a('string');
+        pm.expect(body.status).to.eql('Pending');
+      });
+      pm.collectionVariables.set('export_id', body.exportId);

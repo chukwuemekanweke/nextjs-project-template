@@ -210,6 +210,35 @@ describe("createPortalSessionFetch", () => {
     });
   });
 
+  it("refreshes but never replays a provider activation carrying step-up authentication", async () => {
+    const unauthorized = new Response(null, { status: 401 });
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(unauthorized)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect: vi.fn(),
+    });
+
+    await expect(
+      sessionFetch(
+        "http://portal.test/api/v1/payment-providers/provider-id/activation",
+        {
+          body: JSON.stringify({ isActive: true }),
+          headers: { "X-Admin-Step-Up-Code": "123456" },
+          method: "PUT",
+        },
+      ),
+    ).resolves.toBe(unauthorized);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenLastCalledWith("/api/auth/session/refresh", {
+      credentials: "same-origin",
+      method: "POST",
+    });
+  });
+
   it("still retries admin reads after a refresh", async () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()

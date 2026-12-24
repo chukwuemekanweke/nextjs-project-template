@@ -127,6 +127,7 @@ export function AdminStepUpDialog({
       return;
     }
     setErrors({});
+    setValues((current) => ({ ...current, code: "" }));
     onSubmit(decision.submission);
   }
 

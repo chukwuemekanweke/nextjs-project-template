@@ -103,7 +103,8 @@ The shell derives its access from that read in
 `components/admin-access-state.ts`: `loading` (only destinations without a
 `permission`), `ready`, `stale` (background failure: keep this session's last
 snapshot, warn with Retry), `unavailable` (first read failed: show every
-item, warn with Retry; a failure is never "no permissions" or "ineligible"),
+item that does not require a known grant, warn with Retry; a failure is never
+"no permissions" or "ineligible"),
 and `revoked` (`200` with `isAdminPortalEligible: false`: render nothing
 privileged and terminate with `reason: "admin_access_revoked"`). An eligible
 administrator with no permissions stays admitted. The query cache is cleared
@@ -113,7 +114,10 @@ validated `returnTo` with `window.location.replace`, not App Router navigation,
 so a protected-route result prefetched before cookies were set cannot keep an
 authenticated administrator on the sign-in page. Browser session refreshes
 notify `onSessionRefreshed` (`lib/session-fetch.ts`, never after termination began),
-which the shell uses to revalidate permissions.
+which the shell uses to revalidate permissions. Confirmed grant changes
+invalidate only their affected feature queries, including export status after
+`audit.export` changes; a failed permission refresh retains the prior snapshot
+and is never treated as revocation.
 
 Admin session termination has one workflow, `logoutPortalSession`
 (`lib/logout.ts`), entered through `terminatePortalSession` (sign-out,
@@ -147,6 +151,9 @@ refresh and expiration so the initiating workflow remains retryable. The
 transport clones retryable Request objects, coordinates one active refresh,
 records a session version so concurrent requests reuse a completed refresh,
 retries once, then performs terminal expiration/logout and redirect once.
+Admin mutations carrying the step-up header and writes under the admin API
+prefix can refresh the session but are never replayed. A new attempt requires
+explicit confirmation and a fresh authenticator code.
 Termination takes precedence: once `terminating` is set no refresh starts, no
 request is replayed (rechecked after every await), and a refresh completing
 later neither bumps the version nor notifies. Preserve response

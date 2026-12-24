@@ -6,6 +6,10 @@ export const providersPreview: ProvidersModel = {
     {
       actions: {
         configure: { state: "available" },
+        deactivate: {
+          reason: "FixturePay is already inactive.",
+          state: "unavailable",
+        },
         makeActive: {
           confirmation: {
             confirmLabel: "Make active",
@@ -21,12 +25,16 @@ export const providersPreview: ProvidersModel = {
       description: "Fictional payment provider",
       id: "fixture-provider-1",
       name: "FixturePay",
-      status: "operational",
+      status: "active",
     },
     {
       actions: {
         configure: {
           reason: "Configuration is not supported.",
+          state: "unavailable",
+        },
+        deactivate: {
+          reason: "Only payment providers can be deactivated.",
           state: "unavailable",
         },
         makeActive: {

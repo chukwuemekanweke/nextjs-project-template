@@ -4,13 +4,19 @@ import type {
   AdminPaymentDetailQuery,
   AdminPaymentsListQuery,
 } from "@template/api-client/admin-payments";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useApiClient } from "../query-client/api-provider";
 import {
   adminPaymentDetailQueryOptions,
   adminPaymentProvidersQueryOptions,
   adminPaymentsListQueryOptions,
 } from "./admin-payments.queries";
+import { setAdminPaymentProviderActivationMutationOptions } from "./admin-payments.mutations";
 
 export const useAdminPaymentsList = (query: AdminPaymentsListQuery) =>
   useInfiniteQuery(
@@ -31,3 +37,10 @@ export const useAdminPaymentDetail = (
 
 export const useAdminPaymentProviders = () =>
   useQuery(adminPaymentProvidersQueryOptions(useApiClient().adminPayments));
+
+export function useSetAdminPaymentProviderActivation() {
+  const client = useApiClient().adminPayments;
+  return useMutation(
+    setAdminPaymentProviderActivationMutationOptions(client, useQueryClient()),
+  );
+}

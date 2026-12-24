@@ -93,8 +93,8 @@ export function adminDashboardDemoData(
       display: "badge",
       id: provider.id,
       label: provider.name,
-      tone: provider.status === "operational" ? "success" : "neutral",
-      value: provider.status === "operational" ? "Active" : "Inactive",
+      tone: provider.status === "active" ? "success" : "neutral",
+      value: provider.status === "active" ? "Active" : "Inactive",
     }),
   );
 
@@ -148,10 +148,10 @@ export function adminDashboardDemoData(
       categories: paymentTrend.categories,
       series: [
         { label: "Successful", series: 1, values: paymentTrend.successful },
-        { label: "Failed", series: 2, values: paymentTrend.failed },
+        { label: "Unsuccessful", series: 2, values: paymentTrend.failed },
       ],
       state: "ready",
-      summary: `Sample data: successful and failed payments per ${preset === "7d" ? "day" : "week"}, ${period}.`,
+      summary: `Sample data: successful and unsuccessful payments per ${preset === "7d" ? "day" : "week"}, ${period}.`,
     },
     period: { preset, range },
     registrations: {

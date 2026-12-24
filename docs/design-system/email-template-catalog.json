@@ -1,8 +1,8 @@
 {
   "$schemaVersion": 1,
   "ticket": "FE-UI-019 (Trello)",
-  "updatedOn": "2026-11-28",
-  "purpose": "Canonical structured inventory of the 22 transactional email designs and their proposed notification content contracts, handed off to the backend notification owner. email-template-catalog.md is a short human-readable summary maintained by hand. This is documentation, not a production frontend contract: backend source stays authoritative for NotificationType values and payload keys.",
+  "updatedOn": "2026-12-23",
+  "purpose": "Canonical structured inventory of the transactional email designs and their notification content contracts, handed off to the backend notification owner. email-template-catalog.md is a short human-readable summary maintained by hand. This is documentation, not a production frontend contract: backend source stays authoritative for NotificationType values and payload keys.",
   "backendFollowUp": {
     "id": "BE-DS-008",
     "url": "https://trello.com/c/RTpBnO3B",
@@ -2403,6 +2403,98 @@
         "mobileLight": "6-emails/EmailAdminRoleChangedMobile.html",
         "mobileDark": "6-emails/EmailAdminRoleChangedMobileDark.html",
         "lockedPreviews": "email-pages/screens/AdminRoleChanged{,Dark,Mobile,MobileDark}.html"
+      }
+    },
+    {
+      "templateName": "ExportReady",
+      "designNotificationType": "ExportReady",
+      "designStatus": "Implemented",
+      "backend": {
+        "notificationType": "ExportReady",
+        "enumValue": 21,
+        "templateFile": "NotificationTypes/ExportReady.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "Consumer export generation completion",
+        "existingTrigger": "A private export completes and the owner still has a verified recipient email.",
+        "currentPayloadKeys": [
+          "ExportId",
+          "ExportType",
+          "FileName",
+          "ExpiresAtUtc"
+        ],
+        "coverage": "Implemented and verified"
+      },
+      "subject": "Your export is ready",
+      "preheader": "Your requested export is ready to download.",
+      "category": "account",
+      "recipient": "The verified administrator who requested the export",
+      "proposedTrigger": "None; the backend producer and generic notification are implemented.",
+      "variables": [
+        {
+          "name": "ExportType",
+          "type": "text",
+          "required": true,
+          "source": "Completed export request",
+          "format": "Localized display label, not the raw enum value",
+          "sensitive": "none",
+          "missing": "Use the generic label 'export'",
+          "status": "backend-key"
+        },
+        {
+          "name": "FileName",
+          "type": "text",
+          "required": false,
+          "source": "Completed export metadata",
+          "format": "Plain text, HTML-escaped",
+          "sensitive": "none",
+          "missing": "Omit the file name",
+          "status": "backend-key"
+        },
+        {
+          "name": "ExpiresAtUtc",
+          "type": "dateTimeUtc",
+          "required": true,
+          "source": "Completed export retention metadata",
+          "format": "Localized absolute date and time",
+          "sensitive": "none",
+          "missing": "Do not send",
+          "status": "backend-key"
+        },
+        {
+          "name": "ExportDownloadUrl",
+          "type": "url",
+          "required": true,
+          "source": "Backend-built from AdminPortalUrl + /exports/{ExportId}",
+          "format": "Absolute HTTPS URL on the configured admin portal origin",
+          "sensitive": "none",
+          "missing": "Do not send",
+          "status": "backend-key"
+        }
+      ],
+      "actions": [
+        {
+          "label": "View export",
+          "kind": "primary",
+          "destination": "Authenticated admin portal /exports/{exportId} redemption route"
+        }
+      ],
+      "securitySensitive": [
+        "The durable notification contains an export identifier, never an object key or presigned URL.",
+        "The application route revalidates ownership, permission, verified identity and expiry before redirecting to a short-lived private download."
+      ],
+      "timeSensitive": [
+        "Show the backend-provided expiry; never hardcode the retention period or signed URL lifetime."
+      ],
+      "designOnlyContent": [],
+      "openQuestions": [],
+      "followUpTicket": "FE-EXPORT-01",
+      "references": {
+        "live": null,
+        "desktopLight": null,
+        "desktopDark": null,
+        "mobileLight": null,
+        "mobileDark": null,
+        "lockedPreviews": null
       }
     }
   ]

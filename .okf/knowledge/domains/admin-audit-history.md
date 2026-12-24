@@ -2,8 +2,8 @@
 type: domain
 title: Admin Audit History
 description:
-  Live administrative audit journal in the admin portal; backend filtering,
-  UTC bounds, tenant semantics and the export boundary
+  Live administrative audit journal and asynchronous export request/redemption
+  workflow in the admin portal
 resource: okf://knowledge/domains/admin-audit-history
 tags: [context, admin, audit, react-query, bff]
 governance: context
@@ -12,8 +12,13 @@ code_refs:
     apps/admin-portal/src/app/audit/**,
     apps/admin-portal/src/app/api/v1/admin/audit-logs/**,
     apps/admin-portal/src/features/admin-audit/**,
+    apps/admin-portal/src/features/admin-exports/**,
+    apps/admin-portal/src/app/exports/**,
+    apps/admin-portal/src/app/api/v1/exports/**,
     packages/api-client/src/admin-audit-logs/**,
+    packages/api-client/src/exports/**,
     packages/api-react/src/admin-audit-logs/**,
+    packages/api-react/src/exports/**,
   ]
 sources:
   - kind: file
@@ -38,6 +43,9 @@ while filters are invalid.
 
 - Filtering and cursor paging happen on the backend (`cursor`/`limit` and
   `nextCursor`); never filter a loaded page locally or infer a total.
+- Search drafts are trimmed before URL/query comparison. Debounced search and
+  immediate filter changes reset the cursor; URL back/forward restores the
+  applied search without remounting the export workflow.
 - UTC calendar days: `FromUtc` = first day 00:00Z (inclusive), `ToUtc` = day
   after the last day 00:00Z (exclusive).
 - `TenantId` is the affected tenant and only narrows results. Keep
@@ -47,5 +55,20 @@ while filters are invalid.
   verbatim and send identifiers unchanged. Add new backend actions to the
   catalog (retired ones go to `adminAuditRetiredActions`).
 - Render `changes` as typed JSON text, never HTML.
-- Export is not part of this feature: do not call
-  `/admin/audit-logs/export`; asynchronous export is FE-EXPORT-01.
+- Export requires `audit.export` independently of `audit.read`. The dialog
+  captures the applied filters once, excludes cursor/limit, and rechecks
+  effective permissions on confirmation. It submits to
+  `POST /api/v1/admin/audit-logs/export` with a UUID `Idempotency-Key`.
+  Keep the exact body and key together for retries, and prevent concurrent
+  submissions. Acceptance links to `/exports/{exportId}`; email remains the
+  primary delivery channel.
+- Poll `GET /api/v1/exports/{exportId}` only while pending/processing. Redeem
+  completed files through the authenticated BFF download route: it follows the
+  backend's authorization and identity checks. The status page uses the
+  session-refresh transport to request the short-lived destination and then
+  navigates to it. The BFF also supports direct redirect delivery. Neither path
+  buffers the file or exposes backend bearer tokens.
+- Completed exports become unavailable when `expiresAtUtc` is reached and
+  revalidate once. Download 403/404/410 answers suppress the action; 409
+  revalidates status, while 429 and transient failures stay retryable. Forward
+  backend `Retry-After` through the download BFF.

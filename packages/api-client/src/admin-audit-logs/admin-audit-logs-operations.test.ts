@@ -114,6 +114,35 @@ describe("admin audit log operations", () => {
     expect(Object.fromEntries(url!.searchParams)).toEqual({});
   });
 
+  it("POSTs export filters without pagination and forces the idempotency key", async () => {
+    const key = "019abc00-0000-7000-8000-000000000099";
+    server.use(
+      http.post(`${path}/export`, async ({ request }) => {
+        expect(request.headers.get("Idempotency-Key")).toBe(key);
+        expect(await request.json()).toEqual({
+          action: "users.locked",
+          fromUtc: "2026-11-01T00:00:00Z",
+          toUtc: "2026-12-01T00:00:00Z",
+        });
+        return HttpResponse.json(
+          { exportId: key, status: "Pending" },
+          { status: 202 },
+        );
+      }),
+    );
+    await expect(
+      client().adminAuditLogs.requestExport(
+        {
+          action: "users.locked",
+          fromUtc: "2026-11-01T00:00:00Z",
+          toUtc: "2026-12-01T00:00:00Z",
+        },
+        key,
+        { headers: { "Idempotency-Key": "ignored" } },
+      ),
+    ).resolves.toEqual({ exportId: key, status: "Pending" });
+  });
+
   it.each([
     [400, "validation"],
     [403, "forbidden"],

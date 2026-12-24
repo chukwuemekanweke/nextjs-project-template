@@ -135,8 +135,10 @@ describe("adminAccessNavigation", () => {
     expect(revoked).toEqual(unrestricted);
   });
 
-  it("offers everything without a snapshot after a failure (graceful degradation)", () => {
-    expect(hrefs({ error: unavailable, status: "error" })).toEqual(allHrefs);
+  it("omits Providers without a permission snapshot after a failure", () => {
+    expect(hrefs({ error: unavailable, status: "error" })).toEqual(
+      allHrefs.filter((href) => href !== "/providers"),
+    );
   });
 
   it("offers nothing to a revoked account", () => {

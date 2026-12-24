@@ -7,6 +7,7 @@ import {
   ApiProvider,
   createApiQueryClient,
 } from "@template/api-react/query-client";
+import { exportKeys } from "@template/api-react/exports";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetPortalSessionTermination } from "@/lib/logout";
 import { page } from "vitest/browser";
@@ -141,7 +142,7 @@ describe("AdminLayoutShell access (real permissions query)", () => {
     expect(shell.requests).toEqual(["/api/v1/authentication/me/permissions"]);
   });
 
-  it("degrades to every destination with a recoverable note when the endpoint is down", async () => {
+  it("offers a retry and hides Providers when the permissions endpoint is down", async () => {
     const shell = await renderShell([
       unavailable,
       unavailable,
@@ -154,6 +155,7 @@ describe("AdminLayoutShell access (real permissions query)", () => {
       .toBeVisible();
     await expect.element(page.getByText(/Request ID: 0HN8:5/)).toBeVisible();
     await expect.element(navLink("Audit history")).toBeInTheDocument();
+    await expect.element(navLink("Providers")).not.toBeInTheDocument();
     await expect.element(page.getByText("Users page")).toBeVisible();
     // One read plus the shared policy's two retries; no session action.
     expect(shell.requests).toHaveLength(3);
@@ -212,6 +214,27 @@ describe("AdminLayoutShell access (real permissions query)", () => {
     await expect.element(navLink("Dashboard")).toBeInTheDocument();
     await expect.element(page.getByText("Users page")).toBeVisible();
     expect(logout).not.toHaveBeenCalled();
+  });
+
+  it("invalidates export status after the applicable permission changes", async () => {
+    const granted = {
+      ...supportAgent,
+      permissions: [...supportAgent.permissions, "audit.export"],
+    };
+    const shell = await renderShell([
+      { body: granted, status: 200 },
+      { body: supportAgent, status: 200 },
+    ]);
+    await expect.element(navLink("Users")).toBeInTheDocument();
+    const key = exportKeys.detail("019abc00-0000-7000-8000-000000000099");
+    shell.queryClient.setQueryData(key, { status: "Completed" });
+    expect(shell.queryClient.getQueryState(key)?.isInvalidated).toBe(false);
+
+    await invalidateCurrentPermissions(shell.queryClient);
+
+    await vi.waitFor(() =>
+      expect(shell.queryClient.getQueryState(key)?.isInvalidated).toBe(true),
+    );
   });
 
   it("ends the session once when eligibility is revoked mid-session", async () => {

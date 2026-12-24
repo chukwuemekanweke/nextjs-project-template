@@ -130,16 +130,17 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-020 — Decide and implement Admin Portal admission policy](https://trello.com/c/a5anog5t/41-caf-fe-020-decide-and-implement-admin-portal-admission-policy)
 - **Affected actions:** `SHARED.admin-refresh-session`, `ADM-FORBIDDEN.render-forbidden`, `ADM-SIGN-IN.admission-check`.
 
-### <a id="gap-017-005"></a>GAP-017-005: Admin dashboard shows every panel unavailable although BE-DS-002 endpoints exist
+### <a id="gap-017-005"></a>GAP-017-005: Admin dashboard read integration
 
-- **Severity:** high (not a blocker). **Kind:** missing-integration. **Owner:** frontend.
-- **Observed:** productionAdminDashboard hard-codes 'unavailable' with reasons claiming no admin analytics/KYC/provider API (DR-070, DR-074). Backend 503a4e5 closed BE-DS-002 with registrations, active-users, payment and subscription analytics, KYC summary and payment-provider listing.
-- **Desired:** admin api-client operations + server reads; independent per-section loading/error/forbidden; period control mapped to from/to.
-- **Evidence:** `apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts`, `docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)`.
-- **Prerequisite:** GAP-017-001 refreshed spec (recommended).
+- **Severity:** high (not a blocker). **Kind:** resolved-integration. **Owner:** frontend.
+- **Status:** resolved by CAF-FE-021.
+- **Observed:** The live dashboard composes registration, active-user, payment, subscription, KYC-summary and payment-provider reads. Each panel owns loading/error/forbidden state; the reporting period maps to UTC `from`/`to`, counts may aggregate, and monetary values from different currencies are never combined.
+- **Desired:** Complete for the BE-DS-002 read surface.
+- **Evidence:** `apps/admin-portal/src/app/_dashboard/admin-dashboard-live.tsx`, `docs/architecture/admin-dashboard-data-requirements.md@78210937 (backend)`.
+- **Prerequisite:** BE-DS-002 (delivered).
 - **Acceptance criteria:** Each panel reads its own endpoint under its own permission. No sample or computed figures; currency per backend.
 - **Tests:** HTTP-boundary tests per operation; dashboard composition tests for ready/forbidden/error per panel.
-- **Sequencing:** First admin read integration (reads need no step-up).
+- **Sequencing:** Implemented after the underlying analytics and directory operations.
 - **Existing tickets:** [CAF-FE-021 — Integrate live Admin Portal dashboard](https://trello.com/c/tBtw7iJ2/42-caf-fe-021-integrate-live-admin-portal-dashboard)
 - **Affected actions:** `ADM-DASHBOARD.read-registration-kpis`, `ADM-DASHBOARD.read-active-user-kpis`, `ADM-DASHBOARD.read-payment-kpis`, `ADM-DASHBOARD.read-subscription-kpis`, `ADM-DASHBOARD.read-kyc-queue`, `ADM-DASHBOARD.read-payment-providers`, `ADM-DASHBOARD.change-period`.
 
@@ -207,27 +208,28 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-011"></a>GAP-017-011: Admin audit history integrated; asynchronous export tracked separately
 
 - **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** frontend.
-- **Status:** audit **history** is implemented by CAF-FE-022; audit **export** remains open and is owned by BE-EXPORT-01 / FE-EXPORT-01.
-- **Observed:** `GET /admin/audit-logs` (`audit.read`, page/pageSize) is integrated: handwritten `listAdminAuditLogs`, `useAdminAuditLogs`, an allowlisted `no-store, private` BFF route and the live `/audit` page. The synchronous `GET /admin/audit-logs/export` (`audit.export`) is deliberately not integrated; the page keeps "Export CSV" disabled with a reason.
-- **Desired:** History: done. Export: asynchronous request, generated in the Consumer project and emailed to the requesting user with one reusable export template and no fixed record limit (BE-EXPORT-01, FE-EXPORT-01). No BFF download route, Blob download or status polling in the history feature.
+- **Status:** resolved by CAF-FE-022 and FE-EXPORT-01 after BE-EXPORT-01.
+- **Observed:** `GET /admin/audit-logs` (`audit.read`, cursor/limit) and `POST /admin/audit-logs/export` (`audit.export`, JSON filters without pagination, UUID `Idempotency-Key`) are integrated through handwritten clients and allowlisted `no-store, private` BFF routes. The page confirms a queued request and prevents duplicate submission. The generic `ExportReady` email links to `/exports/{exportId}`, which reads owner-visible status and redeems through an authenticated BFF redirect without buffering the private file or exposing bearer tokens.
+- **Desired:** Complete. Consumer owns generation and email delivery; the portal owns request UX, authenticated status, failure/expiry states and safe redemption.
 - **Evidence:** `docs/architecture/administrative-audit.md@13ccbcd (backend)`; `apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts`.
 - **Prerequisite:** None.
-- **Acceptance criteria:** History (done): backend filtering and paging, inclusive/exclusive UTC bounds, 403 as access denied, no sample-data fallback. Export (FE-EXPORT-01): never exposes bearer tokens; delivered asynchronously by email.
-- **Tests:** History (done): operation, query, BFF boundary and live-page tests. Export: FE-EXPORT-01.
-- **Sequencing:** Export after BE-EXPORT-01.
+- **Acceptance criteria:** Backend filtering and cursor paging; exact export-filter parity; 202 queued feedback; no browser bearer token, synchronous CSV generation or Next.js file buffering; authenticated owner-only redemption and explicit pending/failed/expired states.
+- **Tests:** Operation, query/mutation, BFF boundary, request UX, status and redemption tests.
+- **Sequencing:** Implemented after BE-EXPORT-01.
 - **Existing tickets:** [CAF-FE-022 — Integrate live admin audit history](https://trello.com/c/WOcgyG3l); [BE-EXPORT-01](https://trello.com/c/qz49op6g); [FE-EXPORT-01](https://trello.com/c/rNEibr53)
-- **Affected actions:** `ADM-AUDIT.read-audit-log`, `ADM-AUDIT.filter-audit-log`, `ADM-AUDIT.paginate-audit-log` (live); `ADM-AUDIT.export-audit-log` (unavailable).
+- **Affected actions:** `ADM-AUDIT.read-audit-log`, `ADM-AUDIT.filter-audit-log`, `ADM-AUDIT.paginate-audit-log`, `ADM-AUDIT.export-audit-log` (live).
 
-### <a id="gap-017-012"></a>GAP-017-012: Provider operations lack step-up and reason; configure/test missing
+### <a id="gap-017-012"></a>GAP-017-012: Admin payment-provider integration
 
-- **Severity:** medium (not a blocker). **Kind:** contract-drift. **Owner:** frontend / backend.
-- **Observed:** Frontend setPaymentProviderActivation {isActive} and setActiveProvider {providerKey, providerType} omit backend optional reason and cannot send X-Step-Up-Authorization. GET /payment-providers exists without a frontend operation. No configure/test or non-payment provider listing endpoints.
-- **Desired:** Extend operations (reason, step-up header); add list operation; keep configure/test disabled.
-- **Evidence:** `packages/api-client/src/payments/contracts.ts`, `packages/api-client/src/providers/contracts.ts`, `src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs@1fcad50`.
-- **Prerequisite:** GAP-017-002.
-- **Acceptance criteria:** Operations send header + reason; HTTP-boundary tests updated.
-- **Tests:** api-client operation tests.
-- **Sequencing:** With GAP-017-002.
+- **Severity:** medium (not a blocker). **Kind:** resolved-integration. **Owner:** frontend.
+- **Status:** resolved by CAF-FE-023 for the available backend surface.
+- **Observed:** The live directory reads `GET /payment-providers`; activate/deactivate sends `{isActive, reason?}` through step-up bound to the exact intended request. Configure/test and non-payment-provider listing remain disabled because no backend contract exists.
+- **Desired:** Complete for payment-provider listing and activation.
+- **Evidence:** `packages/api-client/src/admin-payments/`, `apps/admin-portal/src/features/admin-providers/providers-live.tsx`, `src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs@78210937`.
+- **Prerequisite:** GAP-017-002 (delivered).
+- **Acceptance criteria:** Directory and activation are live; proof/token stay server-side; unsupported actions remain explicit and disabled.
+- **Tests:** api-client operation, BFF boundary and live composition tests.
+- **Sequencing:** Implemented after GAP-017-002.
 - **Existing tickets:** [CAF-FE-023 — Integrate admin payment providers](https://trello.com/c/QRIuHX4b/44-caf-fe-023-integrate-admin-payment-providers); [BE-DS-004 — Review operational provider and system-health API requirements](https://trello.com/c/MHDBW420/41-be-ds-004-review-operational-provider-and-system-health-api-requirements)
 - **Affected actions:** `ADM-PROVIDERS.read-payment-providers`, `ADM-PROVIDERS.toggle-payment-provider`, `ADM-PROVIDERS.make-provider-active`, `ADM-PROVIDERS.configure-provider`, `ADM-PROVIDERS.test-provider`.
 

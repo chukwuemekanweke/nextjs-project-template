@@ -1,0 +1,17 @@
+$kind: http-request
+name: Get export status
+order: 2000
+method: GET
+url: "{{base_url}}/api/v1/exports/{{export_id}}"
+headers:
+  - key: Cookie
+    value: "__Host-admin-session={{admin_session_token}}"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('owner-visible status is returned', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test('status belongs to the export lifecycle', () => {
+        pm.expect(['Pending', 'Processing', 'Completed', 'Failed', 'Expired']).to.include(body.status);
+      });

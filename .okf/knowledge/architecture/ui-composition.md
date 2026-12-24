@@ -107,8 +107,10 @@ status: stable
   panel takes a typed state (`ready`/`loading`/`unavailable`/`error`/`empty`,
   and `forbidden` for an `AdminSection` whose own read was denied; map
   failures with `adminReadFailure`, where only 403 is `forbidden`);
-  the admin overview (`app/_dashboard`) renders every panel unavailable until
-  admin read APIs exist, with reference figures only in a test fixture.
+  the admin overview (`app/_dashboard`) composes the registration, active-user,
+  payment, subscription, KYC-summary and payment-provider reads. Each panel
+  owns its loading/error/forbidden state; counts may aggregate, but monetary
+  values from different currencies are never combined.
   Admin users, roles and KYC compositions (Trello FE-UI-013) follow the
   class-D pattern in `apps/admin-portal/src/features/admin-{users,roles,kyc}`
   with no route, navigation item or production import.

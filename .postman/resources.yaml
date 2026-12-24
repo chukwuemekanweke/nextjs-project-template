@@ -1,0 +1,7 @@
+localResources:
+  specs:
+    - ../backendprojecttemplatewebapi.json
+  collections:
+    - ../postman/collections/frontend-bff-integrations
+workspace:
+  id: ""

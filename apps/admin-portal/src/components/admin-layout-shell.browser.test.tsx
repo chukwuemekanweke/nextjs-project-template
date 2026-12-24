@@ -12,14 +12,20 @@ vi.mock("@template/api-react/query-client", () => ({
     invalidateQueries: vi.fn(),
   }),
 }));
-// A failed read: every destination is offered (the backend still decides).
 vi.mock("@template/api-react/authentication", () => ({
   invalidateCurrentPermissions: vi.fn(),
   useCurrentPermissions: () => ({
-    error: new Error("offline"),
+    data: {
+      isAdminPortalEligible: true,
+      permissions: destinations.flatMap(({ permission }) =>
+        permission ? [permission] : [],
+      ),
+      roles: [],
+    },
+    error: null,
     isFetching: false,
     refetch: vi.fn(),
-    status: "error",
+    status: "success",
   }),
 }));
 vi.mock("@/config/env", () => ({

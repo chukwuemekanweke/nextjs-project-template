@@ -30,6 +30,7 @@ export * from "./components/switch";
 
 // Navigation, overlays and data
 export * from "./components/dialog";
+export * from "./components/export-request-dialog";
 export * from "./components/drawer";
 export * from "./components/dropdown-menu";
 export * from "./components/pagination";

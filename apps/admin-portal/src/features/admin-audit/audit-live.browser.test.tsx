@@ -1,4 +1,5 @@
 import { createBrowserApiClient } from "@template/api-client/browser";
+import { authenticationKeys } from "@template/api-react/authentication";
 import {
   ApiProvider,
   createApiQueryClient,
@@ -22,6 +23,7 @@ vi.mock("next/navigation", async () =>
 const PATH = "/api/v1/admin/audit-logs";
 const NOW = new Date("2026-11-30T12:00:00Z");
 const GUID = "019abc00-0000-7000-8000-000000000004";
+let activeQueryClient: ReturnType<typeof createApiQueryClient>;
 
 type Reply = Readonly<{ status: number; body?: unknown }>;
 
@@ -70,16 +72,25 @@ function stubFetch(reply: (search: URLSearchParams) => Reply) {
   return { calls, fetch };
 }
 
-function renderLive(fetch: typeof globalThis.fetch) {
+function renderLive(
+  fetch: typeof globalThis.fetch,
+  permissions = ["audit.read", "audit.export"],
+) {
   const apiClient = createBrowserApiClient({
     baseUrl: window.location.origin,
     fetch,
   });
   // The app's client, without retry delays (retry policy: api-react tests).
   const queryClient = createApiQueryClient();
+  activeQueryClient = queryClient;
   queryClient.setDefaultOptions({
     ...queryClient.getDefaultOptions(),
     queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+  });
+  queryClient.setQueryData(authenticationKeys.currentPermissions(), {
+    isAdminPortalEligible: true,
+    permissions,
+    roles: [],
   });
   return render(
     <ApiProvider apiClient={apiClient} queryClient={queryClient}>
@@ -110,11 +121,78 @@ describe("AuditLive", () => {
     await expect
       .element(screen.getByRole("cell", { name: "Account locked" }))
       .toBeVisible();
-    // Export stays unavailable and is never requested.
+    // Export is available but is never requested without confirmation.
     await expect
       .element(screen.getByRole("button", { name: "Export CSV" }))
-      .toBeDisabled();
+      .toBeEnabled();
     expect(calls.some((call) => call.pathname.includes("export"))).toBe(false);
+  });
+
+  it("confirms one asynchronous export with the current filters", async () => {
+    const sent: Request[] = [];
+    const fetch = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const request = new Request(input, init);
+        if (request.url.endsWith("/me/permissions")) {
+          return Response.json({
+            isAdminPortalEligible: true,
+            permissions: ["audit.read", "audit.export"],
+            roles: [],
+          });
+        }
+        sent.push(request.clone());
+        if (!request.url.endsWith("/export")) {
+          return Response.json({ items: [record(1)], nextCursor: null });
+        }
+        if (sent.filter((call) => call.url.endsWith("/export")).length === 1) {
+          throw new TypeError("Network failure");
+        }
+        return Response.json(
+          { exportId: GUID, status: "Processing" },
+          { status: 202 },
+        );
+      },
+    );
+    const screen = await renderLive(fetch);
+
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await screen.getByRole("button", { name: "Export CSV" }).click();
+    const dialog = screen.getByRole("dialog", {
+      name: "Export filtered audit history?",
+    });
+    await expect.element(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Request export" }).click();
+    await expect.element(dialog.getByRole("alert")).toBeVisible();
+    url.open("q=updated");
+    await dialog.getByRole("button", { name: "Request export" }).click();
+    await expect
+      .element(screen.getByRole("link", { name: "View export status" }))
+      .toHaveAttribute("href", `/exports/${GUID}`);
+
+    const exports = sent.filter((call) => call.url.endsWith("/export"));
+    expect(exports).toHaveLength(2);
+    expect(new URL(exports[0]!.url).pathname).toBe(`${PATH}/export`);
+    expect(exports[0]!.headers.get("Idempotency-Key")).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(exports[1]!.headers.get("Idempotency-Key")).toBe(
+      exports[0]!.headers.get("Idempotency-Key"),
+    );
+    const body = await exports[0]!.json();
+    expect(await exports[1]!.json()).toEqual(body);
+    expect(body).toEqual({
+      fromUtc: "2026-11-01T00:00:00.000Z",
+      toUtc: "2026-12-01T00:00:00.000Z",
+    });
+  });
+
+  it("keeps audit history available without exposing export to read-only administrators", async () => {
+    const { fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch, ["audit.read"]);
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await expect
+      .element(screen.getByRole("button", { name: "Export CSV" }))
+      .not.toBeInTheDocument();
   });
 
   it("opens a record's details and renders changed values as text", async () => {
@@ -256,6 +334,112 @@ describe("AuditLive", () => {
     expect(
       calls.filter((call) => call.searchParams.has("Search")),
     ).toHaveLength(1);
+  });
+
+  it("normalizes surrounding whitespace without disabling export", async () => {
+    const { calls, fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch);
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+
+    const search = screen.getByLabelText("Search audit history");
+    await search.fill("  takeover  ");
+    await vi.waitFor(() => expect(url.get()).toBe("q=takeover"));
+    expect(params(calls.at(-1)).Search).toBe("takeover");
+    await expect
+      .element(screen.getByRole("button", { name: "Export CSV" }))
+      .toBeEnabled();
+
+    await search.fill("   ");
+    await vi.waitFor(() => expect(url.get()).toBe(""));
+    await expect
+      .element(screen.getByRole("button", { name: "Export CSV" }))
+      .toBeEnabled();
+  });
+
+  it("clears search and other filters while a debounce is pending", async () => {
+    const { calls, fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch);
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await screen.getByLabelText("Action").selectOptions("users.roles.assigned");
+    await vi.waitFor(() =>
+      expect(url.get()).toBe("action=users.roles.assigned"),
+    );
+
+    await screen.getByLabelText("Search audit history").fill("pending");
+    await screen.getByRole("button", { name: "Clear filters" }).click();
+    await vi.waitFor(() => expect(url.get()).toBe(""));
+    await expect
+      .element(screen.getByLabelText("Search audit history"))
+      .toHaveValue("");
+    await new Promise((resolve) => window.setTimeout(resolve, 500));
+    expect(url.get()).toBe("");
+    expect(
+      calls.some((call) => call.searchParams.get("Search") === "pending"),
+    ).toBe(false);
+  });
+
+  it("applies another filter with the latest draft search and restores history", async () => {
+    url.open("q=first");
+    const { calls, fetch } = stubFetch(() => pageOf([record(1)], "opaque-2"));
+    const screen = await renderLive(fetch);
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await screen.getByRole("button", { name: "Next" }).click();
+    await vi.waitFor(() => expect(url.get()).toContain("cursor=opaque-2"));
+    const search = screen.getByLabelText("Search audit history");
+    await search.fill("latest");
+    await screen.getByLabelText("Action").selectOptions("users.roles.assigned");
+    await vi.waitFor(() => {
+      const current = new URLSearchParams(url.get());
+      expect(current.get("q")).toBe("latest");
+      expect(current.get("action")).toBe("users.roles.assigned");
+      expect(current.has("cursor")).toBe(false);
+    });
+    expect(params(calls.at(-1))).toMatchObject({
+      Action: "users.roles.assigned",
+      Search: "latest",
+    });
+
+    url.back();
+    await expect.element(search).toHaveValue("first");
+    url.forward();
+    await expect.element(search).toHaveValue("latest");
+  });
+
+  it("dismisses an export confirmation after confirmed permission revocation", async () => {
+    const { fetch } = stubFetch(() => pageOf([record(1)]));
+    const screen = await renderLive(fetch);
+    await expect.element(screen.getByText("Administrator 1")).toBeVisible();
+    await screen.getByRole("button", { name: "Export CSV" }).click();
+    await expect
+      .element(
+        screen.getByRole("dialog", { name: "Export filtered audit history?" }),
+      )
+      .toBeVisible();
+
+    activeQueryClient.setQueryData(authenticationKeys.currentPermissions(), {
+      isAdminPortalEligible: true,
+      permissions: ["audit.read"],
+      roles: [],
+    });
+    await expect
+      .element(
+        screen.getByRole("dialog", { name: "Export filtered audit history?" }),
+      )
+      .not.toBeInTheDocument();
+
+    activeQueryClient.setQueryData(authenticationKeys.currentPermissions(), {
+      isAdminPortalEligible: true,
+      permissions: ["audit.read", "audit.export"],
+      roles: [],
+    });
+    await expect
+      .element(screen.getByRole("button", { name: "Export CSV" }))
+      .toBeEnabled();
+    await expect
+      .element(
+        screen.getByRole("dialog", { name: "Export filtered audit history?" }),
+      )
+      .not.toBeInTheDocument();
   });
 
   it("applies a custom range with the end day included", async () => {

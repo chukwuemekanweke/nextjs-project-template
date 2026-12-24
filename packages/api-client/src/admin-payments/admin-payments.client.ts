@@ -3,11 +3,14 @@ import type {
   AdminPaymentDetailPath,
   AdminPaymentDetailQuery,
   AdminPaymentsListRequest,
+  SetAdminPaymentProviderActivationPath,
+  SetAdminPaymentProviderActivationRequest,
 } from "./contracts";
 import {
   getAdminPaymentDetail,
   listAdminPaymentProviders,
   listAdminPayments,
+  setAdminPaymentProviderActivation,
 } from "./operations";
 
 export function createAdminPaymentsClient(transport: ApiTransport) {
@@ -21,6 +24,11 @@ export function createAdminPaymentsClient(transport: ApiTransport) {
     ) => getAdminPaymentDetail(transport, path, query, options),
     providers: (options?: ApiOperationOptions) =>
       listAdminPaymentProviders(transport, options),
+    setProviderActivation: (
+      path: SetAdminPaymentProviderActivationPath,
+      request: SetAdminPaymentProviderActivationRequest,
+      options?: ApiOperationOptions,
+    ) => setAdminPaymentProviderActivation(transport, path, request, options),
   };
 }
 

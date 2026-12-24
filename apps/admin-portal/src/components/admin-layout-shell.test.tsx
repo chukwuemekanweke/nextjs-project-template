@@ -96,6 +96,10 @@ const granted = (roles: string[], permissions: string[]) =>
     status: "success",
   });
 
+const allPermissions = adminNavigation.flatMap(({ items }) =>
+  items.flatMap(({ permission }) => (permission ? [permission] : [])),
+);
+
 describe("AdminLayoutShell", () => {
   it("leaves the sign-in page outside the dashboard shell", () => {
     state.pathname = "/sign-in";
@@ -124,17 +128,19 @@ describe("AdminLayoutShell", () => {
       "/analytics/payments",
       "/kyc",
       "/payments",
+      "/providers",
       "/audit",
     ]) {
       expect(hrefs).not.toContain(hidden);
     }
     // Pages without a live backend read are not narrowed.
-    expect(hrefs).toEqual(expect.arrayContaining(["/roles", "/providers"]));
+    expect(hrefs).toContain("/roles");
   });
 
-  it("shows every destination, with a retryable note, when the first read failed", () => {
+  it("offers a retry and hides Providers when the first permission read fails", () => {
     const markup = render();
-    expect(navHrefs(markup)).toHaveLength(16);
+    expect(navHrefs(markup)).toHaveLength(15);
+    expect(navHrefs(markup)).not.toContain("/providers");
     expect(markup).toContain('data-admin-access-notice="unavailable"');
     expect(markup).toContain("Navigation may be out of date");
     expect(markup).toContain(">Retry<");
@@ -146,14 +152,13 @@ describe("AdminLayoutShell", () => {
     const markup = render();
     const hrefs = navHrefs(markup);
 
-    expect(hrefs).toEqual(
-      expect.arrayContaining(["/", "/roles", "/providers"]),
-    );
+    expect(hrefs).toEqual(expect.arrayContaining(["/", "/roles"]));
     for (const restricted of [
       "/users",
       "/kyc",
       "/payments",
       "/invoices",
+      "/providers",
       "/audit",
     ]) {
       expect(hrefs).not.toContain(restricted);
@@ -206,6 +211,7 @@ describe("AdminLayoutShell", () => {
   });
 
   it("links to every canonical admin destination and nothing else", () => {
+    state.permissions = granted([], allPermissions);
     const markup = render();
     const hrefs = [...markup.matchAll(/<a[^>]*href="([^"]+)"/g)].map(
       (match) => match[1],
@@ -259,6 +265,7 @@ describe("AdminLayoutShell", () => {
   });
 
   it("gives every navigation item its own feature icon", () => {
+    state.permissions = granted([], allPermissions);
     const markup = render();
     const nav = markup.slice(
       markup.indexOf('<nav aria-label="Admin navigation"'),

@@ -31,13 +31,29 @@ const countFormatter = new Intl.NumberFormat("en-US");
  */
 export function AdminDashboard({
   data,
+  links = {
+    kyc: "/kyc",
+    providers: "/providers",
+    registrations: "/analytics/registrations",
+    subscriptions: "/subscriptions",
+  },
   onPeriodChange,
+  onRetry,
 }: Readonly<{
   data: AdminDashboardData;
+  links?: Readonly<{
+    kyc?: string;
+    providers?: string;
+    registrations?: string;
+    subscriptions?: string;
+  }>;
   /** Only when a live source can re-query for the chosen period. */
   onPeriodChange?: (preset: AdminRangePreset) => void;
+  /** Retries only reads that are currently failed. */
+  onRetry?: () => void;
 }>) {
   const unavailableCount = countUnavailablePanels(data);
+  const errorCount = countErrorPanels(data);
 
   return (
     <section className="grid gap-5 md:gap-6">
@@ -55,9 +71,21 @@ export function AdminDashboard({
         title="Operations overview"
       />
       {unavailableCount > 0 ? (
-        <Alert title="Some figures are not available yet" variant="info">
-          Panels marked &ldquo;Not available&rdquo; fill in as each source is
-          connected.
+        <Alert title="Some figures are unavailable" variant="info">
+          A panel can be unavailable because you lack permission or because no
+          data was reported for the selected period.
+        </Alert>
+      ) : null}
+      {errorCount > 0 ? (
+        <Alert title="Some dashboard data could not be loaded" variant="error">
+          <div className="flex flex-wrap items-center gap-3">
+            <span>Other panels remain available.</span>
+            {onRetry ? (
+              <Button onClick={onRetry} size="sm" variant="secondary">
+                Retry failed panels
+              </Button>
+            ) : null}
+          </div>
         </Alert>
       ) : null}
       <AdminKpiGrid>
@@ -86,12 +114,16 @@ export function AdminDashboard({
       <div className="grid min-w-0 grid-cols-1 gap-5 md:gap-6 lg:grid-cols-2">
         <AdminChartSection
           actions={
-            <Link
-              className="text-small text-brand-ink font-medium hover:underline"
-              href="/analytics/registrations"
-            >
-              Open report
-            </Link>
+            links.registrations &&
+            (data.registrations.state === "ready" ||
+              data.registrations.state === "empty") ? (
+              <Link
+                className="text-small text-brand-ink font-medium hover:underline"
+                href={links.registrations}
+              >
+                Open report
+              </Link>
+            ) : undefined
           }
           data={data.registrations}
           formatValue={(value) => countFormatter.format(value)}
@@ -102,33 +134,40 @@ export function AdminDashboard({
           data={data.payments}
           formatValue={(value) => countFormatter.format(value)}
           kind="bars"
-          title="Payments · successful vs failed"
+          title="Payments · successful vs unsuccessful"
         />
       </div>
       <AdminSummaryGrid>
         <AdminSummaryCard
           action={
-            <Button asChild size="sm" variant="secondary">
-              <Link href="/kyc">Open KYC monitoring</Link>
-            </Button>
+            links.kyc && data.kycQueue.state === "ready" ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={links.kyc}>Open KYC monitoring</Link>
+              </Button>
+            ) : undefined
           }
           data={data.kycQueue}
           title="KYC queue"
         />
         <AdminSummaryCard
           action={
-            <Button asChild size="sm" variant="secondary">
-              <Link href="/subscriptions">Review subscriptions</Link>
-            </Button>
+            links.subscriptions &&
+            data.subscriptionsNeedingAttention.state === "ready" ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={links.subscriptions}>Review subscriptions</Link>
+              </Button>
+            ) : undefined
           }
           data={data.subscriptionsNeedingAttention}
           title="Subscriptions needing attention"
         />
         <AdminSummaryCard
           action={
-            <Button asChild size="sm" variant="secondary">
-              <Link href="/providers">Manage providers</Link>
-            </Button>
+            links.providers && data.paymentProviders.state === "ready" ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={links.providers}>View providers</Link>
+              </Button>
+            ) : undefined
           }
           data={data.paymentProviders}
           title="Payment providers"
@@ -147,4 +186,15 @@ function countUnavailablePanels(data: AdminDashboardData): number {
     data.subscriptionsNeedingAttention,
     data.paymentProviders,
   ].filter((panel) => panel.state === "unavailable").length;
+}
+
+function countErrorPanels(data: AdminDashboardData): number {
+  return [
+    ...Object.values(data.kpis),
+    data.registrations,
+    data.payments,
+    data.kycQueue,
+    data.subscriptionsNeedingAttention,
+    data.paymentProviders,
+  ].filter((panel) => panel.state === "error").length;
 }

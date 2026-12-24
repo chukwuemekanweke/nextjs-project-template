@@ -4,10 +4,11 @@ import type {
 } from "@/components/admin-patterns";
 
 export type ProviderStatus =
-  "operational" | "degraded" | "inactive" | "unknown";
+  "active" | "operational" | "degraded" | "inactive" | "unknown";
 
 export const PROVIDER_ACTION_TYPES = [
   "makeActive",
+  "deactivate",
   "configure",
   "test",
 ] as const;
@@ -32,7 +33,10 @@ export type ProviderActionConfirmation = Readonly<{
  * needs confirmation. A screen-level handler never implies eligibility.
  */
 export type ProviderActionState = AdminActionAvailability &
-  Readonly<{ confirmation?: ProviderActionConfirmation }>;
+  Readonly<{
+    confirmation?: ProviderActionConfirmation;
+    visibleWhenUnavailable?: boolean;
+  }>;
 
 export type AdminProvider = Readonly<{
   id: string;

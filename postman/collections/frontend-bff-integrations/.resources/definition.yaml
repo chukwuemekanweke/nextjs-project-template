@@ -1,0 +1,8 @@
+$kind: collection
+name: Frontend BFF integrations
+description: Rerunnable contract checks for the authenticated admin export BFF. Supply admin_session_token without committing it.
+variables:
+  - key: base_url
+    value: "http://localhost:9001"
+  - key: admin_session_token
+    secret: true

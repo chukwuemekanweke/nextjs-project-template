@@ -59,8 +59,8 @@ export function adminAccessState(
  * The navigation for an access state. While the first read is loading only
  * unrestricted destinations show (no item appears and then disappears). With
  * a snapshot, items the caller's permissions do not cover are hidden. With
- * no snapshot after a failure, every item shows and the backend's 403 stays
- * the answer: the navigation is never narrowed on a guess.
+ * no snapshot after a failure, destinations that require a known grant stay
+ * hidden. The other destinations continue to rely on backend authorization.
  */
 export function adminAccessNavigation(
   access: AdminAccessState,
