@@ -1,23 +1,49 @@
+# Workspace
+
 ## Repository Structure
 
 ```text
 apps/
-  admin-portal/       Admin application with an app-specific dashboard layout
-  public-portal/      Public marketing website and route composition
-  user-portal/        User application with an app-specific dashboard layout
+  admin-portal/
+  public-portal/
+  user-portal/
+
 packages/
-  dashboard-ui/       Shared TailAdmin-derived dashboard primitives
-  api-client/         Handwritten contracts, domain clients, and API transport
-  api-react/          Reusable TanStack Query options, keys, and hooks
-  forms/              Reusable React Hook Form and Zod composition
-  auth-ui/            Shared authenticator setup UI for the dashboard portals
-  eslint-config/      Shared Next.js ESLint flat configuration
-  public-ui/          Typed marketing sections on the shared design system
-  ui-core/            Shared TailAdmin-derived UI primitives
-  typescript-config/  Shared strict TypeScript configuration
+  api-client/
+  api-react/
+  auth-ui/
+  config/
+  dashboard-ui/
+  eslint-config/
+  forms/
+  public-ui/
+  typescript-config/
+  ui-core/
+
+tooling/
+  ui-workbench/
 ```
 
-All applications use the `@/*` alias for their local `src/*` directory. `packages/api-client` contains handwritten wire contracts, reusable domain clients, transport, and normalized errors. `packages/api-react` adds reusable TanStack Query policy without moving URLs or HTTP behaviour into React. `packages/forms` composes React Hook Form, Zod, accessible fields, pending submission handling, and explicit backend field-error mapping while leaving schemas and workflows in applications. `packages/auth-ui` holds the authenticator setup dialog both dashboard portals share; each portal supplies its own copy, error messages and backend calls. The checked-in OpenAPI JSON is a reference for maintaining supported operations; CI tests implemented application behavior rather than requiring coverage of the complete backend contract.
+The three applications own product workflows and route composition. The Admin and User Portals compose app-specific dashboard layouts; the Public Portal composes the marketing site. All applications use the `@/*` alias for their local `src/*` directory.
+
+The reusable workspaces have focused responsibilities:
+
+- `@template/api-client`: handwritten wire contracts, domain clients, HTTP transport, and normalized errors.
+- `@template/api-react`: reusable TanStack Query keys, options, hooks, and policy without owning URLs or transport.
+- `@template/auth-ui`: shared authentication UI composed with application-owned copy and backend calls.
+- `@template/config`: shared configuration schemas, defaults, and validation utilities exported from its package root.
+- `@template/dashboard-ui`: shared TailAdmin-derived dashboard shells, navigation, breadcrumbs, and profile UI.
+- `@template/eslint-config`: shared Next.js ESLint flat configuration.
+- `@template/forms`: reusable React Hook Form, Zod, accessible-field, pending-state, and backend-error composition.
+- `@template/public-ui`: typed marketing sections built on the shared design system.
+- `@template/typescript-config`: shared strict TypeScript configuration.
+- `@template/ui-core`: shared TailAdmin-derived primitives, tokens, forms, tables, modals, and loading states.
+
+The checked-in OpenAPI JSON is a reference for maintaining supported operations; the API client remains handwritten. Application-specific workflows stay in `apps/*`, while reusable infrastructure and UI stay in `packages/*`.
+
+## Developer Tooling
+
+`@template/ui-workbench` is a private workspace under `tooling/ui-workbench`. It contains the Storybook workbench, representative stories for shared components, and the selective visual regression infrastructure described in [testing](testing.md) and the [design-system verification strategy](design-system/verification-strategy.md). It is developer tooling, not a fourth production portal, and it is not part of the three-portal deployment stack.
 
 ## Public Portal
 
@@ -35,7 +61,7 @@ sitemap, robots metadata, and a responsive 404 page.
 
 ## Shared Dashboard UI
 
-Epic 03 introduces two workspace packages for TailAdmin adoption:
+Two workspace packages provide the shared TailAdmin-derived dashboard system:
 
 - `@template/ui-core` for cards, forms, modals, tables, pagination, and loading states
 - `@template/dashboard-ui` for dashboard shells, sidebars, mobile navigation, breadcrumbs, and profile menus

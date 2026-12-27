@@ -1,27 +1,77 @@
+# Getting Started
+
 ## Prerequisites
 
-- Node.js 22.13.0 or later
-- Corepack (included with supported Node.js distributions)
+- Node.js 22.13.0 or later; `.node-version` currently pins 22.23.4
+- Corepack
 - pnpm 11.20.0, pinned through the root `packageManager` field
 
-Enable the pinned package manager and install dependencies:
+Install the supported Node.js version first. Corepack is included with the official supported Node.js distribution, but some third-party distributions omit it. If `corepack --version` is unavailable, install Corepack with `npm install --global corepack@latest` (see the [Corepack documentation](https://github.com/nodejs/corepack#readme)); `corepack enable` activates Corepack but does not install it.
+
+Enable the pinned package manager, verify both versions, and install dependencies from the lockfile:
 
 ```bash
 corepack enable
+node --version
+pnpm --version
 pnpm install --frozen-lockfile
 ```
 
 The install uses strict peer-dependency validation and does not require `--legacy-peer-deps`.
 
+## Environment Configuration
+
+Each application owns its local environment configuration. The following Bash command creates only missing files, preserves regular files, empty files and symbolic links, and is safe to run repeatedly:
+
+```bash
+for portal in user admin public; do
+  source="apps/${portal}-portal/.env.example"
+  target="apps/${portal}-portal/.env.local"
+
+  if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+    cp "$source" "$target"
+  else
+    printf 'Keeping existing %s\n' "$target"
+  fi
+done
+```
+
+### PowerShell
+
+```powershell
+foreach ($portal in 'user', 'admin', 'public') {
+    $source = "apps/$portal-portal/.env.example"
+    $target = "apps/$portal-portal/.env.local"
+    $existingTarget = Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+
+    if ($null -eq $existingTarget) {
+        Copy-Item -LiteralPath $source -Destination $target
+    } else {
+        Write-Host "Keeping existing $target"
+    }
+}
+```
+
+After creating the files, configure them before starting development:
+
+- Set the private, server-only `API_BASE_URL` and the intentionally browser-visible `NEXT_PUBLIC_API_BASE_URL` to reach your backend.
+- Keep `TENANT_ID` and `NEXT_PUBLIC_TENANT_ID` aligned unless the deployment deliberately routes server and browser requests to different tenants.
+- Configure the Public Portal canonical URL, product branding, contact details, and `NEXT_PUBLIC_USER_PORTAL_URL` for its registration and sign-in calls to action.
+- Confirm the backend is reachable from the relevant server or browser context. HTTPS is required outside localhost where the backend expects secure cookies.
+
+Example values are safe local defaults. Never place secrets in a `NEXT_PUBLIC_*` variable because those values are included in browser-visible output. Authenticated server calls and session BFF handlers use the private server-side configuration.
+
 ## Development
 
-Start every application through Turborepo:
+After the environment is configured, start the Turborepo development tasks:
 
 ```bash
 pnpm dev
 ```
 
-Start one application independently:
+This starts the three portal development servers and the private Storybook UI workbench because each has a workspace `dev` script.
+
+To start one portal independently, use its workspace package name:
 
 ```bash
 pnpm --filter @template/user-portal dev
@@ -29,29 +79,13 @@ pnpm --filter @template/admin-portal dev
 pnpm --filter @template/public-portal dev
 ```
 
-Replace `dev` with `build`, `lint`, `typecheck`, or `test` to run that check for only the selected application.
+| Portal        | Development URL       |
+| ------------- | --------------------- |
+| User Portal   | http://localhost:9000 |
+| Admin Portal  | http://localhost:9001 |
+| Public Portal | http://localhost:9002 |
 
-## Environment Configuration
-
-Each application owns its environment configuration. Copy the relevant example before starting local development:
-
-```bash
-cp apps/user-portal/.env.example apps/user-portal/.env.local
-cp apps/admin-portal/.env.example apps/admin-portal/.env.local
-cp apps/public-portal/.env.example apps/public-portal/.env.local
-```
-
-Every application configures the private server-side `API_BASE_URL` and the intentionally public `NEXT_PUBLIC_API_BASE_URL`. Authenticated server calls and session BFF handlers use the private value. `TENANT_ID` and `NEXT_PUBLIC_TENANT_ID` select the backend tenant for server and browser requests; both default to the template tenant shown in the example files. Keep the two tenant values aligned unless a deployment deliberately routes them differently. The Public Portal additionally configures its canonical URL, product branding, contact details, and `NEXT_PUBLIC_USER_PORTAL_URL`, which is used for registration and sign-in calls to action. Example values are safe local defaults; secrets must never use the `NEXT_PUBLIC_` prefix.
-
-### PowerShell
-
-```powershell
-foreach ($portal in 'user','admin','public') {
-  Copy-Item "apps/$portal-portal/.env.example" "apps/$portal-portal/.env.local" -NoClobber
-}
-```
-
-For missing configuration, check the local files and restart the dev server. For a package manager mismatch, verify `pnpm --version` before installing. For sign-in failures, check the backend origin, matching tenant IDs and HTTPS outside localhost.
+Replace `dev` with `build`, `lint`, `typecheck`, or `test` to run that check for only the selected application. For missing configuration, check the local files and restart the dev server. For a package manager mismatch, verify `node --version` and `pnpm --version`. For sign-in failures, check the backend origin, matching tenant IDs, and HTTPS requirements.
 
 ## Independent Containers
 
