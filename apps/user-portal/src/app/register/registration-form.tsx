@@ -43,6 +43,7 @@ import {
   createEmailConfirmationDestination,
   createSignInHref,
 } from "@/lib/sign-in";
+import { resumePortalSession } from "@/lib/session-fetch";
 
 /** "Your details" groups the profile and password schemas (DR-014). */
 const detailsSchema = profileSchema.and(passwordSchema);
@@ -107,6 +108,7 @@ export function RegistrationForm({
   }, [countriesFailed, googleStep, refetchCountries, step]);
 
   const completeAuthentication = useCallback(() => {
+    resumePortalSession();
     router.replace(destination);
     router.refresh();
   }, [destination, router]);

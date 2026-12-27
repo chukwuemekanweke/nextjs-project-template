@@ -1,5 +1,6 @@
 export * from "./operations";
 export * from "./session-route";
+export * from "./logout-result";
 export {
   INVALID_RESPONSE_CODE,
   parseCurrentPermissionsResponse,

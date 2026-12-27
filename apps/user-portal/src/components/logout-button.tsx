@@ -4,7 +4,7 @@ import { useApiQueryClient } from "@template/api-react/query-client";
 import { LogOutIcon } from "@template/ui-core";
 import { useState, type ComponentProps } from "react";
 import { browserCheckoutAttemptStore } from "@/lib/checkout-attempt";
-import { logoutPortalSession } from "@/lib/logout";
+import { terminatePortalSession } from "@/lib/session-fetch";
 
 /**
  * Signs out and clears private client state. Extra props (class names, and
@@ -25,7 +25,7 @@ export function LogoutButton({
     }
 
     setIsLoggingOut(true);
-    await logoutPortalSession({
+    await terminatePortalSession({
       cancelPrivateRequests: () => queryClient.cancelQueries(),
       clearPrivateData: () => {
         queryClient.clear();

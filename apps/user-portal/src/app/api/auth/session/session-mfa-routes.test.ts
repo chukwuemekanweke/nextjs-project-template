@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   challengeCookie: undefined as string | undefined,
   completeTwoFactorChallenge: vi.fn(),
+  logout: vi.fn(),
   signIn: vi.fn(),
 }));
 
@@ -26,6 +27,7 @@ vi.mock("@template/api-client/authentication", async (importOriginal) => ({
     typeof import("@template/api-client/authentication")
   >()),
   completeTwoFactorChallenge: mocks.completeTwoFactorChallenge,
+  logout: mocks.logout,
   signIn: mocks.signIn,
 }));
 
@@ -33,7 +35,7 @@ import {
   DELETE as cancelTwoFactor,
   POST as completeTwoFactor,
 } from "./two-factor/route";
-import { POST as passwordSignIn } from "./route";
+import { DELETE as logoutSession, POST as passwordSignIn } from "./route";
 
 const session = {
   accessToken: "access-secret",
@@ -43,6 +45,21 @@ const session = {
   refreshTokenExpiresAtUtc: "2026-10-25T11:00:00Z",
   tokenType: "Bearer",
 };
+
+describe("user session logout", () => {
+  it("reports unconfirmed backend revocation while confirming local cleanup", async () => {
+    mocks.logout.mockRejectedValueOnce(new TypeError("unavailable"));
+
+    const response = await logoutSession();
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      backendRevocation: "unconfirmed",
+      localCleanup: "confirmed",
+    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+});
 
 function challengeCookie() {
   return Buffer.from(

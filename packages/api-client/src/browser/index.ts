@@ -22,6 +22,12 @@ export {
   type RefreshCoordinator,
 } from "./refresh-coordinated-fetch";
 export {
+  createBrowserSessionLifecycleCoordinator,
+  type SessionLifecycleCoordinator,
+  type SessionLifecycleEvent,
+  type SessionLifecycleSnapshot,
+} from "./session-lifecycle-coordination";
+export {
   arrayBufferToBase64Url,
   base64UrlToArrayBuffer,
   classifyWebAuthnError,

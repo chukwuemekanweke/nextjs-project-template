@@ -18,6 +18,7 @@ const SESSION_PATH = "/api/auth/session";
 const SIGN_IN_PATH = "/sign-in";
 const ADMIN_API_PATH_PREFIX = "/api/v1/admin/";
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
+const COORDINATION_SCOPE = "admin-portal";
 
 export interface PortalSessionFetchOptions {
   fetch?: typeof globalThis.fetch;
@@ -90,6 +91,7 @@ export function createPortalSession(
 
   const session = createBffSession({
     authenticationPathPrefix: AUTHENTICATION_PATH_PREFIX,
+    coordinationScope: COORDINATION_SCOPE,
     fetch,
     getLocation,
     redirect,
@@ -105,6 +107,13 @@ export function createPortalSession(
     shouldExpireResponse: isSessionRevocation,
     // Expiry joins the one portal termination workflow, keeping `returnTo`.
     onSessionExpired: (signInDestination) => terminate({ signInDestination }),
+    onRemoteTermination: (signInDestination) =>
+      logoutPortalSession({
+        fetch,
+        redirect,
+        signInDestination,
+        skipBffLogout: true,
+      }),
     onSessionRefreshed: refreshed,
     shouldRetryRequest: (input, init) => !isPrivilegedMutation(input, init),
   });

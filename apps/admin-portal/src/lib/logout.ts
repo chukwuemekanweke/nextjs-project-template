@@ -2,6 +2,10 @@ import {
   signInPathWithNotice,
   type SignInNoticeReason,
 } from "./sign-in-feedback";
+import {
+  isLogoutConfirmed,
+  readSessionLogoutResult,
+} from "@template/api-client/authentication";
 
 const SESSION_PATH = "/api/auth/session";
 const SIGN_IN_PATH = "/sign-in";
@@ -29,6 +33,7 @@ export interface PortalLogoutOptions extends Partial<PrivateDataHandlers> {
    * sign-in with the current location as `returnTo` (validated by sign-in).
    */
   signInDestination?: string;
+  skipBffLogout?: boolean;
 }
 
 interface Termination {
@@ -136,6 +141,7 @@ async function performLogout(
     clearPrivateData = registeredPrivateData?.clearPrivateData,
     fetch: suppliedFetch = globalThis.fetch.bind(globalThis),
     redirect = (href) => window.location.assign(href),
+    skipBffLogout = false,
   }: PortalLogoutOptions,
 ): Promise<void> {
   let refreshSettled: Promise<void>;
@@ -157,15 +163,18 @@ async function performLogout(
     // Never rejects in practice; termination must go on regardless.
   }
 
-  let signedOut = false;
-  try {
-    const response = await suppliedFetch(SESSION_PATH, {
-      credentials: "same-origin",
-      method: "DELETE",
-    });
-    signedOut = response.ok;
-  } catch {
-    // Unreachable BFF: the cookies may remain (reported at sign-in below).
+  let signedOut = skipBffLogout;
+  if (!skipBffLogout) {
+    try {
+      const response = await suppliedFetch(SESSION_PATH, {
+        credentials: "same-origin",
+        method: "DELETE",
+      });
+      const result = await readSessionLogoutResult(response);
+      signedOut = result ? isLogoutConfirmed(result) : false;
+    } catch {
+      // Unreachable BFF: the cookies may remain (reported at sign-in below).
+    }
   }
 
   try {

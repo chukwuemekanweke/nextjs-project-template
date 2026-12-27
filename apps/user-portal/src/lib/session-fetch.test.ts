@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetPortalSessionTermination } from "./logout";
 import { createPortalSessionFetch } from "./session-fetch";
+
+beforeEach(() => resetPortalSessionTermination());
 
 const location = {
   hash: "#security",
@@ -172,6 +175,74 @@ describe("createPortalSessionFetch", () => {
         { method: "POST" },
       ),
     ).resolves.toBe(response);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it("terminates an explicitly revoked session without refreshing", async () => {
+    const revoked = Response.json(
+      { code: "session_inactive" },
+      { status: 403 },
+    );
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(revoked)
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const redirect = vi.fn();
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect,
+    });
+
+    await expect(sessionFetch("http://portal.test/api/account")).resolves.toBe(
+      revoked,
+    );
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).not.toHaveBeenCalledWith(
+      "/api/auth/session/refresh",
+      expect.anything(),
+    );
+    expect(redirect).toHaveBeenCalledWith(
+      "/sign-in?returnTo=%2Faccount%3Ftab%3Dprofile%23security",
+    );
+  });
+
+  it("terminates when the replay reports session revocation", async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        Response.json({ code: "session_inactive" }, { status: 403 }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const redirect = vi.fn();
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect,
+    });
+
+    await sessionFetch("http://portal.test/api/account");
+
+    expect(fetch).toHaveBeenCalledTimes(4);
+    expect(redirect).toHaveBeenCalledOnce();
+  });
+
+  it("returns an ordinary permission 403 without terminating", async () => {
+    const forbidden = Response.json({ code: "forbidden" }, { status: 403 });
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(forbidden);
+    const redirect = vi.fn();
+    const sessionFetch = createPortalSessionFetch({
+      fetch,
+      getLocation: () => location,
+      redirect,
+    });
+
+    await expect(sessionFetch("http://portal.test/api/account")).resolves.toBe(
+      forbidden,
+    );
     expect(fetch).toHaveBeenCalledOnce();
     expect(redirect).not.toHaveBeenCalled();
   });

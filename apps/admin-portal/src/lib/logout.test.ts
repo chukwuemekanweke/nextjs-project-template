@@ -266,4 +266,23 @@ describe("logoutPortalSession", () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(redirect).toHaveBeenCalledTimes(2);
   });
+
+  it("cleans up a remote-tab termination without repeating BFF logout", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const clearPrivateData = vi.fn();
+    const redirect = vi.fn();
+
+    await logoutPortalSession({
+      cancelPrivateRequests: vi.fn().mockResolvedValue(undefined),
+      clearPrivateData,
+      fetch,
+      redirect,
+      signInDestination: "/sign-in?returnTo=%2Faudit",
+      skipBffLogout: true,
+    });
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(clearPrivateData).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith("/sign-in?returnTo=%2Faudit");
+  });
 });

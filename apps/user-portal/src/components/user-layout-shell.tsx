@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCurrentProfile } from "@template/api-react/profiles";
+import { useApiQueryClient } from "@template/api-react/query-client";
 import {
   AccountSummary,
   Breadcrumbs,
@@ -26,13 +27,19 @@ import {
   ShieldIcon,
   UserIcon,
 } from "@template/ui-core";
-import type { ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import {
   userBreadcrumbs,
   userNavigation,
   userTabNavigation,
 } from "@/config/navigation";
 import { branding } from "@/config/env";
+import { browserCheckoutAttemptStore } from "@/lib/checkout-attempt";
+import {
+  isPortalSessionTerminating,
+  registerPrivateData,
+  subscribePortalSessionTermination,
+} from "@/lib/logout";
 import { hasProfileIdentity, profileName } from "@/lib/profile-display";
 import { usesDashboardShell } from "@/lib/user-layout";
 import { LogoutButton } from "./logout-button";
@@ -81,7 +88,25 @@ function UserDashboardShell({
   children,
   pathname,
 }: Readonly<{ children: ReactNode; pathname: string }>) {
+  const queryClient = useApiQueryClient();
+  const terminating = useSyncExternalStore(
+    subscribePortalSessionTermination,
+    isPortalSessionTerminating,
+    () => false,
+  );
+  useEffect(
+    () =>
+      registerPrivateData({
+        cancelPrivateRequests: () => queryClient.cancelQueries(),
+        clearPrivateData: () => {
+          queryClient.clear();
+          browserCheckoutAttemptStore().clear();
+        },
+      }),
+    [queryClient],
+  );
   const account = useAccountIdentity();
+  if (terminating) return null;
   const brand = (
     <DashboardBrand href="/dashboard" name={branding.productName} />
   );

@@ -11,6 +11,7 @@ code_refs:
   [
     packages/api-client/src/authentication/session-route.ts,
     packages/api-client/src/browser/**,
+    apps/user-portal/src/lib/logout.ts,
     apps/user-portal/src/lib/session-*.ts,
     apps/user-portal/src/lib/two-factor-*.ts,
     apps/user-portal/src/lib/passkey-*.ts,
@@ -34,7 +35,7 @@ code_refs:
   ]
 sources:
   - kind: file
-    path: packages/api-client/src/browser/refresh-coordinated-fetch.ts
+    path: packages/api-client/src/browser/session-lifecycle-coordination.ts
 generated: { at: "2026-09-24T00:00:00Z", by: human }
 status: stable
 ---
@@ -119,29 +120,33 @@ invalidate only their affected feature queries, including export status after
 `audit.export` changes; a failed permission refresh retains the prior snapshot
 and is never treated as revocation.
 
-Admin session termination has one workflow, `logoutPortalSession`
-(`lib/logout.ts`), entered through `terminatePortalSession` (sign-out,
+Both portals terminate through their app-owned `logoutPortalSession`
+(`lib/logout.ts`), entered through `terminatePortalSession` (sign-out and Admin
 eligibility revoked) or the transport's `onSessionExpired` (`403
 session_inactive`, failed refresh, replay still unauthenticated). Do not add a
-second logout path. It latches synchronously (concurrent triggers share one BFF
-logout and one redirect; a later `reason` still sets the notice; a
-session-expiry `returnTo` is kept), stops browser refreshes/replays via the
-coordinator's `beginTermination`, cancels private queries, awaits any refresh
-already in flight so its Set-Cookie cannot land after logout, calls BFF
-`DELETE /api/auth/session`, clears the registered query client
-(`registerPrivateData`) and redirects with a full page load. A failed BFF
-logout never claims cookies were cleared: sign-in shows
-`notice=sign_out_unconfirmed`. While terminating the shell renders nothing
-privileged and disables the permissions observer (no polling).
-`resumePortalSession` clears the latch on sign-in. Limits the browser cannot
-enforce: other tabs have their own coordinator, and a page navigation in flight
-can have the proxy refresh and set cookies after logout; both carry tokens of
-the revoked backend session, so backend revocation stays authoritative.
+second logout path. It latches synchronously, stops browser refresh/replay,
+cancels private queries, awaits an active refresh, calls BFF `DELETE
+/api/auth/session`, clears registered private data and redirects with a full
+page load. The no-store BFF response separately reports local cleanup and
+backend revocation as `confirmed`, `already_inactive`, or `unconfirmed`; a
+failure never claims backend revocation was confirmed and sign-in shows
+`notice=sign_out_unconfirmed`. While terminating, portal shells render no
+private content; Admin also disables its permissions observer.
+
+Tabs in the same portal share only a random lifecycle id, refresh generation
+and termination flag. Web Locks serialize refresh and recheck the generation
+before rotation; BroadcastChannel, with a storage-event fallback, announces
+refresh and termination. User and Admin scopes are isolated. Successful
+authentication starts a new lifecycle, so delayed old-lifecycle work cannot
+replay or clear it. Unsupported browsers retain safe same-tab behavior. A page
+navigation in flight can still have the proxy refresh and set cookies after
+logout; frontend code cannot prevent a late `Set-Cookie`, so backend revocation
+stays authoritative.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code
 `authentication_required` or `invalid_access_token`, or no code at all
-(`isSessionAuthenticationFailure`). The Admin Portal also expires the session
+(`isSessionAuthenticationFailure`). Both portals also expire the session
 once, without refreshing (the refresh token belongs to the revoked session),
 on an explicit `403 session_inactive` (`isSessionRevocation` via
 `shouldExpireResponse`), whether on the first answer or the one replay; one

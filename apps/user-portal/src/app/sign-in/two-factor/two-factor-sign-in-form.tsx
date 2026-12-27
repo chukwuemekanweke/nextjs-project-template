@@ -21,6 +21,7 @@ import { AuthFeedbackAlert } from "@/components/auth-feedback-alert";
 import { authLinkClassName } from "@/components/auth-link";
 import { twoFactorFeedback, type AuthFeedback } from "@/lib/auth-feedback";
 import { twoFactorErrorFromResponse } from "@/lib/two-factor";
+import { resumePortalSession } from "@/lib/session-fetch";
 
 const verificationSchema = z.discriminatedUnion("verificationMethod", [
   z.object({
@@ -105,6 +106,7 @@ export function TwoFactorSignInForm({
         setExpired(failure.restartRequired);
         return;
       }
+      resumePortalSession();
       router.replace(destination);
       router.refresh();
     } catch {

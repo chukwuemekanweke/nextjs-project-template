@@ -28,6 +28,7 @@ import type {
   GoogleAuthenticationError,
   GoogleAuthenticationOutcome,
 } from "@/lib/google-authentication";
+import { resumePortalSession } from "@/lib/session-fetch";
 import type { PasskeySignInResult } from "@/lib/passkey-sign-in";
 import {
   createEmailConfirmationDestination,
@@ -50,6 +51,7 @@ export function SignInForm({
   forgotPasswordHref,
   googleClientId,
   initialEmail,
+  notice,
 }: Readonly<{
   destination: string;
   /** Shows the "email confirmed" notice (validated `confirmed=true`). */
@@ -61,6 +63,7 @@ export function SignInForm({
   forgotPasswordHref?: string;
   googleClientId: string;
   initialEmail: string;
+  notice?: AuthFeedback;
 }>) {
   const router = useRouter();
   const requestConfirmationCode = useRequestEmailConfirmationCode();
@@ -74,6 +77,7 @@ export function SignInForm({
   });
 
   const completeAuthentication = useCallback(() => {
+    resumePortalSession();
     router.replace(destination);
     router.refresh();
   }, [destination, router]);
@@ -209,7 +213,7 @@ export function SignInForm({
           Enter your password to sign in.
         </Alert>
       ) : null}
-      <AuthFeedbackAlert feedback={error} />
+      <AuthFeedbackAlert feedback={error ?? notice} />
       <div className="flex flex-col gap-3">
         <GoogleAuthenticationButton
           clientId={googleClientId}
