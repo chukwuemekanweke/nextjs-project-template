@@ -11,7 +11,9 @@ if (!/^\d+\.\d+\.\d+$/.test(version))
 const git = (...args) =>
   execFileSync("git", ["-C", "../..", ...args], { encoding: "utf8" }).trim();
 const commit = git("rev-parse", "HEAD");
-const releaseSource = JSON.parse(fs.readFileSync("release-sources.json", "utf8"));
+const releaseSource = JSON.parse(
+  fs.readFileSync("release-sources.json", "utf8"),
+);
 if (releaseSource[version] !== commit && !process.env.CI) {
   console.warn("Local preview. Release builds use the pinned source commit.");
 }
