@@ -38,6 +38,7 @@ export async function extract(file: string, sha: string, cwd: string) {
   )
     throw Error("Invalid template archive");
   const seen = new Set<string>();
+  const names = new Map<string, string>();
   let size = 0;
   const parser = tar.t({
     strict: true,
@@ -45,6 +46,14 @@ export async function extract(file: string, sha: string, cwd: string) {
       const name = entry.path.replace(/\/$/, "");
       validatePath(name);
       const key = name.normalize("NFC").toLowerCase();
+      const segments = name.split("/");
+      for (let index = 1; index <= segments.length; index++) {
+        const prefix = segments.slice(0, index).join("/");
+        const normalized = prefix.normalize("NFC").toLowerCase();
+        if (names.has(normalized) && names.get(normalized) !== prefix)
+          throw Error("Ambiguous archive path");
+        names.set(normalized, prefix);
+      }
       size += entry.size;
       if (
         !["File", "Directory"].includes(entry.type) ||
@@ -139,6 +148,10 @@ async function main() {
     throw Error("Unavailable template version");
   const parent = path.dirname(target);
   const stage = fs.mkdtempSync(path.join(parent, ".frontend-"));
+  const signal = new AbortController();
+  const cancel = () => signal.abort();
+  process.once("SIGINT", cancel);
+  process.once("SIGTERM", cancel);
   const read = (file: string) =>
     fs.readFileSync(path.join(stage, file), "utf8");
   const write = (file: string, data: string) =>
@@ -149,6 +162,7 @@ async function main() {
       release.sha256,
       stage,
     );
+    signal.signal.throwIfAborted();
     const pkg = json(path.join(stage, "package.json"));
     if (
       pkg.engines.node !== release.node ||
@@ -217,8 +231,11 @@ async function main() {
         "\n\nCopy each portal .env.example to .env.local and configure the backend and tenant. Run pnpm install --frozen-lockfile then pnpm dev.\n\n[Development](docs/architecture/05-development-and-extension-guide.md) · [Deployment](docs/architecture/10-ci-cd-and-deployment.md)\n\nImage publishing and deployments require explicit configuration. See package license notices.\n",
     );
     if (fs.existsSync(target)) throw Error("Destination already exists");
+    signal.signal.throwIfAborted();
     fs.renameSync(stage, target);
   } finally {
+    process.off("SIGINT", cancel);
+    process.off("SIGTERM", cancel);
     if (fs.existsSync(stage))
       fs.rmSync(stage, { recursive: true, force: true });
   }

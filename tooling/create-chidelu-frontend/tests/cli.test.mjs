@@ -47,6 +47,21 @@ test("rejects checksum mismatch and links before extraction", async (t) => {
     /Unsafe/,
   );
 });
+test("rejects duplicate entries and malformed archives", async (t) => {
+  const dir = scratch(t);
+  const file = path.join(dir, "bad.tar");
+  fs.writeFileSync(path.join(dir, "a"), "a");
+  await tar.c({ file, cwd: dir }, ["a", "a"]);
+  const check = () =>
+    extract(
+      file,
+      createHash("sha256").update(fs.readFileSync(file)).digest("hex"),
+      dir,
+    );
+  await assert.rejects(check(), /Unsafe/);
+  fs.writeFileSync(file, "invalid");
+  await assert.rejects(check(), /Invalid/);
+});
 test("rejects unavailable versions and preserves existing files", (t) => {
   const dir = scratch(t);
   fs.writeFileSync(path.join(dir, "keep"), "keep");
@@ -66,6 +81,8 @@ test("generates a private workspace with gated publishing", (t) => {
     "--yes",
     "--skip-install",
     "--skip-git",
+    "--template-version",
+    JSON.parse(fs.readFileSync("templates/manifest.json")).stable,
     "--product-name",
     "A & B #1",
     "--organization-name",
@@ -73,6 +90,10 @@ test("generates a private workspace with gated publishing", (t) => {
   );
   assert.equal(result.status, 0, result.stderr);
   const read = (file) => fs.readFileSync(path.join(dir, file), "utf8");
+  assert.equal(
+    JSON.parse(read("template-release.json")).version,
+    JSON.parse(fs.readFileSync("templates/manifest.json")).stable,
+  );
   for (const portal of ["user", "admin", "public"]) {
     assert.match(
       read("apps/" + portal + "-portal/.env.production"),
