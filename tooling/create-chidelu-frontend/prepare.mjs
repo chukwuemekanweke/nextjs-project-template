@@ -140,6 +140,7 @@ try {
     process.execPath,
     [
       path.resolve("node_modules/prettier/bin/prettier.cjs"),
+      "--no-config",
       "--write",
       ".github/*.json",
       "deploy/*.json",
