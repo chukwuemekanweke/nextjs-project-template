@@ -257,7 +257,7 @@ async function main() {
     );
   console.log("Created " + target);
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename)
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename)
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
