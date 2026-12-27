@@ -144,7 +144,12 @@ describe("createPortalSessionFetch", () => {
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        }),
+      );
     const redirect = vi.fn();
     const sessionFetch = createPortalSessionFetch({
       fetch,
@@ -261,7 +266,10 @@ describe("createPortalSessionFetch", () => {
     const redirect = vi.fn();
     const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
       if (String(input) === "/api/auth/session" && init?.method === "DELETE") {
-        return new Response(null, { status: 204 });
+        return Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        });
       }
       return Response.json(
         { code: "session_inactive", correlationId: "0HN8:2", status: 403 },
@@ -393,7 +401,10 @@ describe("portal session termination", () => {
             releaseLogout = resolve;
           });
         }
-        return new Response(null, { status: 204 });
+        return Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        });
       }
       if (url.endsWith("/revoked")) return revoked();
       usersCalls += 1;
@@ -606,7 +617,12 @@ describe("portal session termination", () => {
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(revoked())
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        }),
+      );
     const redirect = vi.fn();
     const session = createPortalSession({
       fetch,

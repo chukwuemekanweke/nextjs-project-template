@@ -5,9 +5,12 @@ beforeEach(() => resetPortalSessionTermination());
 
 describe("logoutPortalSession", () => {
   it("terminates the backend session, clears private data, and opens sign-in", async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValue(new Response(null, { status: 204 }));
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
+      Response.json({
+        backendRevocation: "confirmed",
+        localCleanup: "confirmed",
+      }),
+    );
     const cancelPrivateRequests = vi.fn().mockResolvedValue(undefined);
     const clearPrivateData = vi.fn();
     const redirect = vi.fn();
@@ -66,6 +69,10 @@ describe("logoutPortalSession", () => {
       redirect,
       signInDestination: "/sign-in?returnTo=%2Fbilling",
       skipBffLogout: true,
+      coordinateLogout: async () => ({
+        backendRevocation: "confirmed",
+        localCleanup: "confirmed",
+      }),
     });
 
     expect(fetch).not.toHaveBeenCalled();

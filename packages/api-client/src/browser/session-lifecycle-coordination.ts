@@ -1,3 +1,8 @@
+import type { SessionLogoutResult } from "../authentication/logout-result";
+
+export type LogoutOutcome = SessionLogoutResult | undefined;
+export type LogoutOperation = () => Promise<LogoutOutcome>;
+
 export interface SessionLifecycleSnapshot {
   generation: number;
   lifecycleId: string;
@@ -5,15 +10,23 @@ export interface SessionLifecycleSnapshot {
 
 export type SessionLifecycleEvent =
   | ({ type: "refreshed" } & SessionLifecycleSnapshot)
-  | { lifecycleId: string; type: "terminating" };
+  | { lifecycleId: string; type: "terminating" | "lifecycle_replaced" }
+  | { lifecycleId: string; type: "terminated"; outcome: LogoutOutcome };
 
 export interface SessionLifecycleCoordinator {
   beginNewLifecycle: () => void;
+  authenticate: <T>(operation: () => Promise<T>) => Promise<T>;
   beginTermination: (snapshot: SessionLifecycleSnapshot) => void;
   coordinateRefresh: (
     snapshot: SessionLifecycleSnapshot,
     refresh: () => Promise<boolean>,
   ) => Promise<boolean>;
+  coordinateLogout: (
+    snapshot: SessionLifecycleSnapshot,
+    logout?: LogoutOperation,
+  ) => Promise<LogoutOutcome>;
+  owns: (snapshot: SessionLifecycleSnapshot) => boolean;
+  dispose: () => void;
   isCurrent: (snapshot: SessionLifecycleSnapshot) => boolean;
   snapshot: () => SessionLifecycleSnapshot;
   subscribe: (listener: (event: SessionLifecycleEvent) => void) => () => void;
@@ -21,6 +34,7 @@ export interface SessionLifecycleCoordinator {
 
 interface StoredLifecycle extends SessionLifecycleSnapshot {
   terminating: boolean;
+  outcome?: SessionLogoutResult | null;
 }
 
 interface LockManagerLike {
@@ -37,6 +51,7 @@ interface BrowserCoordinationEnvironment {
     postMessage: (event: SessionLifecycleEvent) => void;
     subscribe: (listener: (event: SessionLifecycleEvent) => void) => () => void;
   };
+  onResume?: (listener: () => void) => () => void;
   locks?: LockManagerLike;
   randomId: () => string;
   read: (key: string) => string | null;
@@ -59,7 +74,12 @@ export function createBrowserSessionLifecycleCoordinator(
   const environment = suppliedEnvironment ?? browserEnvironment();
   const key = `${STORAGE_PREFIX}${scope}`;
   const listeners = new Set<(event: SessionLifecycleEvent) => void>();
-  const channel = environment.createChannel?.(`${CHANNEL_PREFIX}${scope}`);
+  const cleanup: (() => void)[] = [];
+  let channel:
+    | ReturnType<NonNullable<BrowserCoordinationEnvironment["createChannel"]>>
+    | undefined;
+  let memory: StoredLifecycle | undefined;
+  let storageAvailable = true;
 
   function freshLifecycle(): StoredLifecycle {
     return {
@@ -70,39 +90,51 @@ export function createBrowserSessionLifecycleCoordinator(
   }
 
   function read(): StoredLifecycle {
-    try {
-      const value = environment.read(key);
-      if (value) {
-        const parsed = JSON.parse(value) as Partial<StoredLifecycle>;
+    if (storageAvailable) {
+      try {
+        const raw = environment.read(key);
+        const state = raw ? (JSON.parse(raw) as StoredLifecycle) : undefined;
         if (
-          typeof parsed.lifecycleId === "string" &&
-          typeof parsed.generation === "number" &&
-          typeof parsed.terminating === "boolean"
+          state &&
+          typeof state.lifecycleId === "string" &&
+          /^[a-zA-Z0-9_-]{1,100}$/.test(state.lifecycleId) &&
+          Number.isSafeInteger(state.generation) &&
+          state.generation >= 0 &&
+          typeof state.terminating === "boolean" &&
+          (state.outcome === undefined ||
+            (state.terminating &&
+              (state.outcome === null ||
+                (state.outcome.localCleanup === "confirmed" &&
+                  ["confirmed", "already_inactive", "unconfirmed"].includes(
+                    state.outcome.backendRevocation,
+                  )))))
         ) {
-          return parsed as StoredLifecycle;
+          memory = state;
         }
+      } catch {
+        // Keep the last valid state when storage is unavailable or malformed.
       }
-    } catch {
-      // Corrupt or unavailable storage falls back to this tab's lifecycle.
     }
-    const created = freshLifecycle();
-    write(created);
-    return created;
+    if (!memory) write(freshLifecycle());
+    return memory!;
   }
 
   function write(value: StoredLifecycle): void {
+    memory = value;
     try {
       environment.write(key, JSON.stringify(value));
     } catch {
-      // Storage is an optional notification fallback, never an authority.
+      storageAvailable = false;
     }
   }
 
+  let observed = read();
   function emit(event: SessionLifecycleEvent): void {
+    observed = read();
     try {
       channel?.postMessage(event);
     } catch {
-      // Same-tab lifecycle handling must continue if messaging is unavailable.
+      // Storage events remain available.
     }
   }
 
@@ -110,20 +142,56 @@ export function createBrowserSessionLifecycleCoordinator(
     for (const listener of listeners) listener(event);
   }
 
-  channel?.subscribe(notify);
-  environment.addStorageListener?.(key, (value) => {
-    if (!value) return;
-    try {
-      const state = JSON.parse(value) as StoredLifecycle;
-      notify(
-        state.terminating
-          ? { lifecycleId: state.lifecycleId, type: "terminating" }
-          : { ...state, type: "refreshed" },
-      );
-    } catch {
-      // Ignore unrelated or malformed storage notifications.
+  // Events are hints. Only the current validated record can change state.
+  function reconcile(): void {
+    const state = read();
+    const previous = observed;
+    observed = state;
+    const { lifecycleId, generation } = state;
+    if (previous.lifecycleId !== lifecycleId) {
+      notify({ type: "lifecycle_replaced", lifecycleId });
     }
-  });
+    if (state.terminating) {
+      if (!previous.terminating || previous.lifecycleId !== lifecycleId)
+        notify({ type: "terminating", lifecycleId });
+      if (state.outcome !== undefined && previous.outcome === undefined)
+        notify({
+          type: "terminated",
+          lifecycleId,
+          outcome: state.outcome ?? undefined,
+        });
+    } else if (
+      previous.lifecycleId === lifecycleId &&
+      generation > previous.generation
+    ) {
+      notify({ type: "refreshed", lifecycleId, generation });
+    }
+  }
+  try {
+    channel = environment.createChannel?.(CHANNEL_PREFIX + scope);
+    if (channel) {
+      cleanup.push(() => channel?.close(), channel.subscribe(reconcile));
+    }
+  } catch {
+    // Storage events provide the fallback.
+  }
+  if (environment.addStorageListener)
+    cleanup.push(environment.addStorageListener(key, reconcile));
+  if (environment.onResume) cleanup.push(environment.onResume(reconcile));
+
+  async function exclusive<T>(operation: () => Promise<T>): Promise<T> {
+    if (!environment.locks) return operation();
+    let entered = false;
+    try {
+      return await environment.locks.request(key, () => {
+        entered = true;
+        return operation();
+      });
+    } catch (error) {
+      if (entered) throw error;
+      return operation();
+    }
+  }
 
   async function performCoordinatedRefresh(
     snapshot: SessionLifecycleSnapshot,
@@ -150,8 +218,18 @@ export function createBrowserSessionLifecycleCoordinator(
   }
 
   return {
+    authenticate(operation) {
+      const original = read().lifecycleId;
+      return exclusive(async () => {
+        if (read().lifecycleId !== original)
+          throw new DOMException("Session replaced", "AbortError");
+        return operation();
+      });
+    },
     beginNewLifecycle() {
-      write(freshLifecycle());
+      const state = freshLifecycle();
+      write(state);
+      emit({ type: "lifecycle_replaced", lifecycleId: state.lifecycleId });
     },
     beginTermination(snapshot) {
       const current = read();
@@ -163,9 +241,48 @@ export function createBrowserSessionLifecycleCoordinator(
     },
     coordinateRefresh(snapshot, refresh) {
       const operation = () => performCoordinatedRefresh(snapshot, refresh);
-      return environment.locks
-        ? environment.locks.request(`${key}.refresh`, operation)
-        : operation();
+      return exclusive(operation);
+    },
+    owns(snapshot) {
+      return read().lifecycleId === snapshot.lifecycleId;
+    },
+    async coordinateLogout(snapshot, logout) {
+      const current = () => read().lifecycleId === snapshot.lifecycleId;
+      if (!current()) return undefined;
+      if (logout) {
+        return exclusive(async () => {
+          const state = read();
+          if (!current() || !state.terminating) return undefined;
+          if (state.outcome !== undefined) return state.outcome ?? undefined;
+          const result = await logout().catch(() => undefined);
+          if (!current()) return undefined;
+          write({ ...state, outcome: result ?? null });
+          emit({
+            type: "terminated",
+            lifecycleId: state.lifecycleId,
+            outcome: result,
+          });
+          return result;
+        });
+      }
+      if (read().outcome !== undefined) return read().outcome ?? undefined;
+      return new Promise<LogoutOutcome>((resolve) => {
+        const finish = () => {
+          clearTimeout(timer);
+          listeners.delete(check);
+          resolve(current() ? (read().outcome ?? undefined) : undefined);
+        };
+        const check = () => {
+          if (!current() || read().outcome !== undefined) finish();
+        };
+        const timer = setTimeout(finish, 10000);
+        listeners.add(check);
+        check();
+      });
+    },
+    dispose() {
+      for (const stop of cleanup.splice(0)) stop();
+      listeners.clear();
     },
     isCurrent(snapshot) {
       const current = read();
@@ -174,6 +291,7 @@ export function createBrowserSessionLifecycleCoordinator(
       );
     },
     snapshot() {
+      reconcile();
       const { generation, lifecycleId } = read();
       return { generation, lifecycleId };
     },
@@ -186,11 +304,23 @@ export function createBrowserSessionLifecycleCoordinator(
 
 function browserEnvironment(): BrowserCoordinationEnvironment {
   const memory = new Map<string, string>();
-  const storage =
-    typeof localStorage === "undefined" ? undefined : localStorage;
+  let storage: Storage | undefined;
+  let locks: LockManagerLike | undefined;
+  if (typeof window !== "undefined") {
+    try {
+      storage = window.localStorage;
+    } catch {
+      /* Restricted storage. */
+    }
+    try {
+      locks = navigator.locks as LockManagerLike | undefined;
+    } catch {
+      /* Restricted locks. */
+    }
+  }
   return {
     addStorageListener:
-      typeof addEventListener === "undefined"
+      typeof window === "undefined"
         ? undefined
         : (key, listener) => {
             const handler = (event: StorageEvent) => {
@@ -200,7 +330,7 @@ function browserEnvironment(): BrowserCoordinationEnvironment {
             return () => removeEventListener("storage", handler);
           },
     createChannel:
-      typeof BroadcastChannel === "undefined"
+      typeof window === "undefined" || typeof BroadcastChannel === "undefined"
         ? undefined
         : (name) => {
             const channel = new BroadcastChannel(name);
@@ -215,15 +345,25 @@ function browserEnvironment(): BrowserCoordinationEnvironment {
               },
             };
           },
-    locks:
-      typeof navigator === "undefined"
+    locks,
+    onResume:
+      typeof window === "undefined"
         ? undefined
-        : (navigator.locks as LockManagerLike | undefined),
+        : (listener) => {
+            window.addEventListener("pageshow", listener);
+            window.addEventListener("focus", listener);
+            document.addEventListener("visibilitychange", listener);
+            return () => {
+              window.removeEventListener("pageshow", listener);
+              window.removeEventListener("focus", listener);
+              document.removeEventListener("visibilitychange", listener);
+            };
+          },
     randomId: () =>
       typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
-    read: (key) => storage?.getItem(key) ?? memory.get(key) ?? null,
+    read: (key) => (storage ? storage.getItem(key) : (memory.get(key) ?? null)),
     write: (key, value) => {
       memory.set(key, value);
       storage?.setItem(key, value);

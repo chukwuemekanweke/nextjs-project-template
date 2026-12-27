@@ -75,7 +75,7 @@ export function UserLayoutShell({
 }: Readonly<{ children: ReactNode }>) {
   const pathname = usePathname();
 
-  if (!usesDashboardShell(pathname)) {
+  if (!usesDashboardShell(pathname) && pathname !== "/passkey-setup") {
     return children;
   }
 
@@ -105,8 +105,16 @@ function UserDashboardShell({
       }),
     [queryClient],
   );
-  const account = useAccountIdentity();
   if (terminating) return null;
+  if (!usesDashboardShell(pathname)) return children;
+  return <DashboardContent pathname={pathname}>{children}</DashboardContent>;
+}
+
+function DashboardContent({
+  children,
+  pathname,
+}: Readonly<{ children: ReactNode; pathname: string }>) {
+  const account = useAccountIdentity();
   const brand = (
     <DashboardBrand href="/dashboard" name={branding.productName} />
   );

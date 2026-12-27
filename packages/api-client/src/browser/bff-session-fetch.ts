@@ -37,6 +37,7 @@ export interface BffSessionFetchOptions {
    */
   onSessionExpired?: (signInDestination: string) => Promise<void> | void;
   /** Handles another tab's termination without repeating its BFF logout. */
+  onLifecycleReplaced?: () => void;
   onRemoteTermination?: (signInDestination: string) => Promise<void> | void;
   shouldRetryRequest?: (
     input: RequestInfo | URL,
@@ -69,6 +70,7 @@ export function createBffSession({
   onSessionRefreshed,
   onSessionExpired,
   onRemoteTermination,
+  onLifecycleReplaced,
   shouldRetryRequest,
 }: BffSessionFetchOptions): BffSession {
   const refreshPath = `${sessionPath}/refresh`;
@@ -125,6 +127,7 @@ export function createBffSession({
       : undefined,
     fetch,
     onSessionExpired: expireSession,
+    onLifecycleReplaced,
     onRemoteTermination: onRemoteTermination ? expireRemoteSession : undefined,
     onSessionRefreshed,
     refreshSession,

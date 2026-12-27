@@ -1,4 +1,5 @@
 "use client";
+import { coordinateAuthentication } from "@/lib/session-fetch";
 
 import {
   ConfirmationCodeField,
@@ -76,19 +77,21 @@ export function TwoFactorStep({
   async function submit(values: VerificationValues) {
     setFeedback(undefined);
     try {
-      const response = await fetch("/api/auth/session/two-factor", {
-        body: JSON.stringify(values),
-        headers: { "content-type": "application/json" },
-        method: "POST",
+      await coordinateAuthentication(async () => {
+        const response = await fetch("/api/auth/session/two-factor", {
+          body: JSON.stringify(values),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          setFeedback(
+            twoFactorFeedback(response.status, await readErrorCode(response)),
+          );
+          form.setValue("code", "");
+          return;
+        }
+        onAuthenticated();
       });
-      if (!response.ok) {
-        setFeedback(
-          twoFactorFeedback(response.status, await readErrorCode(response)),
-        );
-        form.setValue("code", "");
-        return;
-      }
-      onAuthenticated();
     } catch {
       setFeedback(twoFactorFeedback(0, undefined));
     }

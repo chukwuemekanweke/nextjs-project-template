@@ -21,7 +21,12 @@ import { render } from "vitest-browser-react";
  */
 
 const termination = vi.hoisted(() => ({
-  logoutFetch: vi.fn(async () => new Response(null, { status: 204 })),
+  logoutFetch: vi.fn(async () =>
+    Response.json({
+      localCleanup: "confirmed",
+      backendRevocation: "confirmed",
+    }),
+  ),
   redirect: vi.fn(),
 }));
 const logout = vi.hoisted(() => vi.fn());

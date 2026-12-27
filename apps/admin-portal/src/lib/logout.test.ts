@@ -7,7 +7,8 @@ import {
   subscribePortalSessionTermination,
 } from "./logout";
 
-const signedOut = () => new Response(null, { status: 204 });
+const signedOut = () =>
+  Response.json({ backendRevocation: "confirmed", localCleanup: "confirmed" });
 
 function deferred<T = void>() {
   let resolve: (value: T) => void = () => undefined;
@@ -279,10 +280,46 @@ describe("logoutPortalSession", () => {
       redirect,
       signInDestination: "/sign-in?returnTo=%2Faudit",
       skipBffLogout: true,
+      coordinateLogout: async () => ({
+        backendRevocation: "confirmed",
+        localCleanup: "confirmed",
+      }),
     });
 
     expect(fetch).not.toHaveBeenCalled();
     expect(clearPrivateData).toHaveBeenCalledOnce();
     expect(redirect).toHaveBeenCalledWith("/sign-in?returnTo=%2Faudit");
   });
+});
+it("shows access removal and failed logout together", async () => {
+  const redirect = vi.fn();
+  await logoutPortalSession({
+    reason: "admin_access_revoked",
+    redirect,
+    fetch: vi.fn().mockRejectedValue(Error()),
+  });
+  expect(redirect).toHaveBeenCalledWith(
+    "/sign-in?notice=admin_revoked_logout_unconfirmed",
+  );
+});
+
+it("does not clear or redirect a new session after an obsolete logout", async () => {
+  const response = deferred<Response>();
+  const started = deferred<void>();
+  const redirect = vi.fn();
+  const clearPrivateData = vi.fn();
+  const pending = logoutPortalSession({
+    redirect,
+    clearPrivateData,
+    fetch: async () => {
+      started.resolve();
+      return response.promise;
+    },
+  });
+  await started.promise;
+  resetPortalSessionTermination();
+  response.resolve(signedOut());
+  await pending;
+  expect(clearPrivateData).not.toHaveBeenCalled();
+  expect(redirect).not.toHaveBeenCalled();
 });

@@ -137,7 +137,12 @@ describe("createPortalSessionFetch", () => {
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        }),
+      );
     const redirect = vi.fn();
     const sessionFetch = createPortalSessionFetch({
       fetch,
@@ -187,7 +192,12 @@ describe("createPortalSessionFetch", () => {
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(revoked)
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        }),
+      );
     const redirect = vi.fn();
     const sessionFetch = createPortalSessionFetch({
       fetch,
@@ -216,7 +226,12 @@ describe("createPortalSessionFetch", () => {
       .mockResolvedValueOnce(
         Response.json({ code: "session_inactive" }, { status: 403 }),
       )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        }),
+      );
     const redirect = vi.fn();
     const sessionFetch = createPortalSessionFetch({
       fetch,

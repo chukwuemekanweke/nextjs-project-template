@@ -3,6 +3,7 @@ import {
   type SignInNoticeReason,
 } from "./sign-in-feedback";
 import {
+  type SessionLogoutResult,
   isLogoutConfirmed,
   readSessionLogoutResult,
 } from "@template/api-client/authentication";
@@ -33,6 +34,11 @@ export interface PortalLogoutOptions extends Partial<PrivateDataHandlers> {
    * sign-in with the current location as `returnTo` (validated by sign-in).
    */
   signInDestination?: string;
+  coordinateLogout?: (
+    logout?: () => Promise<SessionLogoutResult | undefined>,
+  ) => Promise<SessionLogoutResult | undefined>;
+  ownsTermination?: () => boolean;
+  replacement?: boolean;
   skipBffLogout?: boolean;
 }
 
@@ -117,7 +123,7 @@ export function resetPortalSessionTermination(): void {
 export function logoutPortalSession(
   options: PortalLogoutOptions = {},
 ): Promise<void> {
-  if (activeTermination) {
+  if (activeTermination && !options.replacement) {
     activeTermination.reason ??= options.reason;
     activeTermination.destination ??= options.signInDestination;
     return activeTermination.promise;
@@ -142,6 +148,9 @@ async function performLogout(
     fetch: suppliedFetch = globalThis.fetch.bind(globalThis),
     redirect = (href) => window.location.assign(href),
     skipBffLogout = false,
+    ownsTermination = () => true,
+    coordinateLogout = (logout) => logout?.() ?? Promise.resolve(undefined),
+    replacement = false,
   }: PortalLogoutOptions,
 ): Promise<void> {
   let refreshSettled: Promise<void>;
@@ -163,36 +172,59 @@ async function performLogout(
     // Never rejects in practice; termination must go on regardless.
   }
 
-  let signedOut = skipBffLogout;
-  if (!skipBffLogout) {
-    try {
-      const response = await suppliedFetch(SESSION_PATH, {
-        credentials: "same-origin",
-        method: "DELETE",
-      });
-      const result = await readSessionLogoutResult(response);
-      signedOut = result ? isLogoutConfirmed(result) : false;
-    } catch {
-      // Unreachable BFF: the cookies may remain (reported at sign-in below).
-    }
-  }
-
+  const current = () => activeTermination === termination && ownsTermination();
+  if (!current()) return;
+  const result = replacement
+    ? undefined
+    : await coordinateLogout(
+        skipBffLogout
+          ? undefined
+          : async () => {
+              if (!current()) return undefined;
+              try {
+                const response = await suppliedFetch(SESSION_PATH, {
+                  credentials: "same-origin",
+                  method: "DELETE",
+                });
+                return await readSessionLogoutResult(response);
+              } catch {
+                return undefined;
+              }
+            },
+      ).catch(() => undefined);
+  if (!current()) return;
+  const confirmed = result && isLogoutConfirmed(result);
   try {
     clearPrivateData?.();
   } catch {
     // Navigation below discards the page's memory regardless.
   } finally {
-    redirect(terminationDestination(termination, signedOut));
+    if (current())
+      redirect(
+        replacement
+          ? window.location.href
+          : terminationDestination(termination, !!confirmed, !!result),
+      );
   }
 }
 
 function terminationDestination(
   { destination, reason }: Termination,
   signedOut: boolean,
+  localCleanup: boolean,
 ): string {
+  if (reason && !signedOut)
+    return signInPathWithNotice(
+      localCleanup
+        ? "admin_revoked_backend_unconfirmed"
+        : "admin_revoked_logout_unconfirmed",
+    );
   if (reason) return signInPathWithNotice(reason);
   if (!signedOut) {
-    return signInPathWithNotice("sign_out_unconfirmed", destination);
+    return signInPathWithNotice(
+      localCleanup ? "backend_unconfirmed" : "sign_out_unconfirmed",
+      destination,
+    );
   }
   return destination ?? SIGN_IN_PATH;
 }

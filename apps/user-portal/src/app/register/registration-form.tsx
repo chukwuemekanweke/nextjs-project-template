@@ -43,7 +43,10 @@ import {
   createEmailConfirmationDestination,
   createSignInHref,
 } from "@/lib/sign-in";
-import { resumePortalSession } from "@/lib/session-fetch";
+import {
+  coordinateAuthentication,
+  resumePortalSession,
+} from "@/lib/session-fetch";
 
 /** "Your details" groups the profile and password schemas (DR-014). */
 const detailsSchema = profileSchema.and(passwordSchema);
@@ -203,44 +206,47 @@ export function RegistrationForm({
   async function submitGoogleProfile(values: ProfileValues) {
     setError(undefined);
     try {
-      const response = await fetch("/api/auth/registrations/google", {
-        body: JSON.stringify({
-          ...values,
-          firstName: values.firstName.trim(),
-          lastName: values.lastName.trim(),
-        }),
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      });
-      if (!response.ok) {
-        const failure = await googleErrorFromResponse(response);
-        const fieldErrors = failure.validationErrors ?? {};
-        for (const [field, messages] of Object.entries(fieldErrors)) {
-          const normalizedField = field.toLowerCase();
-          if (
-            normalizedField === "countryid" ||
-            normalizedField === "firstname" ||
-            normalizedField === "lastname"
-          ) {
-            googleProfileForm.setError(
-              normalizedField === "countryid"
-                ? "countryId"
-                : normalizedField === "firstname"
-                  ? "firstName"
-                  : "lastName",
-              { message: messages[0] },
-            );
+      await coordinateAuthentication(async () => {
+        const response = await fetch("/api/auth/registrations/google", {
+          body: JSON.stringify({
+            ...values,
+            firstName: values.firstName.trim(),
+            lastName: values.lastName.trim(),
+          }),
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          const failure = await googleErrorFromResponse(response);
+          const fieldErrors = failure.validationErrors ?? {};
+          for (const [field, messages] of Object.entries(fieldErrors)) {
+            const normalizedField = field.toLowerCase();
+            if (
+              normalizedField === "countryid" ||
+              normalizedField === "firstname" ||
+              normalizedField === "lastname"
+            ) {
+              googleProfileForm.setError(
+                normalizedField === "countryid"
+                  ? "countryId"
+                  : normalizedField === "firstname"
+                    ? "firstName"
+                    : "lastName",
+                { message: messages[0] },
+              );
+            }
           }
+          setError(
+            Object.keys(fieldErrors).length > 0 ? undefined : failure.message,
+          );
+          return;
         }
-        setError(
-          Object.keys(fieldErrors).length > 0 ? undefined : failure.message,
-        );
-        return;
-      }
-      // A brand-new account: offer optional passkey setup before continuing.
-      router.replace(createPasskeySetupDestination(destination));
-      router.refresh();
+        resumePortalSession();
+        // A brand-new account: offer optional passkey setup before continuing.
+        router.replace(createPasskeySetupDestination(destination));
+        router.refresh();
+      });
     } catch {
       setError("Registration is temporarily unavailable. Try again later.");
     }

@@ -1,4 +1,5 @@
 "use client";
+import { coordinateAuthentication } from "@/lib/session-fetch";
 
 import { buttonVariants, cn, Spinner } from "@template/ui-core";
 import Script from "next/script";
@@ -65,14 +66,14 @@ export function GoogleAuthenticationButton({
       }
       submitting.current = true;
       setState("submitting");
-      void fetch("/api/auth/session/google", {
-        body: JSON.stringify({ credential }),
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        method: "POST",
-        signal: abortController.current?.signal,
-      })
-        .then(async (response) => {
+      void coordinateAuthentication(() =>
+        fetch("/api/auth/session/google", {
+          body: JSON.stringify({ credential }),
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          method: "POST",
+          signal: abortController.current?.signal,
+        }).then(async (response) => {
           if (!response.ok) {
             const error = await googleErrorFromResponse(response);
             onError(error);
@@ -85,19 +86,19 @@ export function GoogleAuthenticationButton({
             return;
           }
           onOutcome((await response.json()) as GoogleAuthenticationOutcome);
-        })
-        .catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === "AbortError") {
-            return;
-          }
-          onError({
-            message:
-              "Google sign-in is temporarily unavailable. Try again later.",
-            restartRequired: false,
-          });
-          submitting.current = false;
-          setState("ready");
+        }),
+      ).catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        onError({
+          message:
+            "Google sign-in is temporarily unavailable. Try again later.",
+          restartRequired: false,
         });
+        submitting.current = false;
+        setState("ready");
+      });
     },
     [onError, onOutcome, reset],
   );

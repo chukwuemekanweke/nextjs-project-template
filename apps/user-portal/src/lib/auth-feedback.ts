@@ -18,7 +18,7 @@ export type AuthFeedback = Readonly<{
   variant: "error" | "info" | "success" | "warning";
 }>;
 
-export type SignInNoticeReason = "sign_out_unconfirmed";
+export type SignInNoticeReason = "sign_out_unconfirmed" | "backend_unconfirmed";
 
 export function signInPathWithNotice(
   reason: SignInNoticeReason,
@@ -34,6 +34,13 @@ export function signInPathWithNotice(
 }
 
 export function signInNotice(value: unknown): AuthFeedback | undefined {
+  if (value === "backend_unconfirmed")
+    return {
+      title: "Sign-out not confirmed",
+      message:
+        "This browser cleared its session cookies, but we couldn’t confirm that the server ended your session.",
+      variant: "warning",
+    };
   if (value !== "sign_out_unconfirmed") return undefined;
   return {
     message:

@@ -1,4 +1,6 @@
 import type {
+  LogoutOutcome,
+  LogoutOperation,
   SessionLifecycleCoordinator,
   SessionLifecycleSnapshot,
 } from "./session-lifecycle-coordination";
@@ -15,6 +17,7 @@ export interface RefreshCoordinatedFetchOptions {
    */
   onSessionExpired: () => Promise<void> | void;
   /** Local cleanup/navigation for a termination announced by another tab. */
+  onLifecycleReplaced?: () => void;
   onRemoteTermination?: () => Promise<void> | void;
   /**
    * Called after a successful browser refresh, unless termination began
@@ -60,6 +63,11 @@ export interface RefreshCoordinator {
    * cookie cleanup can follow it. Idempotent; never rejects.
    */
   beginTermination: () => Promise<void>;
+  coordinateLogout: (logout?: LogoutOperation) => Promise<LogoutOutcome>;
+  ownsTermination: () => boolean;
+  dispose: () => void;
+  adopt: () => void;
+  authenticate: <T>(operation: () => Promise<T>) => Promise<T>;
   isTerminating: () => boolean;
   /** Clears termination for a newly authenticated session (after sign-in). */
   resume: () => void;
@@ -72,6 +80,7 @@ export function createRefreshCoordinator({
   fetch: suppliedFetch = globalThis.fetch.bind(globalThis),
   onSessionExpired: expireSession,
   onRemoteTermination,
+  onLifecycleReplaced,
   onSessionRefreshed,
   refreshSession,
   shouldRefreshResponse = () => true,
@@ -85,7 +94,10 @@ export function createRefreshCoordinator({
   let terminating = false;
   let activeRefresh: Promise<boolean> | undefined;
   let activeExpiration: Promise<void> | undefined;
-  let sessionVersion = 0;
+  let sessionVersion = coordination?.snapshot().generation ?? 0;
+  let epoch = 0;
+  let ending: SessionLifecycleSnapshot | undefined;
+  let replaced = false;
 
   const isCurrent = (snapshot?: SessionLifecycleSnapshot) =>
     !snapshot || coordination?.isCurrent(snapshot) !== false;
@@ -93,6 +105,7 @@ export function createRefreshCoordinator({
   async function performRefresh(
     lifecycle?: SessionLifecycleSnapshot,
   ): Promise<boolean> {
+    const started = epoch;
     let refreshSucceeded: boolean;
     try {
       refreshSucceeded =
@@ -102,8 +115,17 @@ export function createRefreshCoordinator({
     } catch {
       return false;
     }
-    if (!refreshSucceeded || terminating || !isCurrent(lifecycle)) return false;
-    sessionVersion += 1;
+    if (
+      !refreshSucceeded ||
+      started !== epoch ||
+      terminating ||
+      !isCurrent(lifecycle)
+    )
+      return false;
+    const generation =
+      coordination?.snapshot().generation ?? sessionVersion + 1;
+    if (generation <= sessionVersion) return true;
+    sessionVersion = generation;
     try {
       onSessionRefreshed?.();
     } catch {
@@ -115,10 +137,11 @@ export function createRefreshCoordinator({
   async function runActiveRefresh(
     lifecycle?: SessionLifecycleSnapshot,
   ): Promise<boolean> {
+    const started = epoch;
     try {
       return await performRefresh(lifecycle);
     } finally {
-      activeRefresh = undefined;
+      if (started === epoch) activeRefresh = undefined;
     }
   }
 
@@ -129,8 +152,11 @@ export function createRefreshCoordinator({
   }
 
   async function beginTermination(broadcast = true): Promise<void> {
-    terminating = true;
-    if (broadcast) coordination?.beginTermination(coordination.snapshot());
+    if (!terminating) {
+      terminating = true;
+      ending = coordination?.snapshot();
+      if (broadcast && ending) coordination?.beginTermination(ending);
+    }
     // No refresh can start from here on, so only one already in flight can
     // still deliver cookies. `runActiveRefresh` never rejects.
     await activeRefresh;
@@ -154,7 +180,8 @@ export function createRefreshCoordinator({
     void beginTermination(false);
     activeExpiration ??= (async () => {
       try {
-        await (onRemoteTermination?.() ?? expireSession());
+        if (onRemoteTermination) await onRemoteTermination();
+        else await expireSession();
       } catch {
         // Remote cleanup is best effort and must remain latched.
       }
@@ -181,60 +208,81 @@ export function createRefreshCoordinator({
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> {
-    const startingSessionVersion = sessionVersion;
     const lifecycle = coordination?.snapshot();
+    const started = epoch;
+    const startingSessionVersion = lifecycle?.generation ?? sessionVersion;
+    const eligible = shouldRefresh(input, init);
+    function stale() {
+      if (!eligible) return false;
+      if (
+        started !== epoch ||
+        replaced ||
+        (lifecycle && !coordination?.owns(lifecycle))
+      ) {
+        throw new DOMException("Session replaced", "AbortError");
+      }
+      return terminating || !isCurrent(lifecycle);
+    }
+    if (eligible && replaced) stale();
     const retryInput = input instanceof Request ? input.clone() : input;
     const response = await suppliedFetch(input, init);
 
-    if (terminating || !isCurrent(lifecycle) || !shouldRefresh(input, init)) {
+    if (!eligible || stale()) {
       return response;
     }
     const outcome = await classify(response);
-    if (terminating || !isCurrent(lifecycle) || outcome === "pass")
-      return response;
+    if (stale() || outcome === "pass") return response;
     if (outcome === "revoked") {
       // Cannot be refreshed: the refresh token belongs to the same session.
       await expireOnce();
       return response;
     }
 
-    if (startingSessionVersion === sessionVersion) {
+    if (
+      startingSessionVersion ===
+      (coordination?.snapshot().generation ?? sessionVersion)
+    ) {
       const refreshSucceeded = await refreshOnce(lifecycle);
-      if (terminating || !isCurrent(lifecycle)) return response;
+      if (stale()) return response;
       if (!refreshSucceeded) {
         await expireOnce();
         return response;
       }
     }
 
-    if (
-      terminating ||
-      !isCurrent(lifecycle) ||
-      !shouldRetryRequest(input, init)
-    ) {
+    if (stale() || !shouldRetryRequest(input, init)) {
       return response;
     }
 
     // At most one replay. Whatever it answers is returned; only a session
     // failure (revoked or still unauthenticated) ends the session.
     const retryResponse = await suppliedFetch(retryInput, init);
-    if (
-      !terminating &&
-      isCurrent(lifecycle) &&
-      (await classify(retryResponse)) !== "pass"
-    ) {
+    if (stale()) return retryResponse;
+    const retryOutcome = await classify(retryResponse);
+    if (!stale() && retryOutcome !== "pass") {
       await expireOnce();
     }
     return retryResponse;
   }
 
-  coordination?.subscribe((event) => {
-    if (event.type === "terminating") {
-      const current = coordination.snapshot();
-      if (current.lifecycleId === event.lifecycleId) void expireRemotelyOnce();
+  const unsubscribe = coordination?.subscribe((event) => {
+    if (event.type === "lifecycle_replaced") {
+      epoch++;
+      replaced = true;
+      terminating = true;
+      activeRefresh = undefined;
+      activeExpiration = undefined;
+      sessionVersion = 0;
+      onLifecycleReplaced?.();
       return;
     }
-    if (terminating) return;
+    if (event.type === "terminating") {
+      const current = coordination.snapshot();
+      if (!terminating && current.lifecycleId === event.lifecycleId)
+        void expireRemotelyOnce();
+      return;
+    }
+    if (terminating || event.type !== "refreshed") return;
     const current = coordination.snapshot();
     if (
       current.lifecycleId === event.lifecycleId &&
@@ -251,9 +299,34 @@ export function createRefreshCoordinator({
 
   return {
     beginTermination: () => beginTermination(),
+    coordinateLogout: (logout) =>
+      coordination && ending
+        ? coordination.coordinateLogout(ending, logout)
+        : (logout?.() ?? Promise.resolve(undefined)),
+    ownsTermination: () =>
+      terminating &&
+      !replaced &&
+      (!ending || coordination?.owns(ending) === true),
+    dispose() {
+      unsubscribe?.();
+      coordination?.dispose();
+    },
     fetch: send,
     isTerminating: () => terminating,
+    authenticate: (operation) =>
+      coordination ? coordination.authenticate(operation) : operation(),
+    adopt() {
+      terminating = false;
+      replaced = false;
+      ending = undefined;
+      activeExpiration = undefined;
+    },
     resume() {
+      epoch++;
+      replaced = false;
+      ending = undefined;
+      activeRefresh = undefined;
+      sessionVersion = 0;
       terminating = false;
       activeExpiration = undefined;
       coordination?.beginNewLifecycle();

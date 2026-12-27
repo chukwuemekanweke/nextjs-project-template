@@ -1,4 +1,5 @@
 "use client";
+import { isPublicPath } from "./public-paths";
 
 import {
   createBffSession,
@@ -40,6 +41,8 @@ export function createPortalSession(options: PortalSessionFetchOptions = {}) {
     logoutPortalSession({
       ...termination,
       beginTermination: () => session.beginTermination(),
+      coordinateLogout: session.coordinateLogout,
+      ownsTermination: session.ownsTermination,
       fetch,
       redirect,
     });
@@ -49,13 +52,25 @@ export function createPortalSession(options: PortalSessionFetchOptions = {}) {
     fetch,
     getLocation,
     onSessionExpired: (signInDestination) => terminate({ signInDestination }),
-    onRemoteTermination: (signInDestination) =>
-      logoutPortalSession({
+    onLifecycleReplaced: () => {
+      if (isPublicPath(getLocation().pathname)) {
+        session.adopt();
+        resetPortalSessionTermination();
+        return;
+      }
+      void logoutPortalSession({ replacement: true, redirect });
+    },
+    onRemoteTermination: (signInDestination) => {
+      if (isPublicPath(getLocation().pathname)) return;
+      return logoutPortalSession({
+        coordinateLogout: session.coordinateLogout,
+        ownsTermination: session.ownsTermination,
         fetch,
         redirect,
         signInDestination,
         skipBffLogout: true,
-      }),
+      });
+    },
     redirect,
     sessionPath: SESSION_PATH,
     shouldExpireResponse: isSessionRevocation,
@@ -64,6 +79,7 @@ export function createPortalSession(options: PortalSessionFetchOptions = {}) {
   });
   return {
     fetch: session.fetch,
+    authenticate: session.authenticate,
     resume() {
       session.resume();
       resetPortalSessionTermination();
@@ -82,3 +98,4 @@ const portalSession = createPortalSession();
 export const sessionFetch = portalSession.fetch;
 export const terminatePortalSession = portalSession.terminate;
 export const resumePortalSession = portalSession.resume;
+export const coordinateAuthentication = portalSession.authenticate;

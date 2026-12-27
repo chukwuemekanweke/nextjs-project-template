@@ -1,4 +1,5 @@
 "use client";
+import { coordinateAuthentication } from "@/lib/session-fetch";
 
 import {
   PasswordField,
@@ -33,17 +34,19 @@ export function GoogleLinkForm({
   async function submit(values: LinkValues) {
     setError(undefined);
     try {
-      const response = await fetch("/api/auth/google/link", {
-        body: JSON.stringify(values),
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        method: "POST",
+      await coordinateAuthentication(async () => {
+        const response = await fetch("/api/auth/google/link", {
+          body: JSON.stringify(values),
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          setError(googleFeedback(await googleErrorFromResponse(response)));
+          return;
+        }
+        onSuccess();
       });
-      if (!response.ok) {
-        setError(googleFeedback(await googleErrorFromResponse(response)));
-        return;
-      }
-      onSuccess();
     } catch {
       setError(
         googleFeedback({

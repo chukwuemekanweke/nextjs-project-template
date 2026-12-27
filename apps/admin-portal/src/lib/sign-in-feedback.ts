@@ -36,12 +36,34 @@ export function signInFeedback(status: number): SignInFeedback {
  * cookies may still be set; the page's private data was still cleared.
  */
 export type SignInNoticeReason =
-  "admin_access_revoked" | "sign_out_unconfirmed";
+  | "admin_access_revoked"
+  | "sign_out_unconfirmed"
+  | "backend_unconfirmed"
+  | "admin_revoked_backend_unconfirmed"
+  | "admin_revoked_logout_unconfirmed";
 
 const SIGN_IN_PATH = "/sign-in";
 const NOTICE_PARAMETER = "notice";
 
 const signInNotices: Readonly<Record<SignInNoticeReason, SignInFeedback>> = {
+  admin_revoked_backend_unconfirmed: {
+    title: "Admin access removed",
+    message:
+      "This browser cleared its session cookies, but we couldn’t confirm that the server ended your session. Contact an administrator.",
+    variant: "warning",
+  },
+  admin_revoked_logout_unconfirmed: {
+    title: "Admin access removed",
+    message:
+      "We couldn’t confirm sign-out. Your browser may still hold session cookies and the server session may still be active. Contact an administrator.",
+    variant: "warning",
+  },
+  backend_unconfirmed: {
+    title: "Sign-out not confirmed",
+    message:
+      "This browser cleared its session cookies, but we couldn’t confirm that the server ended your session.",
+    variant: "warning",
+  },
   admin_access_revoked: {
     message:
       "Your account no longer has administrative access, so you have been signed out. Contact an administrator if you think this is a mistake.",
@@ -50,7 +72,7 @@ const signInNotices: Readonly<Record<SignInNoticeReason, SignInFeedback>> = {
   },
   sign_out_unconfirmed: {
     message:
-      "We couldn't confirm that you were signed out, so this browser may still hold your session. Data was cleared from this page. Sign in and sign out again, or close the browser, especially on a shared device.",
+      "We couldn't confirm that you were signed out, so this browser may still hold your session. Data was cleared from this page. Sign in and sign out again.",
     title: "Sign-out not confirmed",
     variant: "warning",
   },

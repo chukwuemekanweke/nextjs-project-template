@@ -17,7 +17,7 @@ export async function readSessionLogoutResult(
   // Backward compatibility for independently deployed older BFFs. Current
   // routes always return the explicit JSON contract below.
   if (response.status === 204) {
-    return { backendRevocation: "confirmed", localCleanup: "confirmed" };
+    return { backendRevocation: "unconfirmed", localCleanup: "confirmed" };
   }
   try {
     const result = (await response.json()) as Partial<SessionLogoutResult>;

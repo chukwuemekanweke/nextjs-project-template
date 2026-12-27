@@ -1,5 +1,6 @@
 import { signInPathWithNotice } from "./auth-feedback";
 import {
+  type SessionLogoutResult,
   isLogoutConfirmed,
   readSessionLogoutResult,
 } from "@template/api-client/authentication";
@@ -17,6 +18,11 @@ export interface PortalLogoutOptions extends Partial<PrivateDataHandlers> {
   fetch?: typeof globalThis.fetch;
   redirect?: (href: string) => void;
   signInDestination?: string;
+  coordinateLogout?: (
+    logout?: () => Promise<SessionLogoutResult | undefined>,
+  ) => Promise<SessionLogoutResult | undefined>;
+  ownsTermination?: () => boolean;
+  replacement?: boolean;
   skipBffLogout?: boolean;
 }
 
@@ -61,7 +67,7 @@ export function resetPortalSessionTermination(): void {
 export function logoutPortalSession(
   options: PortalLogoutOptions = {},
 ): Promise<void> {
-  if (activeTermination) {
+  if (activeTermination && !options.replacement) {
     activeTermination.destination ??= options.signInDestination;
     return activeTermination.promise;
   }
@@ -84,6 +90,9 @@ async function performLogout(
     fetch: suppliedFetch = globalThis.fetch.bind(globalThis),
     redirect = (href) => window.location.assign(href),
     skipBffLogout = false,
+    ownsTermination = () => true,
+    coordinateLogout = (logout) => logout?.() ?? Promise.resolve(undefined),
+    replacement = false,
   }: PortalLogoutOptions,
 ): Promise<void> {
   let refreshSettled: Promise<void>;
@@ -99,26 +108,41 @@ async function performLogout(
   }
   await refreshSettled.catch(() => undefined);
 
-  let confirmed = skipBffLogout;
-  if (!skipBffLogout) {
-    try {
-      const response = await suppliedFetch(SESSION_PATH, {
-        credentials: "same-origin",
-        method: "DELETE",
-      });
-      const result = await readSessionLogoutResult(response);
-      confirmed = result ? isLogoutConfirmed(result) : false;
-    } catch {
-      // The sign-in notice accurately reports that cleanup was unconfirmed.
-    }
-  }
+  const current = () => activeTermination === termination && ownsTermination();
+  if (!current()) return;
+  const result = replacement
+    ? undefined
+    : await coordinateLogout(
+        skipBffLogout
+          ? undefined
+          : async () => {
+              if (!current()) return undefined;
+              try {
+                const response = await suppliedFetch(SESSION_PATH, {
+                  credentials: "same-origin",
+                  method: "DELETE",
+                });
+                return await readSessionLogoutResult(response);
+              } catch {
+                return undefined;
+              }
+            },
+      ).catch(() => undefined);
+  if (!current()) return;
+  const confirmed = result && isLogoutConfirmed(result);
   try {
     clearPrivateData?.();
   } finally {
-    redirect(
-      confirmed
-        ? (termination.destination ?? SIGN_IN_PATH)
-        : signInPathWithNotice("sign_out_unconfirmed", termination.destination),
-    );
+    if (current())
+      redirect(
+        replacement
+          ? window.location.href
+          : confirmed
+            ? (termination.destination ?? SIGN_IN_PATH)
+            : signInPathWithNotice(
+                result ? "backend_unconfirmed" : "sign_out_unconfirmed",
+                termination.destination,
+              ),
+      );
   }
 }

@@ -28,7 +28,10 @@ import type {
   GoogleAuthenticationError,
   GoogleAuthenticationOutcome,
 } from "@/lib/google-authentication";
-import { resumePortalSession } from "@/lib/session-fetch";
+import {
+  coordinateAuthentication,
+  resumePortalSession,
+} from "@/lib/session-fetch";
 import type { PasskeySignInResult } from "@/lib/passkey-sign-in";
 import {
   createEmailConfirmationDestination,
@@ -143,48 +146,54 @@ export function SignInForm({
     setError(undefined);
 
     try {
-      const response = await fetch("/api/auth/session", {
-        body: JSON.stringify(values),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      });
-      if (!response.ok) {
-        if (
-          response.status === 403 &&
-          isEmailVerificationRequired(await readProblemCode(response))
-        ) {
-          const email = values.email.trim().toLowerCase();
-          let retryAtUtc: string | undefined;
-          try {
-            const result = await requestConfirmationCode.mutateAsync({
-              email,
-            });
-            retryAtUtc = result.retryAtUtc;
-          } catch {
-            // The confirmation page keeps resend available if this attempt fails.
+      await coordinateAuthentication(async () => {
+        const response = await fetch("/api/auth/session", {
+          body: JSON.stringify(values),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          if (
+            response.status === 403 &&
+            isEmailVerificationRequired(await readProblemCode(response))
+          ) {
+            const email = values.email.trim().toLowerCase();
+            let retryAtUtc: string | undefined;
+            try {
+              const result = await requestConfirmationCode.mutateAsync({
+                email,
+              });
+              retryAtUtc = result.retryAtUtc;
+            } catch {
+              // The confirmation page keeps resend available if this attempt fails.
+            }
+            router.replace(
+              createEmailConfirmationDestination({
+                email,
+                reason: EMAIL_NOT_CONFIRMED_REASON,
+                retryAtUtc,
+                returnTo: destination,
+              }),
+            );
+            return;
           }
-          router.replace(
-            createEmailConfirmationDestination({
-              email,
-              reason: EMAIL_NOT_CONFIRMED_REASON,
-              retryAtUtc,
-              returnTo: destination,
-            }),
-          );
+          setError(signInFeedback(response.status));
           return;
         }
-        setError(signInFeedback(response.status));
-        return;
-      }
 
-      const result = (await response.json()) as {
-        status: "authenticated" | "two_factor_required";
-      };
-      if (result.status === "two_factor_required") {
-        router.replace(createTwoFactorDestination(destination));
-        return;
-      }
-      completeAuthentication();
+        const result = (await response.json()) as {
+          status: "authenticated" | "two_factor_required";
+        };
+        if (result.status === "two_factor_required") {
+          router.replace(createTwoFactorDestination(destination));
+          return;
+        }
+        if (result.status !== "authenticated") {
+          setError(signInFeedback(0));
+          return;
+        }
+        completeAuthentication();
+      });
     } catch {
       setError(signInFeedback(0));
     }

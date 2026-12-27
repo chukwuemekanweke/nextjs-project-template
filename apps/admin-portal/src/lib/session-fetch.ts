@@ -42,6 +42,7 @@ export interface PortalSession {
   terminate: (options?: PortalTerminationOptions) => Promise<void>;
   /** Clears termination state once a new session is authenticated. */
   resume: () => void;
+  authenticate: <T>(operation: () => Promise<T>) => Promise<T>;
 }
 
 const sessionRefreshListeners = new Set<() => void>();
@@ -85,6 +86,8 @@ export function createPortalSession(
     logoutPortalSession({
       ...termination,
       beginTermination: () => session.beginTermination(),
+      coordinateLogout: session.coordinateLogout,
+      ownsTermination: session.ownsTermination,
       fetch,
       redirect,
     });
@@ -107,19 +110,32 @@ export function createPortalSession(
     shouldExpireResponse: isSessionRevocation,
     // Expiry joins the one portal termination workflow, keeping `returnTo`.
     onSessionExpired: (signInDestination) => terminate({ signInDestination }),
-    onRemoteTermination: (signInDestination) =>
-      logoutPortalSession({
+    onLifecycleReplaced: () => {
+      if (getLocation().pathname === SIGN_IN_PATH) {
+        session.adopt();
+        resetPortalSessionTermination();
+        return;
+      }
+      void logoutPortalSession({ replacement: true, redirect });
+    },
+    onRemoteTermination: (signInDestination) => {
+      if (getLocation().pathname === SIGN_IN_PATH) return;
+      return logoutPortalSession({
+        coordinateLogout: session.coordinateLogout,
+        ownsTermination: session.ownsTermination,
         fetch,
         redirect,
         signInDestination,
         skipBffLogout: true,
-      }),
+      });
+    },
     onSessionRefreshed: refreshed,
     shouldRetryRequest: (input, init) => !isPrivilegedMutation(input, init),
   });
 
   return {
     fetch: session.fetch,
+    authenticate: session.authenticate,
     resume() {
       session.resume();
       resetPortalSessionTermination();
@@ -167,3 +183,4 @@ export const sessionFetch = portalSession.fetch;
 export const terminatePortalSession = portalSession.terminate;
 /** After sign-in: see `PortalSession.resume`. */
 export const resumePortalSession = portalSession.resume;
+export const coordinateAuthentication = portalSession.authenticate;

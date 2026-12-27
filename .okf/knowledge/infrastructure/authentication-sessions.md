@@ -133,15 +133,18 @@ failure never claims backend revocation was confirmed and sign-in shows
 `notice=sign_out_unconfirmed`. While terminating, portal shells render no
 private content; Admin also disables its permissions observer.
 
-Tabs in the same portal share only a random lifecycle id, refresh generation
-and termination flag. Web Locks serialize refresh and recheck the generation
-before rotation; BroadcastChannel, with a storage-event fallback, announces
-refresh and termination. User and Admin scopes are isolated. Successful
-authentication starts a new lifecycle, so delayed old-lifecycle work cannot
-replay or clear it. Unsupported browsers retain safe same-tab behavior. A page
-navigation in flight can still have the proxy refresh and set cookies after
-logout; frontend code cannot prevent a late `Set-Cookie`, so backend revocation
-stays authoritative.
+Portal-scoped Web Locks serialize browser refresh, authentication completion
+and logout. Recheck lifecycle ownership inside the lock and after each await.
+The shared record holds a random lifecycle id, generation, termination flag
+and safe logout result. BroadcastChannel and storage events prompt reconciliation
+against the current record. Focus, visibility and pageshow recover missed
+notifications. Replacement clears previous private data and reloads protected
+pages without deleting the new session. Remote termination hides content and
+waits up to ten seconds for the result. A missing result leaves cleanup and
+revocation unconfirmed. Legacy 204 confirms local cleanup only. Admin feedback
+preserves access removal alongside a logout warning. Unsupported browsers retain
+same-tab coordination. Late proxy Set-Cookie headers require server-side
+ordering guarantees. Backend authorization remains authoritative.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code
