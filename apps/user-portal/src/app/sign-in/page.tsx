@@ -6,6 +6,7 @@ import {
   safeEmailParameter,
   safeSignInDestination,
 } from "@/lib/sign-in";
+import { signInNotice } from "@/lib/auth-feedback";
 import { SignInForm } from "./sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -16,6 +17,7 @@ export default async function SignInPage({
   searchParams: Promise<{
     confirmed?: string | string[];
     email?: string | string[];
+    notice?: string | string[];
     returnTo?: string | string[];
   }>;
 }>) {
@@ -44,6 +46,11 @@ export default async function SignInPage({
         forgotPasswordHref={createForgotPasswordHref(destination)}
         googleClientId={env.googleClientId}
         initialEmail={initialEmail}
+        notice={signInNotice(
+          Array.isArray(parameters.notice)
+            ? parameters.notice[0]
+            : parameters.notice,
+        )}
       />
     </UserAuthLayout>
   );

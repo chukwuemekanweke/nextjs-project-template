@@ -201,7 +201,12 @@ describe("admin logout", () => {
     respond = () => new Response(null, { status: 503 });
     const response = await logout();
 
-    expect(response.status).toBe(204);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      backendRevocation: "unconfirmed",
+      localCleanup: "confirmed",
+    });
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(setCookies(response)).toContain(`${ACCESS}=;`);
     expect(setCookies(response)).toContain(`${REFRESH}=;`);
     expect(setCookies(response)).toContain(

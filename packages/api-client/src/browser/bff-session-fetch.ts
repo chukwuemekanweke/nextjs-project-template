@@ -2,6 +2,7 @@ import {
   createRefreshCoordinator,
   type RefreshCoordinator,
 } from "./refresh-coordinated-fetch";
+import { createBrowserSessionLifecycleCoordinator } from "./session-lifecycle-coordination";
 
 export type BrowserLocation = Pick<
   Location,
@@ -10,6 +11,8 @@ export type BrowserLocation = Pick<
 
 export interface BffSessionFetchOptions {
   authenticationPathPrefix: string;
+  /** Stable, non-sensitive portal scope; keeps User and Admin tabs isolated. */
+  coordinationScope?: string;
   fetch: typeof globalThis.fetch;
   getLocation: () => BrowserLocation;
   redirect: (href: string) => void;
@@ -33,6 +36,9 @@ export interface BffSessionFetchOptions {
    * before its BFF logout so cookie cleanup follows any refresh in flight.
    */
   onSessionExpired?: (signInDestination: string) => Promise<void> | void;
+  /** Handles another tab's termination without repeating its BFF logout. */
+  onLifecycleReplaced?: () => void;
+  onRemoteTermination?: (signInDestination: string) => Promise<void> | void;
   shouldRetryRequest?: (
     input: RequestInfo | URL,
     init: RequestInit | undefined,
@@ -53,6 +59,7 @@ export function createBffSessionFetch(
  */
 export function createBffSession({
   authenticationPathPrefix,
+  coordinationScope,
   fetch,
   getLocation,
   redirect,
@@ -62,6 +69,8 @@ export function createBffSession({
   shouldExpireResponse,
   onSessionRefreshed,
   onSessionExpired,
+  onRemoteTermination,
+  onLifecycleReplaced,
   shouldRetryRequest,
 }: BffSessionFetchOptions): BffSession {
   const refreshPath = `${sessionPath}/refresh`;
@@ -97,6 +106,11 @@ export function createBffSession({
     redirect(signInDestination);
   }
 
+  function expireRemoteSession(): Promise<void> | void {
+    const signInDestination = getSignInDestination(getLocation(), signInPath);
+    return onRemoteTermination?.(signInDestination);
+  }
+
   function shouldRefresh(input: RequestInfo | URL): boolean {
     const location = getLocation();
     const url = resolveRequestUrl(input, location.origin);
@@ -108,8 +122,13 @@ export function createBffSession({
   }
 
   const session = createRefreshCoordinator({
+    coordination: coordinationScope
+      ? createBrowserSessionLifecycleCoordinator(coordinationScope)
+      : undefined,
     fetch,
     onSessionExpired: expireSession,
+    onLifecycleReplaced,
+    onRemoteTermination: onRemoteTermination ? expireRemoteSession : undefined,
     onSessionRefreshed,
     refreshSession,
     shouldRefreshResponse,

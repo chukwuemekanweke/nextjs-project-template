@@ -28,6 +28,11 @@ import type {
   GoogleAuthenticationError,
   GoogleAuthenticationOutcome,
 } from "@/lib/google-authentication";
+import {
+  coordinateAuthentication,
+  protectAuthenticationContinuation,
+  resumePortalSession,
+} from "@/lib/session-fetch";
 import type { PasskeySignInResult } from "@/lib/passkey-sign-in";
 import {
   createEmailConfirmationDestination,
@@ -50,6 +55,7 @@ export function SignInForm({
   forgotPasswordHref,
   googleClientId,
   initialEmail,
+  notice,
 }: Readonly<{
   destination: string;
   /** Shows the "email confirmed" notice (validated `confirmed=true`). */
@@ -61,6 +67,7 @@ export function SignInForm({
   forgotPasswordHref?: string;
   googleClientId: string;
   initialEmail: string;
+  notice?: AuthFeedback;
 }>) {
   const router = useRouter();
   const requestConfirmationCode = useRequestEmailConfirmationCode();
@@ -74,6 +81,7 @@ export function SignInForm({
   });
 
   const completeAuthentication = useCallback(() => {
+    resumePortalSession();
     router.replace(destination);
     router.refresh();
   }, [destination, router]);
@@ -139,48 +147,55 @@ export function SignInForm({
     setError(undefined);
 
     try {
-      const response = await fetch("/api/auth/session", {
-        body: JSON.stringify(values),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      });
-      if (!response.ok) {
-        if (
-          response.status === 403 &&
-          isEmailVerificationRequired(await readProblemCode(response))
-        ) {
-          const email = values.email.trim().toLowerCase();
-          let retryAtUtc: string | undefined;
-          try {
-            const result = await requestConfirmationCode.mutateAsync({
-              email,
-            });
-            retryAtUtc = result.retryAtUtc;
-          } catch {
-            // The confirmation page keeps resend available if this attempt fails.
+      await coordinateAuthentication(async () => {
+        const response = await fetch("/api/auth/session", {
+          body: JSON.stringify(values),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          if (
+            response.status === 403 &&
+            isEmailVerificationRequired(await readProblemCode(response))
+          ) {
+            const email = values.email.trim().toLowerCase();
+            let retryAtUtc: string | undefined;
+            try {
+              const result = await requestConfirmationCode.mutateAsync({
+                email,
+              });
+              retryAtUtc = result.retryAtUtc;
+            } catch {
+              // The confirmation page keeps resend available if this attempt fails.
+            }
+            router.replace(
+              createEmailConfirmationDestination({
+                email,
+                reason: EMAIL_NOT_CONFIRMED_REASON,
+                retryAtUtc,
+                returnTo: destination,
+              }),
+            );
+            return;
           }
-          router.replace(
-            createEmailConfirmationDestination({
-              email,
-              reason: EMAIL_NOT_CONFIRMED_REASON,
-              retryAtUtc,
-              returnTo: destination,
-            }),
-          );
+          setError(signInFeedback(response.status));
           return;
         }
-        setError(signInFeedback(response.status));
-        return;
-      }
 
-      const result = (await response.json()) as {
-        status: "authenticated" | "two_factor_required";
-      };
-      if (result.status === "two_factor_required") {
-        router.replace(createTwoFactorDestination(destination));
-        return;
-      }
-      completeAuthentication();
+        const result = (await response.json()) as {
+          status: "authenticated" | "two_factor_required";
+        };
+        if (result.status === "two_factor_required") {
+          protectAuthenticationContinuation();
+          router.replace(createTwoFactorDestination(destination));
+          return;
+        }
+        if (result.status !== "authenticated") {
+          setError(signInFeedback(0));
+          return;
+        }
+        completeAuthentication();
+      });
     } catch {
       setError(signInFeedback(0));
     }
@@ -209,7 +224,7 @@ export function SignInForm({
           Enter your password to sign in.
         </Alert>
       ) : null}
-      <AuthFeedbackAlert feedback={error} />
+      <AuthFeedbackAlert feedback={error ?? notice} />
       <div className="flex flex-col gap-3">
         <GoogleAuthenticationButton
           clientId={googleClientId}

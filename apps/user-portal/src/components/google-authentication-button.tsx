@@ -1,4 +1,8 @@
 "use client";
+import {
+  coordinateAuthentication,
+  protectAuthenticationContinuation,
+} from "@/lib/session-fetch";
 
 import { buttonVariants, cn, Spinner } from "@template/ui-core";
 import Script from "next/script";
@@ -60,21 +64,23 @@ export function GoogleAuthenticationButton({
 
   const authenticateCredential = useCallback(
     ({ credential }: GoogleCredentialResponse) => {
-      if (submitting.current) {
+      const controller = abortController.current;
+      if (!controller || controller.signal.aborted || submitting.current) {
         return;
       }
       submitting.current = true;
       setState("submitting");
-      void fetch("/api/auth/session/google", {
-        body: JSON.stringify({ credential }),
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        method: "POST",
-        signal: abortController.current?.signal,
-      })
-        .then(async (response) => {
+      void coordinateAuthentication(() =>
+        fetch("/api/auth/session/google", {
+          body: JSON.stringify({ credential }),
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          method: "POST",
+          signal: controller.signal,
+        }).then(async (response) => {
           if (!response.ok) {
             const error = await googleErrorFromResponse(response);
+            if (controller.signal.aborted) return;
             onError(error);
             if (error.restartRequired) {
               reset();
@@ -84,20 +90,26 @@ export function GoogleAuthenticationButton({
             }
             return;
           }
-          onOutcome((await response.json()) as GoogleAuthenticationOutcome);
-        })
-        .catch((error: unknown) => {
-          if (error instanceof DOMException && error.name === "AbortError") {
-            return;
-          }
-          onError({
-            message:
-              "Google sign-in is temporarily unavailable. Try again later.",
-            restartRequired: false,
-          });
-          submitting.current = false;
-          setState("ready");
+          const outcome =
+            (await response.json()) as GoogleAuthenticationOutcome;
+          if (outcome.status === "two_factor_required")
+            protectAuthenticationContinuation();
+          if (!controller.signal.aborted) onOutcome(outcome);
+        }),
+      ).catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof DOMException && error.name === "AbortError") {
+          reset();
+          return;
+        }
+        onError({
+          message:
+            "Google sign-in is temporarily unavailable. Try again later.",
+          restartRequired: false,
         });
+        submitting.current = false;
+        setState("ready");
+      });
     },
     [onError, onOutcome, reset],
   );
@@ -135,7 +147,9 @@ export function GoogleAuthenticationButton({
       }
 
       identity.initialize({
-        callback: authenticateCredential,
+        callback: (response) => {
+          if (!controller.signal.aborted) authenticateCredential(response);
+        },
         client_id: clientId,
         nonce: flow.nonce,
       });
@@ -151,6 +165,7 @@ export function GoogleAuthenticationButton({
       });
       setState("ready");
     } catch (error) {
+      if (controller.signal.aborted) return;
       if (error instanceof DOMException && error.name === "AbortError") {
         return;
       }

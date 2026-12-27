@@ -21,6 +21,10 @@ import { AuthFeedbackAlert } from "@/components/auth-feedback-alert";
 import { authLinkClassName } from "@/components/auth-link";
 import { twoFactorFeedback, type AuthFeedback } from "@/lib/auth-feedback";
 import { twoFactorErrorFromResponse } from "@/lib/two-factor";
+import {
+  coordinateAuthentication,
+  resumePortalSession,
+} from "@/lib/session-fetch";
 
 const verificationSchema = z.discriminatedUnion("verificationMethod", [
   z.object({
@@ -87,26 +91,29 @@ export function TwoFactorSignInForm({
     if (form.formState.isSubmitting) return;
     setError(undefined);
     try {
-      const response = await fetch("/api/auth/session/two-factor", {
-        body: JSON.stringify(values),
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        method: "POST",
+      await coordinateAuthentication(async () => {
+        const response = await fetch("/api/auth/session/two-factor", {
+          body: JSON.stringify(values),
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          const failure = await twoFactorErrorFromResponse(response);
+          setError(
+            twoFactorFeedback({
+              message: failure.message,
+              method: values.verificationMethod,
+              status: response.status,
+            }),
+          );
+          setExpired(failure.restartRequired);
+          return;
+        }
+        resumePortalSession();
+        router.replace(destination);
+        router.refresh();
       });
-      if (!response.ok) {
-        const failure = await twoFactorErrorFromResponse(response);
-        setError(
-          twoFactorFeedback({
-            message: failure.message,
-            method: values.verificationMethod,
-            status: response.status,
-          }),
-        );
-        setExpired(failure.restartRequired);
-        return;
-      }
-      router.replace(destination);
-      router.refresh();
     } catch {
       setError(
         twoFactorFeedback({

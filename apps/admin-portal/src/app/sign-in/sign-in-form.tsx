@@ -13,7 +13,11 @@ import { Alert, Chip } from "@template/ui-core";
 import { useState } from "react";
 import { z } from "zod";
 import { replaceAfterAdminSignIn } from "@/lib/admin-sign-in-navigation";
-import { resumePortalSession } from "@/lib/session-fetch";
+import {
+  coordinateAuthentication,
+  protectAuthenticationContinuation,
+  resumePortalSession,
+} from "@/lib/session-fetch";
 import { signInFeedback, type SignInFeedback } from "@/lib/sign-in-feedback";
 import { TwoFactorStep } from "./two-factor-step";
 
@@ -44,29 +48,36 @@ export function SignInForm({
     setError(undefined);
 
     try {
-      const response = await fetch("/api/auth/session", {
-        body: JSON.stringify(values),
-        headers: { "content-type": "application/json" },
-        method: "POST",
-      });
-      if (!response.ok) {
-        setError(signInFeedback(response.status));
-        return;
-      }
-      const result = (await response.json().catch(() => null)) as {
-        expiresAtUtc?: unknown;
-        status?: unknown;
-      } | null;
-      if (
-        result?.status === "two_factor_required" &&
-        typeof result.expiresAtUtc === "string"
-      ) {
-        form.resetField("password");
-        setChallengeExpiresAtUtc(result.expiresAtUtc);
-        return;
-      }
+      await coordinateAuthentication(async () => {
+        const response = await fetch("/api/auth/session", {
+          body: JSON.stringify(values),
+          headers: { "content-type": "application/json" },
+          method: "POST",
+        });
+        if (!response.ok) {
+          setError(signInFeedback(response.status));
+          return;
+        }
+        const result = (await response.json().catch(() => null)) as {
+          expiresAtUtc?: unknown;
+          status?: unknown;
+        } | null;
+        if (
+          result?.status === "two_factor_required" &&
+          typeof result.expiresAtUtc === "string"
+        ) {
+          form.resetField("password");
+          protectAuthenticationContinuation();
+          setChallengeExpiresAtUtc(result.expiresAtUtc);
+          return;
+        }
 
-      enterPortal();
+        if (result?.status !== "authenticated") {
+          setError(signInFeedback(0));
+          return;
+        }
+        enterPortal();
+      });
     } catch {
       setError(signInFeedback(0));
     }

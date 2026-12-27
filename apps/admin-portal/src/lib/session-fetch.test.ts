@@ -22,6 +22,54 @@ afterEach(() => {
 });
 
 describe("createPortalSessionFetch", () => {
+  it.each([location.pathname, ...["/sign-in"]])(
+    "reconciles stored termination safely at %s",
+    async (pathname) => {
+      const redirect = vi.fn();
+      const fetch = vi.fn(async () => Response.json({ private: true }));
+      const stored = JSON.stringify({
+        generation: 0,
+        lifecycleId: "ended",
+        terminating: true,
+        outcome: {
+          backendRevocation: "unconfirmed",
+          localCleanup: "confirmed",
+        },
+      });
+      vi.stubGlobal("window", {
+        localStorage: { getItem: () => stored, setItem: vi.fn() },
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      });
+      vi.stubGlobal("document", {
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      });
+      vi.stubGlobal("BroadcastChannel", undefined);
+      vi.stubGlobal("addEventListener", vi.fn());
+      try {
+        const session = createPortalSession({
+          fetch,
+          redirect,
+          getLocation: () => ({ ...location, pathname }),
+        });
+        if (pathname === location.pathname) {
+          await expect(session.fetch("/api/account")).rejects.toMatchObject({
+            name: "AbortError",
+          });
+          await vi.waitFor(() => expect(redirect).toHaveBeenCalledOnce());
+          expect(redirect.mock.calls[0]?.[0]).toContain("backend_unconfirmed");
+        } else {
+          await session.authenticate(async () => undefined);
+          expect(redirect).not.toHaveBeenCalled();
+        }
+        expect(fetch).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+        resetPortalSessionTermination();
+      }
+    },
+  );
   it.each(["authentication_required", "invalid_access_token"])(
     "refreshes and retries after a %s problem",
     async (code) => {
@@ -144,7 +192,12 @@ describe("createPortalSessionFetch", () => {
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        }),
+      );
     const redirect = vi.fn();
     const sessionFetch = createPortalSessionFetch({
       fetch,
@@ -261,7 +314,10 @@ describe("createPortalSessionFetch", () => {
     const redirect = vi.fn();
     const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
       if (String(input) === "/api/auth/session" && init?.method === "DELETE") {
-        return new Response(null, { status: 204 });
+        return Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        });
       }
       return Response.json(
         { code: "session_inactive", correlationId: "0HN8:2", status: 403 },
@@ -393,7 +449,10 @@ describe("portal session termination", () => {
             releaseLogout = resolve;
           });
         }
-        return new Response(null, { status: 204 });
+        return Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        });
       }
       if (url.endsWith("/revoked")) return revoked();
       usersCalls += 1;
@@ -606,7 +665,12 @@ describe("portal session termination", () => {
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(revoked())
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      .mockResolvedValueOnce(
+        Response.json({
+          backendRevocation: "confirmed",
+          localCleanup: "confirmed",
+        }),
+      );
     const redirect = vi.fn();
     const session = createPortalSession({
       fetch,

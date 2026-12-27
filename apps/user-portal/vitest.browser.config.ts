@@ -34,6 +34,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      "next/script": fileURLToPath(
+        new URL("./test/next-script.tsx", import.meta.url),
+      ),
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       // next/link needs the Next.js runtime; a plain anchor is equivalent here.
       "next/link": fileURLToPath(

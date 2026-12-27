@@ -18,6 +18,7 @@ const SESSION_PATH = "/api/auth/session";
 const SIGN_IN_PATH = "/sign-in";
 const ADMIN_API_PATH_PREFIX = "/api/v1/admin/";
 const SAFE_METHODS = new Set(["GET", "HEAD"]);
+const COORDINATION_SCOPE = "admin-portal";
 
 export interface PortalSessionFetchOptions {
   fetch?: typeof globalThis.fetch;
@@ -41,6 +42,8 @@ export interface PortalSession {
   terminate: (options?: PortalTerminationOptions) => Promise<void>;
   /** Clears termination state once a new session is authenticated. */
   resume: () => void;
+  authenticate: <T>(operation: () => Promise<T>) => Promise<T>;
+  protectContinuation: () => void;
 }
 
 const sessionRefreshListeners = new Set<() => void>();
@@ -84,12 +87,15 @@ export function createPortalSession(
     logoutPortalSession({
       ...termination,
       beginTermination: () => session.beginTermination(),
+      coordinateLogout: session.coordinateLogout,
+      ownsTermination: session.ownsTermination,
       fetch,
       redirect,
     });
 
   const session = createBffSession({
     authenticationPathPrefix: AUTHENTICATION_PATH_PREFIX,
+    coordinationScope: COORDINATION_SCOPE,
     fetch,
     getLocation,
     redirect,
@@ -105,12 +111,39 @@ export function createPortalSession(
     shouldExpireResponse: isSessionRevocation,
     // Expiry joins the one portal termination workflow, keeping `returnTo`.
     onSessionExpired: (signInDestination) => terminate({ signInDestination }),
+    onLifecycleReplaced: () => {
+      if (getLocation().pathname === SIGN_IN_PATH) {
+        session.adopt();
+        resetPortalSessionTermination();
+        return;
+      }
+      void logoutPortalSession({ replacement: true, redirect });
+    },
+    onRemoteTermination: (signInDestination) => {
+      if (getLocation().pathname === SIGN_IN_PATH) return;
+      return logoutPortalSession({
+        coordinateLogout: session.coordinateLogout,
+        ownsTermination: session.ownsTermination,
+        fetch,
+        redirect,
+        signInDestination,
+        skipBffLogout: true,
+      });
+    },
     onSessionRefreshed: refreshed,
     shouldRetryRequest: (input, init) => !isPrivilegedMutation(input, init),
   });
 
+  if (
+    typeof window !== "undefined" &&
+    getLocation().pathname !== SIGN_IN_PATH
+  ) {
+    session.reconcile();
+  }
   return {
+    protectContinuation: session.protectContinuation,
     fetch: session.fetch,
+    authenticate: session.authenticate,
     resume() {
       session.resume();
       resetPortalSessionTermination();
@@ -158,3 +191,6 @@ export const sessionFetch = portalSession.fetch;
 export const terminatePortalSession = portalSession.terminate;
 /** After sign-in: see `PortalSession.resume`. */
 export const resumePortalSession = portalSession.resume;
+export const coordinateAuthentication = portalSession.authenticate;
+export const protectAuthenticationContinuation =
+  portalSession.protectContinuation;

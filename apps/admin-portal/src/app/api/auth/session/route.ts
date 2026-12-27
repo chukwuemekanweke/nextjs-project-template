@@ -3,6 +3,7 @@ import {
   signIn,
   type SignInMutationRequest,
 } from "@template/api-client/authentication";
+import { isApiError } from "@template/api-client";
 import { NextResponse } from "next/server";
 import { rejectUnauthorizedAdminSession } from "@/lib/admin-session-authorization";
 import { apiRouteError } from "@/lib/api-route-error";
@@ -54,13 +55,21 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
-  const response = new NextResponse(null, { status: 204 });
+  let backendRevocation: "already_inactive" | "confirmed" | "unconfirmed" =
+    "unconfirmed";
   try {
     const client = await createAppServerApiClient();
     await logout(client);
-  } catch {
-    // Local logout still succeeds when the backend session has already ended.
+    backendRevocation = "confirmed";
+  } catch (error) {
+    if (isApiError(error) && error.code === "session_inactive") {
+      backendRevocation = "already_inactive";
+    }
   }
+  const response = NextResponse.json(
+    { backendRevocation, localCleanup: "confirmed" },
+    { headers: { "cache-control": "no-store" } },
+  );
   clearSessionCookies(response);
   clearTwoFactorChallengeCookie(response);
   return response;

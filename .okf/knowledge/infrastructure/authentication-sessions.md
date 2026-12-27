@@ -11,6 +11,7 @@ code_refs:
   [
     packages/api-client/src/authentication/session-route.ts,
     packages/api-client/src/browser/**,
+    apps/user-portal/src/lib/logout.ts,
     apps/user-portal/src/lib/session-*.ts,
     apps/user-portal/src/lib/two-factor-*.ts,
     apps/user-portal/src/lib/passkey-*.ts,
@@ -34,7 +35,7 @@ code_refs:
   ]
 sources:
   - kind: file
-    path: packages/api-client/src/browser/refresh-coordinated-fetch.ts
+    path: packages/api-client/src/browser/session-lifecycle-coordination.ts
 generated: { at: "2026-09-24T00:00:00Z", by: human }
 status: stable
 ---
@@ -119,29 +120,46 @@ invalidate only their affected feature queries, including export status after
 `audit.export` changes; a failed permission refresh retains the prior snapshot
 and is never treated as revocation.
 
-Admin session termination has one workflow, `logoutPortalSession`
-(`lib/logout.ts`), entered through `terminatePortalSession` (sign-out,
+Both portals terminate through their app-owned `logoutPortalSession`
+(`lib/logout.ts`), entered through `terminatePortalSession` (sign-out and Admin
 eligibility revoked) or the transport's `onSessionExpired` (`403
 session_inactive`, failed refresh, replay still unauthenticated). Do not add a
-second logout path. It latches synchronously (concurrent triggers share one BFF
-logout and one redirect; a later `reason` still sets the notice; a
-session-expiry `returnTo` is kept), stops browser refreshes/replays via the
-coordinator's `beginTermination`, cancels private queries, awaits any refresh
-already in flight so its Set-Cookie cannot land after logout, calls BFF
-`DELETE /api/auth/session`, clears the registered query client
-(`registerPrivateData`) and redirects with a full page load. A failed BFF
-logout never claims cookies were cleared: sign-in shows
-`notice=sign_out_unconfirmed`. While terminating the shell renders nothing
-privileged and disables the permissions observer (no polling).
-`resumePortalSession` clears the latch on sign-in. Limits the browser cannot
-enforce: other tabs have their own coordinator, and a page navigation in flight
-can have the proxy refresh and set cookies after logout; both carry tokens of
-the revoked backend session, so backend revocation stays authoritative.
+second logout path. It latches synchronously, stops browser refresh/replay,
+cancels private queries, awaits an active refresh, calls BFF `DELETE
+/api/auth/session`, clears registered private data and redirects with a full
+page load. The no-store BFF response separately reports local cleanup and
+backend revocation as `confirmed`, `already_inactive`, or `unconfirmed`; a
+failure never claims backend revocation was confirmed and sign-in shows
+`notice=sign_out_unconfirmed`. While terminating, portal shells render no
+private content; Admin also disables its permissions observer.
+
+Portal-scoped Web Locks serialize browser refresh, authentication completion
+and logout. Recheck lifecycle ownership inside the lock and after each await.
+The shared record holds a random lifecycle id, generation, termination flag
+and safe logout result. BroadcastChannel and storage events prompt reconciliation
+against the current record. Focus, visibility and pageshow recover missed
+notifications. Replacement clears previous private data and reloads protected
+pages without deleting the new session. Remote termination hides content and
+waits up to ten seconds for the result. A missing result leaves cleanup and
+revocation unconfirmed. Legacy 204 confirms local cleanup only. Admin feedback
+preserves access removal alongside a logout warning. Unsupported browsers retain
+same-tab coordination. Late proxy Set-Cookie headers require server-side
+ordering guarantees. Backend authorization remains authoritative.
+
+After portal callbacks are ready, protected tabs reconcile existing termination
+even if the original event was missed. Public authentication pages can still
+start sign-in. A snapshot can synchronously replace the local lifecycle, so
+check the epoch before claiming logout ownership. Password, Google and passkey
+MFA responses clear the previous session cookies. Record a random attempt under
+the authentication lock before releasing it. Queued logout then uses confirmed
+local cleanup and unconfirmed revocation, preserving the HttpOnly challenge.
+Only completed authentication starts a new lifecycle. Google cancellation
+resets the mounted flow for a fresh nonce and ignores disposed callbacks.
 
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code
 `authentication_required` or `invalid_access_token`, or no code at all
-(`isSessionAuthenticationFailure`). The Admin Portal also expires the session
+(`isSessionAuthenticationFailure`). Both portals also expire the session
 once, without refreshing (the refresh token belongs to the revoked session),
 on an explicit `403 session_inactive` (`isSessionRevocation` via
 `shouldExpireResponse`), whether on the first answer or the one replay; one

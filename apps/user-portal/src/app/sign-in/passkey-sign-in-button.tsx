@@ -1,4 +1,8 @@
 "use client";
+import {
+  coordinateAuthentication,
+  protectAuthenticationContinuation,
+} from "@/lib/session-fetch";
 
 import { Button, FingerprintIcon } from "@template/ui-core";
 import { useRef, useState } from "react";
@@ -27,7 +31,22 @@ export function PasskeySignInButton({
     setPending(true);
     onPendingChange?.(true);
     try {
-      onOutcome(await signInWithPasskey());
+      const result = await signInWithPasskey({
+        complete: (operation) =>
+          coordinateAuthentication(async () => {
+            const completed = await operation();
+            if (completed.status === "two_factor_required")
+              protectAuthenticationContinuation();
+            if (
+              completed.status !== "error" &&
+              completed.status !== "cancelled"
+            )
+              onOutcome(completed);
+            return completed;
+          }),
+      });
+      if (result.status === "error" || result.status === "cancelled")
+        onOutcome(result);
     } finally {
       active.current = false;
       setPending(false);

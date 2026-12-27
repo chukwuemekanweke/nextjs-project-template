@@ -18,6 +18,9 @@ export type PasskeySignInResult =
 
 export interface PasskeySignInDependencies {
   fetch?: typeof globalThis.fetch;
+  complete?: (
+    operation: () => Promise<PasskeySignInResult>,
+  ) => Promise<PasskeySignInResult>;
   getAssertion?: (
     options: PublicKeyCredentialRequestOptionsJson,
   ) => Promise<AuthenticationResponseJson>;
@@ -101,6 +104,7 @@ async function postJson(
 export async function signInWithPasskey({
   fetch: fetchImplementation = globalThis.fetch.bind(globalThis),
   getAssertion = getPasskeyAssertion,
+  complete = (operation) => operation(),
 }: PasskeySignInDependencies = {}): Promise<PasskeySignInResult> {
   let options: PublicKeyCredentialRequestOptionsJson;
   try {
@@ -130,20 +134,29 @@ export async function signInWithPasskey({
   }
 
   try {
-    const response = await postJson(fetchImplementation, PASSKEY_SESSION_PATH, {
-      credential,
+    return await complete(async () => {
+      const response = await postJson(
+        fetchImplementation,
+        PASSKEY_SESSION_PATH,
+        {
+          credential,
+        },
+      );
+      if (!response.ok) {
+        return {
+          message: passkeySignInError(response.status),
+          status: "error",
+        };
+      }
+      const result = (await response.json()) as { status?: unknown };
+      if (result.status === "two_factor_required") {
+        return { status: "two_factor_required" };
+      }
+      if (result.status === "authenticated") {
+        return { status: "authenticated" };
+      }
+      return { message: UNAVAILABLE, status: "error" };
     });
-    if (!response.ok) {
-      return { message: passkeySignInError(response.status), status: "error" };
-    }
-    const result = (await response.json()) as { status?: unknown };
-    if (result.status === "two_factor_required") {
-      return { status: "two_factor_required" };
-    }
-    if (result.status === "authenticated") {
-      return { status: "authenticated" };
-    }
-    return { message: UNAVAILABLE, status: "error" };
   } catch {
     return { message: passkeySignInError(0), status: "error" };
   }

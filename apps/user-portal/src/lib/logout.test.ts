@@ -1,11 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
-import { logoutPortalSession } from "./logout";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { logoutPortalSession, resetPortalSessionTermination } from "./logout";
+
+beforeEach(() => resetPortalSessionTermination());
 
 describe("logoutPortalSession", () => {
   it("terminates the backend session, clears private data, and opens sign-in", async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValue(new Response(null, { status: 204 }));
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(
+      Response.json({
+        backendRevocation: "confirmed",
+        localCleanup: "confirmed",
+      }),
+    );
     const cancelPrivateRequests = vi.fn().mockResolvedValue(undefined);
     const clearPrivateData = vi.fn();
     const redirect = vi.fn();
@@ -47,6 +52,31 @@ describe("logoutPortalSession", () => {
     });
 
     expect(clearPrivateData).toHaveBeenCalledOnce();
-    expect(redirect).toHaveBeenCalledWith("/sign-in");
+    expect(redirect).toHaveBeenCalledWith(
+      "/sign-in?notice=sign_out_unconfirmed",
+    );
+  });
+
+  it("cleans up a remote-tab termination without repeating BFF logout", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const clearPrivateData = vi.fn();
+    const redirect = vi.fn();
+
+    await logoutPortalSession({
+      cancelPrivateRequests: vi.fn().mockResolvedValue(undefined),
+      clearPrivateData,
+      fetch,
+      redirect,
+      signInDestination: "/sign-in?returnTo=%2Fbilling",
+      skipBffLogout: true,
+      coordinateLogout: async () => ({
+        backendRevocation: "confirmed",
+        localCleanup: "confirmed",
+      }),
+    });
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(clearPrivateData).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith("/sign-in?returnTo=%2Fbilling");
   });
 });

@@ -18,6 +18,38 @@ export type AuthFeedback = Readonly<{
   variant: "error" | "info" | "success" | "warning";
 }>;
 
+export type SignInNoticeReason = "sign_out_unconfirmed" | "backend_unconfirmed";
+
+export function signInPathWithNotice(
+  reason: SignInNoticeReason,
+  signInHref: string = "/sign-in",
+): string {
+  const base = "http://portal.local";
+  let url = new URL(signInHref, base);
+  if (url.origin !== base || url.pathname !== "/sign-in") {
+    url = new URL("/sign-in", base);
+  }
+  url.searchParams.set("notice", reason);
+  return `${url.pathname}${url.search}`;
+}
+
+export function signInNotice(value: unknown): AuthFeedback | undefined {
+  if (value === "backend_unconfirmed")
+    return {
+      title: "Sign-out not confirmed",
+      message:
+        "This browser cleared its session cookies, but we couldn’t confirm that the server ended your session.",
+      variant: "warning",
+    };
+  if (value !== "sign_out_unconfirmed") return undefined;
+  return {
+    message:
+      "We cleared private data from this page, but couldn't confirm that the session cookies and backend session were cleared. Try signing out again after signing in.",
+    title: "Sign-out not confirmed",
+    variant: "warning",
+  };
+}
+
 export function signInFeedback(status: number): AuthFeedback {
   if (status === 401) {
     return {
