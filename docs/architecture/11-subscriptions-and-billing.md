@@ -6,6 +6,7 @@ The frontend presents the customer subscription journey implemented by the backe
 
 ## Contents
 
+- [Billing lifecycle overview](#billing-lifecycle-overview)
 - [API client](#api-client)
 - [Billing owner context](#billing-owner-context)
 - [BFF routing](#bff-routing)
@@ -22,23 +23,9 @@ The frontend presents the customer subscription journey implemented by the backe
 - [Admin plans and subscriptions](#admin-plans-and-subscriptions-caf-fe-014-caf-fe-015)
 - [Known backend gaps and limitations](#known-backend-gaps-and-limitations)
 
-```mermaid
-flowchart LR
-  pricing[Public Portal /pricing] -->|planId| checkout[User Portal /billing/checkout]
-  checkout -->|unauthenticated| signin["/sign-in?returnTo=..."]
-  signin --> checkout
-  checkout -->|POST purchase + Idempotency-Key| bff[User Portal /api/billing BFF]
-  bff --> api[(Backend API)]
-  checkout -->|PaymentLink| provider[Hosted checkout e.g. Bachs]
-  provider -->|success_url| ok["/billing/checkout/success"]
-  provider -->|cancel_url| cancelled["/billing/checkout/cancelled"]
-  ok -->|poll| bff
-  cancelled -->|poll| bff
-  checkout -->|BankTransfer| status["/billing/purchases/:purchaseId"]
-  status -->|poll| bff
-  status --> billing["/billing"]
-  billing -->|current, history, cancel| bff
-```
+## Billing lifecycle overview
+
+The customer selects `planId` on Public Portal `/pricing`, opens User Portal `/billing/checkout`, and signs in with a validated `returnTo` when needed. The portal sends the purchase through the Billing BFF with an `Idempotency-Key`; the BFF calls the backend and returns either a hosted payment link or bank-transfer instructions. After hosted payment, the provider returns the browser to the configured success or cancel URL. The browser then polls the Billing BFF, which reads the current purchase status from the backend and returns it to the browser. The same BFF boundary serves current-subscription and billing-history reads and cancellation-at-period-end requests.
 
 ## API client
 
