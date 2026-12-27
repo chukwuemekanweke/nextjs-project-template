@@ -10,6 +10,8 @@ governance: constraint
 code_refs:
   [
     .github/workflows/frontend-ci.yml,
+    .github/workflows/frontend-cli.yml,
+    tooling/create-chidelu-frontend/**,
     .github/docker-images.json,
     .github/vps-deploy.production.json,
     deploy/**,
@@ -52,3 +54,10 @@ with its own release-config check.
   stacks need a toolkit enhancement (manifest components must all be services).
 - Server-only secrets never go in `NEXT_PUBLIC_*`, build args, `.env.production`,
   Compose, or `stack.env`; use toolkit DEVOPS-007 runtime-secret mounts.
+
+The npm initializer uses its own npm lockfile outside the pnpm workspace.
+`frontend-cli.yml` verifies the packed CLI and gates publication on a version
+tag, repository opt-in and protected environment. Template preparation uses
+committed source, excludes the generator and replaces deployment identities.
+Generated workflows require `IMAGE_PUBLISH_ENABLED` plus the existing target
+switches for deployment. Keep these transformations in the generator.

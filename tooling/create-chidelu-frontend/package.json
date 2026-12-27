@@ -1,0 +1,28 @@
+{
+  "name": "create-chidelu-frontend",
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "bin": {
+    "create-chidelu-frontend": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "templates"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "prepareTemplate": "node prepare.mjs"
+  },
+  "dependencies": {
+    "tar": "7.5.24"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "prettier": "3.9.5",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,58 @@
+name: Frontend initializer
+on:
+  pull_request:
+    paths:
+      [tooling/create-chidelu-frontend/**, .github/workflows/frontend-cli.yml]
+  push:
+    tags: ["cli-v*"]
+    branches: [main]
+    paths:
+      [tooling/create-chidelu-frontend/**, .github/workflows/frontend-cli.yml]
+permissions: {}
+defaults:
+  run:
+    working-directory: tooling/create-chidelu-frontend
+jobs:
+  verify:
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run prepareTemplate
+      - run: npm test
+      - run: node tests/pack.mjs
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && startsWith(github.ref, 'refs/tags/cli-v')
+        with:
+          name: verified-cli
+          path: tooling/create-chidelu-frontend/*.tgz
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/cli-v') && vars.NPM_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-cli
+          path: tooling/create-chidelu-frontend
+      - run: |
+          test "$GITHUB_REF_NAME" = "cli-v$(tar -xOf *.tgz package/package.json | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).version')"
+          npm publish ./*.tgz --access public --provenance

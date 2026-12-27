@@ -2,7 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
   # Private, non-deployed developer tooling (UI workbench).
-  - "tooling/*"
+  - "tooling/ui-workbench"
 
 allowBuilds:
   # Native dependencies required by Next.js image processing and ESLint resolution.
