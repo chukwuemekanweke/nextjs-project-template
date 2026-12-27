@@ -1,5 +1,7 @@
 # Design system integration (FE-UI-001)
 
+[Documentation index](../README.md) · [Project overview](../../README.md)
+
 This folder is the planning foundation for the UI redesign of the three portals against the Project Template design system. It records which design revision is authoritative, what every reference screen is, how it maps to routes and existing functionality, the target presentation architecture, and the order in which later FE-UI tickets implement it.
 
 FE-UI-001 is documentation only: no application, package or configuration code was changed.

@@ -1,5 +1,7 @@
 # Public portal architecture
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 `apps/public-portal` is a separately deployable marketing application. It depends on `@template/public-ui` (marketing presentation) and `@template/ui-core` (tokens, theme, primitives), not on dashboard packages. Since FE-UI-005 (roadmap FE-UI-009/010/011) the site follows the `1-marketing-site` references of the Project Template design system and uses only the shared semantic tokens; the Solid-derived sections, tokens, images and the `framer-motion` dependency were removed. The package-level `LICENSE.solid` notices are kept until OD-06 decides their removal.
 
 ## Typed rendering and application-owned content
@@ -54,3 +56,7 @@ Every page keeps its metadata and canonical URL. `robots.ts` and `sitemap.ts` de
 `globals.css` imports Tailwind and `@template/ui-core/theme.css` and declares `@source` for `public-ui` and `ui-core`; there is no app-specific token layer. The root layout loads Outfit and JetBrains Mono with `next/font`. `/foundations` is a development-only token specimen. `env.ts` normalizes `NEXT_PUBLIC_USER_PORTAL_URL`; `userPortalHref` builds the Sign in (`/sign-in`) and Get started (`/register`) destinations.
 
 Plan prices, currencies, and intervals are backend-authoritative (see [Subscriptions and billing](./11-subscriptions-and-billing.md)). There is no contact endpoint (DR-033): the contact form builds a `mailto:` link to the support email (`src/lib/contact-mailto.ts`) and states that nothing is sent from the site. Legal and blog content remain configurable placeholders. No blog backend or authentication implementation exists in the Public Portal.
+
+---
+
+[Previous: Shared dashboard architecture](03-shared-dashboard-architecture.md) · [Architecture index](README.md) · [Next: Development and extension guide](05-development-and-extension-guide.md)

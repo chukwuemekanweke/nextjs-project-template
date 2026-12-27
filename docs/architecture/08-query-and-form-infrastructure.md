@@ -1,6 +1,15 @@
 # Query and form infrastructure
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 Epic 7 completes the reusable server-state and form foundations without moving product workflows out of the independently deployable applications. `@template/api-react` owns TanStack Query policy and backend-operation integration. `@template/forms` owns domain-neutral React Hook Form and Zod composition. Applications continue to own schemas, screens, messages, redirects, and authorization-aware behavior; the backend remains authoritative for validation and access control.
+
+## Contents
+
+- [Runtime composition](#runtime-composition)
+- [Query policy and keys](#query-policy-and-keys)
+- [Form lifecycle](#form-lifecycle)
+- [Extension rules](#extension-rules)
 
 ## Runtime composition
 
@@ -67,3 +76,7 @@ Zod gives immediate client guidance only. On an API failure, pass the `ApiError`
 - Put domain-neutral form mechanics in `packages/forms` and visual input primitives in `packages/ui-core`.
 - Put feature schemas, accepted backend-field lists, submit workflows, copy, notifications, navigation, and error presentation in the owning app.
 - Never infer frontend authorization from a hidden field or a disabled button. The backend enforces authorization.
+
+---
+
+[Previous: Handwritten API client and React integration](07-api-client.md) · [Architecture index](README.md) · [Next: Authentication and session management](09-authentication-and-session-management.md)

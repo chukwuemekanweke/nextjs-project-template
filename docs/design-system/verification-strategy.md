@@ -1,6 +1,19 @@
 # Verification strategy
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 How FE-UI implementation tickets prove that they match the design, stay accessible and do not break existing behaviour. Tooling choices are TD-15–TD-17 in [technology-decisions.md](./technology-decisions.md); the harness itself is delivered by FE-UI-002 ([migration-roadmap.md](./migration-roadmap.md#fe-ui-002--verification-harness-and-ui-workbench)). The comprehensive pass against design `ad9386e` (Trello FE-UI-016) and its results are in [final-visual-qa.md](./final-visual-qa.md); §8 says what is implemented today. Where §1–§7 describe target tooling that differs from §8 (Playwright `toHaveScreenshot`, Docker baselines, MSW journeys), §8 is the current state.
+
+## Contents
+
+- [1. Layers](#1-layers)
+- [2. Component verification](#2-component-verification)
+- [3. Visual regression](#3-visual-regression)
+- [4. Functional regression](#4-functional-regression)
+- [5. Accessibility](#5-accessibility)
+- [6. Repository verification](#6-repository-verification)
+- [7. Definition of done for a screen ticket](#7-definition-of-done-for-a-screen-ticket)
+- [8. Implementation status](#8-implementation-status)
 
 ## 1. Layers
 

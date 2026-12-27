@@ -53,7 +53,75 @@ Applications own product workflows and routes. Shared packages supply UI, config
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md) or jump to [development](docs/architecture/05-development-and-extension-guide.md), [authentication](docs/architecture/09-authentication-and-session-management.md), [testing](docs/testing.md) or [deployment](docs/architecture/10-ci-cd-and-deployment.md).
+### Getting started
+
+- [Project scaffolding](docs/scaffolding.md)
+- [Installation, environment setup and Docker](docs/getting-started.md)
+- [Repository and workspace structure](docs/workspace.md)
+
+### Architecture and development
+
+- [Monorepo foundation](docs/architecture/01-monorepo-foundation.md)
+- [Application architecture](docs/architecture/02-application-architecture.md)
+- [Shared dashboard architecture](docs/architecture/03-shared-dashboard-architecture.md)
+- [Public Portal architecture](docs/architecture/04-public-portal-architecture.md)
+- [Development and extension guide](docs/architecture/05-development-and-extension-guide.md)
+- [Shared configuration](docs/architecture/06-shared-configuration.md)
+
+### API integration and authentication
+
+- [Handwritten API client and BFF](docs/architecture/07-api-client.md)
+- [Query and form infrastructure](docs/architecture/08-query-and-form-infrastructure.md)
+- [Authentication and session management](docs/architecture/09-authentication-and-session-management.md)
+
+### Billing and customer features
+
+- [Subscriptions and billing](docs/architecture/11-subscriptions-and-billing.md)
+- [Customer KYC integration](docs/architecture/customer-kyc-integration.md)
+
+### Admin Portal features
+
+- [User management](docs/architecture/admin-user-management.md)
+- [KYC monitoring](docs/architecture/admin-kyc-monitoring.md)
+- [Payment transaction management](docs/architecture/admin-payment-transactions.md)
+- [Active user analytics](docs/architecture/admin-active-user-analytics.md)
+- [Registration analytics](docs/architecture/admin-registration-analytics.md)
+- [Subscription analytics](docs/architecture/admin-subscription-analytics.md)
+- [Audit history](docs/architecture/admin-audit-history.md)
+
+### Design system and UI development
+
+- [Design system overview](docs/design-system/README.md)
+- [Design foundations](docs/design-system/foundations.md)
+- [Shared components](docs/design-system/shared-components.md)
+- [Component inventory](docs/design-system/component-inventory.md)
+- [Token mapping](docs/design-system/token-mapping.md)
+- [Design integration strategy](docs/design-system/integration-strategy.md)
+- [Target UI architecture](docs/design-system/target-ui-architecture.md)
+- [Admin UI patterns](docs/design-system/admin-patterns.md)
+- [Email template catalog](docs/design-system/email-template-catalog.md)
+- [Email notification handoff](docs/design-system/email-notification-handoff.md)
+
+### Testing and quality assurance
+
+- [Testing and Storybook](docs/testing.md)
+- [Verification strategy](docs/design-system/verification-strategy.md)
+- [Visual QA results](docs/design-system/final-visual-qa.md)
+- [Discrepancy register](docs/design-system/discrepancy-register.md)
+
+### Infrastructure and deployment
+
+- [CI/CD and deployment](docs/architecture/10-ci-cd-and-deployment.md)
+
+### Contributing and project maintenance
+
+- [Git workflow and contribution guide](docs/contributing.md)
+
+### Complete documentation references
+
+- [Documentation index](docs/README.md)
+- [Architecture documentation index](docs/architecture/README.md)
+- [Design system documentation index](docs/design-system/README.md)
 
 ## License and attribution
 

@@ -1,5 +1,7 @@
 # Monorepo foundation
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 The repository is a pnpm workspace containing three independently deployable Next.js applications and five support packages. The separation allows a public marketing site, a user-facing product portal, and an administrator-facing portal to change and deploy independently while sharing frontend infrastructure.
 
 ```mermaid
@@ -74,3 +76,7 @@ Every application has its own package manifest, environment example, Next config
 ## Attribution
 
 TailAdmin-derived material retains MIT notices in [`packages/ui-core/LICENSE.tailadmin`](../../packages/ui-core/LICENSE.tailadmin) and [`packages/dashboard-ui/LICENSE.tailadmin`](../../packages/dashboard-ui/LICENSE.tailadmin). Solid-derived public-site material retains MIT notices in [`packages/public-ui/LICENSE.solid`](../../packages/public-ui/LICENSE.solid) and [`apps/public-portal/LICENSE.solid`](../../apps/public-portal/LICENSE.solid). Preserve these package-level files when adapting or distributing the corresponding material.
+
+---
+
+[Architecture index](README.md) · [Next: Application architecture](02-application-architecture.md)

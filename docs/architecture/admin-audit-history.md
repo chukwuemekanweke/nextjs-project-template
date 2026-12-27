@@ -1,5 +1,7 @@
 # Admin audit history
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 CAF-FE-022 publishes the read-only administrative audit journal at `/audit`.
 The frontend contract was verified against backend revision `13ccbcd`
 (`AdminAuditLogsController.List`, `ListAdministrativeAuditLogsRequest`,

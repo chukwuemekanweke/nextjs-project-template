@@ -1,5 +1,7 @@
 # Email template catalog
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Trello FE-UI-019. [`email-template-catalog.json`](./email-template-catalog.json) is the canonical handoff inventory: subjects, preheaders, triggers, actions, typed variables, security and expiry notes, reference paths and open questions for each template. This page is a short, hand-maintained summary of it. When the two disagree, the JSON wins; update the JSON first, then the matching row here. Architecture, security, client compatibility, password-reset rules and the deferred backend work ([BE-DS-008](https://trello.com/c/RTpBnO3B)) are in [`email-notification-handoff.md`](./email-notification-handoff.md).
 
 The catalog documents designs and proposed content contracts for the backend notification owner. It is not a frontend package or a second notification model: the backend `NotificationType` enum and producer payloads stay authoritative.

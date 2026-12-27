@@ -1,8 +1,18 @@
 # Customer KYC integration
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 CAF-FE-006 connects the approved identity-verification composition to the
 backend-owned KYCAid lifecycle. The frontend never constructs provider URLs,
 accepts stakeholder IDs, or treats browser navigation as verification proof.
+
+## Contents
+
+- [Modules and routes](#modules-and-routes)
+- [Lifecycle mapping](#lifecycle-mapping)
+- [Start, return and polling](#start-return-and-polling)
+- [Error behavior](#error-behavior)
+- [Deployment configuration and limitations](#deployment-configuration-and-limitations)
 
 ## Modules and routes
 

@@ -1,5 +1,7 @@
 # Shared configuration
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 `@template/config` owns the schema and validation primitives that every application uses for runtime configuration. It is deliberately a reusable package: applications provide their own extension schema and explicit environment-variable mapping, preserving independent deployment and preventing shared infrastructure from deciding product behaviour.
 
 ## Environment boundary
@@ -32,3 +34,7 @@ flowchart LR
 ```
 
 This makes a consumer's rebrand an environment/configuration change, rather than a search-and-replace across shared components. Product-specific copy and navigation remain owned under the individual application `src/config/` directories.
+
+---
+
+[Previous: Development and extension guide](05-development-and-extension-guide.md) · [Architecture index](README.md) · [Next: Handwritten API client and React integration](07-api-client.md)

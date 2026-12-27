@@ -1,5 +1,7 @@
 # Admin registration analytics integration
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 `/analytics/registrations` is a live admin route backed by two read-only
 operations protected by the backend `user-analytics.read` policy:
 

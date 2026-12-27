@@ -1,5 +1,7 @@
 # Token mapping
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Reference token values (pinned commit `d23eb85`) compared with today's tokens, and the semantic token set proposed for `@template/ui-core/theme.css` (decision TD-02). Reference values come from the `.tp` (light) and `.tp.dark` (dark) custom properties inlined, byte-identically, in all 307 canonical files; `0-foundations/Main.html` shows the same values as swatches.
 
 Sources before FE-UI-002 (kept for the comparison columns below):

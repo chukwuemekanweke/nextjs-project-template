@@ -1,8 +1,19 @@
 # Handwritten API client and React integration
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 Epic 6 implements two reusable packages. `@template/api-client` owns the HTTP boundary and handwritten backend contract; `@template/api-react` owns optional TanStack Query integration. Neither package contains generated code, feature-specific workflows, navigation, forms, or notifications.
 
 The checked-in [`backendprojecttemplatewebapi.json`](../../backendprojecttemplatewebapi.json) and the Web API running at `http://localhost:8080/` are authoritative contract references. Developers inspect the OpenAPI document when implementing supported operations; it is never used to generate or overwrite TypeScript.
+
+## Contents
+
+- [Dependency direction and ownership](#dependency-direction-and-ownership)
+- [Client and transport](#client-and-transport)
+- [Error consumption](#error-consumption)
+- [React Query usage](#react-query-usage)
+- [Adding, updating, or removing an operation](#adding-updating-or-removing-an-operation)
+- [Server and browser boundaries](#server-and-browser-boundaries)
 
 ## Dependency direction and ownership
 
@@ -97,3 +108,7 @@ The authentication entrypoint also exports framework-independent route-session h
 Each dashboard app keeps its authentication prefix, session path, sign-in path, and default browser bindings in `src/lib/session-fetch.ts`. That small app-owned wrapper is also the test boundary for injected Fetch, location, and redirect implementations. The Public Portal has no authenticated BFF session workflow and does not use either factory.
 
 Public package exports are the supported extension points. Consumers must not import package internals or construct backend URLs in application features.
+
+---
+
+[Previous: Shared configuration](06-shared-configuration.md) · [Architecture index](README.md) · [Next: Query and form infrastructure](08-query-and-form-infrastructure.md)

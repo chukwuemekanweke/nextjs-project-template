@@ -1,5 +1,7 @@
 # Admin payment transactions
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 CAF-FE-012 publishes the read-only administrative payment inventory at
 `/payments` and `/payments/[paymentId]`. The browser uses same-origin BFF
 routes; only the server client forwards the authenticated administrator

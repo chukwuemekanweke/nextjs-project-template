@@ -1,10 +1,19 @@
 # Integration handoff (FE-UI-017)
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 This handoff turns the [contract matrix](./api-contract-matrix.md) into an integration backlog. It lists each gap with evidence, owner, prerequisite, acceptance criteria and tests, then gives proposed ticket refinement text. Gap records are generated from [`api-contract-matrix.json`](./api-contract-matrix.json) (`gaps[]`) and should be kept in sync with it.
 
 Trello was reconciled on 2026-11-28. FE-UI-016 and FE-UI-017 are in **DOING**; BE-DS-001 is in **DEV TESTING**. Existing owners were refined with the verified findings and missing owners were created. Every gap below now has a verified card URL or an explicit no-card disposition; no implementation card is claimed complete.
 
 Baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`.
+
+## Contents
+
+- [Summary](#summary)
+- [Recommended sequencing](#recommended-sequencing)
+- [Trello reconciliation](#trello-reconciliation)
+- [Gaps](#gaps)
 
 ## Summary
 

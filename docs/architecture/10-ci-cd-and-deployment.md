@@ -1,8 +1,24 @@
 # CI/CD and deployment
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 The repository does not implement its own CI/CD mechanics. `.github/workflows/frontend-ci.yml` is a thin caller of the shared [devops-toolkit](https://github.com/chukwuemekanweke/devops-toolkit) reusable workflows. This repository owns the triggers, configuration files, Dockerfiles, Compose file, health endpoints, and secret mappings. The toolkit owns verification, image publishing, scanning, release manifests, VPS deployment, health gating, and restoration.
 
 Do not add build, publish, scan, or deploy steps to the caller workflow or to local scripts. If the toolkit cannot do something the application needs, raise a generic toolkit enhancement instead.
+
+## Contents
+
+- [Workflow graph](#workflow-graph)
+- [Images](#images)
+- [Production Compose stack](#production-compose-stack)
+- [Health checks](#health-checks)
+- [Deployment model and restoration](#deployment-model-and-restoration)
+- [Runtime secrets and Doppler](#runtime-secrets-and-doppler)
+- [Required external setup](#required-external-setup)
+  - [GitHub](#github)
+  - [VPS](#vps)
+  - [Reverse proxy](#reverse-proxy)
+- [Customizing a derived project](#customizing-a-derived-project)
 
 ## Workflow graph
 
@@ -180,3 +196,7 @@ The toolkit does not manage the reverse proxy. Terminate TLS for each portal's d
 3. Set `allowedSourceRepositories` to the new repository.
 4. Adjust host ports, health checks, and `stack.env` keys if the topology changes, and run `check-release-config` (any pull request) to validate.
 5. Create the Docker Hub repositories, GitHub secrets, `production` Environment, and the VPS stack registration above.
+
+---
+
+[Previous: Authentication and session management](09-authentication-and-session-management.md) · [Architecture index](README.md) · [Next: Subscriptions and billing](11-subscriptions-and-billing.md)

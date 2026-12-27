@@ -1,5 +1,7 @@
 # Admin KYC monitoring
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 CAF-FE-009 publishes `/kyc` and `/kyc/[verificationId]` as read-only Admin
 Portal monitoring routes. Browser requests use narrow same-origin BFF handlers,
 which reuse the existing cookie session, tenant context, refresh coordination,

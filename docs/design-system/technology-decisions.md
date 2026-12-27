@@ -1,5 +1,7 @@
 # Technology decisions
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Each decision records: the design-system requirement, the current implementation, viable alternatives, the recommendation, trade-offs, migration complexity and long-term maintainability. Criteria applied throughout: suitability for the reference, accessibility, maintainability, performance, developer experience and reuse across future SaaS projects. Exact library versions are pinned in the pnpm `catalog` by the ticket that introduces them (choose the current stable release at that time); this document fixes the choice, not the version.
 
 Status legend: **Accepted** (recommended; implement in the referenced ticket) · **Proposed** (recommended but needs explicit sign-off listed in [discrepancy-register.md](./discrepancy-register.md#open-decisions)) · **Implemented** (in the repository; the ticket column keeps the roadmap ID, see [DR-077](./discrepancy-register.md#dr-077) for the Trello numbering) · **Implemented (local)** (available as local scripts; CI wiring awaits OD-05). Component APIs: [shared-components.md](./shared-components.md).

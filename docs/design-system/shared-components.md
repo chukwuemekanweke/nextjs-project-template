@@ -1,8 +1,17 @@
 # Shared components
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 The shared component foundation delivered by Trello **FE-UI-003 — Redesign shared UI primitives and component states**. In the older roadmap numbering ([DR-077](./discrepancy-register.md#dr-077)) this covers most of FE-UI-004 (core primitives and icons), FE-UI-005 (overlays and interactive controls), FE-UI-006 (data display), the presentational half of FE-UI-007 (form controls) and a local-only part of FE-UI-002 (verification harness). Reference: `0-foundations/Main.html` and the component classes in the pinned `theme.css` (`d23eb85`).
 
 Screen tickets should compose these components; they should not re-implement buttons, fields, dialogs, tables, badges or loading/empty/error states.
+
+## Contents
+
+- [1. Ownership](#1-ownership)
+- [2. Conventions](#2-conventions)
+- [3. Components](#3-components)
+- [4. Preview and verification](#4-preview-and-verification)
 
 ## 1. Ownership
 

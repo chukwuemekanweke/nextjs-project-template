@@ -1,5 +1,7 @@
 # Admin subscription analytics
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 CAF-FE-017 publishes the read-only admin report at
 `/analytics/subscriptions`. The frontend contract was verified against backend
 revision `2b917ff` (`AdminSubscriptionAnalyticsController`, its validators,
@@ -8,6 +10,13 @@ updated for backend `87de7d9` (#107: currency directory, nullable renewal
 rates, `tenants.read`) and the standardized problem contract (#108). The
 status chart and record drill-downs depend on the drill-down endpoints of
 the backend branch `feat/caf-fe-017-subscription-analytics-drilldowns`, which must be deployed first.
+
+## Contents
+
+- [Reads](#reads)
+- [Figures](#figures)
+- [Filters and drill-down](#filters-and-drill-down)
+- [Errors](#errors)
 
 ## Reads
 

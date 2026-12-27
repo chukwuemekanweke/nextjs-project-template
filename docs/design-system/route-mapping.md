@@ -1,5 +1,7 @@
 # Route mapping
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Existing and proposed App Router routes for every logical screen, with application ownership, authentication boundary and implementation status. The per-screen source of truth is [`screen-inventory.json`](./screen-inventory.json) (`route` object); this page is the route-centric view plus the rules that keep boundaries intact.
 
 Routes were read from `apps/*/src/app/**/page.tsx`, each portal's `src/proxy.ts` and `src/config/navigation.ts` at base commit `f1610f0`.

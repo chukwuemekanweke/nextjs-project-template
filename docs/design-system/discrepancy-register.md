@@ -1,5 +1,7 @@
 # Discrepancy and risk register
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Disagreements between the pinned design (`ad9386e` since FE-UI-016; earlier entries cite `d23eb85` or `a7e2a63`, [DR-083](#dr-083)), the frontend (base `f1610f0`), the backend capabilities visible through `@template/api-client`, and repository governance (OKF, `docs/architecture`). Screen records in [`screen-inventory.json`](./screen-inventory.json) reference these IDs.
 
 - **Basis:** **F** = confirmed finding (verified in source or design files) · **R** = recommendation · **A** = assumption that needs confirmation.
