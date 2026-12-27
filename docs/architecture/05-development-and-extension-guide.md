@@ -1,6 +1,18 @@
 # Development and extension guide
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 This guide applies the boundaries described in [Monorepo foundation](./01-monorepo-foundation.md), [Application architecture](./02-application-architecture.md), [Shared dashboard architecture](./03-shared-dashboard-architecture.md), and [Public portal architecture](./04-public-portal-architecture.md).
+
+## Contents
+
+- [Where to change what](#where-to-change-what)
+- [Add a dashboard route](#add-a-dashboard-route)
+- [Choose the correct home](#choose-the-correct-home)
+- [Mistakes to avoid](#mistakes-to-avoid)
+- [Current architecture versus future work](#current-architecture-versus-future-work)
+- [Validate a change](#validate-a-change)
+- [Git and pull-request workflow](#git-and-pull-request-workflow)
 
 ## Where to change what
 
@@ -109,3 +121,7 @@ After GitHub confirms that the branch PR is merged, `finish` switches to `main`,
 fetches and prunes remote references, and pulls with `--ff-only`. It deliberately
 keeps the merged local feature branch. This makes branch deletion a separate,
 explicit developer choice rather than an automated side effect.
+
+---
+
+[Previous: Public portal architecture](04-public-portal-architecture.md) · [Architecture index](README.md) · [Next: Shared configuration](06-shared-configuration.md)

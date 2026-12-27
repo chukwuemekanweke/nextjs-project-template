@@ -1,5 +1,7 @@
 # Screen and action API contract matrix (FE-UI-017)
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 This is the readable summary of [`api-contract-matrix.json`](./api-contract-matrix.json). The JSON file is canonical. It maps every logical screen in [`screen-inventory.json`](./screen-inventory.json) to its user actions, and maps each action to the backend contract that serves it, or records that no backend contract exists. Gaps, owners and ready-to-apply ticket text are in [`integration-handoff.md`](./integration-handoff.md).
 
 FE-UI-017 changes documentation only. No application, package, OpenAPI, lockfile or CI file was changed.

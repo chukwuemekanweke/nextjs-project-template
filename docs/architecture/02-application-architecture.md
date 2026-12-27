@@ -1,5 +1,7 @@
 # Application architecture
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 The `apps/` directory holds three App Router applications. A route's `page.tsx` supplies page content; its root `layout.tsx` supplies document metadata, global CSS, and the app-specific composition shell. The shared packages do not decide which routes, navigation items, labels, or profile actions an application has.
 
 | Application   | Package / port                   | Current responsibility                                            | Shared UI                                     |
@@ -7,6 +9,14 @@ The `apps/` directory holds three App Router applications. A route's `page.tsx` 
 | User Portal   | `@template/user-portal` / 9000   | Authenticated account dashboard and self-service extension points | `@template/dashboard-ui`, `@template/ui-core` |
 | Admin Portal  | `@template/admin-portal` / 9001  | Privileged operational placeholders                               | `@template/dashboard-ui`, `@template/ui-core` |
 | Public Portal | `@template/public-portal` / 9002 | Marketing routes and configurable public content                  | `@template/public-ui`                         |
+
+## Contents
+
+- [Routing, layouts, and request flow](#routing-layouts-and-request-flow)
+- [Client and Server boundaries](#client-and-server-boundaries)
+- [Local configuration, branding, and aliases](#local-configuration-branding-and-aliases)
+- [Source package consumption and styling](#source-package-consumption-and-styling)
+- [Build and deployment boundary](#build-and-deployment-boundary)
 
 ## Routing, layouts, and request flow
 
@@ -54,3 +64,7 @@ Tailwind v4 is configured with PostCSS in each application. Every app's `globals
 ## Build and deployment boundary
 
 Each application Dockerfile builds from the repository root, runs a filtered production build, then copies only its standalone output, static assets, and `public/` directory into a Node 22.23 Alpine runtime. The runtime uses the non-root `node` user and starts the corresponding `apps/<name>/server.js` on 9000, 9001, or 9002. Independent manifests, output folders, ports, and images keep each portal separately buildable, versioned by digest, and inspectable. The production pipeline currently deploys the three images together as one health-gated stack; [CI/CD and deployment](./10-ci-cd-and-deployment.md) explains why and what independent rollback would require.
+
+---
+
+[Previous: Monorepo foundation](01-monorepo-foundation.md) · [Architecture index](README.md) · [Next: Shared dashboard architecture](03-shared-dashboard-architecture.md)

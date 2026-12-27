@@ -1,5 +1,7 @@
 # Admin patterns
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Admin-only feature patterns added by Trello FE-UI-012 (design `ad9386e`,
 `4-admin-portal/AdminDashboard*`, `AdminForbidden*`, `AdminStepUp*`). FE-UI-013,
 FE-UI-014 and FE-UI-015 build their screens from these instead of new

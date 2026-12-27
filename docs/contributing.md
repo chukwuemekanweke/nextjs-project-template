@@ -1,5 +1,7 @@
 ## Git workflow automation
 
+[Documentation index](README.md) · [Project overview](../README.md)
+
 The Windows PowerShell workflow command automates branch creation, validation,
 AI-assisted commit and pull-request drafting, publishing, and returning to an
 updated `main` after merge. It requires Git, GitHub CLI (`gh`), and an installed
@@ -81,5 +83,23 @@ Once GitHub reports the current branch's PR as merged, update `main` with:
 
 The local feature branch is deliberately preserved. Use `status` for Git and PR
 status, or `check` to run the repository validation suite without publishing.
+
+## Documentation and Mermaid diagrams
+
+- Use fenced `mermaid` code blocks and syntax supported by GitHub's Markdown renderer. Keep participant and node identifiers simple, put human-readable text in labels, and escape reserved characters when needed (for example, `#59;` for a literal semicolon in sequence-diagram text).
+- Prefer Mermaid's standard styling so diagrams remain legible in GitHub's light and dark themes. Avoid hard-coded theme colours and renderer-specific directives.
+- Preserve the architecture represented by a diagram: request order, endpoints, trust boundaries, token and cookie ownership, and success or failure branches must match current source.
+- Before publishing, validate every added or changed diagram with a GitHub-compatible Mermaid parser, render it locally, and inspect it in light and dark themes. Check the rendered GitHub page when access permits.
+- Check relative documentation links, image paths, meaningful image alternative text, and table-of-contents anchors. When adding a significant page, update the relevant index; when extending the numbered architecture series, maintain its previous and next links.
+
+For syntax and renderer constraints, see the [Mermaid documentation](https://mermaid.js.org/intro/) and [GitHub diagram documentation](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams).
+
+For Mermaid documentation changes, complete this lightweight validation workflow:
+
+1. Validate Markdown formatting.
+2. Parse every added or modified Mermaid block.
+3. Render and visually inspect the affected diagrams.
+4. Check documentation links and heading anchors.
+5. Confirm the rendered GitHub page where possible.
 
 [Documentation index](README.md)

@@ -1,24 +1,31 @@
 # Subscriptions and billing
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 The frontend presents the customer subscription journey implemented by the backend's subscription billing API (backend PR #80, `docs/architecture/subscription-billing-api.md` in the backend repository). The backend is authoritative for plans, prices, currencies, intervals, payment-provider eligibility, purchases, payment outcomes, activation, renewals, cancellation, and billing history. The frontend owns presentation, API integration, user interaction, cache state, and navigation. It never computes prices, dates, or entitlements.
 
-```mermaid
-flowchart LR
-  pricing[Public Portal /pricing] -->|planId| checkout[User Portal /billing/checkout]
-  checkout -->|unauthenticated| signin[/sign-in?returnTo=.../]
-  signin --> checkout
-  checkout -->|POST purchase + Idempotency-Key| bff[User Portal /api/billing BFF]
-  bff --> api[(Backend API)]
-  checkout -->|PaymentLink| provider[Hosted checkout e.g. Bachs]
-  provider -->|success_url| ok[/billing/checkout/success]
-  provider -->|cancel_url| cancelled[/billing/checkout/cancelled]
-  ok -->|poll| bff
-  cancelled -->|poll| bff
-  checkout -->|BankTransfer| status[/billing/purchases/:purchaseId]
-  status -->|poll| bff
-  status --> billing[/billing]
-  billing -->|current, history, cancel| bff
-```
+## Contents
+
+- [Billing lifecycle overview](#billing-lifecycle-overview)
+- [API client](#api-client)
+- [Billing owner context](#billing-owner-context)
+- [BFF routing](#bff-routing)
+- [React Query integration](#react-query-integration)
+- [Pricing and authentication handoff](#pricing-and-authentication-handoff)
+- [Checkout](#checkout)
+  - [Idempotency-key lifecycle](#idempotency-key-lifecycle)
+  - [Payment instructions and hosted checkout](#payment-instructions-and-hosted-checkout)
+  - [Return from hosted checkout](#return-from-hosted-checkout)
+- [Purchase status and polling](#purchase-status-and-polling)
+- [Billing page](#billing-page)
+- [Invoices and receipts](#invoices-and-receipts)
+- [Cancellation at period end](#cancellation-at-period-end)
+- [Admin plans and subscriptions](#admin-plans-and-subscriptions-caf-fe-014-caf-fe-015)
+- [Known backend gaps and limitations](#known-backend-gaps-and-limitations)
+
+## Billing lifecycle overview
+
+The customer selects `planId` on Public Portal `/pricing`, opens User Portal `/billing/checkout`, and signs in with a validated `returnTo` when needed. The portal sends the purchase through the Billing BFF with an `Idempotency-Key`; the BFF calls the backend and returns either a hosted payment link or bank-transfer instructions. After hosted payment, the provider returns the browser to the configured success or cancel URL. The browser then polls the Billing BFF, which reads the current purchase status from the backend and returns it to the browser. The same BFF boundary serves current-subscription and billing-history reads and cancellation-at-period-end requests.
 
 ## API client
 
@@ -329,3 +336,7 @@ contracts. The matching `@template/api-react` modules hold the hooks.
 - Checkout retry metadata works across tabs of the same browser (`localStorage`) for 24 hours. A backend-appended purchase id makes authoritative return status recoverable in another browser or device, but plan name/interval and plan-specific retry remain unavailable there because purchase status does not expose them.
 - The remembered attempt is cleared on explicit logout but not when a session simply expires. If a different user then signs in on the same browser, the checkout page may link to the previous user's purchase; the backend answers `404` for it, so no data is exposed.
 - Browser-component tests execute canonical return navigation effects; a live provider journey still requires a configured public environment and must not be inferred from mocked tests.
+
+---
+
+[Previous: CI/CD and deployment](10-ci-cd-and-deployment.md) · [Architecture index](README.md)

@@ -1,5 +1,7 @@
 # Admin active-user analytics
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 CAF-FE-011 publishes the read-only admin report at
 `/analytics/active-users`. The frontend contract was verified against backend
 revision `50834bb68381359faeabb1d2fc5f4b34d474491f`.

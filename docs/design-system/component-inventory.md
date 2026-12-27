@@ -1,5 +1,7 @@
 # Component inventory
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Every reusable pattern found in the reference, the screens that use it, today's closest component, the decision and the owning package. Package responsibilities follow [target-ui-architecture.md §16](./target-ui-architecture.md#16-package-boundaries-target); verdicts on existing code are in [existing-ui-assessment.md](./existing-ui-assessment.md).
 
 Decision vocabulary (from the ticket): **Reuse** unchanged · **Extend** an existing component (REFACTOR) · **New** shared component (INTRODUCE or REPLACE) · **App** keep application-specific · **Deprecate** consolidate or remove in a later ticket.

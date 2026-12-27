@@ -1,5 +1,7 @@
 # Admin user management integration
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 CAF-FE-008 publishes `/users` and `/users/[userId]` in the Admin Portal. The
 browser uses narrow same-origin `/api/v1/admin/users/**` route handlers. Those
 handlers read the existing HttpOnly admin session cookies and call the

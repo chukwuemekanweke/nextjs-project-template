@@ -1,5 +1,7 @@
 # Architecture documentation
 
+[Documentation index](../README.md) · [Project overview](../../README.md)
+
 This guide explains the frontend architecture implemented through FE-029: the monorepo foundation, application bootstrapping, dashboard and public-portal infrastructure, shared configuration, the handwritten API client, reusable query and form infrastructure, portal authentication/session flows, and current-user profile display and editing. It is for developers who know Next.js routes such as `page.tsx` and want to understand how this repository composes three deployable applications from workspace packages.
 
 Read in this order:
@@ -15,6 +17,22 @@ Read in this order:
 9. [Authentication and session management](./09-authentication-and-session-management.md)
 10. [CI/CD and deployment](./10-ci-cd-and-deployment.md)
 11. [Subscriptions and billing](./11-subscriptions-and-billing.md)
+
+## Feature-specific architecture
+
+### Customer features
+
+- [Customer KYC integration](./customer-kyc-integration.md)
+
+### Admin Portal features
+
+- [User management](./admin-user-management.md)
+- [KYC monitoring](./admin-kyc-monitoring.md)
+- [Payment transaction management](./admin-payment-transactions.md)
+- [Active user analytics](./admin-active-user-analytics.md)
+- [Registration analytics](./admin-registration-analytics.md)
+- [Subscription analytics](./admin-subscription-analytics.md)
+- [Audit history](./admin-audit-history.md)
 
 The planned design-system redesign (pinned design source, screen inventory, target UI architecture and migration roadmap) is documented separately in [`docs/design-system/`](../design-system/README.md). These architecture documents describe the current implementation until each redesign ticket lands.
 

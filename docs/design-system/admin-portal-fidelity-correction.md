@@ -1,5 +1,7 @@
 # Admin Portal design-system fidelity correction (FE-UI-021)
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Canonical source: `Project-Template-Design-System` at revision `ad9386e`
 (`0-foundations`, `4-admin-portal`, `5-invoices-and-receipts`). Every Admin
 Portal screen, published and preview-only, was compared with its reference at

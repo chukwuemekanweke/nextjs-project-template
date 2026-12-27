@@ -1,8 +1,29 @@
 # Target UI architecture
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 This is the presentation architecture we would build if the three portals were started today against the pinned design system (`d23eb85`). It was defined **before** grading the existing TailAdmin/Solid-derived code; [existing-ui-assessment.md](./existing-ui-assessment.md) then measures the current code against it, and [technology-decisions.md](./technology-decisions.md) records the alternatives behind each choice.
 
 Non-visual architecture is not in question and is preserved as-is: the handwritten `@template/api-client`, `@template/api-react` (TanStack Query), BFF Route Handlers and cookie sessions, `proxy.ts` guards, React Hook Form + Zod workflows, server/browser boundaries, three independently deployable apps, and thin CI/CD callers.
+
+## Contents
+
+- [1. What the design system requires](#1-what-the-design-system-requires)
+- [2. Architecture at a glance](#2-architecture-at-a-glance)
+- [3. Design tokens](#3-design-tokens)
+- [4. Styling infrastructure](#4-styling-infrastructure)
+- [5. Component primitives](#5-component-primitives)
+- [6. Iconography and typography](#6-iconography-and-typography)
+- [7. Theme management](#7-theme-management)
+- [8. Responsive layout](#8-responsive-layout)
+- [9. Dashboard composition](#9-dashboard-composition-templatedashboard-ui)
+- [10. Marketing composition](#10-marketing-composition-templatepublic-ui)
+- [11. Data display](#11-data-display)
+- [12. Data visualisation](#12-data-visualisation)
+- [13. Overlays](#13-overlays)
+- [14. Forms](#14-forms-templateforms)
+- [15. Previews, fixtures and testing](#15-previews-fixtures-and-testing)
+- [16. Package boundaries](#16-package-boundaries-target)
 
 ## 1. What the design system requires
 

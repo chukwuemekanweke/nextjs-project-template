@@ -1,6 +1,16 @@
 # Migration roadmap
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 How to move from today's TailAdmin/Solid-derived presentation layer to the [target UI architecture](./target-ui-architecture.md) without breaking live journeys. Each ticket below is sized for one Trello card (FE-UI-002 … FE-UI-032) and lists scope, affected workspaces, prerequisites, deliverables, functionality at risk, verification and completion criteria. Screen-level detail (reference files, states, operations, gaps) is in [`screen-inventory.json`](./screen-inventory.json); look up a ticket's screens with `roadmapTicket`.
+
+## Contents
+
+- [1. Transition strategy](#1-transition-strategy)
+- [2. Dependency graph](#2-dependency-graph)
+- [3. Phase overview](#3-phase-overview)
+- [4. Tickets](#4-tickets)
+- [5. Recommended order](#5-recommended-order-deviations-from-the-tickets-suggested-sequence)
 
 ## 1. Transition strategy
 

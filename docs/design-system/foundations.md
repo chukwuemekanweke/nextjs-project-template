@@ -1,5 +1,7 @@
 # Design foundations: tokens, typography, themes and assets
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Developer guide to the shared visual foundations delivered by the Trello card FE-UI-002 (roadmap scope "FE-UI-003 — Tokens, theme and typography", see [DR-077](./discrepancy-register.md#dr-077)). Token values and their reference mapping are in [token-mapping.md](./token-mapping.md); decisions are TD-01, TD-02, TD-06, TD-07 and TD-08 in [technology-decisions.md](./technology-decisions.md).
 
 ## 1. Ownership and exports

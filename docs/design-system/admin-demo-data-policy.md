@@ -1,5 +1,7 @@
 # Admin Portal demo data policy
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Every Admin Portal sidebar destination is now a working page. A few pages are
 still waiting for a backend capability. Those pages run on
 **intentional, deterministic sample data**, and they say so on the page. This

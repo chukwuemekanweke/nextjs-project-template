@@ -1,5 +1,7 @@
 # Email notification handoff
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Trello FE-UI-019. Implementation handoff for the 22 transactional email designs
 at design revision `ad9386e`. The inventory and per-template content contracts
 are in [`email-template-catalog.md`](./email-template-catalog.md) and
@@ -18,6 +20,21 @@ established from source; needs confirmation. Backend source
 was read at `dotnet-core-project-template` `origin/main` `1fcad50` (identical
 tree to the local checkout `c0e439d`). No backend code was changed, no email was
 sent and no email client rendering was performed for this ticket.
+
+## Contents
+
+- [1. Ownership](#1-ownership)
+- [2. Verified backend architecture](#2-verified-backend-architecture)
+- [3. Proposed differences from today](#3-proposed-differences-from-today)
+- [4. Gaps between the design and the backend today](#4-gaps-between-the-design-and-the-backend-today)
+- [5. Rendering, personalization and security requirements](#5-rendering-personalization-and-security-requirements)
+- [6. Password-reset OTP](#6-password-reset-otp-correction-and-fe-ui-020-contract)
+- [7. Email client compatibility](#7-email-client-compatibility)
+- [8. Preview policy](#8-preview-policy)
+- [9. Deferred backend work](#9-deferred-backend-work-be-ds-008)
+- [10. FE-UI-016 QA handoff](#10-fe-ui-016-qa-handoff)
+- [11. FE-UI-017 API and integration gaps](#11-fe-ui-017-api-and-integration-gaps)
+- [12. Decisions and open questions](#12-decisions-and-open-questions)
 
 ## 1. Ownership
 

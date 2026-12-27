@@ -1,6 +1,16 @@
 # Screen inventory
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the authoritative, machine-readable inventory. Both are produced from the same data; when they disagree, the JSON wins. Design source: [`design-source-manifest.json`](./design-source-manifest.json), commit `ad9386e` (pinned by Trello FE-UI-016, which regenerated the manifest and refreshed every reference blob; [DR-083](./discrepancy-register.md#dr-083) resolved). Per-screen QA results come from [`final-visual-qa.md`](./final-visual-qa.md).
+
+## Contents
+
+- [How to read this](#how-to-read-this)
+- [Statistics](#statistics)
+- [Inventory by category](#inventory-by-category)
+- [Screen details](#screen-details)
+- [FE-UI-021 fidelity correction](#fe-ui-021-fidelity-correction)
 
 ## How to read this
 

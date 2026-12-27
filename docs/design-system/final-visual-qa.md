@@ -1,5 +1,7 @@
 # Final visual, accessibility and responsive QA (Trello FE-UI-016)
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 The comprehensive QA pass of every in-scope screen, preview composition and design reference against the pinned design, with the fixes it produced and the gaps it left. Machine-readable coverage (every canonical file, every screen, the 22 notification designs): [`final-visual-qa.json`](./final-visual-qa.json). Per-screen results are also stored as `qa` blocks in [`screen-inventory.json`](./screen-inventory.json).
 
 ## 1. Baseline

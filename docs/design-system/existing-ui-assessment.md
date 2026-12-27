@@ -1,5 +1,7 @@
 # Existing UI assessment
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 The current presentation layer graded against [target-ui-architecture.md](./target-ui-architecture.md). Evidence comes from the source on base commit `f1610f0`. Verdicts:
 
 - **RETAIN** — already suitable; keep as is (restyle through tokens only).

@@ -1,5 +1,7 @@
 # Integration strategy
 
+[Design system index](README.md) · [Documentation index](../README.md)
+
 How the design system is adopted in the three applications. [target-ui-architecture.md](./target-ui-architecture.md) describes _what_ we are building; this document is the working rulebook for every FE-UI implementation ticket.
 
 ## 1. Adoption rules

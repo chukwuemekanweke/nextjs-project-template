@@ -1,6 +1,26 @@
 # Authentication and session management
 
+[Architecture index](README.md) · [Documentation index](../README.md)
+
 FE-021 added sign-in to the User and Admin portals, FE-022 tightened session storage, FE-023 added coordinated refresh, FE-024 added explicit logout, FE-025 protected dashboard routes, FE-030 added authenticated password changes, CAF-FE-004 added authenticator two-factor authentication to the User Portal, and CAF-FE-005 added passkey (WebAuthn) registration, management, and passwordless sign-in. Each portal owns its `/sign-in` page, validates the form with `@template/forms`, and sends credentials to its own `/api/auth/session` Route Handler. The User Portal also owns the public `/register`, `/confirm-email`, `/sign-in/two-factor`, and `/forgot-password` routes. Access and refresh tokens stay on the server side and are never returned to browser JavaScript.
+
+## Contents
+
+- [Sign-in flow](#sign-in-flow)
+- [Google authentication](#google-authentication)
+- [Authenticator two-factor authentication](#authenticator-two-factor-authentication)
+- [Passkeys](#passkeys)
+  - [Registration and management](#registration-and-management)
+  - [Passwordless sign-in](#passwordless-sign-in)
+- [Registration and email confirmation](#registration-and-email-confirmation)
+- [Forgotten-password recovery](#forgotten-password-recovery)
+- [Session cookie policy](#session-cookie-policy)
+- [Refresh coordination](#refresh-coordination)
+- [Logout flow](#logout-flow)
+- [Security settings](#security-settings)
+- [Protected routes](#protected-routes)
+- [Admin authorization boundary](#admin-authorization-boundary)
+- [Extension points](#extension-points)
 
 ## Sign-in flow
 
@@ -20,7 +40,7 @@ sequenceDiagram
     Browser->>Portal: POST code to /api/auth/session/two-factor
     Portal->>Backend: code + cookie-held challenge
     Backend-->>Portal: access + refresh tokens
-    Portal-->>Browser: expire challenge; set session cookies
+    Portal-->>Browser: expire challenge and set session cookies
   end
   Browser->>Browser: replace with validated returnTo path
 ```
@@ -46,7 +66,7 @@ sequenceDiagram
   Browser->>BFF: POST /api/auth/google/flow
   BFF->>Backend: POST /api/v1/authentication/google/flows
   Backend-->>BFF: opaque flow token + nonce + expiry
-  BFF-->>Browser: nonce + expiry; flow token in HttpOnly cookie
+  BFF-->>Browser: nonce + expiry, with flow token in HttpOnly cookie
   Browser->>Google: GIS request with public client ID + nonce
   Google-->>Browser: ID credential
   Browser->>BFF: POST credential to /api/auth/session/google
@@ -110,9 +130,9 @@ sequenceDiagram
   Browser->>BFF: POST registration-options { name }
   BFF->>Backend: bearer token from HttpOnly cookie
   Backend-->>Browser: flowToken + WebAuthn creation options + expiry
-  Browser->>Browser: base64url to ArrayBuffer; navigator.credentials.create()
+  Browser->>Browser: Convert base64url to ArrayBuffer and call navigator.credentials.create()
   Browser->>BFF: POST registrations { flowToken, attestation JSON }
-  BFF->>Backend: verify challenge, origin, attestation; store credential
+  BFF->>Backend: Verify challenge, origin and attestation, then store credential
   Backend-->>Browser: 201 passkey metadata
   Browser->>Browser: invalidate the passkeys query
 ```
@@ -135,8 +155,8 @@ sequenceDiagram
   Browser->>BFF: POST /api/auth/passkey/options
   BFF->>Backend: POST authentication-options + X-Tenant-Id
   Backend-->>BFF: flowToken + WebAuthn request options + expiry
-  BFF-->>Browser: request options only; flowToken in HttpOnly cookie
-  Browser->>Browser: navigator.credentials.get(); serialize assertion
+  BFF-->>Browser: Request options only, with flowToken in HttpOnly cookie
+  Browser->>Browser: Call navigator.credentials.get() and serialize assertion
   Browser->>BFF: POST /api/auth/session/passkey { credential }
   BFF->>Backend: assertion + cookie-held flowToken
   alt authenticated
@@ -345,3 +365,7 @@ The shell reads the caller's effective permissions once for the whole shell (nev
 - Keep browser-initiated refresh and logout calls behind the existing same-origin session Route Handlers. Server route guards may use the handwritten server client directly; neither path exposes token material to browser JavaScript.
 - Keep new public portal pages outside the proxy matcher or add an explicit public-path decision before rendering them.
 - Derive permission-based presentation from backend-authoritative session data when that contract is available, while continuing to enforce every privileged operation in the backend.
+
+---
+
+[Previous: Query and form infrastructure](08-query-and-form-infrastructure.md) · [Architecture index](README.md) · [Next: CI/CD and deployment](10-ci-cd-and-deployment.md)
