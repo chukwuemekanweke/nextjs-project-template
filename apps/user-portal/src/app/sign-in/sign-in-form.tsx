@@ -30,6 +30,7 @@ import type {
 } from "@/lib/google-authentication";
 import {
   coordinateAuthentication,
+  protectAuthenticationContinuation,
   resumePortalSession,
 } from "@/lib/session-fetch";
 import type { PasskeySignInResult } from "@/lib/passkey-sign-in";
@@ -185,6 +186,7 @@ export function SignInForm({
           status: "authenticated" | "two_factor_required";
         };
         if (result.status === "two_factor_required") {
+          protectAuthenticationContinuation();
           router.replace(createTwoFactorDestination(destination));
           return;
         }

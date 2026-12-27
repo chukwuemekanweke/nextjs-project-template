@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetPortalSessionTermination } from "./logout";
-import { createPortalSessionFetch } from "./session-fetch";
+import { createPortalSession, createPortalSessionFetch } from "./session-fetch";
 
 beforeEach(() => resetPortalSessionTermination());
 
@@ -12,6 +12,57 @@ const location = {
 };
 
 describe("createPortalSessionFetch", () => {
+  it.each([
+    location.pathname,
+    ...[
+      "/sign-in",
+      "/sign-in/two-factor",
+      "/register",
+      "/forgot-password",
+      "/confirm-email",
+    ],
+  ])("reconciles stored termination safely at %s", async (pathname) => {
+    const redirect = vi.fn();
+    const fetch = vi.fn(async () => Response.json({ private: true }));
+    const stored = JSON.stringify({
+      generation: 0,
+      lifecycleId: "ended",
+      terminating: true,
+      outcome: { backendRevocation: "unconfirmed", localCleanup: "confirmed" },
+    });
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => stored, setItem: vi.fn() },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal("document", {
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal("BroadcastChannel", undefined);
+    vi.stubGlobal("addEventListener", vi.fn());
+    try {
+      const session = createPortalSession({
+        fetch,
+        redirect,
+        getLocation: () => ({ ...location, pathname }),
+      });
+      if (pathname === location.pathname) {
+        await expect(session.fetch("/api/account")).rejects.toMatchObject({
+          name: "AbortError",
+        });
+        await vi.waitFor(() => expect(redirect).toHaveBeenCalledOnce());
+        expect(redirect.mock.calls[0]?.[0]).toContain("backend_unconfirmed");
+      } else {
+        await session.authenticate(async () => undefined);
+        expect(redirect).not.toHaveBeenCalled();
+      }
+      expect(fetch).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+      resetPortalSessionTermination();
+    }
+  });
   it.each(["authentication_required", "invalid_access_token"])(
     "refreshes and retries after a %s problem",
     async (code) => {

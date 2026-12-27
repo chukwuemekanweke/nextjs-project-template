@@ -43,6 +43,7 @@ export interface PortalSession {
   /** Clears termination state once a new session is authenticated. */
   resume: () => void;
   authenticate: <T>(operation: () => Promise<T>) => Promise<T>;
+  protectContinuation: () => void;
 }
 
 const sessionRefreshListeners = new Set<() => void>();
@@ -133,7 +134,14 @@ export function createPortalSession(
     shouldRetryRequest: (input, init) => !isPrivilegedMutation(input, init),
   });
 
+  if (
+    typeof window !== "undefined" &&
+    getLocation().pathname !== SIGN_IN_PATH
+  ) {
+    session.reconcile();
+  }
   return {
+    protectContinuation: session.protectContinuation,
     fetch: session.fetch,
     authenticate: session.authenticate,
     resume() {
@@ -184,3 +192,5 @@ export const terminatePortalSession = portalSession.terminate;
 /** After sign-in: see `PortalSession.resume`. */
 export const resumePortalSession = portalSession.resume;
 export const coordinateAuthentication = portalSession.authenticate;
+export const protectAuthenticationContinuation =
+  portalSession.protectContinuation;

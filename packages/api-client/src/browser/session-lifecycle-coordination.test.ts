@@ -303,6 +303,113 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+
+function transport(
+  coordination: ReturnType<typeof createBrowserSessionLifecycleCoordinator>,
+) {
+  const onRemoteTermination = vi.fn();
+  const onLifecycleReplaced = vi.fn();
+  const fetch = vi.fn(async () => Response.json({ private: true }));
+  const session = createRefreshCoordinator({
+    coordination,
+    fetch,
+    onLifecycleReplaced,
+    onRemoteTermination,
+    onSessionExpired: vi.fn(),
+    refreshSession: async () => true,
+    shouldRefreshRequest: () => true,
+  });
+  return { session, fetch, onRemoteTermination, onLifecycleReplaced };
+}
+
+it("does not let an outdated tab terminate the replacement found during logout", async () => {
+  const env = sharedEnvironment();
+  const a = transport(
+    createBrowserSessionLifecycleCoordinator("user", {
+      ...env,
+      createChannel: undefined,
+    }),
+  );
+  const b = createBrowserSessionLifecycleCoordinator("user", env);
+  const notifications = vi.fn();
+  b.subscribe(notifications);
+  b.beginNewLifecycle();
+  const replacement = b.snapshot();
+  const logout = vi.fn(async () => undefined);
+  await a.session.beginTermination();
+  await a.session.coordinateLogout(logout);
+  expect(a.onLifecycleReplaced).toHaveBeenCalledOnce();
+  expect(b.isCurrent(replacement)).toBe(true);
+  expect(notifications).not.toHaveBeenCalled();
+  expect(logout).not.toHaveBeenCalled();
+  expect(a.session.ownsTermination()).toBe(false);
+});
+
+it.each(["pending", "confirmed", "unconfirmed"])(
+  "recognizes an existing %s termination when a protected tab starts",
+  async (state) => {
+    const env = sharedEnvironment();
+    const a = createBrowserSessionLifecycleCoordinator("user", env);
+    const snapshot = a.snapshot();
+    a.beginTermination(snapshot);
+    if (state !== "pending")
+      await a.coordinateLogout(snapshot, async () =>
+        state === "confirmed"
+          ? { localCleanup: "confirmed", backendRevocation: "confirmed" }
+          : undefined,
+      );
+    const b = transport(createBrowserSessionLifecycleCoordinator("user", env));
+    b.session.reconcile();
+    const request = b.session.fetch("/api/account");
+    const result = await request.catch((error: unknown) => error);
+    expect(b.onRemoteTermination).toHaveBeenCalledOnce();
+    expect(b.session.isTerminating()).toBe(true);
+    expect(result).toMatchObject({ name: "AbortError" });
+    expect(b.fetch).not.toHaveBeenCalled();
+    b.session.resume();
+    expect((await b.session.fetch("/api/account")).status).toBe(200);
+  },
+);
+
+it.each(["user", "admin"])(
+  "preserves the %s MFA challenge under a queued logout",
+  async (scope) => {
+    const env = sharedEnvironment();
+    const a = createBrowserSessionLifecycleCoordinator(scope, env);
+    const b = createBrowserSessionLifecycleCoordinator(scope, env);
+    const state = b.snapshot();
+    const entered = deferred<void>();
+    const response = deferred<void>();
+    let challenge = false;
+    const password = a.authenticate(async () => {
+      entered.resolve();
+      await response.promise;
+      challenge = true;
+      a.protectContinuation();
+    });
+    await entered.promise;
+    b.beginTermination(state);
+    const logout = vi.fn(async () => {
+      challenge = false;
+      return undefined;
+    });
+    const queued = b.coordinateLogout(state, logout);
+    response.resolve();
+    await password;
+    expect(await queued).toEqual({
+      localCleanup: "confirmed",
+      backendRevocation: "unconfirmed",
+    });
+    expect(logout).not.toHaveBeenCalled();
+    expect(challenge).toBe(true);
+    expect(a.isCurrent(state)).toBe(false);
+    await a.authenticate(async () => {
+      expect(challenge).toBe(true);
+      a.beginNewLifecycle();
+    });
+    expect(a.isCurrent(a.snapshot())).toBe(true);
+  },
+);
 it.each([
   "{",
   "null",

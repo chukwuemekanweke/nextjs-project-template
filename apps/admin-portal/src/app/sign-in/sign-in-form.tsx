@@ -15,6 +15,7 @@ import { z } from "zod";
 import { replaceAfterAdminSignIn } from "@/lib/admin-sign-in-navigation";
 import {
   coordinateAuthentication,
+  protectAuthenticationContinuation,
   resumePortalSession,
 } from "@/lib/session-fetch";
 import { signInFeedback, type SignInFeedback } from "@/lib/sign-in-feedback";
@@ -66,6 +67,7 @@ export function SignInForm({
           typeof result.expiresAtUtc === "string"
         ) {
           form.resetField("password");
+          protectAuthenticationContinuation();
           setChallengeExpiresAtUtc(result.expiresAtUtc);
           return;
         }

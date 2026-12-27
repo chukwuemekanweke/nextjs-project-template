@@ -77,7 +77,11 @@ export function createPortalSession(options: PortalSessionFetchOptions = {}) {
     shouldRefreshResponse: isSessionAuthenticationFailure,
     signInPath: SIGN_IN_PATH,
   });
+  if (typeof window !== "undefined" && !isPublicPath(getLocation().pathname)) {
+    session.reconcile();
+  }
   return {
+    protectContinuation: session.protectContinuation,
     fetch: session.fetch,
     authenticate: session.authenticate,
     resume() {
@@ -99,3 +103,5 @@ export const sessionFetch = portalSession.fetch;
 export const terminatePortalSession = portalSession.terminate;
 export const resumePortalSession = portalSession.resume;
 export const coordinateAuthentication = portalSession.authenticate;
+export const protectAuthenticationContinuation =
+  portalSession.protectContinuation;

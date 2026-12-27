@@ -1,5 +1,8 @@
 "use client";
-import { coordinateAuthentication } from "@/lib/session-fetch";
+import {
+  coordinateAuthentication,
+  protectAuthenticationContinuation,
+} from "@/lib/session-fetch";
 
 import { Button, FingerprintIcon } from "@template/ui-core";
 import { useRef, useState } from "react";
@@ -32,6 +35,8 @@ export function PasskeySignInButton({
         complete: (operation) =>
           coordinateAuthentication(async () => {
             const completed = await operation();
+            if (completed.status === "two_factor_required")
+              protectAuthenticationContinuation();
             if (
               completed.status !== "error" &&
               completed.status !== "cancelled"

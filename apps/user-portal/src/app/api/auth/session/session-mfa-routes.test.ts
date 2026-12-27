@@ -1,4 +1,5 @@
 import { ApiError } from "@template/api-client";
+import { createBrowserSessionLifecycleCoordinator } from "@template/api-client/browser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -73,6 +74,101 @@ function challengeCookie() {
 afterEach(() => {
   vi.clearAllMocks();
   mocks.challengeCookie = undefined;
+});
+
+it("preserves the new password challenge when logout queues behind sign-in", async () => {
+  const storage = new Map<string, string>();
+  let tail = Promise.resolve();
+  const environment = {
+    randomId: () => crypto.randomUUID(),
+    read: (key: string) => storage.get(key) ?? null,
+    write: (key: string, value: string) => storage.set(key, value),
+    locks: {
+      request<T>(_key: string, operation: () => Promise<T>) {
+        const result = tail.then(operation);
+        tail = result.then(
+          () => undefined,
+          () => undefined,
+        );
+        return result;
+      },
+    },
+  };
+  const login = createBrowserSessionLifecycleCoordinator("user", environment);
+  const old = createBrowserSessionLifecycleCoordinator("user", environment);
+  const previous = old.snapshot();
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  }
+  const started = deferred<void>();
+  const pending = deferred<{
+    challenge: string;
+    challengeExpiresAtUtc: string;
+    outcome: "two_factor_required";
+  }>();
+  mocks.signIn.mockImplementationOnce(() => {
+    started.resolve();
+    return pending.promise;
+  });
+  const password = login.authenticate(async () => {
+    const response = await passwordSignIn(
+      new Request("https://portal.test/api/auth/session", {
+        method: "POST",
+        body: JSON.stringify({ email: "test@example.test", password: "test" }),
+      }),
+    );
+    expect(await response.json()).toMatchObject({
+      status: "two_factor_required",
+    });
+    mocks.challengeCookie = response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("__Host-user-two-factor-challenge="))
+      ?.split(";")[0]
+      ?.split("=")[1];
+    login.protectContinuation();
+  });
+  await started.promise;
+  old.beginTermination(previous);
+  const logout = vi.fn(async () => {
+    mocks.challengeCookie = undefined;
+    return undefined;
+  });
+  const queued = old.coordinateLogout(previous, logout);
+  pending.resolve({
+    challenge: "opaque-challenge",
+    challengeExpiresAtUtc: "2099-09-25T10:05:00Z",
+    outcome: "two_factor_required",
+  });
+  await password;
+  expect(await queued).toEqual({
+    localCleanup: "confirmed",
+    backendRevocation: "unconfirmed",
+  });
+  expect(logout).not.toHaveBeenCalled();
+  expect(mocks.challengeCookie).toBeTruthy();
+  mocks.completeTwoFactorChallenge.mockResolvedValue(session);
+  await login.authenticate(async () => {
+    const response = await completeTwoFactor(
+      new Request("https://portal.test/api/auth/session/two-factor", {
+        method: "POST",
+        body: JSON.stringify({
+          code: "123456",
+          verificationMethod: "authenticator",
+        }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toContain(
+      "__Host-user-session=",
+    );
+    login.beginNewLifecycle();
+  });
+  expect(login.isCurrent(login.snapshot())).toBe(true);
+  expect(login.owns(previous)).toBe(false);
 });
 
 describe("two-factor session BFF routes", () => {

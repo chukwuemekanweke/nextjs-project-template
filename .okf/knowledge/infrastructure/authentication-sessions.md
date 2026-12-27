@@ -146,6 +146,16 @@ preserves access removal alongside a logout warning. Unsupported browsers retain
 same-tab coordination. Late proxy Set-Cookie headers require server-side
 ordering guarantees. Backend authorization remains authoritative.
 
+After portal callbacks are ready, protected tabs reconcile existing termination
+even if the original event was missed. Public authentication pages can still
+start sign-in. A snapshot can synchronously replace the local lifecycle, so
+check the epoch before claiming logout ownership. Password, Google and passkey
+MFA responses clear the previous session cookies. Record a random attempt under
+the authentication lock before releasing it. Queued logout then uses confirmed
+local cleanup and unconfirmed revocation, preserving the HttpOnly challenge.
+Only completed authentication starts a new lifecycle. Google cancellation
+resets the mounted flow for a fresh nonce and ignores disposed callbacks.
+
 Browser `sessionFetch` refreshes only eligible same-origin, non-auth requests
 after a 401 whose response represents session authentication failure: code
 `authentication_required` or `invalid_access_token`, or no code at all

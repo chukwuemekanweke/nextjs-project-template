@@ -15,6 +15,7 @@ export type SessionLifecycleEvent =
 
 export interface SessionLifecycleCoordinator {
   beginNewLifecycle: () => void;
+  protectContinuation: () => void;
   authenticate: <T>(operation: () => Promise<T>) => Promise<T>;
   beginTermination: (snapshot: SessionLifecycleSnapshot) => void;
   coordinateRefresh: (
@@ -33,6 +34,7 @@ export interface SessionLifecycleCoordinator {
 }
 
 interface StoredLifecycle extends SessionLifecycleSnapshot {
+  attempt?: string;
   terminating: boolean;
   outcome?: SessionLogoutResult | null;
 }
@@ -101,6 +103,10 @@ export function createBrowserSessionLifecycleCoordinator(
           Number.isSafeInteger(state.generation) &&
           state.generation >= 0 &&
           typeof state.terminating === "boolean" &&
+          (state.attempt === undefined ||
+            (state.terminating &&
+              typeof state.attempt === "string" &&
+              /^[a-zA-Z0-9_-]{1,100}$/.test(state.attempt))) &&
           (state.outcome === undefined ||
             (state.terminating &&
               (state.outcome === null ||
@@ -154,7 +160,10 @@ export function createBrowserSessionLifecycleCoordinator(
     if (state.terminating) {
       if (!previous.terminating || previous.lifecycleId !== lifecycleId)
         notify({ type: "terminating", lifecycleId });
-      if (state.outcome !== undefined && previous.outcome === undefined)
+      if (
+        state.outcome !== undefined &&
+        (previous.outcome === undefined || previous.lifecycleId !== lifecycleId)
+      )
         notify({
           type: "terminated",
           lifecycleId,
@@ -219,12 +228,33 @@ export function createBrowserSessionLifecycleCoordinator(
 
   return {
     authenticate(operation) {
-      const original = read().lifecycleId;
+      const original = read();
       return exclusive(async () => {
-        if (read().lifecycleId !== original)
+        const current = read();
+        if (
+          current.lifecycleId !== original.lifecycleId ||
+          current.attempt !== original.attempt
+        )
           throw new DOMException("Session replaced", "AbortError");
         return operation();
       });
+    },
+    protectContinuation() {
+      // Called inside the authentication lock after the BFF replaces the
+      // session cookies with a challenge. The old session cannot be revoked
+      // through DELETE without also clearing the new challenge.
+      const current = read();
+      const outcome = {
+        localCleanup: "confirmed",
+        backendRevocation: "unconfirmed",
+      } as const;
+      write({
+        ...current,
+        attempt: environment.randomId(),
+        terminating: true,
+        outcome,
+      });
+      emit({ type: "terminated", lifecycleId: current.lifecycleId, outcome });
     },
     beginNewLifecycle() {
       const state = freshLifecycle();
