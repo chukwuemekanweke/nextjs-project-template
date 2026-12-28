@@ -9,6 +9,7 @@ import { subscriptionsOperations } from "@template/api-client/subscriptions";
 const PROFILE_BFF_PATH = "/api/profile";
 const AVATAR_UPLOADS_BFF_PATH = "/api/profile/avatar/uploads";
 const PASSWORD_BFF_PATH = "/api/security/password";
+const REGISTRATION_BFF_PATH = "/api/auth/registrations";
 const TWO_FACTOR_BFF_PATH = "/api/security/two-factor";
 const SESSIONS_BFF_PATH = "/api/security/sessions";
 const SECURITY_ACTIVITY_BFF_PATH = "/api/security/security-activity";
@@ -139,6 +140,15 @@ export function createUserPortalBrowserApi({
     defaultHeaders: { [TENANT_ID_HEADER]: tenantId },
     fetch: (input, init) => {
       const requestUrl = new URL(input.toString());
+      if (
+        init?.method === authenticationOperations.signUp.method &&
+        requestUrl.pathname === authenticationOperations.signUp.path
+      ) {
+        return fetchImplementation(REGISTRATION_BFF_PATH, {
+          ...init,
+          credentials: "same-origin",
+        });
+      }
       const passwordResetRoute = PASSWORD_RESET_BFF_ROUTES.get(
         requestUrl.pathname,
       );

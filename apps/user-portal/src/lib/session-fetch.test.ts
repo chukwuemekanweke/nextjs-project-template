@@ -166,19 +166,23 @@ describe("createPortalSessionFetch", () => {
 
   it.each([
     "http://api.test/api/account",
+    "http://portal.test/api/auth/registrations",
+    "/api/auth/registrations",
     "http://portal.test/api/auth/session/refresh",
     "http://portal.test/sign-in",
   ])("does not refresh an excluded request: %s", async (url) => {
+    const redirect = vi.fn();
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValue(new Response(null, { status: 401 }));
     const sessionFetch = createPortalSessionFetch({
       fetch,
       getLocation: () => location,
-      redirect: vi.fn(),
+      redirect,
     });
 
     await sessionFetch(url);
+    expect(redirect).not.toHaveBeenCalled();
 
     expect(fetch).toHaveBeenCalledOnce();
   });
