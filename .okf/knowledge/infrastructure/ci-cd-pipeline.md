@@ -56,7 +56,7 @@ with its own release-config check.
   Compose, or `stack.env`; use toolkit DEVOPS-007 runtime-secret mounts.
 
 The npm initializer uses its own npm lockfile outside the pnpm workspace.
-`frontend-cli.yml` verifies the packed CLI on Linux, Windows and macOS. The
+`frontend-cli.yml` verifies the packed CLI on Linux and Windows. The
 Linux job uploads the exact checked artifact only for a release tag; publication
 waits for the whole matrix and uses Node 24 OIDC from a GitHub-hosted runner,
 with no long-lived npm token. Gate publication on a matching `cli-v*` version
