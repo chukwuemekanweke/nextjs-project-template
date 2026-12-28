@@ -41,7 +41,7 @@ or deploy anything.
 CLI maintainers prepare releases from reviewed `main` with the CLI-local npm
 lockfile. `cli-v{version}` tags must match the package version. Publication is
 gated by the `NPM_PUBLISH_ENABLED` repository variable, the protected
-`npm-release` environment, the three-platform verification matrix and npm OIDC
+`npm-release` environment, Linux and Windows verification and npm OIDC
 trusted publishing. Older template archives and manifests remain byte-for-byte
 unchanged.
 
