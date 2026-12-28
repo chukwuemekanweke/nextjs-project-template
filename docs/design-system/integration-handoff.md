@@ -387,7 +387,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-024"></a>GAP-017-024: Email notifications: link existing catalog; no new deltas
 
 - **Severity:** low (not a blocker). **Kind:** backend-missing. **Owner:** backend.
-- **Observed:** Backend `NotificationType` has 11 values. The catalog has 23 template contracts: 22 references in pinned design commit `ad9386e`, plus the generic `ExportReady` reference in pending design PR #1. Twelve catalog entries have no enum value. Portal base URLs remain absent from `Notifications:Email`; the catalog was rechecked against backend `886954c8`.
+- **Observed:** Backend `NotificationType` has 11 values. The catalog has 23 template contracts: 22 references in pinned design commit `ad9386e`, plus the generic `ExportReady` reference merged by design PR #1 at `b189401a`. Twelve catalog entries have no enum value. Portal base URLs remain absent from `Notifications:Email`; the catalog was rechecked against backend `886954c8`.
 - **Desired:** BE-DS-008 work packages BE-NOTIF-01…08.
 - **Evidence:** `docs/design-system/email-template-catalog.json`, `docs/design-system/email-notification-handoff.md`.
 - **Prerequisite:** BE-DS-008.

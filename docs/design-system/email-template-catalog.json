@@ -2408,7 +2408,7 @@
     {
       "templateName": "ExportReady",
       "designNotificationType": "ExportReady",
-      "designStatus": "Implemented in design PR #1 (pending merge)",
+      "designStatus": "Implemented in merged design PR #1",
       "backend": {
         "notificationType": "ExportReady",
         "enumValue": 21,
@@ -2533,7 +2533,8 @@
       "openQuestions": [],
       "followUpTicket": "Frontend financial-document PDF integration remains separate: https://trello.com/c/zDdrGsHW",
       "references": {
-        "designPullRequest": "https://github.com/chukwuemekanweke/Project-Template-Design-System/pull/1 (pending merge)",
+        "designPullRequest": "https://github.com/chukwuemekanweke/Project-Template-Design-System/pull/1 (merged)",
+        "designCommit": "b189401a4335cd305ec7e8aa4e651d421ecbaa7d",
         "generator": "email-pages/generate-export-ready.mjs",
         "live": "email-pages/live/ExportReady.html",
         "desktopLight": "6-emails/EmailExportReady.html",

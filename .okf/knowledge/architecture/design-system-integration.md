@@ -66,8 +66,8 @@ planning lives in `docs/design-system/`; load it only for UI redesign work.
   rendering, sending, retries and delivery audit (deferred work: BE-DS-008).
   `docs/design-system/email-template-catalog.json` is the canonical inventory
   of 23 template contracts. The pinned design commit contains 22 designs; the
-  generic `ExportReady` reference is supplied by pending design PR #1 and must
-  not be treated as merged until that PR lands (handoff:
+  generic `ExportReady` reference was added by merged design PR #1 at
+  `b189401a` (handoff:
   `email-notification-handoff.md`). Apps and packages never send email, hold
   provider credentials or mirror `NotificationType`, and they keep CTA
   destination routes stable. An isolated developer-only preview with synthetic
