@@ -19,6 +19,8 @@ assert.deepEqual(packageManifest.repository, {
   directory: "tooling/create-chidelu-frontend",
 });
 assert.equal(packageManifest.publishConfig.access, "public");
+assert.equal(packageManifest.license, "MIT");
+assert.deepEqual(fs.readFileSync("LICENSE"), fs.readFileSync("../../LICENSE"));
 const templateManifest = JSON.parse(
   fs.readFileSync("templates/manifest.json", "utf8"),
 );
@@ -61,13 +63,14 @@ for (const entry of archivePaths)
 const packedFiles = new Set(pkg.files.map(({ path }) => path));
 assert.ok(
   pkg.files.every(({ path }) =>
-    /^(dist\/cli.js|templates\/([\d.]+tar|manifest.json)|README.md|package.json)$/.test(
+    /^(dist\/cli.js|templates\/([\d.]+tar|manifest.json)|LICENSE|README.md|package.json)$/.test(
       path,
     ),
   ),
 );
 for (const required of [
   "dist/cli.js",
+  "LICENSE",
   `templates/${stableRelease.version}.tar`,
   "templates/manifest.json",
   "README.md",
@@ -96,6 +99,10 @@ try {
     dir,
   );
   const generated = path.join(dir, "demo");
+  assert.deepEqual(
+    fs.readFileSync(path.join(generated, "LICENSE")),
+    fs.readFileSync("LICENSE"),
+  );
   for (const required of [
     "apps/user-portal/package.json",
     "apps/admin-portal/package.json",

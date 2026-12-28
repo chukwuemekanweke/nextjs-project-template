@@ -1,6 +1,7 @@
 {
   "name": "create-chidelu-frontend",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Create a three-portal Next.js frontend workspace from the Chidelu project template.",
   "type": "module",
   "repository": {

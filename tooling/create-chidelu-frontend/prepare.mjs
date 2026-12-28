@@ -66,6 +66,7 @@ try {
       ),
   });
   fs.unlinkSync(input);
+  fs.copyFileSync("LICENSE", path.join(stage, "LICENSE"));
   const workflow = ".github/workflows/frontend-ci.yml";
   write(
     workflow,

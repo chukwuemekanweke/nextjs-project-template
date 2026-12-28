@@ -45,9 +45,8 @@ gated by the `NPM_PUBLISH_ENABLED` repository variable, the protected
 trusted publishing. Older template archives and manifests remain byte-for-byte
 unchanged.
 
-Before the first public release, the repository owner must confirm the intended
-repository-wide licensing policy. The CLI manifest deliberately does not claim
-a license that the repository has not declared. The bundled template retains
+The original project and initializer use the [MIT License](../LICENSE).
+The bundled template retains
 the existing Solid and TailAdmin MIT notices in their owning portal and UI
 packages.
 
