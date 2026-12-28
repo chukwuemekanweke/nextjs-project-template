@@ -32,8 +32,8 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 | Design artboards                                              | 68       |
 | Canonical static reference files mapped                       | 337      |
 | Export copies (`project-template-design-html/screens`) mapped | 361      |
-| Screens with an existing route or in-app state                | 53       |
-| Screens with a proposed route only                            | 4        |
+| Screens with an existing route or in-app state                | 51       |
+| Screens with a proposed route only                            | 6        |
 | Screens whose design assumes unsupported backend capabilities | 48       |
 | Status: Implemented                                           | 57       |
 | Status: Missing                                               | 2        |
@@ -43,11 +43,11 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 | Classification B                                              | 8        |
 | Classification C                                              | 8        |
 | Classification D                                              | 26       |
-| Backend: Existing                                             | 28       |
-| Backend: Missing                                              | 13       |
+| Backend: Existing                                             | 32       |
+| Backend: Missing                                              | 10       |
 | Backend: Not required                                         | 8        |
-| Backend: Partial                                              | 13       |
-| Screens with a deployed route (`qa.deployedRoute`)            | 28       |
+| Backend: Partial                                              | 12       |
+| Screens with a deployed route (`qa.deployedRoute`)            | 29       |
 | QA result: pass / pass after fix                              | 43 / 13  |
 | QA result: open gap / reference reviewed                      | 2 / 4    |
 | Reference files compared / representative                     | 262 / 62 |
@@ -118,10 +118,10 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 | [`ADM-ACTIVE-USERS`](#adm-active-users)                     | Active-user analytics                        | page           | admin-portal | `/analytics/active-users`                              | `/analytics/active-users`                                | Implemented | D     | Live         | P3       | FE-UI-031  |
 | [`ADM-ALLOCATE`](#adm-allocate)                             | Allocate subscription                        | page           | admin-portal | `/subscriptions/allocate`                              | `/subscriptions/allocate`                                | Implemented | D     | Existing     | P3       | FE-UI-026  |
 | [`ADM-AUDIT`](#adm-audit)                                   | Audit history                                | page           | admin-portal | `/audit`                                               | `/audit`                                                 | Implemented | D     | Existing     | P3       | FE-UI-030  |
-| [`ADM-DASHBOARD`](#adm-dashboard)                           | Operations overview                          | page           | admin-portal | `/`                                                    | —                                                        | Implemented | C     | Missing      | P2       | FE-UI-023  |
+| [`ADM-DASHBOARD`](#adm-dashboard)                           | Operations overview                          | page           | admin-portal | `/`                                                    | —                                                        | Implemented | C     | Existing     | P2       | FE-UI-023  |
 | [`ADM-FORBIDDEN`](#adm-forbidden)                           | 403 forbidden state                          | state-flow     | admin-portal | —                                                      | `(in-place state on any admin route)`                    | Partial     | C     | Partial      | P2       | FE-UI-023  |
-| [`ADM-INVOICE-DETAIL`](#adm-invoice-detail)                 | Invoice detail (admin)                       | page           | admin-portal | `/invoices/[invoiceId], /invoices/[invoiceId]/receipt` | `/invoices/[invoiceId]`                                  | Implemented | D     | Missing      | P3       | FE-UI-018  |
-| [`ADM-INVOICES`](#adm-invoices)                             | Invoices and receipts                        | page           | admin-portal | `/invoices`                                            | `/invoices`                                              | Implemented | D     | Missing      | P3       | FE-UI-018  |
+| [`ADM-INVOICE-DETAIL`](#adm-invoice-detail)                 | Invoice detail (admin)                       | page           | admin-portal | `/invoices/[invoiceId], /invoices/[invoiceId]/receipt` | `/invoices/[invoiceId]`                                  | Implemented | D     | Existing     | P3       | FE-UI-018  |
+| [`ADM-INVOICES`](#adm-invoices)                             | Invoices and receipts                        | page           | admin-portal | `/invoices`                                            | `/invoices`                                              | Implemented | D     | Existing     | P3       | FE-UI-018  |
 | [`ADM-KYC`](#adm-kyc)                                       | KYC monitoring                               | page           | admin-portal | `/kyc`                                                 | `/kyc`                                                   | Implemented | D     | Missing      | P3       | FE-UI-028  |
 | [`ADM-KYC-DETAIL`](#adm-kyc-detail)                         | KYC detail                                   | page           | admin-portal | `/kyc/[verificationId]`                                | `/kyc/[verificationId]`                                  | Implemented | D     | Missing      | P3       | FE-UI-028  |
 | [`ADM-NAV-MOBILE`](#adm-nav-mobile)                         | Admin mobile navigation (top bar and drawer) | layout-pattern | admin-portal | —                                                      | —                                                        | Implemented | B     | Not required | P1       | FE-UI-008  |
@@ -129,7 +129,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 | [`ADM-PAYMENT-DETAIL`](#adm-payment-detail)                 | Payment detail                               | page           | admin-portal | `/payments/[paymentId]`                                | `/payments/[paymentId]`                                  | Implemented | D     | Existing     | P3       | FE-UI-027  |
 | [`ADM-PAYMENTS`](#adm-payments)                             | Payments                                     | page           | admin-portal | `/payments`                                            | `/payments`                                              | Implemented | D     | Existing     | P3       | FE-UI-027  |
 | [`ADM-PLANS`](#adm-plans)                                   | Plans and plan editor drawer                 | page           | admin-portal | `/plans`                                               | `/plans (edit drawer; optional ?edit={planId})`          | Implemented | D     | Partial      | P3       | FE-UI-026  |
-| [`ADM-PROVIDERS`](#adm-providers)                           | Providers                                    | page           | admin-portal | `/providers`                                           | `/providers`                                             | Implemented | D     | Partial      | P3       | FE-UI-029  |
+| [`ADM-PROVIDERS`](#adm-providers)                           | Providers                                    | page           | admin-portal | `/providers`                                           | `/providers`                                             | Implemented | D     | Existing     | P3       | FE-UI-029  |
 | [`ADM-REFERENCE-DATA`](#adm-reference-data)                 | Reference data                               | page           | admin-portal | `/reference-data`                                      | `/reference-data?tab={countries\|languages\|currencies}` | Implemented | D     | Live         | P2       | CAF-FE-030 |
 | [`ADM-REGISTRATIONS`](#adm-registrations)                   | Registration analytics                       | page           | admin-portal | `/analytics/registrations`                             | `/analytics/registrations`                               | Implemented | D     | Missing      | P3       | FE-UI-031  |
 | [`ADM-ROLE-EDIT`](#adm-role-edit)                           | Role editor                                  | page           | admin-portal | `/roles/[roleId], /roles/new`                          | `/roles/[roleId] and /roles/new`                         | Implemented | D     | Missing      | P3       | FE-UI-025  |
@@ -538,8 +538,8 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **QA:** The FE-UI-018 composition passed the FE-UI-016 preview visual comparison. CAF-FE-031 publishes `/billing/invoices`, `/billing/invoices/[invoiceId]` and connects them to live customer reads.
 - **Implementation:** `apps/user-portal/src/app/billing/invoices/`, `apps/user-portal/src/features/billing-documents/`, `packages/api-client/src/financial-documents/`, `packages/api-react/src/financial-documents/`. Lists use opaque `cursor`/`limit`, URL-held status and issue-date filters, shared cursor history, and customer-only BFF routes. Detail maps immutable issuer/recipient snapshots, backend `displayStatus`, lines, discounts, tax, authoritative totals, settlement, subscription, collection availability and related receipt.
 - **Actions:** Print uses the browser; Download PDF and Email me a copy are disabled with a visible reason; there is no Pay action; View receipt links only with a receipt id.
-- **Print:** browser print CSS scoped to pages containing the sheet: the dashboard shell, page header and summary are hidden; the light sheet fills the printable width, repeats the line-item header and keeps rows and totals whole. No print route and no PDF generation.
-- **Unsupported:** Invoice PDF, email copy and customer-initiated invoice payment. Unknown collection availability safely falls back to unsupported; no Pay action is exposed.
+- **Print:** browser print CSS scoped to pages containing the sheet: the dashboard shell, page header and summary are hidden; the light sheet fills the printable width, repeats the line-item header and keeps rows and totals whole. No print route.
+- **Unsupported in the frontend:** Backend PR #121 implements asynchronous invoice PDF generation, but its request/redemption UI is tracked separately at https://trello.com/c/zDdrGsHW. Email copy and customer-initiated invoice payment remain unsupported. Unknown collection availability safely falls back to unsupported; no Pay action is exposed.
 - **Depends on:** USR-BILLING-HISTORY; backend invoice read model
 - **Discrepancies:** [DR-160](./discrepancy-register.md#dr-160), [DR-161](./discrepancy-register.md#dr-161), [DR-162](./discrepancy-register.md#dr-162), [DR-164](./discrepancy-register.md#dr-164)
 
@@ -608,7 +608,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **QA:** The FE-UI-018 composition passed the FE-UI-016 preview visual comparison. CAF-FE-031 publishes `/billing/receipts`, `/billing/receipts/[receiptId]` and connects them to live customer reads.
 - **Implementation:** Subscription purchase and renewal tabs issue separate source-filtered list requests, preserving cursor correctness. Detail maps receipt snapshots, verified payment, merchant reference, optional related invoice and optional invoice breakdown. Wallet receipts are neither queried nor presented through direct navigation.
 - **Actions:** as `USR-INVOICE-DETAIL`; no Pay. A successful purchase or wallet top-up is never presented as a receipt.
-- **Unsupported:** Receipt PDF and email copy operations. A subscription receipt can appear before its invoice; the screen shows the available receipt without fabricating a breakdown.
+- **Unsupported in the frontend:** Backend PR #121 implements asynchronous receipt PDF generation, but its request/redemption UI is tracked separately at https://trello.com/c/zDdrGsHW. Email copy remains unsupported. A subscription receipt can appear before its invoice; the screen shows the available receipt without fabricating a breakdown.
 - **Depends on:** USR-BILLING-HISTORY; USR-WALLET; backend receipt read model
 - **Discrepancies:** [DR-160](./discrepancy-register.md#dr-160), [DR-161](./discrepancy-register.md#dr-161), [DR-162](./discrepancy-register.md#dr-162), [DR-164](./discrepancy-register.md#dr-164)
 
@@ -727,12 +727,11 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AdminAudit` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-030; **integration:** live (CAF-FE-022, backend `13ccbcd`).
-- **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
-- **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-audit/` — immutable event table, UTC dates, actor/action/resource/outcome presentation, controlled search, range and source-supplied actor/action options, paging, and export/detail intents gated by their own availability. No route, navigation item or production source.
-- **Live (CAF-FE-022):** `audit-live.tsx` reads `GET /api/v1/admin/audit-logs` through an allowlisted `no-store` BFF. Search, action, target type, identifier and UTC-range filters are applied by the backend and kept in the URL; paging uses the backend total; the actor column and Outcome were replaced by backend fields (the journal records successful actions only). Export CSV stays disabled.
-- **Unsupported / missing backend:** Administrator, tenant and resource lookups (identifier inputs are used); asynchronous export (BE-EXPORT-01)
-- **Gap:** CSV export (FE-EXPORT-01).
-- **Depends on:** `GET /api/v1/admin/audit-logs` (`audit.read`)
+- **QA (FE-UI-016):** the composition passed the preview comparison; `/audit` is now a live production route.
+- **Live (CAF-FE-022):** `audit-live.tsx` reads `GET /api/v1/admin/audit-logs` through an allowlisted `no-store, private` BFF. Search, action, target type, identifier and UTC-range filters are backend-applied and URL-held. Pagination uses opaque `cursor`/`limit` and `items`/`nextCursor`; it never derives page numbers or totals.
+- **Asynchronous export (FE-EXPORT-01):** `POST /api/v1/admin/audit-logs/export` requires `audit.export`, sends the exact applied filters without cursor/limit, and uses a UUID `Idempotency-Key` reused on retry. A `202 Accepted` links to authenticated `/exports/{exportId}` status/redemption; the BFF forwards the private short-lived redirect without exposing a bearer token or buffering the file.
+- **Unsupported:** Administrator, tenant and resource lookup pickers (identifier inputs are used).
+- **Depends on:** `audit.read` for history and `audit.export` for export.
 - **Discrepancies:** [DR-071](./discrepancy-register.md#dr-071)
 
 ### ADM-DASHBOARD
@@ -740,14 +739,12 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Operations overview** — page; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminDashboard` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (C); **backend:** Missing; **priority:** P2; **ticket:** FE-UI-023.
+- **Status:** Implemented (C), live; **backend:** Existing; **priority:** P2; **ticket:** CAF-FE-021 (done).
 - **QA (FE-UI-016):** surface route; route `/`; **pass**; 4 compared.
-- **Implementation:** `apps/admin-portal/src/app/page.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts`, `apps/admin-portal/src/app/_dashboard/admin-dashboard-preview.fixtures.ts`, `apps/admin-portal/src/components/admin-patterns/index.ts`
-- **Works today:** UI implemented (Trello FE-UI-012): Operations overview header with a UTC reporting-period select, four KPI tiles, registrations and payments chart frames, KYC queue, subscriptions needing attention and payment providers cards; responsive one-to-four-column grids. Unsupported, shown honestly: every panel is 'Not available' with its missing API; the period select is disabled; no 'Open …' links (routes do not exist). Preview-only: typed reference figures in admin-dashboard-preview.fixtures.ts, used by tests only; a test forbids production imports.
-- **Unsupported / missing backend:** Admin analytics summaries (users, DAU, payment volume, MRR); KYC queue counts; Subscription attention counts; Provider status read
-- **Gap:** Live data for every tile, chart and summary card (admin read APIs).
-- **Depends on:** FE-UI-008 admin shell; admin analytics APIs
-- **Note:** No mock numbers in production; replace each productionAdminDashboard field with a live read when its API exists (admin-patterns.md).
+- **Implementation:** `apps/admin-portal/src/app/page.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard-live.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts`
+- **Works today:** Live registration, active-user, payment, subscription, KYC-summary and payment-provider reads feed independent panels. The 7d/30d/90d UTC period re-queries analytics panels; each panel owns loading, error and permission-unavailable state, and failures never fall back to demo data. Money stays separated by backend-reported currency.
+- **Unavailable indicators:** Missing period data, missing currency metadata, or a panel permission is shown as unavailable. Payment-provider Active/Inactive is administrative activation state; provider health is not implemented or implied.
+- **Depends on:** FE-UI-008 admin shell and the live analytics/directory APIs.
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-074](./discrepancy-register.md#dr-074), [DR-110](./discrepancy-register.md#dr-110)
 
 ### ADM-FORBIDDEN
@@ -770,11 +767,9 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Invoice detail (admin)** — page; target `admin-portal`; auth: admin (invoices.read; invoices.manage for actions).
 
 - **Artboards:** `AdminInvoiceDetail` — 4 reference files (desktop/mobile; dark/light), revision `ad9386e`.
-- **Status:** Missing (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-018.
-- **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared; open [DR-176](./discrepancy-register.md#dr-176).
-- **Composition (Trello FE-UI-018):** `apps/admin-portal/src/features/admin-invoices/invoice-detail.tsx` — header with status and Print, the shared invoice document sheet, an invoice card (customer, subscription, payment, receipt; links only through ids and caller URL builders) with Resend and Download PDF disabled with their reason, and a history timeline; loading/error/not found/unavailable/forbidden states. In print only the document remains.
-- **Unsupported / missing backend (BE-DS-007):** Admin invoice detail; resend and invoice PDF operations
-- **Gap:** No invoice or receipt entity, read, render, email or payment operation exists in the backend or api-client (DR-160).
+- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-029 (done).
+- **Live:** `/invoices/[invoiceId]` and `/invoices/[invoiceId]/receipt` use the administrative invoice and receipt detail reads under `financial-documents.read`. Receipt navigation uses `invoice.receipt.id`; it never treats the invoice id as a receipt id. The sheet renders authoritative snapshots, lines, totals, settlement and status.
+- **Actions:** Browser Print is live. Resend/email is unsupported. Backend PR #121 provides asynchronous per-document PDF generation, but the frontend action is deliberately absent pending https://trello.com/c/zDdrGsHW.
 - **Depends on:** ADM-INVOICES
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-160](./discrepancy-register.md#dr-160), [DR-161](./discrepancy-register.md#dr-161), [DR-162](./discrepancy-register.md#dr-162), [DR-164](./discrepancy-register.md#dr-164)
 
@@ -783,11 +778,9 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Invoices and receipts** — page; target `admin-portal`; auth: admin (invoices.read).
 
 - **Artboards:** `AdminInvoices` — 4 reference files (desktop/mobile; dark/light), revision `ad9386e`.
-- **Status:** Missing (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-018.
-- **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
-- **Composition (Trello FE-UI-018):** `apps/admin-portal/src/features/admin-invoices/` — `invoices-model.ts` (local row/detail types, status, sheet content), `invoices-list.tsx` (disabled Export CSV, four KPI tiles, disabled status and date-range filters, eight-column table, pager), `invoices-preview.fixtures.ts` (tests only; every state by name); shared states in `admin-billing-shared/`. Rendered by the static and browser tests only; no route, navigation item or production import.
-- **Unsupported / missing backend (BE-DS-007):** Admin invoice search/list; KPI aggregates; CSV export
-- **Gap:** The reference adds an "Invoices" item under Operations; production navigation stays Dashboard-only until the route and API exist (DR-163).
+- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-029 (done).
+- **Live:** `/invoices` uses `GET /api/v1/admin/invoices` with `financial-documents.read`, backend filters/sorting and sort-bound opaque cursor/limit pagination. Tenant/account/stakeholder filters narrow results but never grant access. Receipt reads are also implemented and used by the related detail route.
+- **Unsupported:** KPI aggregates and CSV export remain unavailable. Backend asynchronous PDF export is per document and not exposed by the frontend until https://trello.com/c/zDdrGsHW is implemented.
 - **Depends on:** FE-UI-006; backend admin invoice API
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-160](./discrepancy-register.md#dr-160), [DR-162](./discrepancy-register.md#dr-162), [DR-163](./discrepancy-register.md#dr-163)
 
@@ -891,12 +884,10 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Providers** — page; target `admin-portal`; auth: admin (payments.manage, providers.manage).
 
 - **Artboards:** `AdminProviders` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Partial; **priority:** P3; **ticket:** FE-UI-029.
-- **QA (FE-UI-016):** surface preview-composition; no production route; **pass**; 4 compared.
-- **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-providers/` — provider directory, supplied operational status, capabilities, search, and per-provider make-active/configure/test intents with their own availability, pending state and confirmation. No credentials, route, navigation item or production list source. Existing mutations remain unwired until an authoritative read exists.
-- **Operations:** setPaymentProviderActivation PUT /api/v1/payment-providers/{id}/activation; setActiveProvider PUT /api/v1/providers/active
-- **Unsupported / missing backend:** Provider list/read endpoints (current activation state); Step-up enforcement
-- **Gap:** Payment provider switches + service provider 'Make active' rows; cannot render current state without a read API.
+- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-023 (done).
+- **Live:** `/providers` lists payment providers from `GET /api/v1/payment-providers` under `payments.read`. Active/Inactive is administrative activation state, not health. Search is local over the bounded returned directory.
+- **Activation:** `PUT /api/v1/payment-providers/{id}/activation` requires `payments.manage` and fresh step-up MFA. The optional reason is forwarded; the single-use proof stays server-side and session refresh never replays the write.
+- **Unsupported:** Credentials/configuration, connection tests, provider health and the separate service-provider directory are not exposed.
 - **Depends on:** ADM-STEP-UP
 - **Discrepancies:** [DR-074](./discrepancy-register.md#dr-074)
 

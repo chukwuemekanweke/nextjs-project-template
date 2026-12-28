@@ -1,7 +1,7 @@
 {
   "$schemaVersion": 1,
   "ticket": "FE-UI-019 (Trello)",
-  "updatedOn": "2026-12-23",
+  "updatedOn": "2026-12-28",
   "purpose": "Canonical structured inventory of the transactional email designs and their notification content contracts, handed off to the backend notification owner. email-template-catalog.md is a short human-readable summary maintained by hand. This is documentation, not a production frontend contract: backend source stays authoritative for NotificationType values and payload keys.",
   "backendFollowUp": {
     "id": "BE-DS-008",
@@ -191,8 +191,8 @@
   },
   "backendSource": {
     "repository": "https://github.com/chukwuemekanweke/dotnet-core-project-template",
-    "commit": "1fcad50 (origin/main; local checkout c0e439d has an identical tree)",
-    "inspectedOn": "2026-11-27",
+    "commit": "886954c8 (origin/main)",
+    "inspectedOn": "2026-12-28",
     "enum": "src/BackendProjectTemplate.Contracts/Commands/Notifications/NotificationType.cs",
     "command": "src/BackendProjectTemplate.Contracts/Commands/Notifications/SendNotificationCommand.cs",
     "payload": "EmailNotificationContent(To, Dictionary<string,string> Content, Cc, Bcc) — all values are strings",
@@ -936,7 +936,7 @@
         "templateFile": "Invoice.html",
         "templateRegistered": ["en", "fr"],
         "producer": null,
-        "existingTrigger": "None. The backend has no invoice or receipt entity, numbering or PDF generation.",
+        "existingTrigger": "None. The invoice and receipt domain is live, but the legacy SubscriptionInvoice notification has no producer. Asynchronous financial-document PDFs use ExportReady.",
         "currentPayloadKeys": [
           "FirstName",
           "InvoiceNumber",
@@ -1135,7 +1135,7 @@
         "templateFile": null,
         "templateRegistered": [],
         "producer": null,
-        "existingTrigger": "None. No invoice domain.",
+        "existingTrigger": "None. Invoice records exist, but no InvoiceIssued notification type or producer is implemented.",
         "currentPayloadKeys": [],
         "coverage": "Not supported"
       },
@@ -1286,7 +1286,7 @@
         "templateFile": null,
         "templateRegistered": [],
         "producer": null,
-        "existingTrigger": "None. No invoice domain or due-date tracking.",
+        "existingTrigger": "None. Authoritative invoice status/display status exists, but no overdue-notification producer is implemented.",
         "currentPayloadKeys": [],
         "coverage": "Not supported"
       },
@@ -2408,53 +2408,97 @@
     {
       "templateName": "ExportReady",
       "designNotificationType": "ExportReady",
-      "designStatus": "Implemented",
+      "designStatus": "Implemented in design PR #1 (pending merge)",
       "backend": {
         "notificationType": "ExportReady",
         "enumValue": 21,
         "templateFile": "NotificationTypes/ExportReady.html",
         "templateRegistered": ["en", "fr"],
         "producer": "Consumer export generation completion",
-        "existingTrigger": "A private export completes and the owner still has a verified recipient email.",
+        "existingTrigger": "A private audit CSV, invoice PDF or receipt PDF export completes and the verified requester remains eligible.",
         "currentPayloadKeys": [
           "ExportId",
-          "ExportType",
+          "FirstName",
+          "ExportLabel",
           "FileName",
-          "ExpiresAtUtc"
+          "FileFormat",
+          "RecordCount",
+          "GeneratedAt",
+          "ExpiresAt"
         ],
         "coverage": "Implemented and verified"
       },
       "subject": "Your export is ready",
       "preheader": "Your requested export is ready to download.",
       "category": "account",
-      "recipient": "The verified administrator who requested the export",
+      "recipient": "The verified requester: an administrator for audit exports, or the authorized customer/administrator for financial-document exports",
       "proposedTrigger": "None; the backend producer and generic notification are implemented.",
       "variables": [
         {
-          "name": "ExportType",
+          "name": "FirstName",
+          "type": "text",
+          "required": false,
+          "source": "Authorized requester's stakeholder profile",
+          "format": "Plain text, HTML-escaped",
+          "sensitive": "personal",
+          "missing": "Use the anonymous localized greeting",
+          "status": "backend-key"
+        },
+        {
+          "name": "ExportLabel",
           "type": "text",
           "required": true,
-          "source": "Completed export request",
-          "format": "Localized display label, not the raw enum value",
+          "source": "ExportDefinitions localized label",
+          "format": "Localized display label, never a raw enum",
           "sensitive": "none",
-          "missing": "Use the generic label 'export'",
+          "missing": "Do not send",
           "status": "backend-key"
         },
         {
           "name": "FileName",
           "type": "text",
-          "required": false,
+          "required": true,
           "source": "Completed export metadata",
-          "format": "Plain text, HTML-escaped",
+          "format": "Plain text, HTML-escaped and allowed to wrap",
           "sensitive": "none",
-          "missing": "Omit the file name",
+          "missing": "Do not send",
           "status": "backend-key"
         },
         {
-          "name": "ExpiresAtUtc",
-          "type": "dateTimeUtc",
+          "name": "FileFormat",
+          "type": "text",
           "required": true,
-          "source": "Completed export retention metadata",
+          "source": "ExportDefinitions (CSV or PDF)",
+          "format": "Short uppercase display value",
+          "sensitive": "none",
+          "missing": "Do not send",
+          "status": "backend-key"
+        },
+        {
+          "name": "RecordCount",
+          "type": "text",
+          "required": true,
+          "source": "Completed export record count",
+          "format": "Locale-formatted integer",
+          "sensitive": "none",
+          "missing": "Do not send",
+          "status": "backend-key"
+        },
+        {
+          "name": "GeneratedAt",
+          "type": "dateTime",
+          "required": true,
+          "source": "CompletedAtUtc",
+          "format": "Localized absolute date and time",
+          "sensitive": "none",
+          "missing": "Do not send",
+          "status": "backend-key"
+        },
+        {
+          "name": "ExpiresAt",
+          "type": "dateTime",
+          "required": true,
+          "source": "ExpiresAtUtc",
           "format": "Localized absolute date and time",
           "sensitive": "none",
           "missing": "Do not send",
@@ -2464,18 +2508,18 @@
           "name": "ExportDownloadUrl",
           "type": "url",
           "required": true,
-          "source": "Backend-built from AdminPortalUrl + /exports/{ExportId}",
-          "format": "Absolute HTTPS URL on the configured admin portal origin",
+          "source": "EmailPortalLinkResolver derives the configured User or Admin Portal origin plus /exports/{ExportId}",
+          "format": "Trusted absolute HTTPS application URL",
           "sensitive": "none",
           "missing": "Do not send",
-          "status": "backend-key"
+          "status": "backend-derived-trusted-url"
         }
       ],
       "actions": [
         {
-          "label": "View export",
+          "label": "Download export",
           "kind": "primary",
-          "destination": "Authenticated admin portal /exports/{exportId} redemption route"
+          "destination": "Authenticated User or Admin Portal /exports/{exportId}; backend selects the portal from the export type and access context"
         }
       ],
       "securitySensitive": [
@@ -2487,14 +2531,16 @@
       ],
       "designOnlyContent": [],
       "openQuestions": [],
-      "followUpTicket": "FE-EXPORT-01",
+      "followUpTicket": "Frontend financial-document PDF integration remains separate: https://trello.com/c/zDdrGsHW",
       "references": {
-        "live": null,
-        "desktopLight": null,
-        "desktopDark": null,
-        "mobileLight": null,
-        "mobileDark": null,
-        "lockedPreviews": null
+        "designPullRequest": "https://github.com/chukwuemekanweke/Project-Template-Design-System/pull/1 (pending merge)",
+        "generator": "email-pages/generate-export-ready.mjs",
+        "live": "email-pages/live/ExportReady.html",
+        "desktopLight": "6-emails/EmailExportReady.html",
+        "desktopDark": "6-emails/EmailExportReadyDark.html",
+        "mobileLight": "6-emails/EmailExportReadyMobile.html",
+        "mobileDark": "6-emails/EmailExportReadyMobileDark.html",
+        "lockedPreviews": "email-pages/screens/ExportReady{,Dark,Mobile,MobileDark}.html"
       }
     }
   ]

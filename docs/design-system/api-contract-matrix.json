@@ -2,7 +2,7 @@
   "$schemaVersion": "1.0.0",
   "ticket": "FE-UI-017",
   "title": "Screen/action to backend API contract matrix",
-  "generatedOn": "2026-12-23",
+  "generatedOn": "2026-12-28",
   "canonical": true,
   "humanReadable": "./api-contract-matrix.md",
   "handoff": "./integration-handoff.md",
@@ -2786,7 +2786,7 @@
         "classification": "D",
         "backendSupport": "Existing"
       },
-      "mappedClassification": "partial",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-AUDIT.read-audit-log",
@@ -2815,7 +2815,7 @@
             "reason": null
           },
           "dto": {
-            "summary": "Query {Search?, Action?, ActorUserId?, TargetType?, TargetId?, TenantId?, CorrelationId?, FromUtc? (inclusive), ToUtc? (exclusive), Page=1, PageSize=20 (1-100)} -> {items: [{id, occurredAtUtc, actor {userId, stakeholderId?, displayName}, action, target {type, id, displayName?}, reason?, actorTenantId?, targetTenantId?, correlationId, flowId?, changes? (JSON object)}], page, pageSize, totalCount}; ordered occurredAtUtc desc, id desc."
+            "summary": "Filters plus Cursor? and Limit? (1..100, default 20) -> {items, nextCursor}; ordered occurredAtUtc desc, id desc."
           },
           "authPolicy": "permission audit.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
@@ -2870,7 +2870,7 @@
           "id": "ADM-AUDIT.paginate-audit-log",
           "screenId": "ADM-AUDIT",
           "verb": "paginate",
-          "name": "Page through audit history (page/pageSize)",
+          "name": "Page through audit history with an opaque cursor",
           "classification": "live",
           "backendCapability": "integrated",
           "backend": {
@@ -2893,11 +2893,11 @@
             "reason": null
           },
           "dto": {
-            "summary": "Response 200:AdministrativeAuditListPage (backend record names; fields not copied)."
+            "summary": "{items, nextCursor}; the cursor is opaque and no total count is returned."
           },
           "authPolicy": "permission audit.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "Offset pagination from page/pageSize/totalCount (pageSize 20, backend default); filter changes reset to page 1; previous page kept while the next loads.",
+          "uiBehavior": "Cursor/limit navigation (limit 20); filter changes return to the first cursor and browser history restores prior cursor states without deriving numbered pages.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs:32@13ccbcd"
@@ -2910,40 +2910,40 @@
           "screenId": "ADM-AUDIT",
           "verb": "export",
           "name": "Export filtered audit history",
-      "classification": "live",
-      "backendCapability": "verified-integrated",
+          "classification": "live",
+          "backendCapability": "verified-integrated",
           "backend": {
-        "endpoint": "POST /api/v1/admin/audit-logs/export",
-        "method": "POST",
+            "endpoint": "POST /api/v1/admin/audit-logs/export",
+            "method": "POST",
             "path": "/api/v1/admin/audit-logs/export",
             "stepUpOperation": null,
-        "inCheckedInOpenApi": true
+            "inCheckedInOpenApi": true
           },
           "bff": {
-        "value": "POST /api/v1/admin/audit-logs/export",
-        "reason": "Allowlisted same-origin BFF forwards filters without pagination and the UUID Idempotency-Key."
+            "value": "POST /api/v1/admin/audit-logs/export",
+            "reason": "Allowlisted same-origin BFF forwards filters without pagination and the UUID Idempotency-Key."
           },
           "apiClient": {
-        "value": "requestAdminAuditExport",
-        "reason": "Handwritten operation; 202 response and idempotency header are explicit."
+            "value": "requestAdminAuditExport",
+            "reason": "Handwritten operation; 202 response and idempotency header are explicit."
           },
           "apiReact": {
-        "value": "useRequestAdminAuditExport",
-        "reason": "Non-retrying mutation with duplicate-submit prevention in the request dialog."
+            "value": "useRequestAdminAuditExport",
+            "reason": "Non-retrying mutation with duplicate-submit prevention in the request dialog."
           },
           "dto": {
-        "summary": "JSON filters matching the audit list (without cursor/limit); 202 { exportId, status }."
+            "summary": "JSON filters matching the audit list (without cursor/limit); 202 { exportId, status }."
           },
           "authPolicy": "permission audit.export (Administrator only)",
-      "statusSemantics": "202 queued; 400 invalid filters/key; 401 unauthenticated; 403 unauthorized/unavailable requester; 409 idempotency conflict; 422 verified email required.",
-      "uiBehavior": "Confirms the filtered asynchronous request, prevents duplicate submission, and explains that completion is emailed. /exports/{exportId} polls owner-visible status and redeems through an authenticated BFF redirect without buffering the file or exposing bearer tokens.",
+          "statusSemantics": "202 queued; 400 invalid filters/key; 401 unauthenticated; 403 unauthorized/unavailable requester; 409 idempotency conflict; 422 verified email required.",
+          "uiBehavior": "Confirms the filtered asynchronous request, prevents duplicate submission, and explains that completion is emailed. /exports/{exportId} polls owner-visible status and redeems through an authenticated BFF redirect without buffering the file or exposing bearer tokens.",
           "backendAuthoritativeFields": [],
           "evidence": [
-        "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs@7821093",
-        "src/BackendProjectTemplate.WebAPI/Features/Exports/ExportsController.cs@7821093"
+            "src/BackendProjectTemplate.WebAPI/Features/Auditing/AdminAuditLogs/AdminAuditLogsController.cs@7821093",
+            "src/BackendProjectTemplate.WebAPI/Features/Exports/ExportsController.cs@7821093"
           ],
-      "gapIds": [],
-      "followUp": null
+          "gapIds": [],
+          "followUp": null
         }
       ]
     },
@@ -2966,23 +2966,24 @@
       },
       "implementationFiles": [
         "apps/admin-portal/src/app/page.tsx",
+        "apps/admin-portal/src/app/_dashboard/admin-dashboard-live.tsx",
         "apps/admin-portal/src/app/_dashboard/admin-dashboard.tsx",
         "apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "C",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "partial",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-DASHBOARD.read-registration-kpis",
           "screenId": "ADM-DASHBOARD",
           "verb": "read",
           "name": "Read registration totals/trend",
-          "classification": "unavailable",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/analytics/registrations",
             "method": "GET",
@@ -2991,40 +2992,39 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "Authenticated same-origin Admin Portal BFF for the operation path",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "Handwritten domain operation used by AdminDashboardLive",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "Domain query hook used by AdminDashboardLive",
+            "reason": null
           },
           "dto": {
             "summary": "RegistrationAnalyticsRequest {from?, to?, interval='Day', tenantId?} -> RegistrationAnalyticsResponse."
           },
           "authPolicy": "permission users.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Live route shows 'unavailable' (stale reason). Each section is independently authorized: a 403 hides/disables that section only (BE-DS-002).",
+          "uiBehavior": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)",
             "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:23@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-005"
-          ],
-          "followUp": "FE-UI-023 (roadmap)"
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data."
         },
         {
           "id": "ADM-DASHBOARD.read-active-user-kpis",
           "screenId": "ADM-DASHBOARD",
           "verb": "read",
           "name": "Read daily active users",
-          "classification": "unavailable",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/analytics/active-users",
             "method": "GET",
@@ -3033,43 +3033,42 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "Authenticated same-origin Admin Portal BFF for the operation path",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "Handwritten domain operation used by AdminDashboardLive",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "Domain query hook used by AdminDashboardLive",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:ActiveUserAnalyticsResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission users.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "As above.",
+          "uiBehavior": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)",
             "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:44@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-005"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data."
         },
         {
           "id": "ADM-DASHBOARD.read-payment-kpis",
           "screenId": "ADM-DASHBOARD",
           "verb": "read",
           "name": "Read payment volume/summary and timeline",
-          "classification": "unavailable",
+          "classification": "live",
           "additionalEndpoints": [
             "GET /api/v1/admin/payments/analytics/timeline"
           ],
-          "backendCapability": "verified-existing-not-integrated",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/payments/analytics/summary",
             "method": "GET",
@@ -3078,43 +3077,42 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "Authenticated same-origin Admin Portal BFF for the operation path",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "Handwritten domain operation used by AdminDashboardLive",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "Domain query hook used by AdminDashboardLive",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:PaymentAnalyticsSummaryResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "As above; amounts reported per currency (see reported-currency notice).",
+          "uiBehavior": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)",
             "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:31@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-005"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data."
         },
         {
           "id": "ADM-DASHBOARD.read-subscription-kpis",
           "screenId": "ADM-DASHBOARD",
           "verb": "read",
           "name": "Read recurring revenue and subscriptions needing attention",
-          "classification": "unavailable",
+          "classification": "live",
           "additionalEndpoints": [
             "GET /api/v1/admin/subscriptions/analytics/statuses"
           ],
-          "backendCapability": "verified-existing-not-integrated",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/analytics/summary",
             "method": "GET",
@@ -3123,40 +3121,39 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "Authenticated same-origin Admin Portal BFF for the operation path",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "Handwritten domain operation used by AdminDashboardLive",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "Domain query hook used by AdminDashboardLive",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:SubscriptionAnalyticsSummaryResponse (backend record names; fields not copied)."
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "As above.",
+          "uiBehavior": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)",
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-005"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data."
         },
         {
           "id": "ADM-DASHBOARD.read-kyc-queue",
           "screenId": "ADM-DASHBOARD",
           "verb": "read",
           "name": "Read the KYC queue summary",
-          "classification": "unavailable",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/kyc/summary",
             "method": "GET",
@@ -3165,40 +3162,39 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "Authenticated same-origin Admin Portal BFF for the operation path",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "Handwritten domain operation used by AdminDashboardLive",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "Domain query hook used by AdminDashboardLive",
+            "reason": null
           },
           "dto": {
             "summary": "GetAdminKycSummaryRequest {tenantId?, providerKey?} -> GetAdminKycSummaryResponse."
           },
           "authPolicy": "permission kyc.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
-          "uiBehavior": "As above.",
+          "uiBehavior": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)",
             "src/BackendProjectTemplate.WebAPI/Features/Kyc/AdminKyc/AdminKycController.cs:29@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-005"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data."
         },
         {
           "id": "ADM-DASHBOARD.read-payment-providers",
           "screenId": "ADM-DASHBOARD",
           "verb": "read",
           "name": "Read payment provider status",
-          "classification": "unavailable",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/payment-providers",
             "method": "GET",
@@ -3207,43 +3203,42 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "Authenticated same-origin Admin Portal BFF for the operation path",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "Handwritten domain operation used by AdminDashboardLive",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "Domain query hook used by AdminDashboardLive",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:IReadOnlyList<PaymentProviderResponse> (backend record names; fields not copied)."
           },
           "authPolicy": "permission payments.read (active session required)",
           "statusSemantics": "Declared: 200, 401, 403.",
-          "uiBehavior": "As above.",
+          "uiBehavior": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/admin-dashboard-data-requirements.md@1fcad50 (backend)",
             "src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs:31@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-005"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "AdminDashboardLive composes this read as an independent panel with its own loading, error and permission-unavailable state; it never falls back to demo data."
         },
         {
           "id": "ADM-DASHBOARD.change-period",
           "screenId": "ADM-DASHBOARD",
           "verb": "filter",
           "name": "Change the dashboard period",
-          "classification": "unavailable",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "not-required",
           "backend": {
             "value": null,
-            "reason": "Maps to from/to of the analytics reads; disabled with 'Available once admin analytics are connected.'"
+            "reason": "Local 7d/30d/90d control mapped to inclusive UTC from/to values for the live analytics reads."
           },
           "bff": {
             "value": null,
@@ -3263,12 +3258,10 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Disabled control with reason.",
+          "uiBehavior": "Changing the period re-queries the live registration, active-user, payment and subscription panels; KYC and provider reads remain current snapshots.",
           "backendAuthoritativeFields": [],
           "evidence": [],
-          "gapIds": [
-            "GAP-017-005"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -3392,56 +3385,100 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/invoices/[invoiceId]",
-        "previewOnly": true
+        "existing": "/invoices/[invoiceId]",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/invoices/[invoiceId]/page.tsx",
+        "apps/admin-portal/src/app/invoices/[invoiceId]/receipt/page.tsx",
+        "apps/admin-portal/src/features/admin-invoices/admin-invoice-detail-live.tsx",
         "apps/admin-portal/src/features/admin-invoices/invoice-detail.tsx"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-INVOICE-DETAIL.read-invoice",
           "screenId": "ADM-INVOICE-DETAIL",
           "verb": "read",
           "name": "Read an invoice",
-          "classification": "mock-preview-only",
-          "backendCapability": "missing",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
-            "value": null,
-            "reason": "No invoice entity or endpoint (DR-160)."
+            "endpoint": "GET /api/v1/admin/invoices/{invoiceId}",
+            "method": "GET",
+            "path": "/api/v1/admin/invoices/{invoiceId}",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
           },
           "bff": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "GET /api/v1/admin/invoices/{invoiceId}",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "getAdminInvoiceDetail",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "useAdminInvoiceDetail",
+            "reason": null
           },
           "dto": {
-            "value": null,
-            "reason": "Not applicable: no wire contract."
+            "summary": "AdminInvoiceDetailResponse with authoritative snapshots, lines, totals, settlement, collection state and optional receipt reference."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "authPolicy": "permission financial-documents.read",
+          "statusSemantics": "200, 401, 403, 404.",
+          "uiBehavior": "Renders authoritative snapshots, lines, totals, settlement, status and receipt reference; 404 and permission states remain distinct.",
           "backendAuthoritativeFields": [],
           "evidence": [],
-          "gapIds": [
-            "GAP-017-016"
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "Live administrative invoice detail; receipt navigation uses invoice.receipt.id, never the invoice id."
+        },
+        {
+          "id": "ADM-INVOICE-DETAIL.read-receipt",
+          "screenId": "ADM-INVOICE-DETAIL",
+          "verb": "read",
+          "name": "Read the related receipt by its own identifier",
+          "classification": "live",
+          "integrationNote": "The receipt route reads /admin/receipts/{receiptId}; the invoice reference supplies that ID.",
+          "backendCapability": "integrated",
+          "backend": {
+            "endpoint": "GET /api/v1/admin/receipts/{receiptId}",
+            "method": "GET",
+            "path": "/api/v1/admin/receipts/{receiptId}",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
+          },
+          "bff": {
+            "value": "GET /api/v1/admin/receipts/{receiptId}",
+            "reason": null
+          },
+          "apiClient": {
+            "value": "getAdminReceiptDetail",
+            "reason": null
+          },
+          "apiReact": {
+            "value": "useAdminReceiptDetail",
+            "reason": null
+          },
+          "dto": {
+            "summary": "AdminReceiptDetailResponse with verified payment, immutable parties and optional related invoice."
+          },
+          "authPolicy": "permission financial-documents.read",
+          "statusSemantics": "200, 401, 403, 404.",
+          "uiBehavior": "Live receipt page; wallet receipts are valid administratively, and related identifiers are never inferred.",
+          "backendAuthoritativeFields": [],
+          "evidence": [
+            "packages/api-client/src/admin-financial-documents/contracts.ts"
           ],
-          "followUp": "BE-DS-007"
+          "gapIds": [],
+          "followUp": null
         },
         {
           "id": "ADM-INVOICE-DETAIL.print-invoice",
@@ -3484,10 +3521,13 @@
           "verb": "export",
           "name": "Download a server PDF",
           "classification": "unavailable",
-          "backendCapability": "missing",
+          "backendCapability": "verified-existing-not-integrated",
           "backend": {
-            "value": null,
-            "reason": "No document generation endpoint."
+            "endpoint": "POST /api/v1/admin/invoices/{invoiceId}/export",
+            "method": "POST",
+            "path": "/api/v1/admin/invoices/{invoiceId}/export",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
           },
           "bff": {
             "value": null,
@@ -3506,14 +3546,14 @@
             "reason": "Not applicable: no wire contract."
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Disabled with reason.",
+          "statusSemantics": "Backend: 202, 400, 401, 403, 404, 409, 422, 429; frontend operation absent.",
+          "uiBehavior": "Backend asynchronous PDF export exists; the frontend action remains unavailable and browser Print is unchanged.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [
             "GAP-017-016"
           ],
-          "followUp": "BE-DS-007"
+          "followUp": "https://trello.com/c/zDdrGsHW"
         },
         {
           "id": "ADM-INVOICE-DETAIL.resend-invoice",
@@ -3568,105 +3608,114 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/invoices",
-        "previewOnly": true
+        "existing": "/invoices",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/invoices/page.tsx",
+        "apps/admin-portal/src/features/admin-invoices/admin-invoices-live.tsx",
         "apps/admin-portal/src/features/admin-invoices/invoices-list.tsx",
-        "apps/admin-portal/src/features/admin-invoices/invoices-model.ts"
+        "packages/api-client/src/admin-financial-documents",
+        "packages/api-react/src/admin-financial-documents"
       ],
       "inventoryClassification": {
-        "status": "Missing",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-INVOICES.read-invoices",
           "screenId": "ADM-INVOICES",
           "verb": "read",
           "name": "Search/list invoices",
-          "classification": "mock-preview-only",
-          "backendCapability": "missing",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
-            "value": null,
-            "reason": "No invoice endpoint (DR-160)."
+            "endpoint": "GET /api/v1/admin/invoices",
+            "method": "GET",
+            "path": "/api/v1/admin/invoices",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
           },
           "bff": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "GET /api/v1/admin/invoices",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "listAdminInvoices",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "useAdminInvoicesList",
+            "reason": null
           },
           "dto": {
             "value": null,
-            "reason": "Not applicable: no wire contract."
+            "reason": "Not applicable: no wire contract.",
+            "summary": "Filters/sort plus Cursor?/Limit? -> {items, nextCursor}; no total count."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "authPolicy": "permission financial-documents.read",
+          "statusSemantics": "200, 400, 401, 403.",
+          "uiBehavior": "Live invoice rows and filters; tenantId only narrows results and never grants access. Aggregate KPI tiles remain unavailable because the frontend does not integrate the summary endpoint.",
           "backendAuthoritativeFields": [],
           "evidence": [],
-          "gapIds": [
-            "GAP-017-016"
-          ],
-          "followUp": "BE-DS-007"
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "Live cross-tenant invoice list with opaque cursor/limit pagination and backend filtering/sorting."
         },
         {
           "id": "ADM-INVOICES.filter-invoices",
           "screenId": "ADM-INVOICES",
           "verb": "filter",
           "name": "Filter invoices",
-          "classification": "unavailable",
-          "backendCapability": "missing",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
-            "value": null,
-            "reason": "No invoice endpoint."
+            "endpoint": "GET /api/v1/admin/invoices",
+            "method": "GET",
+            "path": "/api/v1/admin/invoices",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
           },
           "bff": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "GET /api/v1/admin/invoices",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "listAdminInvoices",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "Not applicable: no backend call."
+            "value": "useAdminInvoicesList",
+            "reason": null
           },
           "dto": {
-            "value": null,
-            "reason": "Not applicable: no wire contract."
+            "summary": "AdminInvoicesListRequest filters/sort plus cursor/limit; response items/nextCursor."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Disabled with reason.",
+          "authPolicy": "permission financial-documents.read",
+          "statusSemantics": "200, 400, 401, 403.",
+          "uiBehavior": "Status, overdue, number, customer, tenant/account/stakeholder, source, currency and half-open UTC date filters; changing filters resets the cursor.",
           "backendAuthoritativeFields": [],
           "evidence": [],
-          "gapIds": [
-            "GAP-017-016"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
           "id": "ADM-INVOICES.export-invoices",
           "screenId": "ADM-INVOICES",
           "verb": "export",
-          "name": "Export invoices",
+          "name": "Request an asynchronous invoice PDF export",
           "classification": "unavailable",
-          "backendCapability": "missing",
+          "backendCapability": "verified-existing-not-integrated",
           "backend": {
-            "value": null,
-            "reason": "No invoice endpoint."
+            "endpoint": "POST /api/v1/admin/invoices/{invoiceId}/export",
+            "method": "POST",
+            "path": "/api/v1/admin/invoices/{invoiceId}/export",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
           },
           "bff": {
             "value": null,
@@ -3684,15 +3733,16 @@
             "value": null,
             "reason": "Not applicable: no wire contract."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Disabled with reason.",
+          "authPolicy": "permission financial-documents.read plus verified requester email; frontend pending",
+          "statusSemantics": "Backend: 202, 400, 401, 403, 404, 409, 422, 429; frontend operation absent.",
+          "uiBehavior": "No frontend PDF export action is exposed. Browser printing remains the only implemented document output.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [
             "GAP-017-016"
           ],
-          "followUp": null
+          "followUp": "https://trello.com/c/zDdrGsHW",
+          "integrationNote": "Backend PR #121 provides POST /admin/invoices/{invoiceId}/export, but frontend integration is a separate ticket."
         }
       ]
     },
@@ -4862,29 +4912,31 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "/providers",
-        "previewOnly": true
+        "existing": "/providers",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-providers",
-        "packages/api-client/src/payments/operations.ts",
-        "packages/api-client/src/providers"
+        "apps/admin-portal/src/app/providers/page.tsx",
+        "apps/admin-portal/src/features/admin-providers/providers-live.tsx",
+        "apps/admin-portal/src/features/admin-providers/providers-screen.tsx",
+        "apps/admin-portal/src/app/api/v1/payment-providers/route.ts",
+        "apps/admin-portal/src/app/api/v1/payment-providers/[providerId]/activation/route.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Partial"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-PROVIDERS.read-payment-providers",
           "screenId": "ADM-PROVIDERS",
           "verb": "read",
           "name": "List payment providers",
-          "classification": "mock-preview-only",
-          "backendCapability": "verified-existing-not-integrated",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/payment-providers",
             "method": "GET",
@@ -4893,39 +4945,38 @@
             "inCheckedInOpenApi": false
           },
           "bff": {
-            "value": null,
-            "reason": "No admin BFF/server read; a server component or admin BFF must call it with the admin bearer token."
+            "value": "GET /api/v1/payment-providers",
+            "reason": null
           },
           "apiClient": {
-            "value": null,
-            "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+            "value": "listAdminPaymentProviders",
+            "reason": null
           },
           "apiReact": {
-            "value": null,
-            "reason": "No api-react adapter (proposed integration)."
+            "value": "useAdminPaymentProviders",
+            "reason": null
           },
           "dto": {
             "summary": "Response 200:IReadOnlyList<PaymentProviderResponse> (backend record names; fields not copied)."
           },
-          "authPolicy": "permission payments.read (active session required)",
+          "authPolicy": "permission payments.read (active admin session required)",
           "statusSemantics": "Declared: 200, 401, 403.",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Live searchable directory with independent loading, error, forbidden and empty states; no credentials or provider-health claims.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs:31@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-012"
-          ],
-          "followUp": "FE-UI-029 (roadmap)"
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "Live directory read; Active/Inactive is administrative activation state, not provider health."
         },
         {
           "id": "ADM-PROVIDERS.toggle-payment-provider",
           "screenId": "ADM-PROVIDERS",
           "verb": "update",
           "name": "Activate/deactivate a payment provider",
-          "classification": "mock-preview-only",
-          "backendCapability": "partial",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "endpoint": "PUT /api/v1/payment-providers/{id}/activation",
             "method": "PUT",
@@ -4934,50 +4985,38 @@
             "inCheckedInOpenApi": true
           },
           "bff": {
-            "value": null,
-            "reason": "not wired (no admin BFF; no step-up header support)"
+            "value": "PUT /api/v1/payment-providers/{providerId}/activation",
+            "reason": null
           },
           "apiClient": {
-            "domain": "payments",
-            "operation": "setPaymentProviderActivation",
-            "export": "@template/api-client/payments",
-            "metadata": "packages/api-client/src/payments/contracts.ts:67",
-            "implementation": "packages/api-client/src/payments/operations.ts"
+            "value": "setAdminPaymentProviderActivation",
+            "reason": null
           },
           "apiReact": {
-            "hooks": [],
-            "options": [
-              "setPaymentProviderActivationMutationOptions"
-            ],
-            "keys": [],
-            "invalidation": [
-              "paymentKeys.all"
-            ]
+            "value": "useSetAdminPaymentProviderActivation",
+            "reason": null
           },
           "dto": {
             "summary": "Frontend SetPaymentProviderActivationMutationRequest {isActive} vs backend SetPaymentProviderActivationRequest {isActive, reason?}; backend additionally requires X-Step-Up-Authorization which the operation cannot send."
           },
-          "authPolicy": "permission payments.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation SetPaymentProviderActivation)",
+          "authPolicy": "permission payments.manage plus single-use step-up MFA proof",
           "statusSemantics": "Declared: 204, 400, 401, 403, 404.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification.",
+          "uiBehavior": "Sends optional reason through the same-origin BFF; the proof stays server-side and session refresh never replays the write.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs:39@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-002",
-            "GAP-017-012",
-            "GAP-017-001"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "Activation/deactivation is revalidated immediately before mutation and requires fresh step-up MFA."
         },
         {
           "id": "ADM-PROVIDERS.make-provider-active",
           "screenId": "ADM-PROVIDERS",
           "verb": "update",
           "name": "Make a provider the active one for its type",
-          "classification": "mock-preview-only",
-          "backendCapability": "partial",
+          "classification": "unavailable",
+          "backendCapability": "missing",
           "backend": {
             "endpoint": "PUT /api/v1/providers/active",
             "method": "PUT",
@@ -5015,16 +5054,14 @@
           },
           "authPolicy": "permission providers.manage (Administrator only); step-up operation ActivateProvider",
           "statusSemantics": "Declared: 204, 400, 401, 403, 404.",
-          "uiBehavior": "Confirm via AdminStepUpDialog (presentation only today), then call the backend with a freshly verified, request-bound step-up proof; a consumed proof is never reused, so any failure requires re-verification.",
+          "uiBehavior": "Only payment-provider activation is supported; unsupported service-provider controls remain absent.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Providers/ProvidersController.cs:22@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-002",
-            "GAP-017-012"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "The live UI does not expose the separate legacy service-provider activation contract."
         },
         {
           "id": "ADM-PROVIDERS.configure-provider",
@@ -10045,7 +10082,7 @@
             "invalidation": []
           },
           "dto": {
-            "summary": "GetBillingHistoryQueryParams {billingAccountOwnerType, Page?, PageSize? (1..100, default 20)}; rows: amount (actual decimal amount), period, status, provider, reference."
+            "summary": "GetBillingHistoryQueryParams {billingAccountOwnerType, Cursor?, Limit? (1..100, default 20)} -> {items, nextCursor}; rows include nullable authoritative invoiceId/invoiceNumber and receiptId/receiptNumber."
           },
           "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession)",
           "statusSemantics": "Declared: 200, 400.",
@@ -10067,7 +10104,7 @@
           "id": "USR-BILLING-HISTORY.paginate-billing-history",
           "screenId": "USR-BILLING-HISTORY",
           "verb": "paginate",
-          "name": "Page through history",
+          "name": "Page through history with an opaque cursor",
           "classification": "live",
           "backendCapability": "verified-existing",
           "backend": {
@@ -10103,11 +10140,11 @@
             "invalidation": []
           },
           "dto": {
-            "summary": "Response 200:GetBillingHistoryResponse (backend record names; fields not copied)."
+            "summary": "{items, nextCursor}; no numbered page or total count is returned."
           },
           "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession)",
           "statusSemantics": "Declared: 200, 400.",
-          "uiBehavior": "Page/pageSize keyed separately in the cache.",
+          "uiBehavior": "Cursor/limit navigation (limit 20); cursors are opaque, filter-independent tokens and the UI never derives page numbers or totals.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/Subscriptions/SubscriptionsController.cs:117@1fcad50"
@@ -10193,9 +10230,9 @@
           "id": "USR-BILLING-HISTORY.open-row-detail",
           "screenId": "USR-BILLING-HISTORY",
           "verb": "navigate",
-          "name": "Open purchase/invoice from a row",
-          "classification": "unavailable",
-          "backendCapability": "missing",
+          "name": "Open authoritative invoice or receipt references",
+          "classification": "live",
+          "backendCapability": "integrated",
           "backend": {
             "value": null,
             "reason": "Rows carry no purchaseId or invoice/receipt ids."
@@ -10218,14 +10255,12 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "No row action.",
+          "uiBehavior": "Invoice and receipt actions appear only for real IDs. Successful payments with pending issuance explain that documents are being prepared.",
           "backendAuthoritativeFields": [],
           "evidence": [],
-          "gapIds": [
-            "GAP-017-025",
-            "GAP-017-016"
-          ],
-          "followUp": null
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "Links only nullable backend document identifiers; rows without issued references remain unlinked."
         }
       ]
     },
@@ -10955,9 +10990,15 @@
             "implementation": "packages/api-client/src/financial-documents/operations.ts"
           },
           "apiReact": {
-            "hooks": ["useCustomerInvoiceDetail"],
-            "options": ["customerInvoiceDetailQueryOptions"],
-            "keys": ["financialDocumentsKeys.invoiceDetail(ownerType, invoiceId)"],
+            "hooks": [
+              "useCustomerInvoiceDetail"
+            ],
+            "options": [
+              "customerInvoiceDetailQueryOptions"
+            ],
+            "keys": [
+              "financialDocumentsKeys.invoiceDetail(ownerType, invoiceId)"
+            ],
             "invalidation": []
           },
           "dto": {
@@ -10966,8 +11007,22 @@
           "authPolicy": "Authenticated customer with active session; backend enforces billing-account ownership and tenant isolation.",
           "statusSemantics": "200 detail; 401 unauthenticated; 404 for missing and inaccessible invoices.",
           "uiBehavior": "Live owner-scoped invoice with backend displayStatus; no Pay action; browser Print only.",
-          "backendAuthoritativeFields": ["displayStatus", "issuer", "recipient", "lines", "taxBreakdown", "total", "amountPaid", "amountDue", "payment", "settlement", "receipt"],
-          "evidence": ["apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"],
+          "backendAuthoritativeFields": [
+            "displayStatus",
+            "issuer",
+            "recipient",
+            "lines",
+            "taxBreakdown",
+            "total",
+            "amountPaid",
+            "amountDue",
+            "payment",
+            "settlement",
+            "receipt"
+          ],
+          "evidence": [
+            "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"
+          ],
           "gapIds": [],
           "followUp": null
         },
@@ -11743,9 +11798,15 @@
             "implementation": "packages/api-client/src/financial-documents/operations.ts"
           },
           "apiReact": {
-            "hooks": ["useCustomerReceiptDetail"],
-            "options": ["customerReceiptDetailQueryOptions"],
-            "keys": ["financialDocumentsKeys.receiptDetail(ownerType, receiptId)"],
+            "hooks": [
+              "useCustomerReceiptDetail"
+            ],
+            "options": [
+              "customerReceiptDetailQueryOptions"
+            ],
+            "keys": [
+              "financialDocumentsKeys.receiptDetail(ownerType, receiptId)"
+            ],
             "invalidation": []
           },
           "dto": {
@@ -11754,8 +11815,20 @@
           "authPolicy": "Authenticated customer with active session; backend enforces billing-account ownership and tenant isolation.",
           "statusSemantics": "200 detail; 401 unauthenticated; 404 for missing, inaccessible and out-of-scope wallet receipts.",
           "uiBehavior": "Live subscription receipt; nullable invoice and breakdown are shown without fabricated data; browser Print only.",
-          "backendAuthoritativeFields": ["number", "issuer", "recipient", "amountReceived", "paidAtUtc", "payment", "invoice", "invoiceBreakdown", "subscription"],
-          "evidence": ["apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"],
+          "backendAuthoritativeFields": [
+            "number",
+            "issuer",
+            "recipient",
+            "amountReceived",
+            "paidAtUtc",
+            "payment",
+            "invoice",
+            "invoiceBreakdown",
+            "subscription"
+          ],
+          "evidence": [
+            "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"
+          ],
           "gapIds": [],
           "followUp": null
         },
@@ -13770,26 +13843,33 @@
     {
       "id": "GAP-017-016",
       "severity": "medium",
-      "kind": "backend-missing",
-      "title": "Invoices and receipts have no backend capability",
-      "owner": "backend",
-      "observed": "No invoice/receipt entity or endpoints (DR-160); billing history rows carry no document ids.",
-      "desired": "As specified in docs/architecture/11-subscriptions-and-billing.md (owner-scoped reads, admin search/detail, issuance, PDF).",
+      "kind": "resolved-integration",
+      "title": "Invoice and receipt reads integrated; asynchronous frontend PDF export pending",
+      "owner": "frontend",
+      "observed": "Customer and administrative invoice/receipt list and detail reads are live with owner scoping or financial-documents.read, opaque cursor paging, authoritative identifiers and browser printing. Backend PR #121 adds asynchronous PDF request endpoints, but no frontend request action or customer redemption integration exists yet.",
+      "desired": "Keep reads and browser printing live; integrate PDF requests only in the separate ticket.",
       "evidence": [
-        "docs/architecture/11-subscriptions-and-billing.md"
+        "packages/api-client/src/customer-financial-documents",
+        "packages/api-client/src/admin-financial-documents",
+        ".okf/knowledge/domains/customer-financial-documents.md",
+        ".okf/knowledge/domains/admin-financial-documents.md"
       ],
-      "prerequisite": "BE-DS-007.",
+      "prerequisite": "Read integration delivered; PDF frontend ticket pending.",
       "acceptanceCriteria": [
-        "Routes and nav stay unpublished until reads exist."
+        "Customer reads remain owner-scoped; admin reads require financial-documents.read.",
+        "Invoice and receipt identifiers are never interchanged.",
+        "Do not expose PDF export actions until the separate frontend workflow is implemented."
       ],
       "tests": [
-        "Existing billing-document browser/print tests reused."
+        "Existing financial-document operation, mapping, route and browser/print tests."
       ],
-      "sequencing": "Blocked on backend.",
+      "sequencing": "Read integration complete; PDF integration: https://trello.com/c/zDdrGsHW.",
       "relatedTickets": [
-        "BE-DS-007 — Define invoice and receipt domain and API requirements (https://trello.com/c/8JZSDXfH/44-be-ds-007-define-invoice-and-receipt-domain-and-api-requirements)"
+        "Backend PR #114 — financial document reads",
+        "Backend PR #121 — backend PDF generation",
+        "Frontend PDF integration (pending): https://trello.com/c/zDdrGsHW"
       ],
-      "blocker": true,
+      "blocker": false,
       "ticketStatusVerified": true
     },
     {
@@ -14056,35 +14136,36 @@
     "inventoryScreens": 62,
     "screensMapped": 62,
     "screensUnmapped": [],
-    "actions": 225,
-    "screenActions": 217,
+    "actions": 226,
+    "screenActions": 218,
     "sharedActions": 8,
     "actionsBySharedRef": 15,
     "actionsByClassification": {
-      "live": 116,
-      "unavailable": 33,
-      "mock-preview-only": 36,
+      "live": 131,
+      "unavailable": 24,
+      "mock-preview-only": 31,
       "local-static": 37,
       "partial": 2,
       "unverified": 1
     },
     "actionsByBackendCapability": {
-      "verified-existing": 79,
-      "missing": 27,
-      "verified-existing-not-integrated": 34,
-      "not-required": 46,
-      "integrated": 32,
-      "partial": 7
+      "verified-existing": 81,
+      "missing": 20,
+      "verified-existing-not-integrated": 27,
+      "not-required": 47,
+      "integrated": 45,
+      "partial": 5,
+      "verified-integrated": 1
     },
     "screensByMappedClassification": {
-      "live": 33,
-      "mock-preview-only": 15,
-      "partial": 4,
+      "live": 38,
+      "mock-preview-only": 12,
+      "partial": 2,
       "local-static": 10
     },
-    "gaps": 27,
+    "gaps": 26,
     "gapsBySeverity": {
-      "high": 5,
+      "high": 4,
       "blocker": 2,
       "medium": 11,
       "low": 9
@@ -14099,7 +14180,8 @@
     "checkedInOpenApiOperations": 21,
     "checkedInOpenApiOperationsNotInBackend": [
       "POST /api/v1/stakeholders/me/profile/avatar"
-    ]
+    ],
+    "generatedOn": "2026-12-28"
   },
   "trelloReconciliation": {
     "reconciledOn": "2026-11-28",

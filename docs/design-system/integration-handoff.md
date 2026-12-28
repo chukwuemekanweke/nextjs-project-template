@@ -24,7 +24,9 @@ Baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`.
 | Medium   | [007](#gap-017-007) admin KYC, [008](#gap-017-008) admin payments, [009](#gap-017-009) admin subscriptions, plans and allocation, [010](#gap-017-010) analytics, [011](#gap-017-011) audit export, [012](#gap-017-012) providers, [016](#gap-017-016) invoices and receipts, [018](#gap-017-018) preferences, [019](#gap-017-019) wallet, [020](#gap-017-020) password reset, [027](#gap-017-027) reset BFF body enumeration |
 | Low      | [013](#gap-017-013), [014](#gap-017-014), [015](#gap-017-015), [021](#gap-017-021), [022](#gap-017-022), [023](#gap-017-023), [024](#gap-017-024), [025](#gap-017-025), [026](#gap-017-026)                                                                                                                                                                                                                                  |
 
-**Blockers versus enhancements.** GAP-017-002 and GAP-017-003 together block every privileged admin mutation. Two more gaps carry the "blocks the dependent capability" flag because their capability cannot ship without backend work: GAP-017-016 (invoices and receipts, BE-DS-007) and GAP-017-019 (wallet, BE-DS-005). Customer KYC was completed by CAF-FE-006; remaining admin **read** integrations and preferences are enhancements the backend already supports.
+**Blockers versus enhancements.** GAP-017-002 and GAP-017-003 historically blocked privileged admin mutations and are now resolved by the shared step-up flow. Invoice and receipt reads are live; GAP-017-016 now tracks only the separate frontend PDF-export integration after backend PR #121. GAP-017-019 remains the wallet-domain blocker. Customer KYC was completed by CAF-FE-006; genuinely unsupported controls remain explicit rather than inferred from backend-adjacent capabilities.
+
+**QA capture portability reassessment (2026-12-28).** Current `main` contains no tracked `qa-capture.browser.test.tsx`, `qa-capture-helpers.tsx` or `qa-captures` reference (`git ls-files` and repository search). The reported files in this working copy are local, ignored by `.git/info/exclude`, and therefore are not part of a fresh clone or CI. The tracked Vitest browser suites use the repository-local ignored `.vitest-attachments/` convention, while reviewed visual baselines remain under `tooling/ui-workbench/visual/__screenshots__`. No obsolete capture test, new screenshot framework, skip or exclusion is added by this reconciliation. A local excluded capture helper with an absolute output path may still fail on its originating workstation; that local artifact should be removed or maintained outside this repository change.
 
 **Demo publication (supersedes "stays preview-only / unpublished").** The route coverage work item published every admin destination. Any gap above whose acceptance criteria say that a screen "stays preview-only" or that its "routes and nav stay unpublished" now means this: the route is published on deliberate sample data, it shows the `demo` integration indicator, and it never falls back from a failed API to sample data. Each integration ticket (CAF-FE-013 to 017, 021 to 023, BE-DS-007) closes its gap by:
 
@@ -85,7 +87,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-001"></a>GAP-017-001: Checked-in OpenAPI reference is far behind the backend
 
 - **Severity:** high (not a blocker). **Kind:** drift. **Owner:** frontend.
-- **Status (2026-12-11, backend `0050486`):** Resolved during the CAF-FE-020 review, which needed `GET /api/v1/authentication/me/permissions` in the reference. `pnpm sync:openapi` replaced the file from the running backend: 113 operations, every endpoint in the contract matrix and all 84 handwritten frontend operations present (some backend path parameters are named `{id}`), and the retired `POST /api/v1/stakeholders/me/profile/avatar` gone. No TypeScript was generated and no handwritten contract changed. CAF-FE-018 can be closed against this refresh.
+- **Status (2026-12-28, backend `886954c8`):** Reopened after later backend additions. The checked-in reference now exposes 21 operations, while the reviewed backend catalogue contains 101 endpoints and only 17 of the 51 handwritten frontend operations appear in the reference. This documentation-only reconciliation does not run `pnpm sync:openapi`, because doing so would introduce a broad generated-reference change unrelated to the canonical documentation cleanup. Refresh it in the separately authorized CAF-FE-018 follow-up; no TypeScript generation or handwritten-client replacement is intended.
 - **Observed:** backendprojecttemplatewebapi.json lists 21 operations; backend 1fcad50 has 100 controller endpoints (80 absent from the file). 31 of 48 frontend operations are not in the file, and it still documents POST /api/v1/stakeholders/me/profile/avatar, which the backend no longer exposes (replaced by avatar/uploads + complete). All 48 frontend operation methods/paths match the backend.
 - **Desired:** Refresh the reference with pnpm sync:openapi against the recorded backend revision in a separately authorized change; review the diff; no code generation.
 - **Evidence:** `backendprojecttemplatewebapi.json`, `packages/api-client/scripts/sync-openapi.mjs`, `src/BackendProjectTemplate.WebAPI/EndpointUrl.cs@1fcad50`.
@@ -281,18 +283,16 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [BE-DS-004 — Review operational provider and system-health API requirements](https://trello.com/c/MHDBW420/41-be-ds-004-review-operational-provider-and-system-health-api-requirements)
 - **Affected actions:** `ADM-SYSTEM-HEALTH.read-system-health`, `ADM-SYSTEM-HEALTH.refresh-system-health`.
 
-### <a id="gap-017-016"></a>GAP-017-016: Invoices and receipts have no backend capability
+### <a id="gap-017-016"></a>GAP-017-016: Invoice and receipt reads integrated; asynchronous frontend PDF export pending
 
-- **Severity:** medium (blocks the dependent capability). **Kind:** backend-missing. **Owner:** backend.
-- **Observed:** No invoice/receipt entity or endpoints (DR-160); billing history rows carry no document ids.
-- **Desired:** As specified in docs/architecture/11-subscriptions-and-billing.md (owner-scoped reads, admin search/detail, issuance, PDF).
-- **Evidence:** `docs/architecture/11-subscriptions-and-billing.md`.
-- **Prerequisite:** BE-DS-007.
-- **Acceptance criteria:** Routes and nav stay unpublished until reads exist.
-- **Tests:** Existing billing-document browser/print tests reused.
-- **Sequencing:** Blocked on backend.
-- **Existing tickets:** [BE-DS-007 — Define invoice and receipt domain and API requirements](https://trello.com/c/8JZSDXfH/44-be-ds-007-define-invoice-and-receipt-domain-and-api-requirements)
-- **Affected actions:** `ADM-INVOICE-DETAIL.read-invoice`, `ADM-INVOICE-DETAIL.download-invoice-pdf`, `ADM-INVOICE-DETAIL.resend-invoice`, `ADM-INVOICES.read-invoices`, `ADM-INVOICES.filter-invoices`, `ADM-INVOICES.export-invoices`, `USR-BILLING-HISTORY.open-row-detail`, `USR-INVOICE-DETAIL.read-invoice` and 3 more.
+- **Status:** read integration resolved; PDF frontend follow-up remains. **Kind:** resolved-integration. **Owner:** frontend.
+- **Observed:** Customer and administrative invoice/receipt list and detail reads are live with owner scoping or `financial-documents.read`, opaque cursor paging, authoritative document identifiers and browser printing. Backend PR #121 added `POST .../{documentId}/export`, but no frontend PDF request action or customer redemption integration exists.
+- **Desired:** Preserve live reads and browser printing; add PDF request/redemption only in the separate ticket.
+- **Evidence:** `packages/api-client/src/{customer,admin}-financial-documents/`, `.okf/knowledge/domains/{customer,admin}-financial-documents.md`.
+- **Acceptance criteria:** Customer reads remain owner-scoped; admin reads require `financial-documents.read`; invoice and receipt ids are never interchanged; PDF actions remain unavailable until integrated.
+- **Tests:** Existing operation, mapping, route and browser/print tests.
+- **Sequencing:** Reads complete; [asynchronous invoice/receipt PDF frontend integration](https://trello.com/c/zDdrGsHW) pending.
+- **Affected actions:** live reads and browser Print remain unchanged; customer/admin PDF request actions are pending and out of scope here.
 
 ### <a id="gap-017-017"></a>GAP-017-017: Resolved — customer KYC is live
 
@@ -387,7 +387,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-024"></a>GAP-017-024: Email notifications: link existing catalog; no new deltas
 
 - **Severity:** low (not a blocker). **Kind:** backend-missing. **Owner:** backend.
-- **Observed:** Backend NotificationType has 11 values; 22 design templates; 11 have no enum value; portal base URLs absent from Notifications:Email. Catalog already inspected at the same backend commit (1fcad50).
+- **Observed:** Backend `NotificationType` has 11 values. The catalog has 23 template contracts: 22 references in pinned design commit `ad9386e`, plus the generic `ExportReady` reference in pending design PR #1. Twelve catalog entries have no enum value. Portal base URLs remain absent from `Notifications:Email`; the catalog was rechecked against backend `886954c8`.
 - **Desired:** BE-DS-008 work packages BE-NOTIF-01…08.
 - **Evidence:** `docs/design-system/email-template-catalog.json`, `docs/design-system/email-notification-handoff.md`.
 - **Prerequisite:** BE-DS-008.

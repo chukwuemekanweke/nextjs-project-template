@@ -66,4 +66,6 @@ reference and breakdown are independently nullable while asynchronous issuance
 completes. Billing history links only real `invoiceId` and `receiptId` values;
 successful rows without references say documents are not yet available, and a
 failed renewal may link an invoice without a receipt. Browser Print is live;
-PDF, email/resend and wallet functionality remain unsupported.
+backend PDF generation exists after PR #121, but frontend request/redemption
+remains pending at https://trello.com/c/zDdrGsHW. Email/resend, invoice payment
+and wallet functionality remain unsupported.

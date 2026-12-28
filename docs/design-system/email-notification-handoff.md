@@ -382,13 +382,15 @@ anywhere.
   `SubscriptionInvoice` to `SubscriptionReceipt` (value 10 unchanged, with
   `Invoice.html` and its seed rows renamed), since the design is a receipt and
   real invoices get their own types.
-- **Context:** no invoice or receipt entity, numbering, tax or PDF exists in the
-  backend; FE-UI-018 built the invoice/receipt screens as previews and deferred
-  the backend domain to [BE-DS-007](https://trello.com/c/8JZSDXfH).
-- **Scope:** after the invoice/receipt domain lands: receipt email on successful
-  subscription payment, invoice-issued and overdue emails, authenticated
-  document links (attachments optional, needs transport support).
-- **Dependencies:** backend invoice/receipt domain (BE-DS-007), BE-NOTIF-01.
+- **Context:** invoice and receipt reads and backend asynchronous PDFs now exist,
+  but this legacy notification has no producer. Financial-document PDF
+  completion uses `ExportReady`; its frontend request flow is separately pending.
+  Numbering and tax come only from the authoritative document model.
+- **Scope:** decide whether the legacy receipt email is still needed; any future
+  invoice-issued or overdue email needs an explicit notification type, producer,
+  authenticated document link and transport decision.
+- **Dependencies:** product notification decision and BE-NOTIF-01; frontend PDF
+  integration remains https://trello.com/c/zDdrGsHW.
 
 ### BE-NOTIF-08 — Billing email preferences
 

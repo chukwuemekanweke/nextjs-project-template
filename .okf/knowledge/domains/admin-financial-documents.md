@@ -79,7 +79,9 @@ live in `api-client/src/shared/financial-document-contracts.ts`.
   ("Automatic collection via saved payment method"), never a completed
   collection; only verified settlement means paid. Show milestones only from
   real timestamps, never a reconstructed history.
-- Unavailable: KPI aggregates (shown as unavailable), CSV export, PDF,
+- Unavailable in the frontend: KPI aggregates (shown as unavailable), CSV export,
+  asynchronous PDF request/redemption (backend PR #121 exists; frontend ticket
+  https://trello.com/c/zDdrGsHW is pending),
   resend, manual issuance and payment. Keep these disabled with a reason.
 - Related payment and subscription links show only when the caller may read
   them (`payments.read`, `subscriptions.read`).

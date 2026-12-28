@@ -94,9 +94,9 @@
       "D": 26
     },
     "byBackendSupport": {
-      "Existing": 28,
-      "Missing": 13,
-      "Partial": 13,
+      "Existing": 32,
+      "Missing": 10,
+      "Partial": 12,
       "Not required": 8
     },
     "artboards": 68,
@@ -412,7 +412,7 @@
           "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts"
         ],
         "existingFunctionality": [
-          "CAF-FE-022 (backend 13ccbcd): live audit.read journal with backend search, action and target type (backend catalog), identifier filters (administrator, target, target tenant, correlation), UTC calendar-day range sent as inclusive FromUtc / exclusive ToUtc, server-side page/pageSize/totalCount paging, a details dialog with typed change values rendered as text, and Export CSV disabled with a reason (asynchronous export: BE-EXPORT-01 / FE-EXPORT-01)."
+          "CAF-FE-022 and FE-EXPORT-01: live audit.read journal with backend filters, opaque cursor/limit paging and a typed details dialog; audit.export sends the same filters without pagination plus a UUID Idempotency-Key, receives 202 Accepted and links to authenticated export status/redemption."
         ],
         "publication": {
           "integrationStatus": "live",
@@ -514,35 +514,37 @@
         "classification": "C",
         "files": [
           "apps/admin-portal/src/app/page.tsx",
+          "apps/admin-portal/src/app/_dashboard/admin-dashboard-live.tsx",
           "apps/admin-portal/src/app/_dashboard/admin-dashboard.tsx",
-          "apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts",
-          "apps/admin-portal/src/app/_dashboard/admin-dashboard-preview.fixtures.ts",
-          "apps/admin-portal/src/components/admin-patterns/index.ts"
+          "apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts"
         ],
         "existingFunctionality": [
-          "UI implemented (Trello FE-UI-012): Operations overview header with a UTC reporting-period select, four KPI tiles, registrations and payments chart frames, KYC queue, subscriptions needing attention and payment providers cards; responsive one-to-four-column grids.",
-          "Unsupported, shown honestly: every panel is 'Not available' with its missing API; the period select is disabled; no 'Open …' links (routes do not exist).",
-          "Preview-only: typed reference figures in admin-dashboard-preview.fixtures.ts, used by tests only; a test forbids production imports."
+          "CAF-FE-021 connects every dashboard panel to live registration, active-user, payment, subscription, KYC-summary and payment-provider reads; each panel owns loading, error and permission-unavailable state and never falls back to demo figures.",
+          "The UTC 7d/30d/90d period re-queries the analytics panels. Monetary metrics remain separated by backend-reported currency; missing currency metadata or period data is shown as unavailable, never fabricated."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
-          "integrationTicket": "CAF-FE-021",
+          "integrationStatus": "live",
+          "dataSource": "Live APIs, independent panel states",
+          "integrationTicket": "CAF-FE-021 (done)",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
+        "support": "Existing",
+        "operations": [
+          "registration analytics",
+          "active-user analytics",
+          "payment summary and timeline",
+          "subscription summary",
+          "KYC summary",
+          "payment-provider directory"
+        ],
         "missingCapabilities": [
-          "Admin analytics summaries (users, DAU, payment volume, MRR)",
-          "KYC queue counts",
-          "Subscription attention counts",
-          "Provider status read"
+          "Provider health (activation state is not health)"
         ]
       },
       "uiGaps": [
-        "Live data for every tile, chart and summary card (admin read APIs)."
+        "Provider health is not reported; the dashboard shows administrative Active/Inactive state only."
       ],
       "dependencies": ["FE-UI-008 admin shell", "admin analytics APIs"],
       "priority": "P2",
@@ -734,33 +736,35 @@
         "status": "Implemented",
         "classification": "D",
         "files": [
-          "apps/admin-portal/src/features/admin-invoices/invoice-detail.tsx",
-          "apps/admin-portal/src/features/admin-invoices/invoices-model.ts",
-          "apps/admin-portal/src/features/admin-invoices/invoices-preview.fixtures.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx",
-          "packages/dashboard-ui/src/documents/billing-document.tsx"
+          "apps/admin-portal/src/app/invoices/[invoiceId]/page.tsx",
+          "apps/admin-portal/src/app/invoices/[invoiceId]/receipt/page.tsx",
+          "apps/admin-portal/src/features/admin-invoices/admin-invoice-detail-live.tsx",
+          "apps/admin-portal/src/features/admin-invoices/invoice-detail.tsx"
         ],
         "existingFunctionality": [
-          "Trello FE-UI-018 (design ad9386e): header with status and Print, the shared invoice document sheet, an invoice card (customer, subscription, payment, receipt; links only through ids and caller URL builders) with Resend and Download PDF disabled with their reason, and a history timeline; loading/error/not found/unavailable/forbidden states."
+          "CAF-FE-029 publishes live administrative invoice and receipt detail routes. Receipt reads always use invoice.receipt.id; invoice and receipt identifiers are distinct authoritative records.",
+          "Browser Print is live. Email/resend is unsupported, and backend asynchronous PDF export is not exposed until the separate frontend ticket is implemented."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo (watermarked)",
-          "integrationTicket": "BE-DS-007",
+          "integrationStatus": "live",
+          "dataSource": "Live admin financial-document API",
+          "integrationTicket": "CAF-FE-029 (done)",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/invoices/{invoiceId}",
+          "GET /api/v1/admin/receipts/{receiptId}"
+        ],
         "missingCapabilities": [
-          "Admin invoice detail with issuer, line items, totals, payment, receipt and history",
-          "Resend invoice/receipt and invoice PDF operations"
+          "Frontend integration for asynchronous PDF requests",
+          "Resend/email operation"
         ]
       },
       "uiGaps": [
-        "No invoice or receipt entity, read, render, email or payment operation exists in the backend or api-client (DR-160)."
+        "PDF request UI is tracked separately; resend/email remains unsupported."
       ],
       "dependencies": ["ADM-INVOICES"],
       "priority": "P3",
@@ -847,35 +851,37 @@
         "status": "Implemented",
         "classification": "D",
         "files": [
+          "apps/admin-portal/src/app/invoices/page.tsx",
+          "apps/admin-portal/src/features/admin-invoices/admin-invoices-live.tsx",
           "apps/admin-portal/src/features/admin-invoices/invoices-list.tsx",
-          "apps/admin-portal/src/features/admin-invoices/invoices-model.ts",
-          "apps/admin-portal/src/features/admin-invoices/invoices-preview.fixtures.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
-          "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
+          "packages/api-client/src/admin-financial-documents",
+          "packages/api-react/src/admin-financial-documents"
         ],
         "existingFunctionality": [
-          "Trello FE-UI-018 (design ad9386e): header with disabled Export CSV, four KPI tiles (unavailable until reported), disabled status and date-range filters with their reason, eight-column table with stacked phone rows and pager; loading/error/empty/unavailable/forbidden states. Rendered only by tests from typed fixtures; no route, navigation item or production import.",
-          "Rows link only through a detail URL built from the invoice id."
+          "CAF-FE-029 publishes the live cross-tenant invoice list with backend filters, sort-aware opaque cursor paging and financial-documents.read enforcement. Tenant filters narrow results but never grant access.",
+          "Aggregate KPI tiles and CSV export remain unavailable. Backend asynchronous per-document PDF export exists after PR #121, but its frontend action is tracked separately and is not exposed here."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo (watermarked)",
-          "integrationTicket": "BE-DS-007",
+          "integrationStatus": "live",
+          "dataSource": "Live admin financial-document API",
+          "integrationTicket": "CAF-FE-029 (done)",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/invoices",
+          "GET /api/v1/admin/receipts"
+        ],
         "missingCapabilities": [
-          "Admin invoice search/list with status and date filters, totals and receipt numbers",
-          "Invoice KPI aggregates (invoiced, collected, outstanding, overdue)",
-          "Invoice CSV export"
+          "Frontend integration for asynchronous invoice/receipt PDF requests",
+          "Invoice KPI aggregate integration",
+          "CSV export"
         ]
       },
       "uiGaps": [
-        "No invoice or receipt entity, read, render, email or payment operation exists in the backend or api-client (DR-160).",
-        "The reference adds an 'Invoices' item under Operations; production navigation stays Dashboard-only until the route and API exist (DR-163)."
+        "KPI aggregates and CSV export remain unavailable; asynchronous PDF frontend integration is https://trello.com/c/zDdrGsHW."
       ],
       "dependencies": ["FE-UI-006", "Backend admin invoice API"],
       "priority": "P3",
@@ -1719,34 +1725,38 @@
         "status": "Implemented",
         "classification": "D",
         "files": [
-          "apps/admin-portal/src/features/admin-providers",
-          "packages/api-client/src/payments/operations.ts",
-          "packages/api-client/src/providers"
+          "apps/admin-portal/src/app/providers/page.tsx",
+          "apps/admin-portal/src/features/admin-providers/providers-live.tsx",
+          "apps/admin-portal/src/features/admin-providers/providers-screen.tsx",
+          "apps/admin-portal/src/app/api/v1/payment-providers/route.ts",
+          "apps/admin-portal/src/app/api/v1/payment-providers/[providerId]/activation/route.ts"
         ],
         "existingFunctionality": [
-          "Responsive provider directory preview composition with supplied statuses, capabilities and disabled management intents; no sensitive configuration, route or production list source.",
-          "Mutations exist (setPaymentProviderActivation, setActiveProvider), but the composition is not wired without a provider read API."
+          "CAF-FE-023 publishes a live searchable payment-provider directory from GET /payment-providers. Active/Inactive is activation state, not a health check.",
+          "Activation and deactivation require payments.manage and fresh step-up MFA; the BFF keeps the proof server-side and forwards an optional reason. Configure/test and service-provider controls remain unavailable."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
-          "integrationTicket": "CAF-FE-023",
+          "integrationStatus": "live",
+          "dataSource": "Live payment-provider API",
+          "integrationTicket": "CAF-FE-023 (done)",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
-        "support": "Partial",
+        "support": "Existing",
         "operations": [
-          "setPaymentProviderActivation PUT /api/v1/payment-providers/{id}/activation",
-          "setActiveProvider PUT /api/v1/providers/active"
+          "GET /api/v1/payment-providers",
+          "PUT /api/v1/payment-providers/{id}/activation"
         ],
         "missingCapabilities": [
-          "Provider list/read endpoints (current activation state)",
-          "Step-up enforcement"
+          "Provider health",
+          "Browser-visible credentials/configuration",
+          "Connection testing",
+          "Service-provider directory"
         ]
       },
       "uiGaps": [
-        "Payment provider switches + service provider 'Make active' rows; cannot render current state without a read API."
+        "Configuration, connection testing, provider health and service-provider directory actions remain unsupported."
       ],
       "dependencies": ["ADM-STEP-UP"],
       "priority": "P3",
@@ -6050,11 +6060,10 @@
         "support": "Existing",
         "operations": ["getCustomerInvoiceDetail", "listCustomerInvoices"],
         "missingCapabilities": [
-          "Invoice PDF, email copy and invoice payment operations"
+          "Frontend integration for backend asynchronous PDF export; email copy and invoice payment remain unsupported"
         ]
       },
       "uiGaps": [
-        "No invoice or receipt entity, read, render, email or payment operation exists in the backend or api-client (DR-160).",
         "Reference issuer placeholders, legal footer, VAT copy, payment-method promises and page numbering are not rendered unless the document model supplies them (DR-161)."
       ],
       "dependencies": ["USR-BILLING-HISTORY", "Backend invoice read model"],
@@ -6063,7 +6072,8 @@
       "discrepancies": ["DR-160", "DR-161", "DR-162", "DR-164"],
       "notes": [
         "Live customer route; preview fixtures remain test-only. Overdue is read from displayStatus and never computed from the clock.",
-        "List reads use opaque cursor/limit pagination; monetary values are actual decimal currency amounts."
+        "List reads use opaque cursor/limit pagination; monetary values are actual decimal currency amounts.",
+        "Backend PR #121 implements asynchronous PDF generation; frontend request/redemption remains pending at https://trello.com/c/zDdrGsHW and is not represented as live."
       ],
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
@@ -6449,7 +6459,7 @@
         ],
         "existingFunctionality": [
           "Purchase status card with polling, bank-transfer details and blocked/underpaid warnings.",
-          "UI implemented (Trello FE-UI-010): Details card and a timeline of recorded timestamps only; invoice/receipt buttons omitted: the purchase carries no invoice or receipt id and those screens are preview-only (DR-057, DR-160)."
+          "Details card and a timeline of recorded timestamps only. Purchase status still carries no invoice/receipt id, so it exposes no document link; live document routes are reached only from contracts that supply authoritative ids (DR-057, DR-160)."
         ]
       },
       "backend": {
@@ -6603,11 +6613,11 @@
       "backend": {
         "support": "Existing",
         "operations": ["getCustomerReceiptDetail", "listCustomerReceipts"],
-        "missingCapabilities": ["Receipt PDF and email copy operations"]
+        "missingCapabilities": [
+          "Frontend integration for backend asynchronous PDF export; email copy and invoice payment remain unsupported"
+        ]
       },
-      "uiGaps": [
-        "No invoice or receipt entity, read, render, email or payment operation exists in the backend or api-client (DR-160)."
-      ],
+      "uiGaps": [],
       "dependencies": [
         "USR-BILLING-HISTORY",
         "USR-WALLET",
@@ -6618,7 +6628,8 @@
       "discrepancies": ["DR-160", "DR-161", "DR-162", "DR-164"],
       "notes": [
         "Live customer route supports subscription purchase and renewal receipts only; preview fixtures remain test-only.",
-        "A nullable related invoice and breakdown are rendered without fabricated data."
+        "A nullable related invoice and breakdown are rendered without fabricated data.",
+        "Backend PR #121 implements asynchronous PDF generation; frontend request/redemption remains pending at https://trello.com/c/zDdrGsHW and is not represented as live."
       ],
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
@@ -7552,5 +7563,5 @@
       }
     }
   ],
-  "updatedOn": "2026-12-05"
+  "updatedOn": "2026-12-28"
 }
