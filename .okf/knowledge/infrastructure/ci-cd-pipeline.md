@@ -11,6 +11,7 @@ code_refs:
   [
     .github/workflows/frontend-ci.yml,
     .github/workflows/frontend-cli.yml,
+    .github/workflows/frontend-cli-tag.yml,
     tooling/create-chidelu-frontend/**,
     .github/docker-images.json,
     .github/vps-deploy.production.json,
@@ -56,6 +57,9 @@ with its own release-config check.
   Compose, or `stack.env`; use toolkit DEVOPS-007 runtime-secret mounts.
 
 The npm initializer uses its own npm lockfile outside the pnpm workspace.
+The owner can dispatch `frontend-cli-tag.yml` on main to create a new CLI
+tag using the dedicated GitHub App in `cli-tag`. Limit its ruleset bypass to
+creation. The separate `npm-release` approval still gates publication.
 `frontend-cli.yml` verifies the packed CLI on Linux and Windows. The
 Linux job uploads the exact checked artifact only for a release tag; publication
 waits for the whole matrix and uses Node 24 OIDC from a GitHub-hosted runner,
