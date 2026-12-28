@@ -43,6 +43,11 @@ function post(body: unknown) {
   });
 }
 
+function expectPrivate(response: Response) {
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(response.headers.get("set-cookie")).toBeNull();
+}
+
 function backendError(
   status: number,
   options: Partial<ConstructorParameters<typeof ApiError>[0]> = {},
@@ -117,6 +122,7 @@ describe("registration BFF", () => {
       const payload = await response.json();
 
       expect(response.status).toBe(status);
+      expectPrivate(response);
       expect(payload).toMatchObject({ code: options.code });
       if (options.validationErrors) {
         expect(payload).toMatchObject({ errors: options.validationErrors });
@@ -126,9 +132,15 @@ describe("registration BFF", () => {
   );
 
   it("preserves rate-limit status and retry metadata", async () => {
+    const ids = {
+      correlationId: "0HN8KQ3M2J1VB:00000001",
+      flowId: "registration:step_2",
+      traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
+    };
     mocks.signUp.mockRejectedValue(
       backendError(429, {
         code: "rate_limited",
+        ...ids,
         retryAfter: "120",
       }),
     );
@@ -136,23 +148,55 @@ describe("registration BFF", () => {
     const response = await POST(post(registration));
 
     expect(response.status).toBe(429);
+    expectPrivate(response);
+    expect(response.headers.get("x-flow-id")).toBe(ids.flowId);
     expect(response.headers.get("retry-after")).toBe("120");
     await expect(response.json()).resolves.toMatchObject({
       code: "rate_limited",
       status: 429,
+      ...ids,
     });
   });
 
-  it("returns a safe failure for malformed input or backend/network errors", async () => {
+  it("sanitizes unexpected application failures", async () => {
     mocks.signUp.mockRejectedValueOnce(new Error("backend stack secret"));
     const backendFailure = await POST(post(registration));
     expect(backendFailure.status).toBe(500);
+    expectPrivate(backendFailure);
     expect(await backendFailure.text()).not.toContain("stack secret");
 
-    const malformed = await POST(post("not json"));
-    expect(malformed.status).toBe(500);
     expect(mocks.signUp).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["network", "timeout"] as const)(
+    "normalizes %s failures",
+    async (kind) => {
+      mocks.signUp.mockRejectedValue(
+        new ApiError({ kind, safeMessage: "Unavailable" }),
+      );
+      const response = await POST(post(registration));
+      expect(response.status).toBe(503);
+      expectPrivate(response);
+    },
+  );
+
+  it.each(["not json", "null", "[]", '"text"', "42", "false"])(
+    "rejects %s before creating a client",
+    async (body) => {
+      const response = await POST(post(body));
+      expect(response.status).toBe(400);
+      expectPrivate(response);
+      expect(response.headers.get("content-type")).toContain(
+        "application/problem+json",
+      );
+      await expect(response.json()).resolves.toMatchObject({
+        code: "validation_failed",
+        title: body === "not json" ? "Invalid JSON" : "Expected a JSON object",
+      });
+      expect(mocks.createAppServerApiClient).not.toHaveBeenCalled();
+      expect(mocks.signUp).not.toHaveBeenCalled();
+    },
+  );
 
   it("does not forward browser tenant headers or create a session", async () => {
     mocks.signUp.mockResolvedValue({

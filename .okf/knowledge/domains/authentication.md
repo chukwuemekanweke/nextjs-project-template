@@ -53,6 +53,10 @@ the shared `useSignUp` operation through the anonymous same-origin
 `POST /api/auth/registrations` BFF. The BFF uses the server-configured tenant,
 forwards the exact registration contract, and never creates a session or sets
 authentication cookies. Accepted registrations continue to confirmation.
+Malformed JSON and non-object bodies return 400 before client creation.
+Every registration response uses `no-store`. Transport tests simulate the
+trusted proxy chain. Verify actual rate-limit attribution in staging using
+`docs/architecture/09-authentication-and-session-management.md`.
 Confirmation posts through a same-origin
 BFF, creates the cookie session on success, and redirects into the protected
 app. Resend timing is based on backend `retryAtUtc` with a small clock-skew
