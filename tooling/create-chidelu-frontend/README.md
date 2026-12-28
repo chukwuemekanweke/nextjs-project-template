@@ -45,8 +45,10 @@ npm test
 node tests/pack.mjs
 ```
 
-The packed-artifact test performs an npm publication dry run and generates a
-project by installing the tarball. Verify redistribution rights for source,
+The packed-artifact test generates a project by installing the tarball.
+For a new version, run `npm publish ./create-chidelu-frontend-<version>.tgz --dry-run --access public`
+with the actual version in the filename. Release tags run this check on Linux.
+Verify redistribution rights for source,
 design assets, documentation and third-party notices before distribution.
 Inspect the archive and compare the manifest to the approved release. Restore
 prior verified archives and their manifest before adding another version.

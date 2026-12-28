@@ -77,7 +77,6 @@ for (const required of [
   "package.json",
 ])
   assert.ok(packedFiles.has(required), `Packed package is missing ${required}`);
-npm(["publish", pkg.filename, "--dry-run", "--ignore-scripts"]);
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "packed-"));
 try {
   fs.copyFileSync(pkg.filename, path.join(dir, "cli.tgz"));
