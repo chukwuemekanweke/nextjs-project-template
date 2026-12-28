@@ -8,12 +8,12 @@ FE-UI-017 changes documentation only. No application, package, OpenAPI, lockfile
 
 ## Baselines
 
-| Source             | Revision                                                                                                                                             | How it was used                                                                                                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend           | `79642f8207962e4160ab23fd387a92d77cf0d784` (origin/main)                                                                                             | Pages, features, BFF route handlers, `browser-api.ts` rewrites, `api-client` contracts/operations, `api-react` hooks/keys/invalidation                                  |
-| Backend            | `1fcad50e82198a02e2e0909efb78c9c1cafb3947` (origin/main, "feat(auditing): record and expose unified administrative audit history (#92)", 2026-11-26) | Static read of controllers, `EndpointUrl`, request/response records, `[Authorize]` policies, `[RequireStepUpMfa]`, rate-limit attributes, permission catalogue and docs |
-| Design             | `ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d`                                                                                                           | Artboard and variant groups, taken from the screen inventory                                                                                                            |
-| Checked-in OpenAPI | `backendprojecttemplatewebapi.json` (OpenAPI 3.1.1, 21 operations)                                                                                   | Compared only. Not refreshed.                                                                                                                                           |
+| Source             | Revision                                                                                                    | How it was used                                                                                                                                     |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend           | `33e9cf7` (`origin/main` after PR #90)                                                                      | Pages, production compositions, BFF route handlers, handwritten `api-client` contracts/operations and `api-react` hooks                             |
+| Backend            | `886954c8b7531782bd9697689bb6794ed77e7415`                                                                  | Static read of all controller action attributes/resolved routes, request/response records, authorization, export and notification source/tests/docs |
+| Design             | `07d168592bc2f0ff795cb2432d1d20d3de74ff57`                                                                  | Current design-system checkout; historical per-screen references remain pinned to their recorded revisions                                          |
+| Checked-in OpenAPI | `backendprojecttemplatewebapi.json` (OpenAPI 3.1.1, 113 method/path operations; backend baseline `0050486`) | Compared only. Not refreshed; CAF-FE-018 remains separate.                                                                                          |
 
 The backend was not run. Its OpenAPI document was not generated, and no endpoint was called. Every statement about the backend comes from source at the commit above. Declared status codes are the ones listed in `[ProducesResponseType]`. Where a controller declares none, the matrix says so instead of guessing.
 
@@ -36,28 +36,54 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 ## Coverage
 
-| Measure                                                         | Count                                                                                                                 |
-| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Inventory screens mapped                                        | **62 / 62**                                                                                                           |
-| Actions                                                         | **225** (217 on screens + 8 shared; 15 use `sharedActionRef`)                                                         |
-| Actions by classification                                       | live 116 · mock-preview-only 36 · local-static 37 · unavailable 33 · partial 2 · unverified 1                         |
-| Actions by backend capability                                   | verified-existing 79 · not-required 46 · verified-existing-not-integrated 34 · integrated 32 · missing 27 · partial 7 |
-| Screens by overall classification                               | live 33 · mock-preview-only 15 · local-static 10 · partial 4                                                          |
-| Backend endpoints at `1fcad50`                                  | 100 (95 non-webhook + 5 provider webhooks)                                                                            |
-| Non-webhook backend endpoints referenced by at least one action | **95 / 95**                                                                                                           |
-| Frontend `api-client` operations                                | 51; all 51 match a backend method and path                                                                            |
-| Gaps                                                            | 27: blocker 2 · high 5 · medium 11 · low 9                                                                            |
+| Measure                                                       | Count                                                                                                                                         |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inventory screens mapped                                      | **62 / 62**                                                                                                                                   |
+| Actions                                                       | **229** (221 on screens + 8 shared; 15 use `sharedActionRef`)                                                                                 |
+| Actions by classification                                     | live 156 · local-static 37 · unavailable 26 · mock-preview-only 8 · partial 2                                                                 |
+| Actions by backend capability                                 | verified-existing 80 · integrated 46 · not-required 47 · verified-integrated 23 · missing 19 · verified-existing-not-integrated 9 · partial 5 |
+| Screens by overall classification                             | live 42 · local-static 10 · mock-preview-only 6 · partial 4                                                                                   |
+| Backend controller actions at `886954c8`                      | 120 (115 non-webhook + 5 provider webhooks), counted as one resolved HTTP method/route per controller action                                  |
+| Non-webhook backend actions referenced by at least one action | **106 / 115**; the canonical JSON lists the nine unreferenced support/reporting actions                                                       |
+| Frontend handwritten operations                               | 96 declarations / 95 distinct normalized method/path signatures; all match backend source                                                     |
+| Frontend operations in checked-in OpenAPI                     | 94 / 96 declarations (97.9%); 93 / 95 distinct signatures                                                                                     |
+| Gaps                                                          | 26: blocker 2 · high 4 · medium 11 · low 9                                                                                                    |
 
 ## Drift summary
 
 | Comparison                                | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Checked-in OpenAPI vs backend             | Resolved 2026-12-11: refreshed with `pnpm sync:openapi` from backend `0050486` (113 operations, every frontend operation present, retired avatar path gone). ([GAP-017-001](./integration-handoff.md#gap-017-001))                                                                                                                                                                                                                                                                                                  |
-| Frontend operations vs checked-in OpenAPI | 31 of the 48 handwritten operations are not in the file. This includes all two-factor, passkey, session-management, security-activity, password-change, Google flow/link, email-existence and customer subscription operations, plus avatar create/complete.                                                                                                                                                                                                                                                        |
+| Checked-in OpenAPI vs backend             | The reference has 113 operations. Current backend source has 120 actions: audit export changed from stale `GET` to `POST`, and export status/download, admin invoice summary plus four PDF requests were added. Thus 112 OpenAPI operations still match current source and the file covers 112/120 backend actions (93.3%). ([GAP-017-001](./integration-handoff.md#gap-017-001))                                                                                                                                   |
+| Frontend operations vs checked-in OpenAPI | 94 of 96 declarations are represented. Only `POST /api/v1/admin/audit-logs/export` and `GET /api/v1/exports/{exportId}` are absent. Parameter names are normalized only within `{...}` and HTTP methods remain distinct.                                                                                                                                                                                                                                                                                            |
 | Frontend operations vs backend            | The payment-provider directory and activation operation now match the backend, including optional reason and server-held step-up proof. The generic active-provider operation accepts the backend optional reason; there is still no UI because the backend exposes no non-payment-provider directory.                                                                                                                                                                                                              |
-| Backend vs frontend operations            | 46 non-webhook endpoints have no frontend operation: 39 admin endpoints (users, roles, sessions, KYC, payments, plans, subscriptions, allocation, analytics, audit export), plus step-up verification, the payment-provider list, languages, customer KYC (2) and preferences (2).                                                                                                                                                                                                                                  |
+| Backend vs frontend operations            | The catalogue distinguishes backend availability from frontend integration. In particular, the four asynchronous PDF request endpoints exist but have no handwritten frontend operations, while filtered invoice CSV export has no backend endpoint.                                                                                                                                                                                                                                                                |
 | BFF vs operations                         | Every authenticated User Portal operation goes through a same-origin BFF route. User Portal email/password registration also uses `POST /api/auth/registrations`; the exact shared `signUp` operation is rewritten while Google and passkey registration remain on their dedicated flows. Admin Portal Google sign-in is not a supported portal capability, so its unused BFF route was removed while the backend/shared-client capability remains ([GAP-017-022](./integration-handoff.md#gap-017-022), resolved). |
-| Docs/inventory vs backend                 | Several sources still say "no API exists" when the backend now has one: admin compositions (DR-070…074), `productionAdminDashboard`, `USR-PREFERENCES` and DR-051 (no preferences API), and the OKF authentication domain ("no step-up endpoint or admin MFA exists"). Customer KYC was reconciled by CAF-FE-006. The patch proposal below covers the remaining inventory drift.                                                                                                                                    |
+| Docs/inventory vs backend                 | Production routes and publication metadata now take precedence over historical design classifications. Plans, subscriptions, subscription detail and allocation are live; roles and system health retain deliberate demo boundaries.                                                                                                                                                                                                                                                                                |
+
+## Admin dashboard traceability
+
+`AdminDashboardLive` issues independent queries; each panel owns loading, error
+and permission-unavailable state and never falls back to demo data. The 7d/30d/90d
+controls send inclusive UTC `from`/`to`; 90d uses weekly intervals and the other
+presets use daily intervals.
+
+| Data source        | Backend / BFF                                       | Handwritten client                | React Query hook                  |
+| ------------------ | --------------------------------------------------- | --------------------------------- | --------------------------------- |
+| Registrations      | `GET /api/v1/admin/analytics/registrations`         | `getRegistrationAnalytics`        | `useRegistrationAnalytics`        |
+| Active users       | `GET /api/v1/admin/analytics/active-users`          | `getActiveUserAnalytics`          | `useActiveUserAnalytics`          |
+| Payment totals     | `GET /api/v1/admin/payments/analytics/summary`      | `getPaymentAnalyticsSummary`      | `usePaymentAnalyticsSummary`      |
+| Payment chart      | `GET /api/v1/admin/payments/analytics/timeline`     | `getPaymentAnalyticsTimeline`     | `usePaymentAnalyticsTimeline`     |
+| Subscription KPIs  | `GET /api/v1/admin/subscriptions/analytics/summary` | `getSubscriptionAnalyticsSummary` | `useSubscriptionAnalyticsSummary` |
+| KYC queue          | `GET /api/v1/admin/kyc/summary`                     | `getAdminKycSummary`              | `useAdminKycSummary`              |
+| Providers          | `GET /api/v1/payment-providers`                     | `listAdminPaymentProviders`       | `useAdminPaymentProviders`        |
+| Currency precision | `GET /api/v1/reference-data/currencies`             | `listCurrencies`                  | `useCurrencies`                   |
+
+Each browser request uses the same method/path under the authenticated Admin
+Portal BFF. Exact route and source files are recorded on each JSON action. The
+dashboard does not consume the subscription `/statuses` report. Currency
+`decimalPlaces` controls display precision only; money is never rescaled or
+aggregated across currencies. Provider `isActive` is administrative activation,
+not a health signal.
 
 ## Authentication and security (B4)
 
@@ -80,7 +106,7 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 - **Pricing, plans, checkout and return** are live. The backend is authoritative for price, currency (actual decimal amounts), interval, eligibility, payment link and status. The purchase call sends `Idempotency-Key`. Bachs uses intent-specific subscription return URLs and appends `purchaseId`; the frontend validates that lookup key, falls back to matching browser state only when it is absent, and reads the outcome only from owner-scoped purchase status. Canonical navigation preserves the id. Cache invalidation is scoped to the billing owner.
 - **Billing history** uses opaque `cursor`/`limit` pagination and returns `items`/`nextCursor`; there is no numbered page or total count. It has no status filter or export. Rows link to invoice and receipt detail only when the backend supplies authoritative document identifiers ([GAP-017-025](./integration-handoff.md#gap-017-025)).
-- **Financial documents** are live for customer and administrative list/detail reads. Customer reads are owner-scoped; administrative reads require `financial-documents.read`. Lists use sort-aware opaque `cursor`/`limit`, and invoice and receipt identifiers are never interchangeable. Browser print is implemented. Backend PR #121 supplies asynchronous PDF request endpoints, but the frontend request/redemption actions remain pending in [the separate PDF integration ticket](https://trello.com/c/zDdrGsHW); email/resend and invoice payment remain unsupported ([GAP-017-016](./integration-handoff.md#gap-017-016)).
+- **Financial documents** are live for customer and administrative list/detail reads. Customer reads are owner-scoped; administrative reads require `financial-documents.read`. Lists use sort-aware opaque `cursor`/`limit`, and invoice and receipt identifiers are never interchangeable. Filtered invoice CSV export is unsupported and its list action stays disabled. Browser print is implemented locally. Four distinct backend requests create administrative/customer invoice/receipt PDFs asynchronously with a UUID idempotency key and `202 Accepted`; frontend request/redemption remains pending in [the separate PDF integration ticket](https://trello.com/c/zDdrGsHW). `ExportReady` links the eligible verified requester to authenticated status/download; it never carries a presigned storage URL. Email/resend and invoice payment remain unsupported ([GAP-017-016](./integration-handoff.md#gap-017-016)).
 - **Wallet.** Transactions, top-up lookup and payment initiation exist on the backend, but there is no balance read model (BE-DS-005) and no customer list of providers. The initiate amount is a decimal with no idempotency key ([GAP-017-019](./integration-handoff.md#gap-017-019)).
 - **Customer KYC.** CAF-FE-006 integrates status and start/resume/restart through authenticated BFF routes. The frontend navigates only to the backend-returned `verificationUrl`, re-reads authoritative state on `/verification`, and polls `Pending`/`InProgress` with a bounded budget. The provider return URL remains environment-specific backend configuration.
 
@@ -106,78 +132,85 @@ The backend was not run. Its OpenAPI document was not generated, and no endpoint
 
 ## Per-screen summary
 
-| Screen                       | Portal        | Route (existing, or proposed)                | Overall           | Actions | Action classifications                | Gaps (GAP-017-)    |
-| ---------------------------- | ------------- | -------------------------------------------- | ----------------- | ------: | ------------------------------------- | ------------------ |
-| `ADM-ACTIVE-USERS`           | admin-portal  | /analytics/active-users                      | live              |       3 | live 3                                | 010                |
-| `ADM-ALLOCATE`               | admin-portal  | /subscriptions/allocate                      | live              |       4 | live 3, local-static 1                | 009                |
-| `ADM-AUDIT`                  | admin-portal  | /audit                                       | live              |       4 | live 4                                | —                  |
-| `ADM-DASHBOARD`              | admin-portal  | /                                            | live              |       8 | live 8                                | —                  |
-| `ADM-FORBIDDEN`              | admin-portal  | in-place state                               | partial           |       1 | partial 1                             | 004                |
-| `ADM-INVOICE-DETAIL`         | admin-portal  | /invoices/[invoiceId]                        | live              |       5 | live 2, unavailable 2, local-static 1 | 016, 024           |
-| `ADM-INVOICES`               | admin-portal  | /invoices                                    | live              |       3 | live 2, unavailable 1                 | 016                |
-| `ADM-KYC`                    | admin-portal  | /kyc (proposed)                              | mock-preview-only |       5 | mock-preview-only 5                   | 007                |
-| `ADM-KYC-DETAIL`             | admin-portal  | /kyc/[verificationId] (proposed)             | mock-preview-only |       2 | mock-preview-only 1, unavailable 1    | 007                |
-| `ADM-NAV-MOBILE`             | admin-portal  | layout                                       | local-static      |       2 | local-static 1, live 1                | —                  |
-| `ADM-PAYMENT-ANALYTICS`      | admin-portal  | /analytics/payments                          | live              |       6 | live 6                                | —                  |
-| `ADM-PAYMENT-DETAIL`         | admin-portal  | /payments/[paymentId]                        | live              |       1 | live 1                                | —                  |
-| `ADM-PAYMENTS`               | admin-portal  | /payments                                    | live              |       4 | live 4                                | —                  |
-| `ADM-PLANS`                  | admin-portal  | /plans                                       | live              |       4 | live 4                                | —                  |
-| `ADM-PROVIDERS`              | admin-portal  | /providers                                   | live              |       5 | live 3, unavailable 2                 | 001                |
-| `ADM-REFERENCE-DATA`         | admin-portal  | /reference-data                              | partial           |       4 | live 3, unavailable 1                 | 013                |
-| `ADM-REGISTRATIONS`          | admin-portal  | /analytics/registrations                     | live              |       3 | live 3                                | 010                |
-| `ADM-ROLE-EDIT`              | admin-portal  | /roles/[roleId], /roles/new (proposed)       | mock-preview-only |       2 | mock-preview-only 1, unavailable 1    | 014                |
-| `ADM-ROLES`                  | admin-portal  | /roles (proposed)                            | mock-preview-only |       1 | mock-preview-only 1                   | 014                |
-| `ADM-SIGN-IN`                | admin-portal  | /sign-in                                     | live              |       4 | live 3, unverified 1                  | 004, 022           |
-| `ADM-STEP-UP`                | admin-portal  | dialog (proposed)                            | mock-preview-only |       2 | unavailable 1, local-static 1         | 002, 003           |
-| `ADM-SUBSCRIPTION-ANALYTICS` | admin-portal  | /analytics/subscriptions                     | live              |       6 | live 5, partial 1                     | —                  |
-| `ADM-SUBSCRIPTION-DETAIL`    | admin-portal  | /subscriptions/[subscriptionId]              | live              |       4 | live 4                                | —                  |
-| `ADM-SUBSCRIPTIONS`          | admin-portal  | /subscriptions                               | live              |       5 | live 4, local-static 1                | —                  |
-| `ADM-SYSTEM-HEALTH`          | admin-portal  | /system-health (proposed)                    | mock-preview-only |       2 | mock-preview-only 2                   | 015                |
-| `ADM-USER-DETAIL`            | admin-portal  | /users/[userId] (proposed)                   | mock-preview-only |       8 | mock-preview-only 8                   | 002, 003, 006, 014 |
-| `ADM-USERS`                  | admin-portal  | /users (proposed)                            | mock-preview-only |       4 | mock-preview-only 4                   | 006                |
-| `AUTH-CONFIRM-EMAIL`         | user-portal   | /confirm-email                               | live              |       2 | live 2                                | —                  |
-| `AUTH-FORGOT-PASSWORD`       | user-portal   | /forgot-password                             | live              |       2 | live 1, local-static 1                | 020                |
-| `AUTH-GOOGLE-LINK`           | user-portal   | /sign-in (link_required)                     | live              |       2 | live 1, local-static 1                | —                  |
-| `AUTH-GOOGLE-REGISTER`       | user-portal   | /register?google=continue                    | live              |       2 | live 2                                | —                  |
-| `AUTH-MESSAGES`              | user-portal   | reference                                    | partial           |       3 | local-static 1, unavailable 2         | 021                |
-| `AUTH-PASSKEY-SETUP`         | user-portal   | /passkey-setup                               | live              |       3 | live 2, local-static 1                | —                  |
-| `AUTH-REGISTER`              | user-portal   | /register                                    | live              |       4 | live 4                                | 022                |
-| `AUTH-RESET-PASSWORD`        | user-portal   | /forgot-password (code step)                 | live              |       3 | live 2, local-static 1                | 020                |
-| `AUTH-SIGN-IN`               | user-portal   | /sign-in                                     | live              |       6 | live 4, local-static 2                | —                  |
-| `AUTH-TWO-FACTOR`            | user-portal   | /sign-in/two-factor                          | live              |       3 | live 3                                | —                  |
-| `FND-FOUNDATIONS`            | public-portal | /foundations                                 | local-static      |       1 | local-static 1                        | —                  |
-| `MKT-ABOUT`                  | public-portal | /about                                       | local-static      |       2 | local-static 2                        | —                  |
-| `MKT-BLOG`                   | public-portal | /blog                                        | local-static      |       2 | local-static 2                        | —                  |
-| `MKT-CONTACT`                | public-portal | /contact                                     | local-static      |       1 | local-static 1                        | 026                |
-| `MKT-FEATURES`               | public-portal | /features                                    | local-static      |       2 | local-static 2                        | —                  |
-| `MKT-HOME`                   | public-portal | /                                            | local-static      |       2 | local-static 2                        | —                  |
-| `MKT-LEGAL`                  | public-portal | /privacy, /terms                             | local-static      |       1 | local-static 1                        | —                  |
-| `MKT-NAV-MOBILE`             | public-portal | layout                                       | local-static      |       1 | local-static 1                        | —                  |
-| `MKT-PRICING`                | public-portal | /pricing                                     | live              |       3 | live 1, local-static 2                | —                  |
-| `USR-BILLING`                | user-portal   | /billing                                     | live              |       6 | live 4, local-static 2                | 025                |
-| `USR-BILLING-HISTORY`        | user-portal   | /billing/history                             | live              |       5 | live 3, unavailable 2                 | 016, 025           |
-| `USR-CHECKOUT`               | user-portal   | /billing/checkout                            | live              |       5 | live 5                                | —                  |
-| `USR-CHECKOUT-RESULT`        | user-portal   | /billing/checkout/{success,cancelled,return} | live              |       2 | live 2                                | —                  |
-| `USR-DASHBOARD`              | user-portal   | /dashboard                                   | live              |       6 | live 4, unavailable 1, local-static 1 | 019                |
-| `USR-INVOICE-DETAIL`         | user-portal   | /billing/invoices/[invoiceId]                | live              |       3 | live 1, unavailable 1, local-static 1 | —                  |
-| `USR-NAV-MOBILE`             | user-portal   | layout                                       | live              |       3 | live 2, local-static 1                | —                  |
-| `USR-PREFERENCES`            | user-portal   | /preferences                                 | local-static      |       4 | local-static 1, unavailable 3         | 018, 024           |
-| `USR-PROFILE`                | user-portal   | /profile                                     | live              |       4 | live 3, unavailable 1                 | 001                |
-| `USR-PURCHASE-DETAIL`        | user-portal   | /billing/purchases/[purchaseId]              | live              |       1 | live 1                                | 016                |
-| `USR-RECEIPT-DETAIL`         | user-portal   | /billing/receipts/[receiptId]                | live              |       2 | live 1, local-static 1                | —                  |
-| `USR-SECURITY`               | user-portal   | /security?tab=…                              | live              |      16 | live 15, local-static 1               | —                  |
-| `USR-TWO-FACTOR-SETUP`       | user-portal   | /security (dialog)                           | live              |       4 | live 2, local-static 2                | —                  |
-| `USR-VERIFICATION`           | user-portal   | /verification                                | live              |       4 | live 4                                | —                  |
-| `USR-WALLET`                 | user-portal   | /wallet (proposed)                           | mock-preview-only |       4 | mock-preview-only 3, unavailable 1    | 019                |
-| `USR-WALLET-TOP-UP`          | user-portal   | /wallet (dialog, proposed)                   | mock-preview-only |       2 | mock-preview-only 1, unavailable 1    | 019                |
+| Screen                       | Portal        | Route (existing, or proposed)                | Overall           | Actions | Action classifications                | Gaps (GAP-017-) |
+| ---------------------------- | ------------- | -------------------------------------------- | ----------------- | ------: | ------------------------------------- | --------------- |
+| `ADM-ACTIVE-USERS`           | admin-portal  | /analytics/active-users                      | live              |       3 | live 3                                | 010             |
+| `ADM-ALLOCATE`               | admin-portal  | /subscriptions/allocate                      | live              |       4 | live 3, local-static 1                | 009             |
+| `ADM-AUDIT`                  | admin-portal  | /audit                                       | live              |       4 | live 4                                | —               |
+| `ADM-DASHBOARD`              | admin-portal  | /                                            | live              |       9 | live 8, local-static 1                | —               |
+| `ADM-FORBIDDEN`              | admin-portal  | in-place state                               | partial           |       1 | partial 1                             | 004             |
+| `ADM-INVOICE-DETAIL`         | admin-portal  | /invoices/[invoiceId]                        | live              |       6 | live 2, unavailable 3, local-static 1 | 016, 024        |
+| `ADM-INVOICES`               | admin-portal  | /invoices                                    | live              |       3 | live 2, unavailable 1                 | 016             |
+| `ADM-KYC`                    | admin-portal  | /kyc                                         | live              |       5 | live 5                                | —               |
+| `ADM-KYC-DETAIL`             | admin-portal  | /kyc/[verificationId]                        | partial           |       2 | live 1, unavailable 1                 | 007             |
+| `ADM-NAV-MOBILE`             | admin-portal  | layout                                       | local-static      |       2 | local-static 1, live 1                | —               |
+| `ADM-PAYMENT-ANALYTICS`      | admin-portal  | /analytics/payments                          | live              |       6 | live 6                                | —               |
+| `ADM-PAYMENT-DETAIL`         | admin-portal  | /payments/[paymentId]                        | live              |       1 | live 1                                | —               |
+| `ADM-PAYMENTS`               | admin-portal  | /payments                                    | live              |       4 | live 4                                | —               |
+| `ADM-PLANS`                  | admin-portal  | /plans                                       | live              |       4 | live 4                                | —               |
+| `ADM-PROVIDERS`              | admin-portal  | /providers                                   | live              |       5 | live 3, unavailable 2                 | 001             |
+| `ADM-REFERENCE-DATA`         | admin-portal  | /reference-data                              | partial           |       4 | live 3, unavailable 1                 | 013             |
+| `ADM-REGISTRATIONS`          | admin-portal  | /analytics/registrations                     | live              |       3 | live 3                                | 010             |
+| `ADM-ROLE-EDIT`              | admin-portal  | /roles/[roleId], /roles/new                  | mock-preview-only |       2 | mock-preview-only 1, unavailable 1    | 014             |
+| `ADM-ROLES`                  | admin-portal  | /roles                                       | mock-preview-only |       1 | mock-preview-only 1                   | 014             |
+| `ADM-SIGN-IN`                | admin-portal  | /sign-in                                     | live              |       4 | live 3, unverified 1                  | 004, 022        |
+| `ADM-STEP-UP`                | admin-portal  | dialog (proposed)                            | mock-preview-only |       2 | unavailable 1, local-static 1         | 002, 003        |
+| `ADM-SUBSCRIPTION-ANALYTICS` | admin-portal  | /analytics/subscriptions                     | live              |       6 | live 5, partial 1                     | —               |
+| `ADM-SUBSCRIPTION-DETAIL`    | admin-portal  | /subscriptions/[subscriptionId]              | live              |       4 | live 4                                | —               |
+| `ADM-SUBSCRIPTIONS`          | admin-portal  | /subscriptions                               | live              |       5 | live 4, local-static 1                | —               |
+| `ADM-SYSTEM-HEALTH`          | admin-portal  | /system-health                               | mock-preview-only |       2 | mock-preview-only 2                   | 015             |
+| `ADM-USER-DETAIL`            | admin-portal  | /users/[userId]                              | live              |       8 | live 8                                | —               |
+| `ADM-USERS`                  | admin-portal  | /users                                       | live              |       4 | live 4                                | —               |
+| `AUTH-CONFIRM-EMAIL`         | user-portal   | /confirm-email                               | live              |       2 | live 2                                | —               |
+| `AUTH-FORGOT-PASSWORD`       | user-portal   | /forgot-password                             | live              |       2 | live 1, local-static 1                | 020             |
+| `AUTH-GOOGLE-LINK`           | user-portal   | /sign-in (link_required)                     | live              |       2 | live 1, local-static 1                | —               |
+| `AUTH-GOOGLE-REGISTER`       | user-portal   | /register?google=continue                    | live              |       2 | live 2                                | —               |
+| `AUTH-MESSAGES`              | user-portal   | reference                                    | partial           |       3 | local-static 1, unavailable 2         | 021             |
+| `AUTH-PASSKEY-SETUP`         | user-portal   | /passkey-setup                               | live              |       3 | live 2, local-static 1                | —               |
+| `AUTH-REGISTER`              | user-portal   | /register                                    | live              |       4 | live 4                                | 022             |
+| `AUTH-RESET-PASSWORD`        | user-portal   | /forgot-password (code step)                 | live              |       3 | live 2, local-static 1                | 020             |
+| `AUTH-SIGN-IN`               | user-portal   | /sign-in                                     | live              |       6 | live 4, local-static 2                | —               |
+| `AUTH-TWO-FACTOR`            | user-portal   | /sign-in/two-factor                          | live              |       3 | live 3                                | —               |
+| `FND-FOUNDATIONS`            | public-portal | /foundations                                 | local-static      |       1 | local-static 1                        | —               |
+| `MKT-ABOUT`                  | public-portal | /about                                       | local-static      |       2 | local-static 2                        | —               |
+| `MKT-BLOG`                   | public-portal | /blog                                        | local-static      |       2 | local-static 2                        | —               |
+| `MKT-CONTACT`                | public-portal | /contact                                     | local-static      |       1 | local-static 1                        | 026             |
+| `MKT-FEATURES`               | public-portal | /features                                    | local-static      |       2 | local-static 2                        | —               |
+| `MKT-HOME`                   | public-portal | /                                            | local-static      |       2 | local-static 2                        | —               |
+| `MKT-LEGAL`                  | public-portal | /privacy, /terms                             | local-static      |       1 | local-static 1                        | —               |
+| `MKT-NAV-MOBILE`             | public-portal | layout                                       | local-static      |       1 | local-static 1                        | —               |
+| `MKT-PRICING`                | public-portal | /pricing                                     | live              |       3 | live 1, local-static 2                | —               |
+| `USR-BILLING`                | user-portal   | /billing                                     | live              |       6 | live 4, local-static 2                | 025             |
+| `USR-BILLING-HISTORY`        | user-portal   | /billing/history                             | live              |       5 | live 3, unavailable 2                 | 016, 025        |
+| `USR-CHECKOUT`               | user-portal   | /billing/checkout                            | live              |       5 | live 5                                | —               |
+| `USR-CHECKOUT-RESULT`        | user-portal   | /billing/checkout/{success,cancelled,return} | live              |       2 | live 2                                | —               |
+| `USR-DASHBOARD`              | user-portal   | /dashboard                                   | live              |       6 | live 4, unavailable 1, local-static 1 | 019             |
+| `USR-INVOICE-DETAIL`         | user-portal   | /billing/invoices/[invoiceId]                | live              |       3 | live 1, unavailable 1, local-static 1 | —               |
+| `USR-NAV-MOBILE`             | user-portal   | layout                                       | live              |       3 | live 2, local-static 1                | —               |
+| `USR-PREFERENCES`            | user-portal   | /preferences                                 | local-static      |       4 | local-static 1, unavailable 3         | 018, 024        |
+| `USR-PROFILE`                | user-portal   | /profile                                     | live              |       4 | live 3, unavailable 1                 | 001             |
+| `USR-PURCHASE-DETAIL`        | user-portal   | /billing/purchases/[purchaseId]              | live              |       1 | live 1                                | 016             |
+| `USR-RECEIPT-DETAIL`         | user-portal   | /billing/receipts/[receiptId]                | live              |       3 | live 1, unavailable 1, local-static 1 | 016             |
+| `USR-SECURITY`               | user-portal   | /security?tab=…                              | live              |      16 | live 15, local-static 1               | —               |
+| `USR-TWO-FACTOR-SETUP`       | user-portal   | /security (dialog)                           | live              |       4 | live 2, local-static 2                | —               |
+| `USR-VERIFICATION`           | user-portal   | /verification                                | live              |       4 | live 4                                | —               |
+| `USR-WALLET`                 | user-portal   | /wallet (proposed)                           | mock-preview-only |       4 | mock-preview-only 3, unavailable 1    | 019             |
+| `USR-WALLET-TOP-UP`          | user-portal   | /wallet (dialog, proposed)                   | mock-preview-only |       2 | mock-preview-only 1, unavailable 1    | 019             |
 
 `FND-FOUNDATIONS` has no `targetApplication` in the inventory, so the JSON records its portal as `n/a`. The page is served by the Public Portal.
 
-## Patch proposal for shared screen-inventory fields
+## Screen-inventory reconciliation
 
-FE-UI-017 does not edit `screen-inventory.json`. The lead should apply the changes below after reconciling with FE-UI-016.
+The canonical inventory has been reconciled with production routes and backend
+source. Historical design classifications remain as design-era metadata;
+`implementation.publication.integrationStatus`, deployed routes and the matrix
+action classifications describe current live/demo status.
 
-The inventory legend defines `backend.support` as "judged from handwritten api-client operations" (DR-003). Under that definition, admin screens are correctly "Missing" today, but the field reads as "the backend lacks it", which is now false. The proposal therefore adds fields and leaves the meaning of `support` alone:
+Historically, the inventory legend defined `backend.support` as "judged from handwritten api-client operations" (DR-003), so several screens read as backend-missing after the backend already existed. The proposal below introduced a separate publication/integration view:
+
+The paragraph, sample and table below are retained as the historical proposal
+that led to the current `implementation.publication` fields. They are not
+pending instructions and must not override the current inventory records.
 
 ```jsonc
 // legend
@@ -216,12 +249,14 @@ The inventory legend defines `backend.support` as "judged from handwritten api-c
 
 For `ADM-*` screens whose `backend.operations` is empty, add the endpoint keys from the matrix's `endpointCatalogue`, using the inventory's existing `"<operation> <METHOD> <path>"` style and `(not integrated)` in place of an operation name. Two related inventory issues are outside B's ownership, so they are left to the lead and FE-UI-016:
 
-- `implementation.status` is `Missing` for screens whose preview composition exists. On the FE-UI-016 branch, `qa.deployedRoute` is the field that says whether a production route exists, so use it, not `implementation.status`, when deciding whether an integration may publish a route. Screens affected include including `ADM-ALLOCATE`, `ADM-USERS`, `ADM-PLANS`, `USR-VERIFICATION` and `USR-WALLET`.
+- Historical FE-UI-016 inventory fields are not publication authority. Use `implementation.publication.integrationStatus` in the current screen inventory and inspect the production route composition. In particular, allocation, users, KYC, payments, plans and subscriptions are live; system health remains explicitly demo-only.
 - `roadmapTicket` uses roadmap numbering. For example, `USR-SECURITY` has roadmap FE-UI-017 ("Security"), which collides with Trello FE-UI-017 (this mapping) ([GAP-017-023](./integration-handoff.md#gap-017-023)).
 
-## Reconciliation with FE-UI-016
+## Historical reconciliation with FE-UI-016
 
-These notes reconcile FE-UI-016 (`4af73eb` on `feat/fe-ui-016-final-visual-qa`, not yet on main). The DR IDs that are new on that branch depend on FE-UI-016 merging.
+These notes record the earlier FE-UI-016 merge context. They are historical;
+the canonical inventory and current production source now provide the active
+classification.
 
 - **`/forgot-password` layout.** `AUTH-FORGOT-PASSWORD` and `AUTH-RESET-PASSWORD` now render in the standalone auth layout, like `/sign-in`, instead of inside the signed-in dashboard shell (`apps/user-portal/src/lib/user-layout.ts`; DR-167, which depends on FE-UI-016). No matrix entry referred to the shell or navigation for these screens. The route, the BFF calls (`POST /api/auth/password-resets` and `/completions`), the actions and the states are unchanged. The two actions now carry a note recording the delta.
 - **Inventory format.** On that branch, every inventory record gains a `qa` block (`surface`, `deployedRoute`), `design.editableArtboards` becomes `design.exportCopies`, and the reference blobs point at `ad9386e`. The matrix reads only `design.artboards` and `design.variants`, which are unchanged, and the screen IDs are identical (62), so the design-reference fields and the join are unaffected. The patch proposal adds `backend.endpointStatus` and `backend.contractMatrix` and touches no FE-UI-016 field. Where it mentions `implementation.status`, `qa.deployedRoute` is now the authority for whether a production route exists.

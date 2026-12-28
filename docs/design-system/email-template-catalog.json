@@ -18,56 +18,64 @@
       "status": "approved",
       "date": "2026-11-27",
       "templates": ["SecuritySettingChanged", "PasswordResetSuccessful"],
-      "decision": "An in-session password change sends SecuritySettingChanged; PasswordResetSuccessful is only for a completed password reset."
+      "decision": "An in-session password change sends SecuritySettingChanged; PasswordResetSuccessful is only for a completed password reset.",
+      "implementationStatus": "implemented"
     },
     {
       "id": "OD-19",
       "status": "approved",
       "date": "2026-11-27",
       "templates": ["ResetPassword"],
-      "decision": "Password-reset code lifetime changes from 2 to 3 minutes. Current backend behaviour is 2 minutes."
+      "decision": "Password-reset code lifetime changes from 2 to 3 minutes. Current backend behaviour is 2 minutes.",
+      "implementationStatus": "pending; backend remains two minutes"
     },
     {
       "id": "OD-20",
       "status": "approved",
       "date": "2026-11-27",
       "templates": [],
-      "decision": "Billing emails (categories subscriptions, invoices, payments, wallet) may be opted out of; security, authentication, account and KYC emails never."
+      "decision": "Billing emails (categories subscriptions, invoices, payments, wallet) may be opted out of; security, authentication, account and KYC emails never.",
+      "implementationStatus": "partially implemented; server policy marks only renewal/reminder notifications optional, with broader preference storage and controls still pending"
     },
     {
       "id": "DR-142",
       "status": "approved",
       "date": "2026-11-27",
       "templates": ["ConfirmEmail"],
-      "decision": "The ConfirmEmail subject drops the code ('Your Template confirmation code')."
+      "decision": "The ConfirmEmail subject drops the code ('Your Template confirmation code').",
+      "implementationStatus": "implemented"
     },
     {
       "id": "AccountCreated trigger",
       "status": "approved",
       "date": "2026-11-27",
       "templates": ["AccountCreated"],
-      "decision": "AccountCreated is sent on UserEmailConfirmed, not UserCreated."
+      "decision": "AccountCreated is sent on UserEmailConfirmed, not UserCreated.",
+      "implementationStatus": "implemented"
     },
     {
       "id": "AccountCreated checklist",
       "status": "approved",
       "date": "2026-11-27",
       "templates": ["AccountCreated"],
-      "decision": "The three-step checklist is fixed copy in every deployment, not capability-driven."
+      "decision": "The three-step checklist is fixed copy in every deployment, not capability-driven.",
+      "implementationStatus": "implemented"
     },
     {
       "id": "SubscriptionAllocated trigger",
       "status": "approved",
       "date": "2026-11-27",
       "templates": ["SubscriptionAllocated"],
-      "decision": "SubscriptionAllocated is sent when the allocation becomes active, never when it is only scheduled."
+      "decision": "SubscriptionAllocated is sent when the allocation becomes active, never when it is only scheduled.",
+      "implementationStatus": "implemented"
     },
     {
       "id": "Receipt type name",
       "status": "proposed",
       "date": "2026-11-27",
       "templates": ["Invoice"],
-      "decision": "Rename the SubscriptionInvoice enum member to SubscriptionReceipt, keeping value 10, because the template is a receipt; Product delegated the choice, so it needs backend review."
+      "decision": "Rename the SubscriptionInvoice enum member to SubscriptionReceipt, keeping value 10, because the template is a receipt; Product delegated the choice, so it needs backend review.",
+      "implementationStatus": "pending backend/product review"
     }
   ],
   "coverageStatuses": [
@@ -211,10 +219,12 @@
         "enumValue": 1,
         "templateFile": "AccountCreated.html",
         "templateRegistered": ["en", "fr"],
-        "producer": null,
-        "existingTrigger": "None. No code sends NotificationType.AccountCreated.",
-        "currentPayloadKeys": ["Product", "FirstName", "DashboardUrl"],
-        "coverage": "Partially implemented"
+        "producer": "src/BackendProjectTemplate.Consumer/Authentication/UserEmailConfirmedHandler.cs; UserCreatedHandler.cs for authoritative Google email",
+        "existingTrigger": "A password or non-authoritative Google registration confirms its email; an authoritative Google registration is already confirmed when UserCreated is consumed.",
+        "currentPayloadKeys": ["FirstName"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Welcome to Template",
       "preheader": "Your account is ready. Here's how to get started.",
@@ -277,15 +287,10 @@
         "templateRegistered": ["en", "fr"],
         "producer": "src/BackendProjectTemplate.Consumer/Authentication/EmailConfirmationOtpSender.cs (called by UserCreatedHandler and SendEmailConfirmationOtpHandler)",
         "existingTrigger": "UserCreated event; SendEmailConfirmationOtp command (resend)",
-        "currentPayloadKeys": [
-          "FirstName",
-          "LastName",
-          "OtpCode",
-          "OtpExpiresAtUtc",
-          "VerifyUrl",
-          "Product"
-        ],
-        "coverage": "Implemented and verified"
+        "currentPayloadKeys": ["FirstName", "OtpCode", "OtpExpiresAtUtc"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["OtpCode", "OtpExpiresAtUtc"],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template confirmation code: 481 902",
       "preheader": "Enter this code to confirm your email address.",
@@ -345,10 +350,12 @@
         "enumValue": 5,
         "templateFile": "EmailConfirmationFollowUp.html",
         "templateRegistered": ["en", "fr"],
-        "producer": null,
-        "existingTrigger": "None. No code sends NotificationType.EmailConfirmationFollowUp.",
-        "currentPayloadKeys": ["OtpCode", "Product", "VerifyUrl"],
-        "coverage": "Partially implemented"
+        "producer": "src/BackendProjectTemplate.Consumer/Authentication/SendEmailConfirmationReminderHandler.cs",
+        "existingTrigger": "Configured Authentication:EmailConfirmationReminders:Schedule offsets while the email remains unconfirmed; each reminder issues a fresh OTP. The schedule is empty by default, so configuration must opt in.",
+        "currentPayloadKeys": ["FirstName", "OtpCode", "OtpExpiresAtUtc"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["OtpCode", "OtpExpiresAtUtc"],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Reminder: confirm your email for Template",
       "preheader": "You're one step away from finishing your account.",
@@ -424,13 +431,10 @@
         "templateRegistered": ["en", "fr"],
         "producer": "src/BackendProjectTemplate.Consumer/Authentication/ResetPasswordHandler.cs",
         "existingTrigger": "POST password-reset request -> RequestPasswordResetHandler sends ResetPasswordCommand (only for an existing user) -> ResetPasswordHandler",
-        "currentPayloadKeys": [
-          "FirstName",
-          "LastName",
-          "OtpCode",
-          "OtpExpiresAtUtc"
-        ],
-        "coverage": "Implemented and verified"
+        "currentPayloadKeys": ["FirstName", "OtpCode", "OtpExpiresAtUtc"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["OtpCode", "OtpExpiresAtUtc"],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template password reset code",
       "preheader": "Use this code to choose a new password.",
@@ -500,10 +504,16 @@
         "enumValue": 4,
         "templateFile": "PasswordResetSuccessful.html",
         "templateRegistered": ["en", "fr"],
-        "producer": null,
-        "existingTrigger": "None. CompletePasswordResetHandler resets the password and revokes all sessions but sends no notification.",
-        "currentPayloadKeys": [],
-        "coverage": "Partially implemented"
+        "producer": "src/BackendProjectTemplate.Consumer/Authentication/UserPasswordResetCompletedHandler.cs",
+        "existingTrigger": "A password reset completes successfully and all sessions are revoked; the completion event is then consumed for notification delivery.",
+        "currentPayloadKeys": [
+          "FirstName",
+          "ChangedAtUtc",
+          "DeviceDescription"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["ChangedAtUtc"],
+        "optionalPayloadKeys": ["FirstName", "DeviceDescription"]
       },
       "subject": "Your Template password was changed",
       "preheader": "Your password was just changed. If this wasn't you, act now.",
@@ -588,8 +598,21 @@
         "templateRegistered": ["en", "fr"],
         "producer": "src/BackendProjectTemplate.Consumer/Authentication/UserSignInSuccessfulHandler.cs",
         "existingTrigger": "UserSignInSuccessful event (every successful sign-in)",
-        "currentPayloadKeys": ["IpAddress", "UserAgent"],
-        "coverage": "Implemented and verified"
+        "currentPayloadKeys": [
+          "FirstName",
+          "SignedInAtUtc",
+          "SignInMethod",
+          "DeviceDescription",
+          "MaskedIpAddress"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["SignedInAtUtc"],
+        "optionalPayloadKeys": [
+          "FirstName",
+          "SignInMethod",
+          "DeviceDescription",
+          "MaskedIpAddress"
+        ]
       },
       "subject": "New sign-in to your Template account",
       "preheader": "We noticed a new sign-in. Review it if it wasn't you.",
@@ -706,7 +729,9 @@
         "producer": "src/BackendProjectTemplate.Consumer/Authentication/UserSignInFailedHandler.cs",
         "existingTrigger": "UserSignInFailed with InvalidCredentials when Identity reports the user locked out (Authentication:Lockout MaxFailedAttempts 5, Duration 12h in Consumer appsettings); all sessions are revoked first.",
         "currentPayloadKeys": ["LockedUntilUtc"],
-        "coverage": "Implemented and verified"
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["LockedUntilUtc"],
+        "optionalPayloadKeys": []
       },
       "subject": "Your Template account is temporarily locked",
       "preheader": "Too many failed sign-in attempts.",
@@ -769,10 +794,12 @@
         "enumValue": 8,
         "templateFile": "TrialExpired.html",
         "templateRegistered": ["en", "fr"],
-        "producer": null,
-        "existingTrigger": "None. Trials exist only as SubscriptionAllocationSource.Trial on admin allocations; ExpireSubscriptionHandler sends nothing.",
-        "currentPayloadKeys": ["Product", "BillingPortalUrl"],
-        "coverage": "Partially implemented"
+        "producer": "src/BackendProjectTemplate.Consumer/Subscriptions/SendSubscriptionNotificationHandler.cs",
+        "existingTrigger": "A trial allocation expires and the subscription lifecycle consumer emits SubscriptionNotificationKinds.TrialExpired.",
+        "currentPayloadKeys": ["FirstName"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template free trial has ended",
       "preheader": "Choose a plan to keep going — your data is safe for 30 days.",
@@ -833,10 +860,12 @@
         "enumValue": 9,
         "templateFile": "CancelledSubscription.html",
         "templateRegistered": ["en", "fr"],
-        "producer": null,
-        "existingTrigger": "None. CancelSubscriptionAtPeriodEnd, CancelSubscriptionImmediately and AdministrativelyCancelSubscriptionAtPeriodEnd send no notification.",
-        "currentPayloadKeys": ["Product", "FeedbackUrl"],
-        "coverage": "Partially implemented"
+        "producer": "src/BackendProjectTemplate.Consumer/Subscriptions/SendSubscriptionNotificationHandler.cs",
+        "existingTrigger": "A customer or administrator schedules period-end cancellation, or a subscription is cancelled immediately/at period end; AccessEndsAt is present only for scheduled cancellation.",
+        "currentPayloadKeys": ["FirstName", "PlanName", "AccessEndsAt"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["PlanName"],
+        "optionalPayloadKeys": ["FirstName", "AccessEndsAt"]
       },
       "subject": "Your Template subscription was cancelled",
       "preheader": "You keep access until the end of your billing period.",
@@ -937,15 +966,10 @@
         "templateRegistered": ["en", "fr"],
         "producer": null,
         "existingTrigger": "None. The invoice and receipt domain is live, but the legacy SubscriptionInvoice notification has no producer. Asynchronous financial-document PDFs use ExportReady.",
-        "currentPayloadKeys": [
-          "FirstName",
-          "InvoiceNumber",
-          "InvoiceDate",
-          "Currency",
-          "AmountDue",
-          "DownloadInvoiceUrl"
-        ],
-        "coverage": "Partially implemented"
+        "currentPayloadKeys": [],
+        "coverage": "Partially implemented",
+        "requiredPayloadKeys": [],
+        "optionalPayloadKeys": []
       },
       "subject": "Receipt for your Template payment — INV-2026-0142",
       "preheader": "Thanks for your payment. Your receipt and invoice are attached.",
@@ -1400,11 +1424,13 @@
         "notificationType": "SubscriptionRenewalReminder",
         "enumValue": 11,
         "templateFile": "SubscriptionRenewalReminder.html",
-        "templateRegistered": [],
+        "templateRegistered": ["en", "fr"],
         "producer": "src/BackendProjectTemplate.Consumer/Subscriptions/SendSubscriptionRenewalReminderHandler.cs",
         "existingTrigger": "RenewSubscriptionHandler schedules reminders at period start + Subscriptions:Renewal:ReminderSchedule (2 and 6 days) while the renewal is unfulfilled and the subscription is still Active.",
-        "currentPayloadKeys": ["SubscriptionId", "PeriodEnd"],
-        "coverage": "Backend trigger exists but template missing"
+        "currentPayloadKeys": ["PeriodEnd"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["PeriodEnd"],
+        "optionalPayloadKeys": []
       },
       "subject": "Action needed: we couldn't renew your Template subscription",
       "preheader": "Update your payment to keep access.",
@@ -1513,14 +1539,26 @@
       "designNotificationType": "SecuritySettingChanged",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "UserSecurityActivityOccurred (passkey_added, passkey_removed, two_factor_enabled, two_factor_disabled, two_factor_recovery_codes_regenerated, password_changed); UserSecurityActivityOccurredHandler records activity only.",
-        "currentPayloadKeys": [],
-        "coverage": "Backend trigger exists but template missing"
+        "notificationType": "SecuritySettingChanged",
+        "enumValue": 12,
+        "templateFile": "SecuritySettingChanged.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Authentication/UserSecurityActivityOccurredHandler.cs",
+        "existingTrigger": "UserSecurityActivityOccurred for password_changed, passkey_added, passkey_removed, two_factor_enabled, two_factor_disabled, and two_factor_recovery_codes_regenerated.",
+        "currentPayloadKeys": [
+          "FirstName",
+          "ChangeTitle",
+          "ChangeDescription",
+          "ChangedAtUtc",
+          "DeviceDescription"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [
+          "ChangeTitle",
+          "ChangeDescription",
+          "ChangedAtUtc"
+        ],
+        "optionalPayloadKeys": ["FirstName", "DeviceDescription"]
       },
       "subject": "Security change on your Template account",
       "preheader": "A security setting on your account changed.",
@@ -1617,14 +1655,16 @@
       "designNotificationType": "KycVerified",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "StakeholderKycVerified event (KycWebhookReceivedHandler, KycReconciliationService); no consumer handles it.",
-        "currentPayloadKeys": [],
-        "coverage": "Backend trigger exists but template missing"
+        "notificationType": "KycVerified",
+        "enumValue": 13,
+        "templateFile": "KycVerified.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Kyc/StakeholderKycVerifiedHandler.cs",
+        "existingTrigger": "StakeholderKycVerified from webhook or reconciliation processing.",
+        "currentPayloadKeys": ["FirstName"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "You're verified on Template",
       "preheader": "Your identity verification was approved.",
@@ -1683,14 +1723,16 @@
       "designNotificationType": "KycRejected",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "None. KycVerification transitions to Rejected but no event is published.",
-        "currentPayloadKeys": [],
-        "coverage": "Proposed notification"
+        "notificationType": "KycRejected",
+        "enumValue": 14,
+        "templateFile": "KycRejected.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Kyc/StakeholderKycRejectedHandler.cs",
+        "existingTrigger": "StakeholderKycRejected from webhook or reconciliation processing; the email deliberately omits raw provider rejection reasons.",
+        "currentPayloadKeys": ["FirstName"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template verification needs another try",
       "preheader": "We couldn't approve your identity verification.",
@@ -1769,14 +1811,27 @@
       "designNotificationType": "WalletTopUpSucceeded",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "SuccessfulPaymentConfirmed -> CreditWalletCommand -> CreditWalletHandler; sends nothing.",
-        "currentPayloadKeys": [],
-        "coverage": "Backend trigger exists but template missing"
+        "notificationType": "WalletTopUpSucceeded",
+        "enumValue": 20,
+        "templateFile": "WalletTopUpSucceeded.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Payments/CreditWalletHandler.cs",
+        "existingTrigger": "A wallet top-up payment is committed and CreditWalletHandler performs the idempotent wallet credit.",
+        "currentPayloadKeys": [
+          "FirstName",
+          "AmountCredited",
+          "MerchantReference",
+          "CreditedAt",
+          "PaymentProvider"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [
+          "AmountCredited",
+          "MerchantReference",
+          "CreditedAt",
+          "PaymentProvider"
+        ],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template wallet was topped up",
       "preheader": "Funds were added to your wallet.",
@@ -1883,14 +1938,27 @@
       "designNotificationType": "PaymentFailed",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "UnsuccessfulPaymentConcluded (failed, expired or uncredited underpayment); handler updates subscription purchases only.",
-        "currentPayloadKeys": [],
-        "coverage": "Backend trigger exists but template missing"
+        "notificationType": "PaymentFailed",
+        "enumValue": 19,
+        "templateFile": "PaymentFailed.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Payments/UnsuccessfulPaymentConcludedHandler.cs",
+        "existingTrigger": "UnsuccessfulPaymentConcluded only for a final Failed payment; expired, cancelled and underpaid outcomes do not send this notification.",
+        "currentPayloadKeys": [
+          "FirstName",
+          "IsWalletTopUp",
+          "Amount",
+          "MerchantReference",
+          "PaymentProvider"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [
+          "IsWalletTopUp",
+          "Amount",
+          "MerchantReference",
+          "PaymentProvider"
+        ],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template payment didn't go through",
       "preheader": "Your payment failed — you have not been charged.",
@@ -1999,14 +2067,29 @@
       "designNotificationType": "SubscriptionActivated",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "SuccessfulPaymentConfirmed -> ActivateSubscriptionCommand -> ActivateSubscriptionHandler; sends nothing.",
-        "currentPayloadKeys": [],
-        "coverage": "Backend trigger exists but template missing"
+        "notificationType": "SubscriptionActivated",
+        "enumValue": 16,
+        "templateFile": "SubscriptionActivated.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Subscriptions/SendSubscriptionNotificationHandler.cs",
+        "existingTrigger": "The first paid subscription activation completes; renewals use the receipt/document path rather than another activation notice.",
+        "currentPayloadKeys": [
+          "FirstName",
+          "PlanName",
+          "PlanSummary",
+          "PeriodStart",
+          "PeriodEnd",
+          "AutoRenew"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [
+          "PlanName",
+          "PlanSummary",
+          "PeriodStart",
+          "PeriodEnd",
+          "AutoRenew"
+        ],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template Premium plan is active",
       "preheader": "Your subscription is now active.",
@@ -2103,14 +2186,21 @@
       "designNotificationType": "UpcomingRenewal",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "None. Renewal is scheduled at period end (RenewSubscriptionCommand); there is no pre-renewal notice.",
-        "currentPayloadKeys": [],
-        "coverage": "Proposed notification"
+        "notificationType": "UpcomingRenewal",
+        "enumValue": 18,
+        "templateFile": "UpcomingRenewal.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Subscriptions/SendUpcomingRenewalNoticeHandler.cs",
+        "existingTrigger": "Scheduled before renewal using Subscriptions:UpcomingRenewalNotice:LeadTime (three days by default) for an active auto-renewing subscription with usable recurring authorization; skipped for short periods or changed/cancelled subscriptions.",
+        "currentPayloadKeys": [
+          "FirstName",
+          "PlanSummary",
+          "RenewsAt",
+          "RenewalAmount"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["PlanSummary", "RenewsAt", "RenewalAmount"],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template subscription renews on 14 Dec 2026",
       "preheader": "A heads-up before we charge your saved payment method.",
@@ -2198,14 +2288,22 @@
       "designNotificationType": "SubscriptionAllocated",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "AllocateSubscription (admin) and ActivateAllocatedSubscriptionHandler; send nothing.",
-        "currentPayloadKeys": [],
-        "coverage": "Backend trigger exists but template missing"
+        "notificationType": "SubscriptionAllocated",
+        "enumValue": 17,
+        "templateFile": "SubscriptionAllocated.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Subscriptions/SendSubscriptionNotificationHandler.cs",
+        "existingTrigger": "An administrative allocation becomes active, immediately or when a scheduled allocation activates; scheduling alone sends nothing.",
+        "currentPayloadKeys": [
+          "FirstName",
+          "PlanName",
+          "StartsAt",
+          "EndsAt",
+          "IsTrial"
+        ],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["PlanName", "StartsAt", "IsTrial"],
+        "optionalPayloadKeys": ["FirstName", "EndsAt"]
       },
       "subject": "You've been given Template Premium",
       "preheader": "A complimentary plan was added to your account.",
@@ -2304,14 +2402,16 @@
       "designNotificationType": "AdminRoleChanged",
       "designStatus": "Proposed",
       "backend": {
-        "notificationType": null,
-        "enumValue": null,
-        "templateFile": null,
-        "templateRegistered": [],
-        "producer": null,
-        "existingTrigger": "Admin role assignment/removal (Infrastructure/Persistence/AdminUserRoleAdministration.cs; audited as users.roles.assigned / users.roles.removed by AdminUserMutationExecutor); no event or notification.",
-        "currentPayloadKeys": [],
-        "coverage": "Backend trigger exists but template missing"
+        "notificationType": "AdminRoleChanged",
+        "enumValue": 15,
+        "templateFile": "AdminRoleChanged.html",
+        "templateRegistered": ["en", "fr"],
+        "producer": "src/BackendProjectTemplate.Consumer/Authentication/AdminRoleChangedHandler.cs",
+        "existingTrigger": "A supported seeded administrative role is assigned or removed after the role mutation commits.",
+        "currentPayloadKeys": ["FirstName", "Heading", "ChangeSummary"],
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": ["Heading", "ChangeSummary"],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your Template admin access changed",
       "preheader": "Your administrative role was updated.",
@@ -2426,7 +2526,17 @@
           "GeneratedAt",
           "ExpiresAt"
         ],
-        "coverage": "Implemented and verified"
+        "coverage": "Implemented and verified",
+        "requiredPayloadKeys": [
+          "ExportId",
+          "ExportLabel",
+          "FileName",
+          "FileFormat",
+          "RecordCount",
+          "GeneratedAt",
+          "ExpiresAt"
+        ],
+        "optionalPayloadKeys": ["FirstName"]
       },
       "subject": "Your export is ready",
       "preheader": "Your requested export is ready to download.",

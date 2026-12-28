@@ -79,9 +79,17 @@ live in `api-client/src/shared/financial-document-contracts.ts`.
   ("Automatic collection via saved payment method"), never a completed
   collection; only verified settlement means paid. Show milestones only from
   real timestamps, never a reconstructed history.
-- Unavailable in the frontend: KPI aggregates (shown as unavailable), CSV export,
-  asynchronous PDF request/redemption (backend PR #121 exists; frontend ticket
+- Unavailable in the frontend: KPI aggregates (shown as unavailable), filtered
+  list CSV export (no backend endpoint), and the distinct asynchronous
+  administrative invoice/receipt PDF request/redemption actions (backend
+  `POST /admin/invoices/{invoiceId}/export` and
+  `/admin/receipts/{receiptId}/export` exist; frontend ticket
   https://trello.com/c/zDdrGsHW is pending),
   resend, manual issuance and payment. Keep these disabled with a reason.
+- PDF requests require a non-empty UUID `Idempotency-Key` and return `202` with
+  an export id. Private generation leads to generic `ExportReady`; authenticated
+  status/download revalidate the requester and current permission. Notification
+  payloads never contain presigned storage URLs. Browser Print is a separate
+  local action and remains live.
 - Related payment and subscription links show only when the caller may read
   them (`payments.read`, `subscriptions.read`).

@@ -6,20 +6,21 @@ Trello FE-UI-019. Implementation handoff for the 22 transactional email designs
 at design revision `ad9386e`. The inventory and per-template content contracts
 are in [`email-template-catalog.md`](./email-template-catalog.md) and
 [`email-template-catalog.json`](./email-template-catalog.json). This document
-covers ownership, the verified backend architecture, gaps, security,
+covers ownership, the verified backend architecture, remaining gaps, security,
 email-client compatibility, the password-reset OTP rules, preview policy and the
-deferred backend work, tracked as
+remaining backend work, tracked as
 [BE-DS-008](https://trello.com/c/RTpBnO3B).
 
 Evidence levels used below: **verified** = read in backend or design source
-(paths given); **approved** = explicit product decision, backend work still
-pending under BE-DS-008 (listed in the catalog's
+(paths given); **approved** = explicit product decision (which may or may not
+have shipped; the current disposition is stated explicitly) (listed in the catalog's
 [Decisions](./email-template-catalog.md#decisions)); **proposed** =
 recommendation from this handoff, pending backend review; **unverified** = not
 established from source; needs confirmation. Backend source
-was read at `dotnet-core-project-template` `origin/main` `1fcad50` (identical
-tree to the local checkout `c0e439d`). No backend code was changed, no email was
-sent and no email client rendering was performed for this ticket.
+was re-read at `dotnet-core-project-template` `886954c8`. Historical findings
+from the earlier `1fcad50` review are retained only where labelled historical.
+No backend code was changed, no email was sent and no deployed environment
+configuration was inspected for this reconciliation.
 
 ## Contents
 
@@ -56,18 +57,18 @@ applications own none of these. They:
 
 | Concern                       | Verified implementation                                                                                                                                                                                                                                                                                                                                                    |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Notification types            | `src/BackendProjectTemplate.Contracts/Commands/Notifications/NotificationType.cs`: 11 members, values 1–11 (persisted as integers in the template registry and log).                                                                                                                                                                                                       |
-| Notification creation         | Producers (consumer handlers) build `SendNotificationCommand(tenantId, countryId, type, NotificationMedium.Email, EmailNotificationContent(To, Dictionary<string,string>, Cc, Bcc))` with `Language` and `StakeholderId`. Only five types have producers (see the catalog).                                                                                                |
+| Notification types            | `src/BackendProjectTemplate.Contracts/Commands/Notifications/NotificationType.cs`: 21 members, values 1–21. Values are persisted as integers and RabbitMQ serializes enum names, so they must not be renumbered or renamed.                                                                                                                                                |
+| Notification creation         | Producers build `SendNotificationCommand(... EmailNotificationContent(To, Dictionary<string,string>, ...))` with `Language` and `StakeholderId`. Twenty types have verified producers; legacy `SubscriptionInvoice` (10) is the only registered type without one. Typed producer payload records map into the dictionary wire contract.                                    |
 | Dispatch                      | `ICommandSender` (`Infrastructure/Messaging/CommandSender.cs`) writes to the outbox (`OutboxWriter`), supporting scheduled delivery; `RabbitMqOutboxMessageDispatcher` publishes to RabbitMQ.                                                                                                                                                                              |
 | Consumption                   | `Consumer/Notifications/SendNotificationHandler.cs` (inbox de-duplication via `BaseMessageHandler` and `MessageInbox`) calls `IEmailNotificationService`. Non-email media throw.                                                                                                                                                                                           |
 | Template lookup               | `Infrastructure/Notifications/EmailNotificationDispatcher.cs`: registry row `notifications.EmailNotificationTemplates` by type + language (subject + file name), seeded by `DatabaseMigrator/Scripts/PostDeploy/0001.template-seeder.postdeploy.sql`; HTML files under `Consumer/EmailTemplates/TemplateSets/{brandKey}/{language}/`, falling back to the `default` brand. |
-| Rendering and personalization | `{{:Key:}}` placeholder replacement in the subject, the notification body file and `BaseTemplate.html` (`{{:Subject:}}`, `{{:BodyHtml:}}`). A missing key or malformed token throws `NotificationConfigurationException`.                                                                                                                                                  |
-| Branding                      | Tenant `BrandKey` selects the template set (`Notifications:Email:DefaultBrandKey` = `default`). Only `default/en` and `default/fr` exist.                                                                                                                                                                                                                                  |
+| Rendering and personalization | `EmailTemplateRenderer` HTML-encodes text, permits backend-owned URL tokens only, rejects missing/malformed placeholders and CR/LF in subject/preheader, and localizes absolute dates/money. Tenant template files fall back file-by-file to the fixed `default` set.                                                                                                      |
+| Branding and portal links     | `Notifications:Email:Brand` owns application-wide brand text. `UserPortalBaseUrl` and `AdminPortalBaseUrl` are validated HTTPS base URLs; `EmailPortalLinkResolver` builds a fixed allowlist of backend-owned action links. Development may explicitly allow HTTP only for loopback hosts; startup rejects that option elsewhere.                                          |
 | Provider                      | Active `Provider` of type Email + `IEmailTransportProvider` by provider key; only `MailtrapEmailTransportProvider` is registered. HTML body only (`EmailDeliveryMessage.HtmlBody`).                                                                                                                                                                                        |
 | Retries                       | Transient failures rethrow to the RabbitMQ consumer (`MaxRetryCount = 10` in `Consumer/ServiceCollectionExtensions.cs`). `NotificationConfigurationException` becomes `CannotProcessMessageNonTransientException` (no retry).                                                                                                                                              |
 | Idempotency                   | `EmailNotificationLog` keyed by command `MessageId`; an already-sent log skips sending.                                                                                                                                                                                                                                                                                    |
 | Delivery audit                | `Domain/Notifications/Entities/EmailNotificationLog.cs` (enqueued, sent, delivered, bounced/rejected, failure reasons, provider message id); Mailtrap webhooks → `EmailDeliveryWebhookReceived` → `EmailDeliveryWebhookReceivedHandler` update delivery status.                                                                                                            |
-| Sensitive data                | `NotificationContentObfuscator` masks content keys containing `password`, `passwd`, `pwd`, `otp`, `token`, `secret`, `passcode`, `pin` before the log row is written. Telemetry `EmailNotificationSent` records provider key, provider message id and type only.                                                                                                           |
+| Sensitive data                | Notification logs hash/obfuscate recipients and mask every payload value; telemetry uses bounded identifiers/types only. OTP commands also carry `DeliverBeforeUtc`, checked before dispatch and transport retries. OTP plaintext still crosses the outbox/broker/DLQ path and remains an operational retention concern.                                                   |
 
 Target flow, matching the existing shape: domain event or application operation
 → producer handler builds `SendNotificationCommand` (outbox) → consumer
@@ -76,72 +77,62 @@ payload) → template rendering (design layout) → `IEmailTransportProvider` �
 retry on transient failure → `EmailNotificationLog` + delivery webhooks. The
 proposals below extend this pipeline; none introduce a second one.
 
-## 3. Proposed differences from today
+## 3. Implemented reconciliation and remaining differences
 
-- **Typed payload per type (proposed).** Keep `Dictionary<string,string>` on the
-  wire but have each producer build it from one typed record per notification
-  type, formatted by shared backend formatters (dates, money, masked IP), so key
-  names and formats cannot drift between producers.
-- **Shared branding resolved centrally (proposed).** `ProductName`,
-  `SupportEmail`, `OrganizationName`, postal address, privacy and preferences
-  links come from tenant brand configuration in the dispatcher, not from each
-  producer (today `EmailConfirmationOtpSender` hard-codes `Product` =
-  `BackendProjectTemplate`).
-- **Design layout as the base template (proposed).** Replace
-  `BaseTemplate.html` with the design's table layout, header mark, card and
-  footer, so per-type files contain only the card body.
-- **Template versioning (proposed).** Today the template version is whatever
-  files ship with the consumer build and whichever registry row exists. Record a
-  template version (for example a content hash) on `EmailNotificationLog` so a
-  delivered email can be traced to the exact template.
-- **Localization readiness (verified + proposed).** Language is already a
-  dimension (`en`, `fr`). New types must ship both, or the dispatcher must fall
-  back to `en` instead of failing (today a missing language row fails
-  non-transiently).
+- **Implemented:** typed producer payloads map into the existing dictionary wire
+  contract; shared formatters own localized absolute dates and currency values.
+- **Implemented:** `Notifications:Email:Brand` and the trusted portal-link
+  resolver centrally own brand text and action URLs. Payloads cannot override a
+  trusted URL.
+- **Implemented:** all 21 enum types have English and French seed rows and
+  template files. French requests fall back to English if a tenant override is
+  incomplete.
+- **Implemented:** contextual encoding, fail-fast placeholder validation,
+  bounded telemetry, delivery-time preferences, OTP deadlines and the current
+  design-derived table layout.
+- **Remaining:** legacy `SubscriptionInvoice` is registered but has no producer;
+  the two design-only invoice notification proposals have no enum members. The
+  approved three-minute password-reset OTP lifetime is still two minutes in
+  source. Template version/hash logging and a plain-text MIME part remain
+  unimplemented.
 
-## 4. Gaps between the design and the backend today
+## 4. Historical findings and current disposition
 
-Verified unless marked.
+The earlier `1fcad50` findings are resolved at backend `886954c8` unless an
+outstanding item is named below:
 
-1. **Unescaped values (security).** `RenderTemplate` inserts dictionary values
-   into the HTML body verbatim; only the subject is HTML-encoded in the base
-   template. User-controlled values such as `FirstName` and the request
-   `UserAgent` can inject markup into security emails
-   ([DR-140](./discrepancy-register.md#dr-140)).
-2. **`SubscriptionRenewalReminder` is not registered.** The producer and both
-   template files exist, but the seed script has no row for type 11, so every
-   reminder fails with "No 'en' email template is configured" and is not
-   retried ([DR-139](./discrepancy-register.md#dr-139)). Deployed databases were
-   not inspected (unverified there).
-3. **Six enum members have templates but no producer:** `AccountCreated`,
-   `EmailConfirmationFollowUp`, `PasswordResetSuccessful`, `TrialExpired`,
-   `SubscriptionCancelled`, `SubscriptionInvoice`
-   ([DR-138](./discrepancy-register.md#dr-138)).
-4. **Eleven designs have no enum member.** Their trigger status is in the
-   catalog; KYC rejection, upcoming renewal and all invoice designs also lack
-   the triggering event or domain.
-5. **Current templates do not match the design.** They are short plain HTML in a
-   generic base with an external `i.imgur.com` logo, an `Unsubscribe` link with
-   an empty `href` and a placeholder postal address. `ConfirmEmail.html` renders
-   a "Confirm your email" button with an empty `VerifyUrl`.
-6. **Payload gaps.** Security emails send a raw IP and raw user-agent string;
-   the design shows device, approximate location, method and a masked IP
-   (`SecurityActivity` already stores parsed device and IP location).
-   `SubscriptionRenewalReminder` sends the internal subscription GUID and an
-   ISO 8601 `PeriodEnd`; the design shows plan, amount, reference and a date.
-7. **Relative time in emails.** `DateTimeFormatter.FormatHumanReadableUtc`
-   appends a relative phrase computed at send time, which is wrong by the time
-   the email is read.
-8. **No plain-text part and no attachments.** `EmailDeliveryMessage` carries
-   HTML only; receipts/invoices designs mention attached PDFs.
-9. **OTP persisted in transit stores (unverified retention).** The OTP travels
-   in the `SendNotificationCommand` content through the outbox and RabbitMQ in
-   plain text; only the notification log is masked. Outbox retention was not
-   verified.
+1. **Resolved in source:** payload text and trusted URL placeholders are encoded;
+   malformed or missing values fail closed.
+2. **Resolved in source:** `SubscriptionRenewalReminder` and every other enum
+   type have English and French registry rows and files.
+3. **Resolved in source except type 10:** the former missing producers now exist.
+   `SubscriptionInvoice` remains registered without a producer.
+4. **Resolved in source for types 12–20:** the enum, templates and producers now
+   exist. `InvoiceIssued` and `InvoiceOverdue` remain design-only proposals.
+5. **Resolved in source:** backend templates use the hardened layout and trusted
+   link resolver; empty payload-controlled links are not accepted.
+6. **Resolved in source:** producers use typed, localized payloads and masked or
+   parsed security context. Unsupported provider/rejection details are omitted.
+7. **Resolved in source:** email dates are absolute and localized without a
+   send-time relative suffix.
+8. **Outstanding:** email remains HTML-only. PDFs are delivered through the
+   private asynchronous export lifecycle and authenticated application links,
+   not email attachments or presigned storage URLs.
+9. **Outstanding operational risk:** OTP plaintext still crosses the outbox,
+   broker, possible DLQ and backups. Expiry is enforced at authentication and
+   immediately before delivery/retry, but retention policy is deployment-owned.
 
 ## 5. Rendering, personalization and security requirements
 
 For the owning backend implementation (proposed requirements):
+
+Portal URL support is implemented in source. `Notifications:Email:UserPortalBaseUrl`
+and `Notifications:Email:AdminPortalBaseUrl` must be absolute HTTPS base URLs
+without credentials, query or fragment. Development alone may set
+`AllowLoopbackHttpPortalUrls` to permit loopback HTTP. `EmailPortalLinkResolver`
+constructs only its fixed route allowlist and always overrides payload values.
+This source capability is not evidence that any deployed environment supplies
+the intended production origins; no deployed configuration was inspected.
 
 - **Escaping:** HTML-encode every text value; attribute-encode URLs; never
   accept HTML from payloads. Subjects are plain text (strip CR/LF).
@@ -168,14 +159,13 @@ For the owning backend implementation (proposed requirements):
 - **Retries:** transient provider errors retry (existing); configuration
   errors do not. Producers must be idempotent per business event (the renewal
   reminder already uses `MarkReminderSent`).
-- **Opt-out (approved, [OD-20](./discrepancy-register.md#open-decisions)):**
-  all 22 designs are transactional. Only billing emails (categories
-  `subscriptions`, `invoices`, `payments`, `wallet`; 11 templates) may be opted
-  out of; `security`, `authentication`, `account` and `kyc` emails never, and
-  carry no preferences or unsubscribe link. Mechanism: BE-NOTIF-08. Until it
-  exists, omit the preferences link everywhere
-  ([DR-051](./discrepancy-register.md#dr-051)) and remove the current base
-  template's empty "Unsubscribe" link.
+- **Opt-out (current backend policy):** only
+  `SubscriptionRenewalReminder` and `UpcomingRenewal` are optional and consult
+  `billingReminderEmails` at delivery time. Every other notification is
+  mandatory. Only optional notices receive the backend-owned
+  `EmailPreferencesUrl`; mandatory messages never imply they can be disabled.
+  This is intentionally narrower than the original OD-20 product proposal
+  pending product/legal approval for broader billing suppression.
 
 ## 6. Password-reset OTP (correction and FE-UI-020 contract)
 
@@ -198,8 +188,8 @@ button, and never place the code in a URL.
 | Attempts                | 5 failed validations remove the code; a correct code is single-use (removed on success)                                                                                                                                 | `TwoFactorOtpService.ValidateOtpAsync`, `ResolveMaxFailedAttempts`                                                                           |
 | Validation input        | `Trim().ToUpperInvariant()`; inner spaces are **not** removed                                                                                                                                                           | `ValidateOtpAsync`                                                                                                                           |
 | Completion outcomes     | `UserNotFound`; `InvalidOtp` (one outcome for wrong, expired, used or exhausted codes); `ValidationFailed` (password policy, checked after the code is consumed); `Success` revokes **all** sessions (`RevokeAllAsync`) | `Application/Authentication/Features/CompletePasswordReset/CompletePasswordResetHandler.cs`                                                  |
-| Success notification    | **Not sent.** `PasswordResetSuccessful` (4) has templates but no producer                                                                                                                                               | Same handler; no `NotificationType.PasswordResetSuccessful` reference in source                                                              |
-| Payload                 | `FirstName`, `LastName`, `OtpCode`, `OtpExpiresAtUtc` (formatted `dddd, MMMM d, yyyy 'at' h:mm tt 'UTC'` + relative phrase)                                                                                             | `ResetPasswordHandler.cs`; `Domain/Common/Formatting/DateTimeFormatter.cs`                                                                   |
+| Success notification    | Sent after successful reset completion and all-session revocation through `UserPasswordResetCompletedHandler`                                                                                                           | `UserPasswordResetCompletedHandler.cs`; `PasswordResetSuccessfulPayload.cs`                                                                  |
+| Payload                 | `FirstName`, `OtpCode`, `OtpExpiresAtUtc` (localized absolute UTC time; no relative suffix)                                                                                                                             | `ResetPasswordHandler.cs`; `ResetPasswordOtpPayload.cs`; `EmailValueFormatter.cs`                                                            |
 | Logging                 | `OtpCode` is masked in `EmailNotificationLog` (key contains `otp`); telemetry event `PasswordResetOtpSent` carries no code                                                                                              | `NotificationContentObfuscator.cs`; `ResetPasswordHandler.cs`                                                                                |
 
 ### Changes for BE-DS-008
@@ -213,9 +203,8 @@ button, and never place the code in a URL.
   already publishes `UserSecurityActivityOccurred` (`password_changed`) and
   reset completion publishes no security activity, so the two cannot
   double-send.
-- **Proposed:** add the `PasswordResetSuccessful` producer after
-  `CompletePasswordResetHandler` succeeds; its design copy "you were signed out
-  of all other devices" matches `RevokeAllAsync`.
+- **Implemented:** `PasswordResetSuccessful` is produced after reset completion;
+  its design copy about session revocation matches `RevokeAllAsync`.
 - **Proposed template contract (`ResetPasswordOtp`):** `OtpCode` (required,
   secret, 6 digits, displayed grouped `629 044`); `OtpExpiresAtUtc` (required,
   absolute time only, no relative phrase); `FirstName` (optional; greeting
@@ -265,13 +254,20 @@ production data or secrets, and no public production route. Production
 rendering stays in the backend, and email templates are not duplicated into
 Storybook.
 
-## 9. Deferred backend work (BE-DS-008)
+## 9. Backend work-package disposition (BE-DS-008)
 
-Backend notification work is deferred to
-[BE-DS-008](https://trello.com/c/RTpBnO3B). The packages below are proposed
-scopes for it, grouped by backend ownership (the notifications module first,
-then each producing module). They are not separate tickets and were not created
-anywhere.
+The packages below were the proposed scopes for
+[BE-DS-008](https://trello.com/c/RTpBnO3B), grouped by backend ownership. They
+are retained to preserve the original design intent; they are not separate
+tickets and are not a current missing-work list.
+
+At `886954c8`, BE-NOTIF-01, 02, 03, 04, 05, 06 and the server-side policy
+portion of 08 are implemented. The detailed scopes below are retained as
+historical design intent; they are not current missing-work lists. Remaining
+work is limited to the explicit exceptions above: legacy/invoice notification
+decisions (07), the approved-but-unimplemented three-minute reset lifetime,
+broader product/legal preference policy, frontend preference controls, template
+version logging, plain-text MIME output and real-client QA.
 
 ### BE-NOTIF-01 — Notification rendering hardening and design layout
 
@@ -435,20 +431,23 @@ anywhere.
 No frontend API change is needed for email. Integration points the frontend
 must keep stable because emails link to them:
 
-| Email CTA destination         | Route                          | Status                                                        |
-| ----------------------------- | ------------------------------ | ------------------------------------------------------------- |
-| Dashboard                     | user portal `/dashboard`       | exists                                                        |
-| Billing / plans               | user portal `/billing`         | exists                                                        |
-| Security / sessions           | user portal `/security`        | exists                                                        |
-| Email confirmation            | user portal `/confirm-email`   | exists; needs its session cookie                              |
-| Password reset entry          | user portal `/forgot-password` | FE-UI-020                                                     |
-| Receipt / invoice views       | none                           | FE-UI-018 screens are preview-only until BE-DS-007; omit CTAs |
-| Identity verification, wallet | none                           | no route; omit CTAs until they exist                          |
-| Admin portal                  | admin portal `/`               | exists                                                        |
+| Email CTA destination   | Route                                     | Status                                                                                    |
+| ----------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Dashboard               | user portal `/dashboard`                  | exists                                                                                    |
+| Billing / plans         | user portal `/billing`                    | exists                                                                                    |
+| Security / sessions     | user portal `/security`                   | exists                                                                                    |
+| Email confirmation      | user portal `/confirm-email`              | exists; needs its session cookie                                                          |
+| Password reset entry    | user portal `/forgot-password`            | FE-UI-020                                                                                 |
+| Receipt / invoice views | user `/billing/{invoices\|receipts}/[id]` | live owner-scoped reads; browser print is live; PDF request/redemption UI remains pending |
+| Identity verification   | user `/verification`                      | live                                                                                      |
+| Wallet                  | none                                      | no published route; trusted resolver currently falls back to `/dashboard`                 |
+| Admin portal            | admin portal `/`                          | exists                                                                                    |
 
-The backend needs configured base URLs for the user and admin portals to build
-these links (not present in `Notifications:Email` today; proposed in
-BE-NOTIF-01). Email-preference management has no API (DR-051).
+The backend supports and validates `Notifications:Email:UserPortalBaseUrl` and
+`AdminPortalBaseUrl` in source. That does not prove a deployed environment has
+the intended values. The stakeholder preferences API exposes the single
+`billingReminderEmails` setting; the frontend notification-controls follow-up
+remains separate.
 
 ## 12. Decisions and open questions
 

@@ -239,7 +239,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/subscriptions/allocate",
-        "proposed": "/subscriptions/allocate",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (subscriptions.allocate)"
       },
@@ -354,7 +354,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/audit",
-        "proposed": "/audit",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin"
       },
@@ -687,9 +687,9 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/invoices/[invoiceId], /invoices/[invoiceId]/receipt",
-        "proposed": "/invoices/[invoiceId]",
+        "proposed": null,
         "type": "page",
-        "authBoundary": "admin (invoices.read; invoices.manage for actions)"
+        "authBoundary": "admin (financial-documents.read)"
       },
       "design": {
         "artboards": ["AdminInvoiceDetail"],
@@ -756,7 +756,9 @@
         "support": "Existing",
         "operations": [
           "GET /api/v1/admin/invoices/{invoiceId}",
-          "GET /api/v1/admin/receipts/{receiptId}"
+          "GET /api/v1/admin/receipts/{receiptId}",
+          "POST /api/v1/admin/invoices/{invoiceId}/export (backend only; frontend pending)",
+          "POST /api/v1/admin/receipts/{receiptId}/export (backend only; frontend pending)"
         ],
         "missingCapabilities": [
           "Frontend integration for asynchronous PDF requests",
@@ -802,9 +804,9 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/invoices",
-        "proposed": "/invoices",
+        "proposed": null,
         "type": "page",
-        "authBoundary": "admin (invoices.read)"
+        "authBoundary": "admin (financial-documents.read)"
       },
       "design": {
         "artboards": ["AdminInvoices"],
@@ -872,12 +874,14 @@
         "support": "Existing",
         "operations": [
           "GET /api/v1/admin/invoices",
-          "GET /api/v1/admin/receipts"
+          "GET /api/v1/admin/receipts",
+          "POST /api/v1/admin/invoices/{invoiceId}/export (backend only; frontend pending)",
+          "POST /api/v1/admin/receipts/{receiptId}/export (backend only; frontend pending)"
         ],
         "missingCapabilities": [
           "Frontend integration for asynchronous invoice/receipt PDF requests",
           "Invoice KPI aggregate integration",
-          "CSV export"
+          "Filtered invoice CSV export"
         ]
       },
       "uiGaps": [
@@ -919,7 +923,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/kyc",
-        "proposed": "/kyc",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (kyc.read)"
       },
@@ -984,9 +988,12 @@
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": ["KYC verification list and counts"]
+        "support": "Existing",
+        "operations": [
+          "GET /api/v1/admin/kyc",
+          "GET /api/v1/admin/kyc/summary"
+        ],
+        "missingCapabilities": []
       },
       "uiGaps": [
         "Route /kyc, navigation item and adapter once an admin KYC API exists."
@@ -1025,7 +1032,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/kyc/[verificationId]",
-        "proposed": "/kyc/[verificationId]",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (kyc.read)"
       },
@@ -1089,11 +1096,9 @@
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": [
-          "Verification detail, status history, refresh-from-provider"
-        ]
+        "support": "Partial",
+        "operations": ["GET /api/v1/admin/kyc/{verificationId}"],
+        "missingCapabilities": ["Admin refresh/reconcile action"]
       },
       "uiGaps": [
         "Route /kyc/[verificationId] and adapter (verification detail, history, refresh-from-provider) once the KYC API exists."
@@ -1410,8 +1415,8 @@
         }
       },
       "backend": {
-        "support": "Existing",
-        "operations": ["GET /api/v1/admin/payments/{id}"],
+        "support": "Partial",
+        "operations": ["GET /api/v1/admin/payments/{paymentId}"],
         "missingCapabilities": ["Persisted payment status-transition history"]
       },
       "uiGaps": ["kv card, outcome alert, timeline, events table."],
@@ -1518,7 +1523,7 @@
         }
       },
       "backend": {
-        "support": "Existing",
+        "support": "Partial",
         "operations": [
           "GET /api/v1/admin/payments",
           "GET /api/v1/payment-providers"
@@ -1676,7 +1681,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/providers",
-        "proposed": "/providers",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (payments.manage, providers.manage)"
       },
@@ -1792,7 +1797,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/reference-data",
-        "proposed": "/reference-data?tab={countries|languages|currencies}",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin"
       },
@@ -1850,18 +1855,21 @@
           "getCountries exists for public lookup but is not treated as an authoritative administration source."
         ],
         "publication": {
-          "integrationStatus": "demo",
-          "dataSource": "Demo",
-          "integrationTicket": "None",
+          "integrationStatus": "live",
+          "dataSource": "Live API",
+          "integrationTicket": "CAF-FE-030",
           "policy": "docs/design-system/admin-demo-data-policy.md"
         }
       },
       "backend": {
         "support": "Partial",
-        "operations": ["getCountries GET /api/v1/reference-data/countries"],
+        "operations": [
+          "GET /api/v1/reference-data/countries",
+          "GET /api/v1/reference-data/languages",
+          "GET /api/v1/reference-data/currencies"
+        ],
         "missingCapabilities": [
-          "Languages and currencies lists",
-          "Country status/dial code/currency fields (verify contract)"
+          "Reference-data creation, editing, deletion and activation"
         ]
       },
       "uiGaps": [
@@ -1903,7 +1911,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/analytics/registrations",
-        "proposed": "/analytics/registrations",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (users.analytics.read)"
       },
@@ -1968,12 +1976,12 @@
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": [
-          "Registration counts/time series",
-          "Users registered in period list"
-        ]
+        "support": "Partial",
+        "operations": [
+          "GET /api/v1/admin/analytics/registrations",
+          "GET /api/v1/admin/users/registrations"
+        ],
+        "missingCapabilities": ["Registered-user free-text search"]
       },
       "uiGaps": [
         "Charts, granularity toggle, date-range filter, drill-down table."
@@ -2014,7 +2022,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/roles/[roleId], /roles/new",
-        "proposed": "/roles/[roleId] and /roles/new",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (roles.manage)"
       },
@@ -2119,7 +2127,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/roles",
-        "proposed": "/roles",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (roles.read)"
       },
@@ -2789,7 +2797,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/system-health",
-        "proposed": "/system-health",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin"
       },
@@ -2891,7 +2899,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/users/[userId]",
-        "proposed": "/users/[userId]",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (users.read; users.manage for actions)"
       },
@@ -2958,15 +2966,18 @@
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": [
-          "Admin user read model",
-          "Lock/unlock",
-          "Revoke user sessions",
-          "Assign/remove roles",
-          "User security activity (admin scope)"
-        ]
+        "support": "Partial",
+        "operations": [
+          "GET /api/v1/admin/users/{userId}",
+          "GET /api/v1/admin/users/{userId}/roles",
+          "POST /api/v1/admin/users/{userId}/lock",
+          "POST /api/v1/admin/users/{userId}/unlock",
+          "PUT /api/v1/admin/users/{userId}/roles/{roleName}",
+          "DELETE /api/v1/admin/users/{userId}/roles/{roleName}",
+          "DELETE /api/v1/admin/users/{userId}/sessions/{sessionId}",
+          "DELETE /api/v1/admin/users/{userId}/sessions"
+        ],
+        "missingCapabilities": ["User security-activity history"]
       },
       "uiGaps": [
         "Route /users/[userId], adapter and real lock/unlock, session revocation and role assignment mutations with a backend step-up contract."
@@ -3007,7 +3018,7 @@
       "targetApplication": "admin-portal",
       "route": {
         "existing": "/users",
-        "proposed": "/users",
+        "proposed": null,
         "type": "page",
         "authBoundary": "admin (users.read)"
       },
@@ -3073,9 +3084,9 @@
         }
       },
       "backend": {
-        "support": "Missing",
-        "operations": [],
-        "missingCapabilities": ["Admin user search/list API"]
+        "support": "Partial",
+        "operations": ["GET /api/v1/admin/users"],
+        "missingCapabilities": ["KYC filter"]
       },
       "uiGaps": [
         "Route /users, navigation item, data adapter and URL-driven filter/sort/page state once an admin user list API exists."
@@ -6058,7 +6069,11 @@
       },
       "backend": {
         "support": "Existing",
-        "operations": ["getCustomerInvoiceDetail", "listCustomerInvoices"],
+        "operations": [
+          "getCustomerInvoiceDetail",
+          "listCustomerInvoices",
+          "POST /api/v1/invoices/{invoiceId}/export (backend only; frontend pending)"
+        ],
         "missingCapabilities": [
           "Frontend integration for backend asynchronous PDF export; email copy and invoice payment remain unsupported"
         ]
@@ -6612,7 +6627,11 @@
       },
       "backend": {
         "support": "Existing",
-        "operations": ["getCustomerReceiptDetail", "listCustomerReceipts"],
+        "operations": [
+          "getCustomerReceiptDetail",
+          "listCustomerReceipts",
+          "POST /api/v1/receipts/{receiptId}/export (backend only; frontend pending)"
+        ],
         "missingCapabilities": [
           "Frontend integration for backend asynchronous PDF export; email copy and invoice payment remain unsupported"
         ]
