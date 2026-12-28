@@ -20,7 +20,9 @@ assert.deepEqual(packageManifest.repository, {
 });
 assert.equal(packageManifest.publishConfig.access, "public");
 assert.equal(packageManifest.license, "MIT");
-assert.deepEqual(fs.readFileSync("LICENSE"), fs.readFileSync("../../LICENSE"));
+const licenseText = (file) =>
+  fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+assert.equal(licenseText("LICENSE"), licenseText("../../LICENSE"));
 const templateManifest = JSON.parse(
   fs.readFileSync("templates/manifest.json", "utf8"),
 );
@@ -98,9 +100,9 @@ try {
     dir,
   );
   const generated = path.join(dir, "demo");
-  assert.deepEqual(
-    fs.readFileSync(path.join(generated, "LICENSE")),
-    fs.readFileSync("LICENSE"),
+  assert.equal(
+    licenseText(path.join(generated, "LICENSE")),
+    licenseText("LICENSE"),
   );
   for (const required of [
     "apps/user-portal/package.json",
