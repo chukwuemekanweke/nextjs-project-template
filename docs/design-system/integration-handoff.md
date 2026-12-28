@@ -357,15 +357,16 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** No card: deliberate safe omission until authoritative backend values exist.
 - **Affected actions:** `AUTH-MESSAGES.show-remaining-attempts`, `AUTH-MESSAGES.show-lockout-duration`.
 
-### <a id="gap-017-022"></a>GAP-017-022: BFF routes without callers
+### <a id="gap-017-022"></a>GAP-017-022: Authentication BFF route ownership
 
-- **Severity:** low (not a blocker). **Kind:** drift. **Owner:** frontend.
-- **Observed:** User Portal /api/auth/registrations has no browser caller (useSignUp calls the backend directly); Admin Portal /api/auth/session/google has no UI.
-- **Desired:** Remove or adopt deliberately (e.g. route signUp through the BFF for consistency).
-- **Evidence:** `apps/user-portal/src/app/api/auth/registrations/route.ts`, `apps/admin-portal/src/app/api/auth/session/google/route.ts`.
+- **Severity:** low (not a blocker). **Kind:** resolved-integration. **Owner:** frontend.
+- **Status:** resolved by CAF-FE-025.
+- **Observed:** User Portal email/password registration now routes the exact shared `signUp` operation through `POST /api/auth/registrations`; Google and passkey registration keep their dedicated routes. The unused Admin Portal Google BFF was removed because that portal has no Google sign-in UI; backend and User Portal Google capabilities remain.
+- **Desired:** Complete: each retained authentication BFF has an intentional portal caller.
+- **Evidence:** `apps/user-portal/src/lib/browser-api.ts`, `apps/user-portal/src/app/api/auth/registrations/route.ts`, `docs/architecture/09-authentication-and-session-management.md`.
 - **Prerequisite:** None.
-- **Acceptance criteria:** Each BFF route has a caller or is removed.
-- **Tests:** Route tests updated.
+- **Acceptance criteria:** Met: ordinary registration has one exact BFF mapping and the unsupported Admin Portal route is removed without changing shared/User Portal Google authentication.
+- **Tests:** Browser routing and registration BFF route tests; Admin Portal session/MFA regression tests.
 - **Sequencing:** Low.
 - **Existing tickets:** [CAF-FE-025 — Remove or adopt unused authentication BFF routes](https://trello.com/c/Hnl91kV3/46-caf-fe-025-remove-or-adopt-unused-authentication-bff-routes)
 - **Affected actions:** `ADM-SIGN-IN.sign-in-with-google`, `AUTH-REGISTER.submit-registration`.

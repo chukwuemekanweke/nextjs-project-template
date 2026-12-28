@@ -6,10 +6,12 @@ const TENANT_ID = "1203d9d1-2a6b-48ef-9cc1-e561a23aff72";
 
 describe("User Portal browser API", () => {
   it("sends the tenant header for every registration-flow request", async () => {
-    const requests: RequestInit[] = [];
+    const requests: Array<{ input: string; init: RequestInit }> = [];
     const fetchImplementation = vi.fn<typeof fetch>(async (input, init) => {
-      requests.push(init ?? {});
-      const path = new URL(input.toString()).pathname;
+      requests.push({ input: input.toString(), init: init ?? {} });
+      const path = input.toString().startsWith("/")
+        ? input.toString()
+        : new URL(input.toString()).pathname;
       if (path.endsWith("/countries")) {
         return Response.json([]);
       }
@@ -58,10 +60,53 @@ describe("User Portal browser API", () => {
 
     expect(requests).toHaveLength(4);
     for (const request of requests) {
-      expect(new Headers(request.headers).get(TENANT_ID_HEADER)).toBe(
+      expect(new Headers(request.init.headers).get(TENANT_ID_HEADER)).toBe(
         TENANT_ID,
       );
     }
+    expect(requests[2]).toMatchObject({
+      input: "/api/auth/registrations",
+      init: {
+        body: JSON.stringify({
+          confirmPassword: "Password1!",
+          countryId: "country-id",
+          email: "user@example.com",
+          firstName: "Ada",
+          lastName: "Lovelace",
+          password: "Password1!",
+        }),
+        credentials: "same-origin",
+        method: "POST",
+      },
+    });
+  });
+
+  it("routes only ordinary registration through its same-origin BFF", async () => {
+    const fetchImplementation = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => Response.json({}, { status: 202 }));
+    const client = createUserPortalBrowserApi({
+      apiBaseUrl: "http://api.test",
+      fetch: fetchImplementation,
+      tenantId: TENANT_ID,
+    });
+
+    await client.authentication.signUpWithGoogle({
+      countryId: "country-id",
+      firstName: "Ada",
+      flowToken: "flow-token",
+      lastName: "Lovelace",
+    });
+    await client.authentication.createPasskeyRegistrationOptions({
+      name: "Laptop",
+    });
+
+    expect(fetchImplementation.mock.calls[0]?.[0].toString()).toBe(
+      "http://api.test/api/v1/authentication/registrations/google",
+    );
+    expect(fetchImplementation.mock.calls[1]?.[0].toString()).toBe(
+      "/api/security/passkeys/registration-options",
+    );
   });
 
   it("routes authenticated profile updates through the same-origin BFF", async () => {

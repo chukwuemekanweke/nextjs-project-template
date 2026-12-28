@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   completeTwoFactorChallenge: vi.fn(),
   rejectUnauthorizedAdminSession: vi.fn(),
   signIn: vi.fn(),
-  signInWithGoogle: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -34,10 +33,8 @@ vi.mock("@template/api-client/authentication", async (importOriginal) => ({
   >()),
   completeTwoFactorChallenge: mocks.completeTwoFactorChallenge,
   signIn: mocks.signIn,
-  signInWithGoogle: mocks.signInWithGoogle,
 }));
 
-import { POST as googleSignIn } from "./google/route";
 import { POST as passwordSignIn } from "./route";
 import {
   DELETE as cancelTwoFactor,
@@ -182,19 +179,6 @@ describe("admin two-factor sign-in BFF", () => {
     expect(cookies).toMatch(/HttpOnly/i);
     expect(cookies).not.toContain("access-secret");
     expect(mocks.rejectUnauthorizedAdminSession).not.toHaveBeenCalled();
-  });
-
-  it("stores a Google-step challenge the same way", async () => {
-    mocks.signInWithGoogle.mockResolvedValue(challenge);
-    const response = await googleSignIn(
-      post("/api/auth/session/google", { idToken: "token" }),
-    );
-    expect(await response.json()).toMatchObject({
-      status: "two_factor_required",
-    });
-    expect(response.headers.get("set-cookie")).toContain(
-      "__Host-admin-two-factor-challenge=",
-    );
   });
 
   it("completes the challenge, admits the admin and sets the session", async () => {

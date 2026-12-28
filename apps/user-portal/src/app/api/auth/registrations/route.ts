@@ -13,7 +13,10 @@ export async function POST(request: Request) {
       client,
       (await request.json()) as SignUpMutationRequest,
     );
-    return NextResponse.json(result, { status: 202 });
+    return NextResponse.json(result, {
+      headers: { "cache-control": "no-store" },
+      status: 202,
+    });
   } catch (error) {
     return apiRouteError(error);
   }

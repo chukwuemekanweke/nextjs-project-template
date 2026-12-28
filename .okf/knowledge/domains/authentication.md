@@ -49,7 +49,11 @@ The User Portal implements email/password sign-in, staged registration, email
 confirmation and resend cooldown, forgotten-password reset by emailed code,
 password change, and logout. Registration checks normalized email existence first, redirects existing
 users to sign-in, gathers profile/country and password data, then routes
-accepted registrations to confirmation. Confirmation posts through a same-origin
+the shared `useSignUp` operation through the anonymous same-origin
+`POST /api/auth/registrations` BFF. The BFF uses the server-configured tenant,
+forwards the exact registration contract, and never creates a session or sets
+authentication cookies. Accepted registrations continue to confirmation.
+Confirmation posts through a same-origin
 BFF, creates the cookie session on success, and redirects into the protected
 app. Resend timing is based on backend `retryAtUtc` with a small clock-skew
 allowance.
@@ -139,7 +143,7 @@ profile-only registration issues their first session. It is never mandatory:
 `Skip for now`, an unsupported browser, or an existing passkey continues to the
 validated destination. Ordinary sign-ins are not prompted.
 
-The Admin Portal implements sign-in and logout but adds an admission boundary
+The Admin Portal implements password sign-in and logout but adds an admission boundary
 (CAF-FE-020): the returned access token must hold any seeded administrative
 role (see `infrastructure/authentication-sessions`). A rejected session is
 best-effort logged out, cleared, and never stored. Admission is repeated during
@@ -148,6 +152,9 @@ every privileged operation. Sessions without an administrative role are
 redirected to sign-in, never shown the in-shell 403 (`AdminForbidden`), which
 is only for backend 403s inside an admitted session; a denied region of a
 screen uses `AdminSectionForbidden` so independent regions keep rendering.
+Google authentication remains a backend and shared-client capability, but the
+Admin Portal has no Google sign-in UI or Google session BFF. User Portal Google
+sign-in, registration, and account linking are unaffected.
 Navigation items carry the backend `permission` of their page's primary read
 (only for live pages; verified against the backend policies) and are
 filtered by a `me/permissions` snapshot of the current session; see

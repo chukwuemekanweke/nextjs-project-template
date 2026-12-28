@@ -5783,7 +5783,7 @@
           "screenId": "ADM-SIGN-IN",
           "verb": "submit",
           "name": "Sign in with Google",
-          "classification": "unverified",
+          "classification": "unsupported",
           "backendCapability": "verified-existing",
           "backend": {
             "endpoint": "POST /api/v1/authentication/sessions/google",
@@ -5793,10 +5793,8 @@
             "inCheckedInOpenApi": true
           },
           "bff": {
-            "portal": "admin-portal",
-            "method": "POST",
-            "path": "/api/auth/session/google",
-            "file": "apps/admin-portal/src/app/api/auth/session/google/route.ts"
+            "value": null,
+            "reason": "Unsupported portal capability: the Admin Portal exposes password sign-in only."
           },
           "apiClient": {
             "domain": "authentication",
@@ -5814,14 +5812,12 @@
           },
           "authPolicy": "anonymous (no [Authorize]; no global fallback policy)",
           "statusSemantics": "Declared: 200, 400, 401, 403, 423.",
-          "uiBehavior": "BFF route exists but no Admin Portal UI calls it.",
+          "uiBehavior": "No Admin Portal Google sign-in UI or BFF route. The backend and shared API client capability remain available to portals that intentionally support it.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Authentication/Sessions/SessionsController.cs:151@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-022"
-          ],
+          "gapIds": [],
           "followUp": null
         }
       ]
@@ -8194,7 +8190,7 @@
           "verb": "create",
           "name": "Submit profile + password registration",
           "classification": "live",
-          "integrationNote": "A BFF route apps/user-portal/src/app/api/auth/registrations/route.ts exists but has no browser caller (GAP-017-022).",
+          "integrationNote": "The shared signUp operation is rewritten by the User Portal browser adapter to the exact same-origin POST /api/auth/registrations route (GAP-017-022 resolved).",
           "backendCapability": "verified-existing",
           "backend": {
             "endpoint": "POST /api/v1/authentication/registrations",
@@ -8204,8 +8200,10 @@
             "inCheckedInOpenApi": true
           },
           "bff": {
-            "value": null,
-            "reason": "browser-direct (anonymous)"
+            "portal": "user-portal",
+            "method": "POST",
+            "path": "/api/auth/registrations",
+            "file": "apps/user-portal/src/app/api/auth/registrations/route.ts"
           },
           "apiClient": {
             "domain": "authentication",
@@ -8234,9 +8232,7 @@
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Authentication/Registrations/RegistrationsController.cs:25@1fcad50"
           ],
-          "gapIds": [
-            "GAP-017-022"
-          ],
+          "gapIds": [],
           "followUp": null
         },
         {
@@ -13902,21 +13898,22 @@
     {
       "id": "GAP-017-022",
       "severity": "low",
-      "kind": "drift",
-      "title": "BFF routes without callers",
+      "kind": "resolved-integration",
+      "title": "Authentication BFF route ownership",
       "owner": "frontend",
-      "observed": "User Portal /api/auth/registrations has no browser caller (useSignUp calls the backend directly); Admin Portal /api/auth/session/google has no UI.",
-      "desired": "Remove or adopt deliberately (e.g. route signUp through the BFF for consistency).",
+      "observed": "Resolved by CAF-FE-025: the User Portal browser adapter routes the exact ordinary signUp operation through POST /api/auth/registrations, while Google and passkey registration retain their dedicated flows. The unused Admin Portal Google BFF was removed because that portal has no Google sign-in UI; backend, shared-client, and User Portal Google capabilities remain.",
+      "desired": "Complete: each retained authentication BFF has an intentional portal caller.",
       "evidence": [
+        "apps/user-portal/src/lib/browser-api.ts",
         "apps/user-portal/src/app/api/auth/registrations/route.ts",
-        "apps/admin-portal/src/app/api/auth/session/google/route.ts"
+        "docs/architecture/09-authentication-and-session-management.md"
       ],
       "prerequisite": "None.",
       "acceptanceCriteria": [
-        "Each BFF route has a caller or is removed."
+        "Ordinary registration has one exact BFF mapping and the unsupported Admin Portal route is removed without changing shared or User Portal Google authentication."
       ],
       "tests": [
-        "Route tests updated."
+        "Browser routing and registration BFF route tests; Admin Portal session/MFA regression tests."
       ],
       "sequencing": "Low.",
       "relatedTickets": [

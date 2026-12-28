@@ -166,6 +166,7 @@ describe("createPortalSessionFetch", () => {
 
   it.each([
     "http://api.test/api/account",
+    "http://portal.test/api/auth/registrations",
     "http://portal.test/api/auth/session/refresh",
     "http://portal.test/sign-in",
   ])("does not refresh an excluded request: %s", async (url) => {
