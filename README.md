@@ -18,7 +18,13 @@ Use Node.js 22.13.0 or later (the repository currently pins 22.23.4) and pnpm 11
 
 ## Creating a project
 
-The npm initializer is pending publication. For now, start from a checkout and follow the setup below. See [scaffolding](docs/scaffolding.md) for the planned command.
+Create a project with the [npm initializer](https://www.npmjs.com/package/create-chidelu-frontend):
+
+```sh
+npm create chidelu-frontend@latest my-project
+```
+
+See [scaffolding](docs/scaffolding.md) for branding, template versions and deployment setup. For a source checkout, follow the quick start below.
 
 ## Quick start
 

@@ -34,6 +34,9 @@ jobs:
       - run: npm run prepareTemplate
       - run: npm test
       - run: node tests/pack.mjs
+      - name: Check publication of the new release version
+        if: runner.os == 'Linux' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/cli-v')
+        run: npm publish ./*.tgz --dry-run --access public --ignore-scripts
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux' && startsWith(github.ref, 'refs/tags/cli-v')
         with:

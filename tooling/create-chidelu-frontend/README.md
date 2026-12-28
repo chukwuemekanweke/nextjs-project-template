@@ -1,8 +1,7 @@
 # Frontend initializer
 
 `create-chidelu-frontend` creates a pnpm/Turborepo workspace containing the
-User Portal, Admin Portal, Public Portal and their shared packages. The package
-is pending its first public npm release. After publication, start the
+User Portal, Admin Portal, Public Portal and their shared packages. Start the
 interactive initializer with:
 
 ```sh
@@ -46,20 +45,18 @@ npm test
 node tests/pack.mjs
 ```
 
-The packed-artifact test performs an npm publication dry run and generates a
-project by installing the tarball. Verify redistribution rights for source,
+The packed-artifact test generates a project by installing the tarball.
+For a new version, run `npm publish ./create-chidelu-frontend-<version>.tgz --dry-run --access public`
+with the actual version in the filename. Release tags run this check on Linux.
+Verify redistribution rights for source,
 design assets, documentation and third-party notices before distribution.
 Inspect the archive and compare the manifest to the approved release. Restore
 prior verified archives and their manifest before adding another version.
 
-Confirm ownership of `create-chidelu-frontend` on npm. For initial registration,
-use an authorized maintainer account with two-factor authentication and an
-approved first release. From a clean checkout of reviewed main, prepare and
-verify the tarball above. After explicit approval of its checksum, run
-`npm login`, verify the account with `npm whoami`, then run
-`npm publish ./create-chidelu-frontend-0.1.0.tgz --access public`.
-This manual release has no GitHub Actions provenance. Verify the version with
-`npm view create-chidelu-frontend version` before configuring automation.
+The initial manual release, CLI `0.1.0` with template `1.0.0`, has no GitHub
+Actions provenance. Verify the published version with
+`npm view create-chidelu-frontend version`. Use trusted publishing for future
+approved versions.
 
 Under package **Settings → Trusted Publisher**, choose
 GitHub Actions and configure:
