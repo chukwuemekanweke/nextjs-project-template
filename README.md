@@ -125,4 +125,7 @@ Applications own product workflows and routes. Shared packages supply UI, config
 
 ## License and attribution
 
+The original CLI, template, documentation and project assets are available
+under the [MIT License](LICENSE). Third-party material retains its own terms.
+
 The Solid and TailAdmin MIT notices accompany the relevant [portal and UI packages](docs/workspace.md). See the [source repository](https://github.com/chukwuemekanweke/nextjs-project-template) for project history.

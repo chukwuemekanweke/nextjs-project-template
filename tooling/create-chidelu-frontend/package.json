@@ -1,7 +1,25 @@
 {
   "name": "create-chidelu-frontend",
   "version": "0.1.0",
+  "license": "MIT",
+  "description": "Create a three-portal Next.js frontend workspace from the Chidelu project template.",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chukwuemekanweke/nextjs-project-template.git",
+    "directory": "tooling/create-chidelu-frontend"
+  },
+  "homepage": "https://github.com/chukwuemekanweke/nextjs-project-template#readme",
+  "bugs": {
+    "url": "https://github.com/chukwuemekanweke/nextjs-project-template/issues"
+  },
+  "keywords": [
+    "create",
+    "nextjs",
+    "pnpm",
+    "scaffolding",
+    "turborepo"
+  ],
   "engines": {
     "node": ">=22.13.0"
   },
@@ -12,13 +30,16 @@
     "dist",
     "templates"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepareTemplate": "node prepare.mjs"
   },
   "dependencies": {
-    "tar": "7.5.24"
+    "tar": "8.2.3"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
