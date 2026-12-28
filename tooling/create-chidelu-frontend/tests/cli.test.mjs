@@ -73,6 +73,13 @@ test("rejects unavailable versions and preserves existing files", (t) => {
       1,
     );
   assert.equal(run(path.join(dir, "NUL"), "--yes").status, 1);
+  const unavailable = run(
+    path.join(dir, "new"),
+    "--template-version",
+    "0.0.0",
+    "--yes",
+  );
+  assert.match(unavailable.stderr, /Available versions: 1\.0\.0/);
 });
 test("generates a private workspace with gated publishing", (t) => {
   const dir = path.join(scratch(t), "Mon Démo");

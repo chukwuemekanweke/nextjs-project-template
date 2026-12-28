@@ -31,7 +31,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - run: npm run prepareTemplate
+      - run: node restore-templates.mjs
       - run: npm test
       - run: node tests/pack.mjs
       - name: Check publication of the new release version

@@ -40,7 +40,7 @@ From this directory run:
 
 ```sh
 npm ci --ignore-scripts
-npm run prepareTemplate -- 1.0.0
+node restore-templates.mjs
 npm test
 node tests/pack.mjs
 ```
@@ -50,8 +50,10 @@ For a new version, run `npm publish ./create-chidelu-frontend-<version>.tgz --dr
 with the actual version in the filename. Release tags run this check on Linux.
 Verify redistribution rights for source,
 design assets, documentation and third-party notices before distribution.
-Inspect the archive and compare the manifest to the approved release. Restore
-prior verified archives and their manifest before adding another version.
+Restore the published archives and manifest in a clean checkout. For a new
+approved template version, add its source pin and run
+`npm run prepareTemplate -- VERSION` after restoration. Inspect the archive
+and compare the manifest to the approved release.
 
 The initial manual release, CLI `0.1.0` with template `1.0.0`, has no GitHub
 Actions provenance. Verify the published version with

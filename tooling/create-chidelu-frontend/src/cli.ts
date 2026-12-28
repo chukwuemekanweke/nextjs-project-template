@@ -145,7 +145,12 @@ async function main() {
     (item: { version: string }) => item.version === version,
   );
   if (!release || !/^\d+\.\d+\.\d+$/.test(version))
-    throw Error("Unavailable template version");
+    throw Error(
+      "Unavailable template version. Available versions: " +
+        manifest.releases
+          .map((item: { version: string }) => item.version)
+          .join(", "),
+    );
   const parent = path.dirname(target);
   const stage = fs.mkdtempSync(path.join(parent, ".frontend-"));
   const signal = new AbortController();
