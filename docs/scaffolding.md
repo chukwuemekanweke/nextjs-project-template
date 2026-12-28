@@ -1,7 +1,7 @@
 ## Scaffolding
 
-The initializer is pending its first public npm release. Once published, the
-interactive command creates all three portals and the shared packages:
+The [npm initializer](https://www.npmjs.com/package/create-chidelu-frontend)
+creates all three portals and the shared packages:
 
 ```sh
 npm create chidelu-frontend@latest my-project
@@ -10,7 +10,7 @@ npm create chidelu-frontend@latest my-project
 For automation, provide the branding inputs and defer installation:
 
 ```sh
-npm create chidelu-frontend@latest my-project -- --template-version 1.0.0 --yes --skip-install
+npm create chidelu-frontend@latest my-project -- --template-version 1.0.0 --product-name "Example Platform" --organization-name "Example Organization" --yes --skip-install
 ```
 
 Use Node 22.13 or newer and pnpm 11.20.0. The CLI version selects the
