@@ -75,13 +75,30 @@ reviewed `main`, push the tag matching the package version. The workflow uses a
 GitHub-hosted Node 24 runner and short-lived OIDC credentials; no npm publishing
 token is stored. See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
 
-For a subsequent approved release, replace the example version with the new
-CLI version. Use the same commands in PowerShell or Bash.
+### Create a release tag in GitHub Actions
 
-```powershell
-git tag -a cli-v0.1.1 -m "Frontend CLI v0.1.1"
-git push origin cli-v0.1.1
-```
+After merging a reviewed version bump, open **Actions → Create frontend CLI
+release tag → Run workflow**. Select `main` and enter the new CLI version
+without the `cli-v` prefix. Approve the `cli-tag` job. The app creates the tag
+and starts the initializer workflow. Review the verified package before
+approving `npm-release`.
+
+One-time owner setup:
+
+1. Register a private GitHub App with repository **Contents: Read and write**,
+   disable webhooks and install it only on this repository.
+2. Create the `cli-tag` environment. Restrict it to the `main` branch, require
+   owner review and allow self-review for a sole reviewer. Add the client ID as
+   `CLI_TAG_APP_CLIENT_ID` and the generated private key as the environment
+   secret `CLI_TAG_APP_PRIVATE_KEY`.
+3. Keep the active `cli-v*` ruleset protecting updates and deletion. First
+   create a separate active `cli-v*` tag ruleset restricting creation with
+   administrator and dedicated app bypass. Then remove only the creation
+   restriction from the original ruleset. This limits the app bypass to
+   creating tags. Keep the `npm-release` environment restricted to release tags.
+
+The app token triggers the existing push workflow. GitHub's built-in workflow
+token suppresses that event. See [GitHub workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
 
 Never reuse a published CLI version or template version for different content.
 If an install is interrupted, keep the generated directory and rerun

@@ -1,0 +1,54 @@
+name: Create frontend CLI release tag
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Reviewed CLI version on main (for example 0.1.2)
+        required: true
+        type: string
+
+permissions: {}
+concurrency:
+  group: frontend-cli-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && vars.NPM_PUBLISH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: cli-tag
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the reviewed version and current main commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          for file in package.json package-lock.json; do
+            version=$(gh api "repos/$GITHUB_REPOSITORY/contents/tooling/create-chidelu-frontend/$file?ref=$GITHUB_SHA" --jq .content | base64 -d | jq -r .version)
+            test "$version" = "$VERSION"
+          done
+          versions=$(npm view create-chidelu-frontend versions --json --registry=https://registry.npmjs.org)
+          if ! jq -e --arg version "$VERSION" 'arrays | index($version) == null' <<< "$versions"; then
+            echo "::error::Version already published or registry response invalid."
+            exit 1
+          fi
+      - name: Authenticate the release tag app
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.CLI_TAG_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CLI_TAG_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Create the tag without overwriting an existing ref
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -X POST \
+            -f "ref=refs/tags/cli-v$VERSION" -f "sha=$GITHUB_SHA" --jq .ref
