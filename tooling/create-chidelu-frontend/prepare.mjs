@@ -151,7 +151,7 @@ try {
     ],
     { cwd: stage },
   );
-  const files = fs.readdirSync(stage);
+  const files = fs.readdirSync(stage).sort();
   await tar.c(
     { cwd: stage, file: archive, portable: true, noMtime: true, strict: true },
     files,
