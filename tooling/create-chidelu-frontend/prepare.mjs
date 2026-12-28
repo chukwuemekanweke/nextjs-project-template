@@ -14,6 +14,8 @@ const commit = git("rev-parse", "HEAD");
 const releaseSource = JSON.parse(
   fs.readFileSync("release-sources.json", "utf8"),
 );
+if (process.env.CI && !Object.hasOwn(releaseSource, version))
+  throw Error("CI requires a pinned template source");
 if (releaseSource[version] !== commit && !process.env.CI) {
   console.warn("Local preview. Release builds use the pinned source commit.");
 }

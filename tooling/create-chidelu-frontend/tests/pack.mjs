@@ -26,6 +26,8 @@ const stableRelease = templateManifest.releases.find(
   ({ version }) => version === templateManifest.stable,
 );
 assert.ok(stableRelease, "Stable template release is missing");
+const sources = JSON.parse(fs.readFileSync("release-sources.json", "utf8"));
+assert.equal(stableRelease.commit, sources[stableRelease.version]);
 const templateArchive = `templates/${stableRelease.version}.tar`;
 assert.equal(
   createHash("sha256").update(fs.readFileSync(templateArchive)).digest("hex"),
@@ -53,7 +55,7 @@ for (const required of [
 for (const entry of archivePaths)
   assert.doesNotMatch(
     entry,
-    /(^|\/)(\.git|node_modules|\.next|\.turbo|coverage|qa-captures|create-chidelu-frontend)(\/|$)|(^|\/)\.env(?!\.example$|\.production$)/i,
+    /(^|\/)(\.git|node_modules|\.next|\.turbo|coverage|qa-captures|create-chidelu-frontend)(\/|$)|(^|\/)\.env(?!\.example$)|\.(pem|key|pfx|p12)$/i,
     `Template contains excluded path ${entry}`,
   );
 const packedFiles = new Set(pkg.files.map(({ path }) => path));
@@ -126,7 +128,7 @@ try {
   const release = JSON.parse(
     fs.readFileSync(path.join(generated, "template-release.json"), "utf8"),
   );
-  assert.equal(release.version, stableRelease.version);
+  assert.deepEqual(release, stableRelease);
   assert.match(release.commit, /^[0-9a-f]{40}$/);
   assert.match(release.sha256, /^[0-9a-f]{64}$/);
   const workflow = fs.readFileSync(

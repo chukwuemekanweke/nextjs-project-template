@@ -54,7 +54,14 @@ prior verified archives and their manifest before adding another version.
 
 Confirm ownership of `create-chidelu-frontend` on npm. For initial registration,
 use an authorized maintainer account with two-factor authentication and an
-approved first release. Under package **Settings → Trusted Publisher**, choose
+approved first release. From a clean checkout of reviewed main, prepare and
+verify the tarball above. After explicit approval of its checksum, run
+`npm login`, verify the account with `npm whoami`, then run
+`npm publish ./create-chidelu-frontend-0.1.0.tgz --access public`.
+This manual release has no GitHub Actions provenance. Verify the version with
+`npm view create-chidelu-frontend version` before configuring automation.
+
+Under package **Settings → Trusted Publisher**, choose
 GitHub Actions and configure:
 
 - organization or user: `chukwuemekanweke`
@@ -69,18 +76,12 @@ reviewed `main`, push the tag matching the package version. The workflow uses a
 GitHub-hosted Node 24 runner and short-lived OIDC credentials; no npm publishing
 token is stored. See [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
 
-PowerShell:
+For a subsequent approved release, replace the example version with the new
+CLI version. Use the same commands in PowerShell or Bash.
 
 ```powershell
-git tag -a cli-v0.1.0 -m "Frontend CLI v0.1.0"
-git push origin cli-v0.1.0
-```
-
-Bash:
-
-```bash
-git tag -a cli-v0.1.0 -m 'Frontend CLI v0.1.0'
-git push origin cli-v0.1.0
+git tag -a cli-v0.1.1 -m "Frontend CLI v0.1.1"
+git push origin cli-v0.1.1
 ```
 
 Never reuse a published CLI version or template version for different content.
