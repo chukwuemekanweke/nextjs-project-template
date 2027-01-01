@@ -66,4 +66,12 @@ reference and breakdown are independently nullable while asynchronous issuance
 completes. Billing history links only real `invoiceId` and `receiptId` values;
 successful rows without references say documents are not yet available, and a
 failed renewal may link an invoice without a receipt. Browser Print is live;
-PDF, email/resend and wallet functionality remain unsupported.
+backend owner-scoped invoice and receipt PDF requests exist after PR #121 at
+`POST /api/v1/invoices/{invoiceId}/export` and
+`/receipts/{receiptId}/export`, but frontend request/redemption remains pending
+at https://trello.com/c/zDdrGsHW. Requests require a non-empty UUID
+`Idempotency-Key`, return `202` plus an export id, and complete through private
+generation, generic `ExportReady`, authenticated status and download with
+ownership/permission revalidation; no notification payload contains a
+presigned storage URL. Email/resend, invoice payment and wallet functionality
+remain unsupported.

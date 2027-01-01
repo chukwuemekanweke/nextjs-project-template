@@ -59,7 +59,7 @@ allowlists the report name and validates every forwarded parameter.
 - Amounts are never combined across currencies. The page reports one currency:
   the selected one, otherwise the currency with most transactions in the
   unfiltered summary, and names the others. Currency options come only from
-  that summary; there is no currency directory.
+  that summary. The payment analytics picker does not use the currency directory.
 - Averages that carry more fraction digits than the currency shows are
   rounded for display only and marked "Rounded". Rates come
   from the backend; a rate with no completed payments reads "not available",

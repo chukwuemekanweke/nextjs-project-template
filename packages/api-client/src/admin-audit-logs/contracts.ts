@@ -6,8 +6,8 @@
  * platform-wide: `tenantId` matches the affected (target) tenant and only
  * narrows results, it never grants access. `fromUtc` is inclusive and
  * `toUtc` exclusive. Results are ordered by `occurredAtUtc`, then `id`,
- * newest first. The CSV export endpoint is deliberately not integrated
- * (FE-EXPORT-01).
+ * newest first. The asynchronous CSV export uses the same filters without
+ * cursor/limit and is exposed separately by `exportAdminAuditLogs`.
  */
 
 /** A JSON value exactly as returned (`changes` is structured, not a string). */

@@ -63,9 +63,18 @@ planning lives in `docs/design-system/`; load it only for UI redesign work.
 - Transactional email designs (`6-emails/`, `email-pages/`; Trello FE-UI-019,
   not roadmap FE-UI-019) are not screens: no screen record, production route
   or Storybook copy. The backend notification module owns production email
-  rendering, sending, retries and delivery audit (deferred work: BE-DS-008).
+  rendering, sending, retries and delivery audit. At backend `886954c8`,
+  `NotificationType` has 21 stable values; all have en/fr registry rows and
+  template files, and 20 have verified producers (legacy
+  `SubscriptionInvoice` has none). The trusted link resolver owns portal URLs
+  from validated `Notifications:Email:UserPortalBaseUrl` and
+  `AdminPortalBaseUrl`; payloads cannot supply them. Only renewal reminders are
+  preference-optional. Remaining BE-DS-008 work is explicitly recorded in the
+  handoff rather than inferred from the historical package list.
   `docs/design-system/email-template-catalog.json` is the canonical inventory
-  of the 22 designs and their proposed content contracts (handoff:
+  of 23 template contracts. The pinned design commit contains 22 designs; the
+  generic `ExportReady` reference was added by merged design PR #1 at
+  `b189401a` (handoff:
   `email-notification-handoff.md`). Apps and packages never send email, hold
   provider credentials or mirror `NotificationType`, and they keep CTA
   destination routes stable. An isolated developer-only preview with synthetic

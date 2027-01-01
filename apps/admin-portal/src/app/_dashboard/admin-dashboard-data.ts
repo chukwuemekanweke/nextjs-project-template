@@ -9,10 +9,9 @@ import type {
 /*
  * Data contract for the admin operations overview (reference
  * `AdminDashboard`). Each panel carries its own state so live reads can be
- * wired one at a time by the analytics/operations tickets. Today the route
- * renders `adminDashboardDemoData` inside a `DemoDataScope` (sample data,
- * CAF-FE-021 replaces it). When a panel gets a live read, its failure is
- * that panel's error state, never sample figures.
+ * wired independently to the live analytics and operations reads by
+ * `AdminDashboardLive`. A panel's failure is that panel's error or permission
+ * state, never sample figures.
  */
 
 export type AdminDashboardData = Readonly<{
@@ -20,7 +19,7 @@ export type AdminDashboardData = Readonly<{
     preset: AdminRangePreset;
     /** UTC days the figures cover, when a source reports them. */
     range?: UtcDateRange;
-    /** Why the period cannot be changed (no live source yet). */
+    /** Why the period cannot be changed, when a supplied source cannot re-query. */
     unavailableReason?: string;
   }>;
   kpis: Readonly<{

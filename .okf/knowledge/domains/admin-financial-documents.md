@@ -79,7 +79,24 @@ live in `api-client/src/shared/financial-document-contracts.ts`.
   ("Automatic collection via saved payment method"), never a completed
   collection; only verified settlement means paid. Show milestones only from
   real timestamps, never a reconstructed history.
-- Unavailable: KPI aggregates (shown as unavailable), CSV export, PDF,
+- **Invoice summary.** `GET /api/v1/admin/invoices/summary` requires
+  `financial-documents.read`. Optional tenantId, currencyCode and half-open
+  issuedFromUtc/issuedToUtc bounds yield invoiceCount, invoiced, collected,
+  outstanding and overdue per currency with currencyDecimalPlaces. All four
+  tile amounts exist, but the summary cannot mirror every list filter
+  (status, customer, number or source). No frontend operation, hook or BFF
+  consumes it. Tiles stay unavailable and never total cursor pages.
+- Unavailable in the frontend: filtered
+  list CSV export (no backend endpoint), and the distinct asynchronous
+  administrative invoice/receipt PDF request/redemption actions (backend
+  `POST /admin/invoices/{invoiceId}/export` and
+  `/admin/receipts/{receiptId}/export` exist; frontend ticket
+  https://trello.com/c/zDdrGsHW is pending),
   resend, manual issuance and payment. Keep these disabled with a reason.
+- PDF requests require a non-empty UUID `Idempotency-Key` and return `202` with
+  an export id. Private generation leads to generic `ExportReady`; authenticated
+  status/download revalidate the requester and current permission. Notification
+  payloads never contain presigned storage URLs. Browser Print is a separate
+  local action and remains live.
 - Related payment and subscription links show only when the caller may read
   them (`payments.read`, `subscriptions.read`).

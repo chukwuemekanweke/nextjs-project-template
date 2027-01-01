@@ -92,37 +92,38 @@ When an integration ticket lands:
 
 ## Route inventory
 
-| Route                             | Design reference             | Publication status | Data source                            | Integration status | Integration ticket         |
-| --------------------------------- | ---------------------------- | ------------------ | -------------------------------------- | ------------------ | -------------------------- |
-| `/`                               | `AdminDashboard`             | Published          | Live APIs, independent panel states    | live               | CAF-FE-021 (done)          |
-| `/analytics/registrations`        | `AdminRegistrations`         | Published          | Live API                               | live               | CAF-FE-010 (done)          |
-| `/analytics/active-users`         | `AdminActiveUsers`           | Published          | Live API                               | live               | CAF-FE-011 (done)          |
-| `/analytics/payments`             | `AdminPaymentAnalytics`      | Published          | Live API                               | live               | CAF-FE-013 (done)          |
-| `/analytics/subscriptions`        | `AdminSubscriptionAnalytics` | Published          | Live API                               | live               | CAF-FE-017 (done)          |
-| `/users`                          | `AdminUsers`                 | Published          | Live API                               | live               | CAF-FE-008 (done)          |
-| `/users/[userId]`                 | `AdminUserDetail`            | Published          | Live API                               | live               | CAF-FE-008 (done)          |
-| `/roles`                          | `AdminRoles`                 | Published          | Demo (`roles-demo-data.ts`)            | demo               | None: no role API (DR-073) |
-| `/roles/new`                      | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only | demo               | None: no role API (DR-073) |
-| `/roles/[roleId]`                 | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only | demo               | None: no role API (DR-073) |
-| `/kyc`                            | `AdminKyc`                   | Published          | Live API                               | live               | CAF-FE-009 (done)          |
-| `/kyc/[verificationId]`           | `AdminKycDetail`             | Published          | Live API                               | live               | CAF-FE-009 (done)          |
-| `/payments`                       | `AdminPayments`              | Published          | Live API                               | live               | CAF-FE-012 (done)          |
-| `/payments/[paymentId]`           | `AdminPaymentDetail`         | Published          | Live API                               | live               | CAF-FE-012 (done)          |
-| `/invoices`                       | `AdminInvoices`              | Published          | Live API, KPI tiles unavailable        | live               | CAF-FE-029 (done)          |
-| `/invoices/[invoiceId]`           | `AdminInvoiceDetail`         | Published          | Live API                               | live               | CAF-FE-029 (done)          |
-| `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Live API (receipt read by its own id)  | live               | CAF-FE-029 (done)          |
-| `/subscriptions`                  | `AdminSubscriptions`         | Published          | Live API                               | live               | CAF-FE-015 (done)          |
-| `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions              | live               | CAF-FE-015 (done)          |
-| `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Live API, step-up allocation           | live               | CAF-FE-016 (done)          |
-| `/plans`                          | `AdminPlans`                 | Published          | Live API, step-up writes               | live               | CAF-FE-014 (done)          |
-| `/providers`                      | `AdminProviders`             | Published          | Live API, step-up activation           | live               | CAF-FE-023 (done)          |
-| `/reference-data`                 | `AdminReferenceData`         | Published          | Live read-only catalogues              | live               | CAF-FE-030 (done)          |
-| `/audit`                          | `AdminAudit`                 | Published          | Live API and asynchronous export       | live               | CAF-FE-022 / FE-EXPORT-01  |
-| `/exports/[exportId]`             | Export redemption            | Published          | Live status and authenticated download | live               | FE-EXPORT-01 (done)        |
-| `/system-health`                  | `AdminSystemHealth`          | Published          | Demo, refresh disabled                 | demo               | None: no monitoring source |
-| `/sign-in`                        | `AdminSignIn`                | Published          | Live authentication                    | live               | Done                       |
+| Route                             | Design reference             | Publication status | Data source                                                    | Integration status | Integration ticket               |
+| --------------------------------- | ---------------------------- | ------------------ | -------------------------------------------------------------- | ------------------ | -------------------------------- |
+| `/`                               | `AdminDashboard`             | Published          | Live APIs, independent panel states                            | live               | CAF-FE-021 (done)                |
+| `/analytics/registrations`        | `AdminRegistrations`         | Published          | Live API                                                       | live               | CAF-FE-010 (done)                |
+| `/analytics/active-users`         | `AdminActiveUsers`           | Published          | Live API                                                       | live               | CAF-FE-011 (done)                |
+| `/analytics/payments`             | `AdminPaymentAnalytics`      | Published          | Live API                                                       | live               | CAF-FE-013 (done)                |
+| `/analytics/subscriptions`        | `AdminSubscriptionAnalytics` | Published          | Live API                                                       | live               | CAF-FE-017 (done)                |
+| `/users`                          | `AdminUsers`                 | Published          | Live API                                                       | live               | CAF-FE-008 (done)                |
+| `/users/[userId]`                 | `AdminUserDetail`            | Published          | Live API                                                       | live               | CAF-FE-008 (done)                |
+| `/roles`                          | `AdminRoles`                 | Published          | Demo (`roles-demo-data.ts`)                                    | demo               | None: no role API (DR-073)       |
+| `/roles/new`                      | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only                         | demo               | None: no role API (DR-073)       |
+| `/roles/[roleId]`                 | `AdminRoleEdit`              | Published          | Demo (`roles-demo-data.ts`), read-only                         | demo               | None: no role API (DR-073)       |
+| `/kyc`                            | `AdminKyc`                   | Published          | Live API                                                       | live               | CAF-FE-009 (done)                |
+| `/kyc/[verificationId]`           | `AdminKycDetail`             | Published          | Live API                                                       | live               | CAF-FE-009 (done)                |
+| `/payments`                       | `AdminPayments`              | Published          | Live API                                                       | live               | CAF-FE-012 (done)                |
+| `/payments/[paymentId]`           | `AdminPaymentDetail`         | Published          | Live API                                                       | live               | CAF-FE-012 (done)                |
+| `/invoices`                       | `AdminInvoices`              | Published          | Live API, summary endpoint not consumed, KPI tiles unavailable | live               | CAF-FE-029 (done)                |
+| `/invoices/[invoiceId]`           | `AdminInvoiceDetail`         | Published          | Live API                                                       | live               | CAF-FE-029 (done)                |
+| `/invoices/[invoiceId]/receipt`   | `AdminInvoiceDetail` receipt | Published          | Live API (receipt read by its own id)                          | live               | CAF-FE-029 (done)                |
+| `/subscriptions`                  | `AdminSubscriptions`         | Published          | Live API                                                       | live               | CAF-FE-015 (done)                |
+| `/subscriptions/[subscriptionId]` | `AdminSubscriptionDetail`    | Published          | Live API, step-up actions                                      | live               | CAF-FE-015 (done)                |
+| `/subscriptions/allocate`         | `AdminAllocate`              | Published          | Live API, step-up allocation                                   | live               | CAF-FE-016 (done)                |
+| `/plans`                          | `AdminPlans`                 | Published          | Live API, step-up writes                                       | live               | CAF-FE-014 (done)                |
+| `/providers`                      | `AdminProviders`             | Published          | Live API, step-up activation                                   | live               | CAF-FE-023 (done)                |
+| `/reference-data`                 | `AdminReferenceData`         | Published          | Live read-only catalogues                                      | live               | CAF-FE-030 (done)                |
+| `/audit`                          | `AdminAudit`                 | Published          | Live API and asynchronous export                               | live               | CAF-FE-022 / FE-EXPORT-01 (done) |
+| `/exports/[exportId]`             | Export redemption            | Published          | Live status and authenticated download                         | live               | FE-EXPORT-01 (done)              |
+| `/system-health`                  | `AdminSystemHealth`          | Published          | Demo, refresh disabled                                         | demo               | None: no monitoring source       |
+| `/sign-in`                        | `AdminSignIn`                | Published          | Live authentication                                            | live               | Done                             |
+| `/security`                       | Account security             | Published          | Live authenticator enrollment                                  | live               | CAF-FE-019 (done)                |
 
-The sidebar lists the 16 destinations in reference order. Detail and child
+The sidebar filters destinations by permission. Detail and child
 routes keep their parent item active and show a breadcrumb trail:
 
 - **Dashboard.**

@@ -4,9 +4,9 @@
 
 This handoff turns the [contract matrix](./api-contract-matrix.md) into an integration backlog. It lists each gap with evidence, owner, prerequisite, acceptance criteria and tests, then gives proposed ticket refinement text. Gap records are generated from [`api-contract-matrix.json`](./api-contract-matrix.json) (`gaps[]`) and should be kept in sync with it.
 
-Trello was reconciled on 2026-11-28. FE-UI-016 and FE-UI-017 are in **DOING**; BE-DS-001 is in **DEV TESTING**. Existing owners were refined with the verified findings and missing owners were created. Every gap below now has a verified card URL or an explicit no-card disposition; no implementation card is claimed complete.
+Historical Trello snapshot from 2026-11-28. FE-UI-016 and FE-UI-017 are in **DOING**; BE-DS-001 is in **DEV TESTING**. Existing owners were refined with the verified findings and missing owners were created. Every gap below now has a verified card URL or an explicit no-card disposition; no implementation card is claimed complete.
 
-Baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`.
+Historical baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`. Current reconciliation uses frontend `793a39a`, backend `886954c8` and design `07d1685`.
 
 ## Contents
 
@@ -17,16 +17,18 @@ Baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`.
 
 ## Summary
 
-| Severity | Gaps                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Blocker  | [002](#gap-017-002) admin step-up MFA, [003](#gap-017-003) admin MFA sign-in                                                                                                                                                                                                                                                                                                                                                 |
-| High     | [001](#gap-017-001) stale OpenAPI, [004](#gap-017-004) admin admission and permissions, [005](#gap-017-005) admin dashboard, [006](#gap-017-006) admin users                                                                                                                                                                                                                                                                 |
-| Medium   | [007](#gap-017-007) admin KYC, [008](#gap-017-008) admin payments, [009](#gap-017-009) admin subscriptions, plans and allocation, [010](#gap-017-010) analytics, [011](#gap-017-011) audit export, [012](#gap-017-012) providers, [016](#gap-017-016) invoices and receipts, [018](#gap-017-018) preferences, [019](#gap-017-019) wallet, [020](#gap-017-020) password reset, [027](#gap-017-027) reset BFF body enumeration |
-| Low      | [013](#gap-017-013), [014](#gap-017-014), [015](#gap-017-015), [021](#gap-017-021), [022](#gap-017-022), [023](#gap-017-023), [024](#gap-017-024), [025](#gap-017-025), [026](#gap-017-026)                                                                                                                                                                                                                                  |
+| Original severity | Gaps                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Blocker           | [002](#gap-017-002) admin step-up MFA, [003](#gap-017-003) admin MFA sign-in                                                                                                                                                                                                                                                                                                                                                 |
+| High              | [001](#gap-017-001) stale OpenAPI, [004](#gap-017-004) admin admission and permissions, [005](#gap-017-005) admin dashboard, [006](#gap-017-006) admin users                                                                                                                                                                                                                                                                 |
+| Medium            | [007](#gap-017-007) admin KYC, [008](#gap-017-008) admin payments, [009](#gap-017-009) admin subscriptions, plans and allocation, [010](#gap-017-010) analytics, [011](#gap-017-011) audit export, [012](#gap-017-012) providers, [016](#gap-017-016) invoices and receipts, [018](#gap-017-018) preferences, [019](#gap-017-019) wallet, [020](#gap-017-020) password reset, [027](#gap-017-027) reset BFF body enumeration |
+| Low               | [013](#gap-017-013), [014](#gap-017-014), [015](#gap-017-015), [021](#gap-017-021), [022](#gap-017-022), [023](#gap-017-023), [024](#gap-017-024), [025](#gap-017-025), [026](#gap-017-026)                                                                                                                                                                                                                                  |
 
-**Blockers versus enhancements.** GAP-017-002 and GAP-017-003 together block every privileged admin mutation. Two more gaps carry the "blocks the dependent capability" flag because their capability cannot ship without backend work: GAP-017-016 (invoices and receipts, BE-DS-007) and GAP-017-019 (wallet, BE-DS-005). Customer KYC was completed by CAF-FE-006; remaining admin **read** integrations and preferences are enhancements the backend already supports.
+**Blockers versus enhancements.** GAP-017-002 and GAP-017-003 historically blocked privileged admin mutations and are now resolved by the shared step-up flow. Invoice and receipt reads are live; GAP-017-016 now distinguishes unconsumed summary statistics and separate frontend PDF-export work after backend PR #121. GAP-017-019 remains the wallet-domain blocker. Customer KYC was completed by CAF-FE-006; genuinely unsupported controls remain explicit rather than inferred from backend-adjacent capabilities.
 
-**Demo publication (supersedes "stays preview-only / unpublished").** The route coverage work item published every admin destination. Any gap above whose acceptance criteria say that a screen "stays preview-only" or that its "routes and nav stay unpublished" now means this: the route is published on deliberate sample data, it shows the `demo` integration indicator, and it never falls back from a failed API to sample data. Each integration ticket (CAF-FE-013 to 017, 021 to 023, BE-DS-007) closes its gap by:
+**Clean Windows checkout (793a39a and 83027ef).** Neither `qa-capture.browser.test.tsx` nor `qa-capture-helpers.tsx` is tracked. The original workstation excludes both through `.git/info/exclude`. Its absolute output path belongs to unsupported local tooling. Tracked references occur in historical QA evidence, a boundary-test filter and package exclusions. They do not configure screenshot output. The clean worktree used committed Vitest settings, the frozen lockfile and no external directory allowance. Keep generated attachments in ignored `.vitest-attachments/` and reviewed baselines in `tooling/ui-workbench/visual/__screenshots__`. At `83027ef`, the standard `pnpm test:component` passed all 419 tracked tests uncached. Earlier runs at `793a39a` observed a search before Clear filters completed in the Admin Audit debounce test. All 419 also passed there with one Vitest worker. That timing sensitivity is independent of capture paths. No tests or filesystem settings changed.
+
+**Published demos.** Roles, role details/creation and System Health show labelled sample data without a live adapter. Failed live reads never fall back to samples. Replacing a demo involves the following steps.
 
 1. adding a `*-live.tsx` composition;
 2. switching the route import to it;
@@ -35,6 +37,8 @@ Baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`.
 
 ## Recommended sequencing
 
+The sequence below records the original rollout. Admin admission, MFA, live reads and supported writes are complete. The open work includes CAF-FE-018, invoice statistics integration and the separate PDF ticket.
+
 1. **GAP-017-001: refresh the OpenAPI reference** (separately authorized `pnpm sync:openapi` against backend `1fcad50` or later). This makes the later contract diffs reviewable.
 2. **Admin reads, no step-up needed:** GAP-017-005 (dashboard) → GAP-017-006 (users and roles, reads only), GAP-017-007, GAP-017-008, GAP-017-010 and GAP-017-011. Decide GAP-017-004 (admission and per-section 403) first, or alongside.
 3. **Customer:** GAP-017-027 (fixed reset BFF body; small, ship first). GAP-017-018 (preferences) follows its product decision. GAP-017-017 was completed by CAF-FE-006.
@@ -42,7 +46,7 @@ Baselines: frontend `79642f8`, backend `1fcad50`, design `ad9386e`.
 5. **Admin mutations:** users, roles and sessions (GAP-017-006), then subscriptions, plans and allocation (GAP-017-009) and providers (GAP-017-012).
 6. **Backend-led:** BE-DS-005 (wallet), BE-DS-006 (password reset), BE-DS-007 (invoices and receipts), BE-DS-008 (notifications), admin health and reference-data management.
 
-Before each integration, replace the screen's preview-only boundary deliberately. That means updating `admin-preview-boundaries.test.ts` and the route/navigation docs as part of the same change. Never publish mock routes.
+For any future integration, update the preview boundary tests and route documentation with the adapter.
 
 ## Trello reconciliation
 
@@ -82,26 +86,27 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 
 ## Gaps
 
+Severity and sequencing record the original assessment. Current status supersedes earlier observations, requirements and test plans. Resolved security records retain their original severity for traceability.
+
 ### <a id="gap-017-001"></a>GAP-017-001: Checked-in OpenAPI reference is far behind the backend
 
 - **Severity:** high (not a blocker). **Kind:** drift. **Owner:** frontend.
-- **Status (2026-12-11, backend `0050486`):** Resolved during the CAF-FE-020 review, which needed `GET /api/v1/authentication/me/permissions` in the reference. `pnpm sync:openapi` replaced the file from the running backend: 113 operations, every endpoint in the contract matrix and all 84 handwritten frontend operations present (some backend path parameters are named `{id}`), and the retired `POST /api/v1/stakeholders/me/profile/avatar` gone. No TypeScript was generated and no handwritten contract changed. CAF-FE-018 can be closed against this refresh.
-- **Observed:** backendprojecttemplatewebapi.json lists 21 operations; backend 1fcad50 has 100 controller endpoints (80 absent from the file). 31 of 48 frontend operations are not in the file, and it still documents POST /api/v1/stakeholders/me/profile/avatar, which the backend no longer exposes (replaced by avatar/uploads + complete). All 48 frontend operation methods/paths match the backend.
-- **Desired:** Refresh the reference with pnpm sync:openapi against the recorded backend revision in a separately authorized change; review the diff; no code generation.
+- **Status (2026-12-28, backend `886954c8`):** Reopened after later backend additions. The checked-in reference contains 113 method/path operations. The current backend has 120 controller actions (115 non-webhook plus 5 webhook actions): compared with the reference's backend baseline `0050486`, audit export changed from GET to POST and seven actions were added (export status/download, admin invoice summary and four financial-document PDF requests). The 96 literal-path declarations (95 distinct) plus five payment and seven subscription analytics paths composed from base constants give 108 contract declarations and 107 normalized signatures. Two domains declare provider activation. All match backend source. OpenAPI contains 106 declarations and 105 distinct signatures. The imperative export download helper is outside contract metadata. This documentation-only reconciliation does not run `pnpm sync:openapi`; CAF-FE-018 remains the separately authorized refresh follow-up.
+- **Historical observation (frontend `3f7815a`, backend `1fcad50`):** the reference then listed 21 operations against 100 controller endpoints, and 31 of 48 handwritten frontend operations were absent. Retained only to explain why this gap was opened; the current figures are in the status above.
+- **Desired:** Refresh the reference with pnpm sync:openapi against backend 886954c8 or later in a separately authorized change; review the diff; no code generation.
 - **Evidence:** `backendprojecttemplatewebapi.json`, `packages/api-client/scripts/sync-openapi.mjs`, `src/BackendProjectTemplate.WebAPI/EndpointUrl.cs@1fcad50`.
 - **Prerequisite:** Running backend at the recorded commit.
 - **Acceptance criteria:** Spec operation set equals backend controller set (webhooks may be included). No TypeScript generated; handwritten contracts unchanged unless a real drift is found.
 - **Tests:** Manual diff review; existing api-client HTTP-boundary tests stay green.
 - **Sequencing:** First; makes later admin/KYC contract work reviewable.
 - **Existing tickets:** [CAF-FE-018 — Refresh checked-in OpenAPI reference](https://trello.com/c/9IvwOi5J/39-caf-fe-018-refresh-checked-in-openapi-reference)
-- **Affected actions:** `ADM-PROVIDERS.toggle-payment-provider`, `USR-PROFILE.upload-avatar`.
+- **Affected actions:** `ADM-AUDIT.export-audit-log` and `SHARED.admin-export-status` are the two client metadata declarations missing from the reference.
 
-### <a id="gap-017-002"></a>GAP-017-002: Admin step-up MFA is enforced by the backend but absent in the frontend
+### <a id="gap-017-002"></a>GAP-017-002: Resolved — request-bound admin step-up
 
-- **Severity:** blocker (blocks the dependent capability). **Kind:** missing-integration. **Owner:** frontend.
-- **Status (2026-12-04, backend `a4d3274`):** Resolved for every live admin mutation (CAF-FE-019). `apps/admin-portal/src/lib/admin-step-up.ts` (`withAdminStepUp`) verifies a fresh authenticator code for the backend operation and the exact intended method, path, query and body, then attaches the single-use proof to one backend call; the proof never reaches the browser. It serves user actions (CAF-FE-008), plan writes (CAF-FE-014) and subscription actions (CAF-FE-015). The admin session fetch refreshes only on uncoded 401s and never resends a privileged write after a refresh; `account_locked` from verification is shown as the administrator's lockout. Allocation (CAF-FE-016) uses it too. Provider writes (CAF-FE-023) are still demo pages and adopt the same helper when they go live; `setPaymentProviderActivation`/`setActiveProvider` still cannot send the header. Integration pattern: OKF `domains/authentication`.
-- **Observed:** Every admin mutation (lock/unlock, role assign/remove, session revoke(s), plan create/update/activation, subscription allocate/cancel/retry, payment-provider activation, active provider) carries [RequireStepUpMfa] and needs X-Step-Up-Authorization from POST /api/v1/authentication/security/step-up/verifications. AdminStepUpDialog is presentation-only; no api-client operation; setPaymentProviderActivation/setActiveProvider cannot send the header; OKF authentication domain states 'no step-up endpoint or admin MFA exists' (stale).
-- **Desired:** api-client operation for step-up verification; per-operation optional step-up header parameter; admin BFF routes that obtain and attach the proof server-side; dialog wired to verify with authenticator codes only.
+- **Original severity:** blocker. Resolved by CAF-FE-019.
+- **Status:** AdminStepUpDialog collects a fresh code. withAdminStepUp binds the proof to one exact request and keeps it server-side. Allocation and payment-provider activation use the same helper. A privileged mutation never replays automatically after session refresh.
+- **Operation:** `verifyAdminStepUp` runs server-side inside the protected BFF.
 - **Evidence:** `apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx`, `docs/architecture/authorization.md@1fcad50 (backend)`, `.okf/knowledge/domains/authentication.md`.
 - **Prerequisite:** GAP-017-003 (admins must be able to sign in with MFA).
 - **Acceptance criteria:** Proof requested with the exact method/path/query/body of the intended mutation. Proof/token never stored, logged or exposed to browser JS beyond the BFF. Stable mfa_* errors mapped; consumed proofs never retried.
@@ -110,12 +115,10 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-019 — Implement admin MFA sign-in and step-up](https://trello.com/c/zH2S4loY/40-caf-fe-019-implement-admin-mfa-sign-in-and-step-up)
 - **Affected actions:** `SHARED.admin-verify-step-up`, `ADM-ALLOCATE.submit-allocation`, `ADM-PLANS.create-plan`, `ADM-PLANS.update-plan`, `ADM-PLANS.toggle-plan-activation`, `ADM-PROVIDERS.toggle-payment-provider`, `ADM-PROVIDERS.make-provider-active`, `ADM-STEP-UP.verify-step-up` and 9 more.
 
-### <a id="gap-017-003"></a>GAP-017-003: Admin Portal cannot complete MFA sign-in
+### <a id="gap-017-003"></a>GAP-017-003: Resolved — admin password sign-in completes MFA
 
-- **Status (2026-12-04):** Resolved (CAF-FE-019). Password and Google sign-in keep a `two_factor_required` challenge in the HttpOnly `__Host-admin-two-factor-challenge` cookie; `/sign-in` shows an inline authenticator or recovery-code step; `app/api/auth/session/two-factor/route.ts` completes the challenge and applies admin role admission before setting session cookies. Enrollment decision: admins enroll their own authenticator on the Admin Portal `/security` page (sidebar foot, "Account security"), which needs only an admitted session, so there is no MFA-before-enrollment loop. It reuses the backend two-factor status, setup and verify endpoints and the existing api-react hooks; disabling MFA and regenerating recovery codes are not offered to admins. The step-up dialog links there on `mfa_enrollment_required`.
-- **Severity:** blocker (blocks the dependent capability). **Kind:** security. **Owner:** frontend+product.
-- **Observed:** apps/admin-portal/src/app/api/auth/session/route.ts returns 409 two_factor_required ('not available in the admin portal yet'). Step-up requires an enrolled authenticator (mfa_enrollment_required), so an admin able to perform privileged mutations cannot sign in, and there is no admin enrollment surface.
-- **Desired:** Admin two-factor challenge continuation (reuse the User Portal challenge-cookie pattern) and a decided enrollment path for admins.
+- **Status (2026-12-04):** Resolved (CAF-FE-019). Password sign-in keeps a `two_factor_required` challenge in the HttpOnly `__Host-admin-two-factor-challenge` cookie; `/sign-in` shows an inline authenticator or recovery-code step; `app/api/auth/session/two-factor/route.ts` completes the challenge and applies admin role admission before setting session cookies. Enrollment decision: admins enroll their own authenticator on the Admin Portal `/security` page (sidebar foot, "Account security"), which needs only an admitted session, so there is no MFA-before-enrollment loop. It reuses the backend two-factor status, setup and verify endpoints and the existing api-react hooks; disabling MFA and regenerating recovery codes are not offered to admins. The step-up dialog links there on `mfa_enrollment_required`.
+- **Original severity:** blocker. Resolved by CAF-FE-019.
 - **Evidence:** `apps/admin-portal/src/app/api/auth/session/route.ts`, `docs/architecture/authorization.md@1fcad50 (backend)`.
 - **Prerequisite:** Product decision on where admins enroll MFA.
 - **Acceptance criteria:** MFA-enrolled admin can sign in; challenge stored only in HttpOnly cookie; role admission applied after challenge success.
@@ -124,13 +127,11 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-019 — Implement admin MFA sign-in and step-up](https://trello.com/c/zH2S4loY/40-caf-fe-019-implement-admin-mfa-sign-in-and-step-up)
 - **Affected actions:** `SHARED.admin-verify-step-up`, `ADM-ALLOCATE.submit-allocation`, `ADM-PLANS.create-plan`, `ADM-PLANS.update-plan`, `ADM-PLANS.toggle-plan-activation`, `ADM-SIGN-IN.handle-two-factor-required`, `ADM-STEP-UP.verify-step-up`, `ADM-SUBSCRIPTION-DETAIL.cancel-at-period-end` and 8 more.
 
-### <a id="gap-017-004"></a>GAP-017-004: Admin admission and per-permission UX do not reflect backend roles
+### <a id="gap-017-004"></a>GAP-017-004: Resolved — admin admission and effective permissions
 
 - **Severity:** high (not a blocker). **Kind:** security. **Owner:** frontend+product.
-- **Status (2026-12-06, backend `7977d3c`):** Resolved (CAF-FE-020). Admission admits any of the four seeded roles through one policy, `apps/admin-portal/src/lib/admin-admission.ts`, on password/Google/two-factor sign-in, BFF refresh, the proxy's token check and every proxy refresh; `ADMIN_REQUIRED_ROLE` is removed. Backend BE-AUTH-02 added `GET /api/v1/authentication/me/permissions`; the shell reads it once through a `no-store` BFF route and hides navigation items whose primary read the caller lacks, and shows every item when that read fails. A backend 403 never refreshes or signs out; a denied section renders `AdminSectionForbidden` (`AdminSection` state `forbidden`) while independent sections render. Integration pattern: OKF `infrastructure/authentication-sessions`.
+- **Status (2026-12-06, backend `7977d3c`):** Resolved (CAF-FE-020). Admission admits any of the four seeded roles through one policy, `apps/admin-portal/src/lib/admin-admission.ts`, on password/two-factor sign-in, BFF refresh, the proxy's token check and every proxy refresh; `ADMIN_REQUIRED_ROLE` is removed. Backend BE-AUTH-02 added `GET /api/v1/authentication/me/permissions`; the shell reads it once through a `no-store` BFF route and hides navigation items whose primary read the caller lacks, and shows every item when that read fails. A backend 403 never refreshes or signs out; a denied section renders `AdminSectionForbidden` (`AdminSection` state `forbidden`) while independent sections render. Integration pattern: OKF `infrastructure/authentication-sessions`.
 - **Status (2026-12-11, review follow-up):** The shell now consumes `isAdminPortalEligible` (a `false` answer ends the session once and explains why at sign-in), keeps the session's last permission snapshot when a recheck fails, shows only unrestricted destinations while the first read loads, and revalidates permissions on focus, reconnect, browser session refresh and role changes. `403 session_inactive` now ends the session. The permissions body is validated at runtime (`502 invalid_response` when malformed). See `docs/architecture/09-authentication-and-session-management.md`.
-- **Observed:** Admission checks one JWT role claim (ADMIN_REQUIRED_ROLE). Backend has four seeded roles (Administrator, ComplianceOfficer, FinanceOfficer, SupportAgent) and evaluates permissions per request from current Identity membership, ignoring JWT role claims. No endpoint returns the caller's effective permissions, so UI must treat a 403 per section as hide/disable (BE-DS-002 rule).
-- **Desired:** Decide admission (any admin role vs one); per-section 403 handling via AdminForbidden/section states; optional backend 'my permissions' read to avoid probing.
 - **Evidence:** `apps/admin-portal/src/lib/admin-admission.ts`, `apps/admin-portal/src/lib/admin-session-authorization.ts`, `apps/admin-portal/src/proxy.ts`, `apps/admin-portal/src/config/navigation.ts`, `apps/admin-portal/src/components/admin-patterns/forbidden.tsx`, `docs/architecture/authorization.md@7977d3c (backend)`.
 - **Prerequisite:** Product decision.
 - **Acceptance criteria:** Non-Administrator roles can be admitted when intended. A 403 on one section never fails the whole page.
@@ -153,11 +154,11 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-021 — Integrate live Admin Portal dashboard](https://trello.com/c/tBtw7iJ2/42-caf-fe-021-integrate-live-admin-portal-dashboard)
 - **Affected actions:** `ADM-DASHBOARD.read-registration-kpis`, `ADM-DASHBOARD.read-active-user-kpis`, `ADM-DASHBOARD.read-payment-kpis`, `ADM-DASHBOARD.read-subscription-kpis`, `ADM-DASHBOARD.read-kyc-queue`, `ADM-DASHBOARD.read-payment-providers`, `ADM-DASHBOARD.change-period`.
 
-### <a id="gap-017-006"></a>GAP-017-006: Admin users: backend list/detail/lock/roles/sessions exist; frontend preview-only
+### <a id="gap-017-006"></a>GAP-017-006: Admin users integrated, KYC filter unavailable
 
 - **Severity:** high (not a blocker). **Kind:** missing-integration. **Owner:** frontend.
-- **Observed:** Endpoints under /api/v1/admin/users (users.read / users.manage + step-up). Compositions describe 'no admin user API (DR-071, DR-072)'. Preview revokes a single session with ConfirmDialog, but the backend requires step-up for it. Users list has no KYC filter parameter.
-- **Desired:** Read adapters first (list/detail/roles); mutations after GAP-017-002/003.
+- **Observed:** Live server search and filters, URL state, opaque cursor navigation and links to user detail through the Admin BFF. Live user and role reads. Lock, unlock, assign or remove role and revoke one or all sessions through step-up protected BFF routes.
+- **Remaining work:** Keep the unsupported KYC filter unavailable.
 - **Evidence:** `apps/admin-portal/src/features/admin-users/users-model.ts`, `src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs@1fcad50`.
 - **Prerequisite:** GAP-017-002, GAP-017-003 for mutations.
 - **Acceptance criteria:** Routes /users and /users/[userId] published only with live reads. Reason captured for every mutation; step-up for every mutation including single-session revoke.
@@ -169,8 +170,8 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-007"></a>GAP-017-007: Admin KYC monitoring reads exist; no admin refresh action
 
 - **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** frontend (reads) / backend (refresh).
-- **Observed:** GET /admin/kyc, /admin/kyc/summary, /admin/kyc/{id} exist (kyc.read). kyc.manage permission exists but no endpoint uses it; preview 'request latest status' has no endpoint.
-- **Desired:** Wire reads; keep refresh disabled until a backend operation exists.
+- **Observed:** Live verification queue with summary, backend filters and cursor navigation through the KYC BFF. Live verification detail by verificationId. The screen is read-only.
+- **Remaining work:** Keep manual reconciliation unavailable without backend support.
 - **Evidence:** `apps/admin-portal/src/features/admin-kyc/kyc-model.ts`, `docs/kycaid-kyc.md@1fcad50 (backend)`.
 - **Prerequisite:** None for reads.
 - **Acceptance criteria:** Cursor pagination via getInfiniteQueryOptions; unknown statuses render Unknown.
@@ -189,15 +190,15 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-012 — Build admin payment transactions and detail pages](https://trello.com/c/pcUv381R/14-caf-fe-012-build-admin-payment-transactions-and-detail-pages)
 - **Affected actions:** `ADM-PAYMENT-DETAIL.read-payment`, `ADM-PAYMENTS.read-payments`, `ADM-PAYMENTS.filter-payments`, `ADM-PAYMENTS.paginate-payments`.
 
-### <a id="gap-017-009"></a>GAP-017-009: Admin plans, subscriptions and allocation are integrated; directory and search gaps remain
+### <a id="gap-017-009"></a>GAP-017-009: Plans, subscriptions and allocation integrated
 
 - **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** backend (directories, search) / product.
-- **Observed:** CAF-FE-014 (plan list, create, update, activation) and CAF-FE-015 (subscription list, detail, immediate cancellation, cancellation at period end, fulfillment retry) are live against backend `a4d3274` with shared step-up; writes need an MFA-enrolled admin. Allocation (CAF-FE-016) is live against backend `2b917ff` using the tenant directory `GET /api/v1/admin/tenants` (`subscriptions.allocate`). Allocation failures carry no stable error codes, so the UI maps them by status and field; tokens carry no permission claims, so the Allocate entry point appears only after the tenant directory answers; admin user search is page-based, so a tenant shows its first 20 matches. The backend has no currency directory (plan currencies come only from existing plans), subscriber counts, subscription search or reactivation endpoint.
-- **Desired:** Stable allocation error codes; a backend currency directory and subscription search, or product decisions to work without them.
+- **Observed:** CAF-FE-016 is live. AllocateLive searches tenants (tenants.read or subscriptions.allocate), optionally selects a stakeholder from the first 20 tenant-scoped user matches (users.read), and lists active plans (subscriptions.read). After review, confirmation requires subscriptions.allocate and request-bound authenticator step-up. The BFF submits a complimentary AdminAllocation with autoRenew false, separate from paid checkout. An unchanged manual retry reuses the body UUID, a changed request gets a fresh key. Both 201 created and 200 replay open subscription detail with distinct notices. Backend validation rejects invalid periods or intervals, missing or inactive plans, invalid owners, tenant mismatches and conflicting key reuse. Live plan list, creation, editing and activation. Writes use request-bound step-up. Existing plans supply currency choices and the currency directory supplies precision.
+- **Remaining work:** Subscriber counts, subscription search and reactivation remain unavailable.
 - **Evidence:** `apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx`, `apps/admin-portal/src/features/admin-plans/plans-live.tsx`, `src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs@2b917ff`, `src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs@2b917ff`.
 - **Prerequisite:** GAP-017-002/003 for mutations.
-- **Acceptance criteria:** Allocation sends idempotencyKey in body and treats 200 as replay. Plan prices converted exactly between editor and wire units.
-- **Tests:** Operation tests incl. idempotency and 201/200; BFF boundary tests; allocation browser tests; editor conversion tests.
+- **Acceptance criteria:** Allocation sends idempotencyKey in body and treats 200 as replay. Plan prices remain actual decimal amounts from editor to wire.
+- **Tests:** Operation, replay, BFF, editor and allocation browser tests.
 - **Sequencing:** After users.
 - **Existing tickets:** [CAF-FE-014 — Build admin subscription plan management screens](https://trello.com/c/m0jIHnTa/18-caf-fe-014-build-admin-subscription-plan-management-screens); [CAF-FE-015 — Build admin subscription management screens](https://trello.com/c/WMnvzksg/16-caf-fe-015-build-admin-subscription-management-screens); [CAF-FE-016 — Build admin subscription allocation workflow](https://trello.com/c/UkhYZPbR/17-caf-fe-016-build-admin-subscription-allocation-workflow); [BE-DS-009 — Define tenant directory contract for admin allocation](https://trello.com/c/acUGqwsT/46-be-ds-009-define-tenant-directory-contract-for-admin-allocation)
 - **Affected actions:** `ADM-ALLOCATE.search-tenant`, `ADM-ALLOCATE.search-user`, `ADM-ALLOCATE.submit-allocation`, `ADM-PLANS.read-plans`, `ADM-SUBSCRIPTION-DETAIL.read-subscription`, `ADM-SUBSCRIPTIONS.read-subscriptions`, `ADM-SUBSCRIPTIONS.filter-subscriptions`, `ADM-SUBSCRIPTIONS.paginate-subscriptions`.
@@ -207,7 +208,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Resolution:** Registration and active-user analytics (CAF-FE-010/011, + selected-day user list), payment analytics (CAF-FE-013, backend `a4d3274`) and subscription analytics (CAF-FE-017, backend `2b917ff`) are integrated through handwritten clients, React Query hooks and allowlisted same-origin BFF routes.
 - **Contract:** Requests use inclusive UTC `DateOnly` from/to (subscription and payment analytics: at most 366 days); active-user analytics deliberately sends no interval. Subscription analytics sends `PlanId`, `OwnerType`, `CurrencyId` (a backend id, never an ISO code) and the timeline `Interval` exactly; the BFF also validates `TenantId`.
 - **Safety:** Amounts are never combined across currencies: subscription MRR/ARR are actual decimal amounts shown for the selected (or only) currency, or listed per currency when several are reported. Rates, plan percentages and ARR come from the backend; a rate without data reads "not available", never 0%. A failed read shows its error state; there is no sample-data fallback.
-- **Subscription drill-downs:** The statuses report renders as "Subscription status distribution". KPIs, timeline points and bars, legends, and plan and status segments open one records dialog backed by the backend drill-down endpoints (`GET …/analytics/subscriptions` and `…/renewal-records`, `subscriptions.analytics.read` plus `subscriptions.read`), whose totals equal the figures. The frontend requires that backend change to be deployed first.
+- **Subscription drill-downs:** The statuses report renders as "Subscription status distribution". KPIs, timeline points and bars, legends, and plan and status segments open one records dialog backed by the backend drill-down endpoints (`GET …/analytics/subscriptions` and `…/renewal-records`, `subscriptions.analytics.read` plus `subscriptions.read`), whose totals equal the figures. The dialog inherits filters, remembers opaque cursors and uses the server total.
 - **Limitations:** `/subscriptions` filters current status only and has no date, tenant or currency filter, so no "view all matching subscriptions" link is offered; rows link to subscription details.
 - **Evidence:** `docs/architecture/admin-subscription-analytics.md`, `packages/api-client/src/admin-subscription-analytics/`, `packages/api-react/src/admin-subscription-analytics/`, `apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx`.
 - **Tests:** Operation serialization, query keys and cancellation, BFF validation and status propagation, URL round trips, mapper currency separation and error classes, composition tests.
@@ -218,7 +219,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 
 - **Severity:** medium (not a blocker). **Kind:** missing-integration. **Owner:** frontend.
 - **Status:** resolved by CAF-FE-022 and FE-EXPORT-01 after BE-EXPORT-01.
-- **Observed:** `GET /admin/audit-logs` (`audit.read`, cursor/limit) and `POST /admin/audit-logs/export` (`audit.export`, JSON filters without pagination, UUID `Idempotency-Key`) are integrated through handwritten clients and allowlisted `no-store, private` BFF routes. The page confirms a queued request and prevents duplicate submission. The generic `ExportReady` email links to `/exports/{exportId}`, which reads owner-visible status and redeems through an authenticated BFF redirect without buffering the private file or exposing bearer tokens.
+- **Observed:** POST /api/v1/admin/audit-logs/export accepts filters without paging and a UUID Idempotency-Key (audit.export, verified email). A 202 queues private CSV generation. ExportReady links to the authenticated portal, never to storage. At /exports/[exportId], useExport polls Pending or Processing every five seconds in the foreground. Status and download revalidate ownership, identity and current access. The download BFF validates the short-lived HTTPS redirect and returns a no-store location for the client or a 302 for navigation.
 - **Desired:** Complete. Consumer owns generation and email delivery; the portal owns request UX, authenticated status, failure/expiry states and safe redemption.
 - **Evidence:** `docs/architecture/administrative-audit.md@13ccbcd (backend)`; `apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts`.
 - **Prerequisite:** None.
@@ -262,7 +263,7 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Desired:** Either a read-only static roles page documented from backend mappings, or a backend read endpoint; editor remains out of scope (CAF-FE-008).
 - **Evidence:** `docs/architecture/authorization.md@1fcad50 (backend)`, `apps/admin-portal/src/features/admin-roles/roles-model.ts`.
 - **Prerequisite:** Product decision.
-- **Acceptance criteria:** No production role editor.
+- **Acceptance criteria:** Published demos remain read-only.
 - **Tests:** n/a
 - **Sequencing:** Low.
 - **Existing tickets:** [CAF-FE-008 — Implement admin user management screens](https://trello.com/c/WevOm7bI/9-caf-fe-008-implement-admin-user-management-screens)
@@ -275,24 +276,23 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Desired:** Authorized per-dependency health read, or drop the screen.
 - **Evidence:** `src/BackendProjectTemplate.WebAPI/Program.cs:92@1fcad50`.
 - **Prerequisite:** Product decision.
-- **Acceptance criteria:** Screen stays preview-only until then.
+- **Acceptance criteria:** Keep the published demo labelled until real monitoring is available.
 - **Tests:** n/a
 - **Sequencing:** Low.
 - **Existing tickets:** [BE-DS-004 — Review operational provider and system-health API requirements](https://trello.com/c/MHDBW420/41-be-ds-004-review-operational-provider-and-system-health-api-requirements)
 - **Affected actions:** `ADM-SYSTEM-HEALTH.read-system-health`, `ADM-SYSTEM-HEALTH.refresh-system-health`.
 
-### <a id="gap-017-016"></a>GAP-017-016: Invoices and receipts have no backend capability
+### <a id="gap-017-016"></a>GAP-017-016: Live document reads, summary and PDF integration pending
 
-- **Severity:** medium (blocks the dependent capability). **Kind:** backend-missing. **Owner:** backend.
-- **Observed:** No invoice/receipt entity or endpoints (DR-160); billing history rows carry no document ids.
-- **Desired:** As specified in docs/architecture/11-subscriptions-and-billing.md (owner-scoped reads, admin search/detail, issuance, PDF).
-- **Evidence:** `docs/architecture/11-subscriptions-and-billing.md`.
-- **Prerequisite:** BE-DS-007.
-- **Acceptance criteria:** Routes and nav stay unpublished until reads exist.
-- **Tests:** Existing billing-document browser/print tests reused.
-- **Sequencing:** Blocked on backend.
-- **Existing tickets:** [BE-DS-007 — Define invoice and receipt domain and API requirements](https://trello.com/c/8JZSDXfH/44-be-ds-007-define-invoice-and-receipt-domain-and-api-requirements)
-- **Affected actions:** `ADM-INVOICE-DETAIL.read-invoice`, `ADM-INVOICE-DETAIL.download-invoice-pdf`, `ADM-INVOICE-DETAIL.resend-invoice`, `ADM-INVOICES.read-invoices`, `ADM-INVOICES.filter-invoices`, `ADM-INVOICES.export-invoices`, `USR-BILLING-HISTORY.open-row-detail`, `USR-INVOICE-DETAIL.read-invoice` and 3 more.
+- **Status:** Document reads are integrated. Summary and PDF integration remain frontend follow-ups.
+- **Observed:** Customer lists and details, admin invoice lists and details and linked receipt reads are live with owner scoping or `financial-documents.read`, opaque cursor paging, authoritative document identifiers and browser printing. The filtered invoice-list Export CSV control is disabled because no CSV endpoint exists. Backend PR #121 added four separate `POST .../{documentId}/export` PDF requests (customer/admin invoice/receipt), but no frontend PDF request action or customer redemption integration exists.
+- **Invoice tiles:** GET /api/v1/admin/invoices/summary requires financial-documents.read. Optional tenantId, currencyCode and half-open issuedFromUtc/issuedToUtc bounds yield invoiceCount, invoiced, collected, outstanding and overdue per currency with currencyDecimalPlaces. All four tile amounts exist, but the summary cannot mirror every list filter (status, customer, number or source). No frontend operation, hook or BFF consumes it. Tiles stay unavailable and never total cursor pages.
+- **Desired:** Preserve live reads and browser printing; add PDF request/redemption only in the separate ticket.
+- **Evidence:** `packages/api-client/src/financial-documents/`, `packages/api-client/src/admin-financial-documents/`, `AdminInvoicesController` and `AdminInvoiceStatisticsResponse` at `886954c8`.
+- **Acceptance criteria:** Customer reads remain owner-scoped; admin reads require `financial-documents.read`; invoice and receipt ids are never interchanged; PDF actions remain unavailable until integrated.
+- **Tests:** Existing operation, mapping, route and browser/print tests.
+- **Sequencing:** Reads complete; [asynchronous invoice/receipt PDF frontend integration](https://trello.com/c/zDdrGsHW) pending. Summary integration requires a decision about unsupported filters.
+- **Affected actions:** live reads and browser Print remain unchanged; customer/admin PDF request actions are pending and out of scope here.
 
 ### <a id="gap-017-017"></a>GAP-017-017: Resolved — customer KYC is live
 
@@ -371,11 +371,10 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 - **Existing tickets:** [CAF-FE-025 — Remove or adopt unused authentication BFF routes](https://trello.com/c/Hnl91kV3/46-caf-fe-025-remove-or-adopt-unused-authentication-bff-routes)
 - **Affected actions:** `ADM-SIGN-IN.sign-in-with-google`, `AUTH-REGISTER.submit-registration`.
 
-### <a id="gap-017-023"></a>GAP-017-023: Screen inventory backend/implementation fields and ticket numbering are stale
+### <a id="gap-017-023"></a>GAP-017-023: Resolved — historical design and current integration fields separated
 
 - **Severity:** low (not a blocker). **Kind:** docs. **Owner:** lead (shared docs).
-- **Observed:** Admin screens marked backend 'Missing' though endpoints exist; compositions marked 'Missing' though implemented; USR-VERIFICATION/USR-PREFERENCES backend support stale; MKT-HOME lists a plan operation it no longer calls; roadmapTicket uses roadmap numbering (FE-UI-017 = Security) that collides with Trello numbering (FE-UI-017 = this mapping).
-- **Desired:** Apply the patch proposal in api-contract-matrix.md.
+- **Observed:** Current route and implementation fields supersede visual QA snapshots.
 - **Evidence:** `docs/design-system/screen-inventory.json`.
 - **Prerequisite:** Reconcile with FE-UI-016 inventory edits.
 - **Acceptance criteria:** Inventory backend fields agree with this matrix.
@@ -387,8 +386,8 @@ Existing cards refined: CAF-FE-006…017 where applicable and BE-DS-004…008. N
 ### <a id="gap-017-024"></a>GAP-017-024: Email notifications: link existing catalog; no new deltas
 
 - **Severity:** low (not a blocker). **Kind:** backend-missing. **Owner:** backend.
-- **Observed:** Backend NotificationType has 11 values; 22 design templates; 11 have no enum value; portal base URLs absent from Notifications:Email. Catalog already inspected at the same backend commit (1fcad50).
-- **Desired:** BE-DS-008 work packages BE-NOTIF-01…08.
+- **Observed:** Backend `NotificationType` has 21 stable values. English and French registry rows/files exist for all 21; 20 have verified producers, with only legacy `SubscriptionInvoice` lacking one. `InvoiceIssued` and `InvoiceOverdue` remain design-only proposals. `Notifications:Email:UserPortalBaseUrl` and `AdminPortalBaseUrl` plus trusted link resolution are implemented in source, including development-only loopback HTTP; deployed values were not inspected. `ExportReady` covers audit CSV and customer/admin invoice/receipt PDFs without placing a presigned storage URL in the payload.
+- **Desired:** Preserve the implemented BE-NOTIF work. Remaining BE-DS-008 decisions are the legacy/invoice notification contract, approved three-minute reset-code lifetime, broader product/legal opt-out policy, frontend preference controls, plain-text MIME output, template-version logging and real-client QA.
 - **Evidence:** `docs/design-system/email-template-catalog.json`, `docs/design-system/email-notification-handoff.md`.
 - **Prerequisite:** BE-DS-008.
 - **Acceptance criteria:** No Next.js email transport.
