@@ -6,6 +6,8 @@ import type {
   CustomerReceiptsListQuery,
 } from "./contracts";
 import {
+  requestCustomerInvoicePdf,
+  requestCustomerReceiptPdf,
   getCustomerInvoiceDetail,
   getCustomerReceiptDetail,
   listCustomerInvoices,
@@ -14,6 +16,16 @@ import {
 
 export function createFinancialDocumentsClient(transport: ApiTransport) {
   return {
+    requestReceiptPdf: (
+      path: CustomerReceiptDetailPath,
+      key: string,
+      options?: ApiOperationOptions,
+    ) => requestCustomerReceiptPdf(transport, path, key, options),
+    requestInvoicePdf: (
+      path: CustomerInvoiceDetailPath,
+      key: string,
+      options?: ApiOperationOptions,
+    ) => requestCustomerInvoicePdf(transport, path, key, options),
     listInvoices: (
       query: CustomerInvoicesListQuery,
       options?: ApiOperationOptions,

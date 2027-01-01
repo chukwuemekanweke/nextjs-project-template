@@ -9,7 +9,8 @@ export type ExportStatus = (typeof exportStatuses)[number];
 
 export type ExportResponse = {
   exportId: string;
-  exportType: "AdministrativeAudit" | (string & {});
+  exportType:
+    "AdministrativeAudit" | "InvoicePdf" | "ReceiptPdf" | (string & {});
   status: ExportStatus | (string & {});
   fileName: string | null;
   contentType: string | null;
@@ -20,6 +21,11 @@ export type ExportResponse = {
   expiresAtUtc: string | null;
   failureCode: string | null;
 };
+
+export type FinancialDocumentExportAcceptedResponse = Pick<
+  ExportResponse,
+  "exportId" | "status"
+>;
 
 export type ExportPath = { exportId: string };
 

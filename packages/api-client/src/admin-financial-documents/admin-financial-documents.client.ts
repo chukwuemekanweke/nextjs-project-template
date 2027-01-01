@@ -6,6 +6,8 @@ import type {
   AdminReceiptsListRequest,
 } from "./contracts";
 import {
+  requestAdminInvoicePdf,
+  requestAdminReceiptPdf,
   getAdminInvoiceDetail,
   getAdminReceiptDetail,
   listAdminInvoices,
@@ -14,6 +16,16 @@ import {
 
 export function createAdminFinancialDocumentsClient(transport: ApiTransport) {
   return {
+    requestReceiptPdf: (
+      path: AdminReceiptDetailPath,
+      key: string,
+      options?: ApiOperationOptions,
+    ) => requestAdminReceiptPdf(transport, path, key, options),
+    requestInvoicePdf: (
+      path: AdminInvoiceDetailPath,
+      key: string,
+      options?: ApiOperationOptions,
+    ) => requestAdminInvoicePdf(transport, path, key, options),
     listInvoices: (
       query?: AdminInvoicesListRequest,
       options?: ApiOperationOptions,

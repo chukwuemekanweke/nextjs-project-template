@@ -40,7 +40,8 @@ export async function parseResponse(
       path: request.path,
       response: responseMetadata(response),
       safeMessage: "The service returned an unreadable response.",
-      status: response.status,
+      status: request.jsonOnly && response.ok ? 502 : response.status,
+      code: request.jsonOnly && response.ok ? "invalid_response" : undefined,
     });
   }
 }

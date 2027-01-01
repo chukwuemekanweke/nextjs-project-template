@@ -6,8 +6,8 @@ export function createExportsClient(transport: ApiTransport) {
   return {
     get: (path: ExportPath, options?: ApiOperationOptions) =>
       getExport(transport, path, options),
-    getDownloadDestination: (path: ExportPath) =>
-      getExportDownloadDestination(transport, path),
+    getDownloadDestination: (path: ExportPath, signal?: AbortSignal) =>
+      getExportDownloadDestination(transport, path, signal),
   };
 }
 

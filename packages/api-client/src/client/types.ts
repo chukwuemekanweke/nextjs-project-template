@@ -15,6 +15,8 @@ export interface ApiResponseMetadata {
 }
 
 export interface ApiRequest<TBody = unknown> {
+  /** Reject unexpected file streams before reading a JSON-only operation. */
+  jsonOnly?: boolean;
   body?: TBody;
   cache?: RequestCache;
   credentials?: RequestCredentials;
