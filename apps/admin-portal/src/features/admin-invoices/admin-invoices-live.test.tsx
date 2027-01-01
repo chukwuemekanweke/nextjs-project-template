@@ -25,6 +25,7 @@ vi.mock("@template/api-react/admin-financial-documents", async (original) => ({
   ...(await original<
     typeof import("@template/api-react/admin-financial-documents")
   >()),
+  useAdminPdfRequest: () => ({}),
   useAdminInvoiceDetail: hooks.invoice,
   useAdminInvoicesList: hooks.invoices,
   useAdminReceiptDetail: hooks.receipt,
@@ -479,7 +480,7 @@ describe("AdminInvoiceDetailLive", () => {
     expect(markup).not.toContain("data-document-watermark");
     expect(markup).not.toContain("data-data-source");
     expect(markup).toMatch(/disabled=""[^>]*>.*Resend to customer/);
-    expect(markup).toMatch(/disabled=""[^>]*>.*Download PDF/);
+    expect(markup).not.toContain("Download PDF");
     expect(markup).toContain("Document milestones");
     expect(markup).toContain("A complete change history is not available.");
   });
@@ -505,12 +506,30 @@ describe("AdminInvoiceDetailLive", () => {
     const markup = render(
       <AdminInvoiceDetailLive invoiceId={FIXTURE_INVOICE_ID} />,
     );
+    expect(markup).toContain("Email PDF");
     expect(hooks.permissions).toHaveBeenCalledWith({ enabled: false });
     expect(markup).not.toContain('href="/payments/');
     expect(markup).not.toContain('href="/subscriptions/');
     expect(markup).toContain(`href="/invoices/${FIXTURE_INVOICE_ID}/receipt"`);
   });
 
+  it.each([{ number: null }, { status: "Draft", displayStatus: "Draft" }])(
+    "hides PDF for an ineligible invoice %j",
+    (overrides) => {
+      hooks.permissions.mockReturnValue({
+        data: {
+          isAdminPortalEligible: true,
+          permissions: ["financial-documents.read"],
+        },
+      });
+      hooks.invoice.mockReturnValue(
+        settled({ ...fixtureInvoiceResponse(), ...overrides }),
+      );
+      expect(
+        render(<AdminInvoiceDetailLive invoiceId={FIXTURE_INVOICE_ID} />),
+      ).not.toContain("Email PDF");
+    },
+  );
   it("marks a draft and its missing snapshots, without a receipt link", () => {
     hooks.invoice.mockReturnValue(settled(fixtureDraftInvoiceResponse()));
     const markup = render(

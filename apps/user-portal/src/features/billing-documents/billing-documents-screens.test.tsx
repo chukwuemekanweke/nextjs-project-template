@@ -69,18 +69,12 @@ describe("InvoiceDetailScreen", () => {
     expect(markup).toContain('href="/billing/receipts/rct-fixture-0331"');
   });
 
-  it("offers no payment action and disables PDF and email with a reason", () => {
+  it("offers no payment action and keeps PDF requests out of previews", () => {
     for (const name of ["due", "overdue"] as const) {
       expect(invoice(name)).not.toMatch(/>Pay\b|Pay now/);
     }
     const markup = invoice("due");
-    expect(markup).toMatch(
-      /<button[^>]*aria-describedby="document-actions-hint"[^>]*disabled=""[^>]*>.*Download PDF/,
-    );
-    expect(markup).toMatch(/disabled=""[^>]*>.*Email me a copy/);
-    expect(markup).toContain(
-      "PDF download and email copies are not available yet.",
-    );
+    expect(markup).not.toMatch(/Email PDF|Email me a copy|Download PDF/);
     expect(markup).not.toMatch(/<button[^>]*disabled=""[^>]*>.*?Print</);
   });
 

@@ -60,6 +60,28 @@ describe("export status and redemption", () => {
     await expect.element(screen.getByText(message)).toBeVisible();
   });
 
+  it.each(["InvoicePdf", "ReceiptPdf"])(
+    "requires financial read for %s and omits audit links",
+    async (exportType) => {
+      const screen = await renderExport(async () =>
+        Response.json(report("Completed", { exportType })),
+      );
+      await expect
+        .element(screen.getByText(/no longer authorized/i))
+        .toBeVisible();
+      activeQueryClient.setQueryData(authenticationKeys.currentPermissions(), {
+        isAdminPortalEligible: true,
+        permissions: ["financial-documents.read"],
+        roles: [],
+      });
+      await expect
+        .element(screen.getByRole("button", { name: "Download PDF" }))
+        .toBeEnabled();
+      await expect
+        .element(screen.getByRole("link", { name: "Back to audit history" }))
+        .not.toBeInTheDocument();
+    },
+  );
   it("reports an invalid link without making a request", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const screen = await renderExport(fetch, "invalid");

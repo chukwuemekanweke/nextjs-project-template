@@ -19,6 +19,16 @@ vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers()),
 }));
 
+vi.mock("@/lib/server-api", () => ({
+  createAppServerApiClient: async () => ({
+    exports: {
+      get: async () => ({
+        exportType: "AdministrativeAudit",
+        status: "Completed",
+      }),
+    },
+  }),
+}));
 import { GET } from "./route";
 
 const exportId = "019abc00-0000-7000-8000-000000000099";
@@ -131,4 +141,20 @@ describe("GET export download (BFF)", () => {
     expect(response.headers.get("retry-after")).toBe("30");
     expect(response.headers.get("cache-control")).toBe("no-store, private");
   });
+});
+
+it("discards unexpected file responses without reading the file", async () => {
+  const cancel = vi.fn();
+  vi.stubGlobal(
+    "fetch",
+    async () =>
+      new Response(new ReadableStream({ cancel }), {
+        headers: { "content-type": "application/pdf" },
+      }),
+  );
+  const result = await GET(new Request("https://admin.test"), {
+    params: Promise.resolve({ exportId }),
+  });
+  expect(result.status).toBe(502);
+  expect(cancel).toHaveBeenCalledOnce();
 });

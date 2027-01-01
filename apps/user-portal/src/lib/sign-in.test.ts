@@ -157,3 +157,15 @@ describe("provider return destinations", () => {
     ).toBe("/dashboard");
   });
 });
+
+it("restores a protected export after sign-in without accepting external destinations", () => {
+  const path = "/exports/019abc00-0000-7000-8000-000000000099";
+  const redirect = createSignInRedirectUrl(
+    new URL(path, "https://user.test"),
+    "/sign-in",
+  );
+  expect(
+    safeSignInDestination(redirect.searchParams.get("returnTo") ?? undefined),
+  ).toBe(path);
+  expect(safeSignInDestination("//other.test" + path)).toBe("/dashboard");
+});
