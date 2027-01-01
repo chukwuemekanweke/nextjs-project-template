@@ -2,12 +2,10 @@
 
 import { BillingDocument } from "@template/dashboard-ui/documents";
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  MailIcon,
   formatMoney,
 } from "@template/ui-core";
 import Link from "next/link";
@@ -67,6 +65,7 @@ export function ReceiptDetailScreen({
   back,
   brandName,
   invoiceHref,
+  pdfAction,
   onRetry,
   state,
 }: Readonly<{
@@ -74,6 +73,7 @@ export function ReceiptDetailScreen({
   /** Product name for the document brand mark. */
   brandName: string;
   invoiceHref?: (invoiceId: string) => string;
+  pdfAction?: React.ReactNode;
   onRetry?: () => void;
   state: DocumentReadState<UserReceipt>;
 }>) {
@@ -97,6 +97,7 @@ export function ReceiptDetailScreen({
     <section className="grid gap-5 md:gap-6" data-receipt-kind={receipt.kind}>
       <DocumentBack back={back} />
       <DocumentPageHeader
+        pdfAction={pdfAction}
         description="Proof of payment for your records."
         title={`Receipt ${receipt.receiptNumber}`}
       />
@@ -125,16 +126,6 @@ export function ReceiptDetailScreen({
                     : []),
                 ]}
               />
-              <Button
-                aria-describedby="document-actions-hint"
-                disabled
-                fullWidth
-                leadingIcon={<MailIcon />}
-                type="button"
-                variant="ghost"
-              >
-                Email me a copy
-              </Button>
             </CardContent>
           </Card>
         }

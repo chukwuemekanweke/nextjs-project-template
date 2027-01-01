@@ -7,5 +7,5 @@ export default async function ExportPage({
   params,
 }: Readonly<{ params: Promise<{ exportId: string }> }>) {
   const { exportId } = await params;
-  return <ExportRedemption exportId={exportId} />;
+  return <ExportRedemption key={exportId} exportId={exportId} />;
 }

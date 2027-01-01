@@ -1,8 +1,12 @@
 $kind: collection
 name: Frontend BFF integrations
-description: Rerunnable contract checks for the authenticated admin export BFF. Supply admin_session_token without committing it.
+description: Authenticated portal export checks. Supply the admin session token or full user session cookie privately. Set the matching document ID and a new UUID request key for each intentional PDF export. Reuse that key for retries.
 variables:
   - key: base_url
     value: "http://localhost:9001"
   - key: admin_session_token
+    secret: true
+  - key: user_base_url
+    value: "http://localhost:9000"
+  - key: user_session_cookie
     secret: true

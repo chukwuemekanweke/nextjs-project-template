@@ -27,15 +27,20 @@ const report = (status: string, overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-function renderExport(fetch: typeof globalThis.fetch, id = exportId) {
+function renderExport(
+  fetch: typeof globalThis.fetch,
+  id = exportId,
+  seed = true,
+) {
   const queryClient = createApiQueryClient();
   activeQueryClient = queryClient;
   queryClient.setDefaultOptions({ queries: { retry: false } });
-  queryClient.setQueryData(authenticationKeys.currentPermissions(), {
-    isAdminPortalEligible: true,
-    permissions: ["audit.export"],
-    roles: [],
-  });
+  if (seed)
+    queryClient.setQueryData(authenticationKeys.currentPermissions(), {
+      isAdminPortalEligible: true,
+      permissions: ["audit.export"],
+      roles: [],
+    });
   const api = createBrowserApiClient({
     baseUrl: window.location.origin,
     fetch,
@@ -58,6 +63,144 @@ describe("export status and redemption", () => {
     const fetch = vi.fn(async () => Response.json(report(status)));
     const screen = await renderExport(fetch);
     await expect.element(screen.getByText(message)).toBeVisible();
+  });
+
+  it.each(["InvoicePdf", "ReceiptPdf"])(
+    "requires financial read for %s and omits audit links",
+    async (exportType) => {
+      const screen = await renderExport(async () =>
+        Response.json(report("Completed", { exportType })),
+      );
+      await expect
+        .element(screen.getByText(/no longer authorized/i))
+        .toBeVisible();
+      activeQueryClient.setQueryData(authenticationKeys.currentPermissions(), {
+        isAdminPortalEligible: true,
+        permissions: ["financial-documents.read"],
+        roles: [],
+      });
+      await expect
+        .element(screen.getByRole("button", { name: "Download PDF" }))
+        .toBeEnabled();
+      await expect
+        .element(screen.getByRole("link", { name: "Back to audit history" }))
+        .not.toBeInTheDocument();
+      activeQueryClient.setQueryData(authenticationKeys.currentPermissions(), {
+        isAdminPortalEligible: true,
+        permissions: [],
+        roles: [],
+      });
+      await expect
+        .element(screen.getByText(/no longer authorized/i))
+        .toBeVisible();
+    },
+  );
+
+  it.each(["loading", "unavailable", "stale"])(
+    "uses backend status and download authorization while permissions are %s",
+    async (state) => {
+      const screen = await renderExport(
+        async (input) =>
+          String(input).endsWith("/download")
+            ? Response.json({ code: "forbidden" }, { status: 403 })
+            : Response.json(report("Completed")),
+        exportId,
+        state === "stale",
+      );
+      const button = screen.getByRole("button", { name: "Download export" });
+      if (state !== "loading") {
+        await activeQueryClient
+          .fetchQuery({
+            queryKey: authenticationKeys.currentPermissions(),
+            queryFn: async () => {
+              throw new Error("offline");
+            },
+            retry: false,
+            staleTime: 0,
+          })
+          .catch(() => {});
+        await vi.waitFor(() =>
+          expect(
+            activeQueryClient.getQueryState(
+              authenticationKeys.currentPermissions(),
+            )?.status,
+          ).toBe("error"),
+        );
+      }
+      await expect.element(button).toBeEnabled();
+      await button.click();
+      await expect
+        .element(screen.getByText(/no longer authorized/i))
+        .toBeVisible();
+      await activeQueryClient.invalidateQueries();
+      await expect.element(button).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(["AdministrativeAudit", "InvoicePdf", "ReceiptPdf"])(
+    "only presents a safe failure reference while authorized for %s",
+    async (exportType) => {
+      const screen = await renderExport(async () =>
+        Response.json(
+          report("Failed", {
+            exportType,
+            failureCode: "resource_limit_exceeded",
+          }),
+        ),
+      );
+      const permissions = (
+        permissions: string[],
+        isAdminPortalEligible = true,
+      ) =>
+        activeQueryClient.setQueryData(
+          authenticationKeys.currentPermissions(),
+          { permissions, isAdminPortalEligible, roles: [] },
+        );
+      permissions(["audit.export", "financial-documents.read"]);
+      const reference = screen.getByText(
+        "Error reference: resource_limit_exceeded",
+      );
+      await expect
+        .element(screen.getByText(/could not be generated/i))
+        .toBeVisible();
+      await expect.element(reference).toBeVisible();
+      permissions([]);
+      await expect
+        .element(screen.getByText(/no longer authorized/i))
+        .toBeVisible();
+      await expect.element(reference).not.toBeInTheDocument();
+      permissions(["audit.export", "financial-documents.read"], false);
+      await expect.element(reference).not.toBeInTheDocument();
+    },
+  );
+
+  it("blocks unknown types even without a permission snapshot", async () => {
+    const screen = await renderExport(
+      async () => Response.json(report("Completed", { exportType: "Future" })),
+      exportId,
+      false,
+    );
+    await expect
+      .element(screen.getByText(/no longer authorized/i))
+      .toBeVisible();
+    await expect.element(screen.getByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("hides a cached diagnostic after a denied status refresh", async () => {
+    let denied = false;
+    const screen = await renderExport(async () =>
+      denied
+        ? Response.json({ code: "forbidden" }, { status: 403 })
+        : Response.json(
+            report("Failed", { failureCode: "resource_limit_exceeded" }),
+          ),
+    );
+    const reference = screen.getByText(/resource_limit_exceeded/);
+    await expect.element(reference).toBeVisible();
+    denied = true;
+    await activeQueryClient.invalidateQueries();
+    await expect.element(screen.getByText(/not allowed/i)).toBeVisible();
+    await expect.element(reference).not.toBeInTheDocument();
   });
 
   it("reports an invalid link without making a request", async () => {
@@ -114,6 +257,7 @@ describe("export status and redemption", () => {
   });
 
   it.each([
+    [401, /sign in again/i],
     [403, /no longer authorized/i],
     [404, /no longer available/i],
     [410, /has expired/i],

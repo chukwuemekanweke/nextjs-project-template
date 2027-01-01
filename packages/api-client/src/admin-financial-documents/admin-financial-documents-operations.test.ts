@@ -74,8 +74,16 @@ describe("admin invoice statuses", () => {
 });
 
 describe("admin financial document operations", () => {
-  it("declares four GET operations on the admin document paths", () => {
+  it("declares four reads and two PDF requests on the admin document paths", () => {
     expect(adminFinancialDocumentsOperations).toEqual({
+      requestInvoicePdf: {
+        method: "POST",
+        path: "/api/v1/admin/invoices/{invoiceId}/export",
+      },
+      requestReceiptPdf: {
+        method: "POST",
+        path: "/api/v1/admin/receipts/{receiptId}/export",
+      },
       invoiceDetail: {
         method: "GET",
         path: "/api/v1/admin/invoices/{invoiceId}",
@@ -263,6 +271,8 @@ describe("admin financial document operations", () => {
       "listInvoices",
       "listReceipts",
       "receiptDetail",
+      "requestInvoicePdf",
+      "requestReceiptPdf",
     ]);
   });
 });

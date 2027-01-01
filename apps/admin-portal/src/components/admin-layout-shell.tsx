@@ -164,6 +164,7 @@ function AdminShellFrame({
       ["payments.read", adminPaymentsKeys.providers()],
       ["audit.read", adminAuditLogKeys.all],
       ["audit.export", exportKeys.all],
+      ["financial-documents.read", exportKeys.all],
     ] as const;
     for (const [permission, queryKey] of affected) {
       if (

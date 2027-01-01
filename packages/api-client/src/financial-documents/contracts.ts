@@ -151,6 +151,14 @@ export type CustomerInvoiceDetailPath = { invoiceId: string };
 export type CustomerReceiptDetailPath = { receiptId: string };
 
 export const financialDocumentsOperations = {
+  requestReceiptPdf: {
+    method: "POST",
+    path: "/api/v1/receipts/{receiptId}/export",
+  },
+  requestInvoicePdf: {
+    method: "POST",
+    path: "/api/v1/invoices/{invoiceId}/export",
+  },
   listInvoices: { method: "GET", path: "/api/v1/invoices" },
   invoiceDetail: { method: "GET", path: "/api/v1/invoices/{invoiceId}" },
   listReceipts: { method: "GET", path: "/api/v1/receipts" },

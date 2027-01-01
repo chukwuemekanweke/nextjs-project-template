@@ -42,10 +42,6 @@ typed JSON text, so `"true"` and `true` stay distinct; nothing is rendered as
 HTML. A 403 shows the access-denied state, other failures an error with retry;
 nothing falls back to sample data, and sign-out clears the query cache.
 
-Export is out of scope. The synchronous `GET /api/v1/admin/audit-logs/export`
-is not integrated and "Export CSV" stays disabled with a reason. Export becomes
-an asynchronous, emailed feature owned by BE-EXPORT-01 and FE-EXPORT-01.
-
 ## Asynchronous audit exports
 
 Audit history uses `audit.read`. Export requests separately require
@@ -58,3 +54,9 @@ The status page polls while a report is Pending or Processing and stops on
 terminal states or failed reads. Download redemption uses the shared browser
 session refresh against the BFF and navigates to the validated short-lived
 HTTPS destination. Files go directly from private object storage to the browser.
+
+The same `/exports/{exportId}` page handles [invoice and receipt PDFs](./11-subscriptions-and-billing.md#email-pdf). Only audit files use `audit.export` and link back to audit history. Unknown types have no download action.
+
+The shell owns the permissions read. A loading or unavailable first read leaves both status and download authorization to the backend. A current or last successful snapshot blocks redemption if the relevant grant is missing. Lost portal eligibility ends the session. A rejected download takes precedence over a previously successful status.
+
+For an authorized Failed export, the generic recovery message can include a plain-text error reference. The API client accepts up to 64 ASCII letters, digits and underscores starting with a letter. It drops malformed optional references without losing the status.

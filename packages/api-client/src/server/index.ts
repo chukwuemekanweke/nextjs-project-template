@@ -7,3 +7,5 @@ export {
   createServerApiClient,
   type ServerApiClientConfiguration,
 } from "./server-client";
+
+export { handlePdfRequest, createExportRoutes } from "./export-routes";

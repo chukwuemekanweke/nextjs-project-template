@@ -1,3 +1,4 @@
+import { requestPdf } from "../shared/request-pdf";
 import type { ApiOperationOptions, ApiTransport } from "../client";
 import {
   adminFinancialDocumentsOperations,
@@ -90,3 +91,31 @@ export const getAdminReceiptDetail = (
     ...options,
     pathParams,
   });
+
+export const requestAdminInvoicePdf = (
+  transport: ApiTransport,
+  path: AdminInvoiceDetailPath,
+  key: string,
+  options?: ApiOperationOptions,
+) =>
+  requestPdf(
+    transport,
+    adminFinancialDocumentsOperations.requestInvoicePdf,
+    path,
+    key,
+    options,
+  );
+
+export const requestAdminReceiptPdf = (
+  transport: ApiTransport,
+  path: AdminReceiptDetailPath,
+  key: string,
+  options?: ApiOperationOptions,
+) =>
+  requestPdf(
+    transport,
+    adminFinancialDocumentsOperations.requestReceiptPdf,
+    path,
+    key,
+    options,
+  );

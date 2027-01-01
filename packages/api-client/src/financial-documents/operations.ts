@@ -1,3 +1,4 @@
+import { requestPdf } from "../shared/request-pdf";
 import type { ApiOperationOptions, ApiTransport } from "../client";
 import {
   financialDocumentsOperations,
@@ -68,3 +69,31 @@ export const getCustomerReceiptDetail = (
     ...options,
     pathParams,
   });
+
+export const requestCustomerInvoicePdf = (
+  transport: ApiTransport,
+  path: CustomerInvoiceDetailPath,
+  key: string,
+  options?: ApiOperationOptions,
+) =>
+  requestPdf(
+    transport,
+    financialDocumentsOperations.requestInvoicePdf,
+    path,
+    key,
+    options,
+  );
+
+export const requestCustomerReceiptPdf = (
+  transport: ApiTransport,
+  path: CustomerReceiptDetailPath,
+  key: string,
+  options?: ApiOperationOptions,
+) =>
+  requestPdf(
+    transport,
+    financialDocumentsOperations.requestReceiptPdf,
+    path,
+    key,
+    options,
+  );

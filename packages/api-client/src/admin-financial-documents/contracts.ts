@@ -279,6 +279,14 @@ export type AdminInvoiceDetailPath = { invoiceId: string };
 export type AdminReceiptDetailPath = { receiptId: string };
 
 export const adminFinancialDocumentsOperations = {
+  requestReceiptPdf: {
+    method: "POST",
+    path: "/api/v1/admin/receipts/{receiptId}/export",
+  },
+  requestInvoicePdf: {
+    method: "POST",
+    path: "/api/v1/admin/invoices/{invoiceId}/export",
+  },
   listInvoices: { method: "GET", path: "/api/v1/admin/invoices" },
   invoiceDetail: { method: "GET", path: "/api/v1/admin/invoices/{invoiceId}" },
   listReceipts: { method: "GET", path: "/api/v1/admin/receipts" },

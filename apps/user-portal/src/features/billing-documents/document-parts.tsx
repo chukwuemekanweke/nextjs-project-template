@@ -6,7 +6,6 @@ import {
   Button,
   Card,
   CardContent,
-  DownloadIcon,
   EmptyState,
   ErrorState,
   FileTextIcon,
@@ -25,10 +24,6 @@ import type { DocumentReadState } from "./billing-documents-model";
 
 export type DocumentBackLink = Readonly<{ href: string; label: string }>;
 
-/** Shown beside actions that need backend support (BE-DS-007). */
-export const DOCUMENT_ACTIONS_UNAVAILABLE =
-  "PDF download and email copies are not available yet.";
-
 export function DocumentBack({ back }: Readonly<{ back?: DocumentBackLink }>) {
   if (!back) return null;
   return (
@@ -42,14 +37,11 @@ export function DocumentBack({ back }: Readonly<{ back?: DocumentBackLink }>) {
   );
 }
 
-/**
- * Page heading with Print (the browser prints the page; the shell and these
- * controls are hidden) and Download PDF, disabled until a PDF exists.
- */
 export function DocumentPageHeader({
+  pdfAction,
   description,
   title,
-}: Readonly<{ description?: string; title: string }>) {
+}: Readonly<{ pdfAction?: ReactNode; description?: string; title: string }>) {
   return (
     <div className="grid gap-2 print:hidden">
       <DashboardHeader
@@ -64,27 +56,12 @@ export function DocumentPageHeader({
             >
               Print
             </Button>
-            <Button
-              aria-describedby="document-actions-hint"
-              disabled
-              leadingIcon={<DownloadIcon />}
-              size="sm"
-              type="button"
-              variant="secondary"
-            >
-              Download PDF
-            </Button>
+            {pdfAction}
           </>
         }
         description={description}
         title={title}
       />
-      <p
-        className="text-small text-fg-subtle sm:text-right"
-        id="document-actions-hint"
-      >
-        {DOCUMENT_ACTIONS_UNAVAILABLE}
-      </p>
     </div>
   );
 }

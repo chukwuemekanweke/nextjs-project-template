@@ -42,6 +42,7 @@ export function InvoiceReceiptScreen({
   invoiceHref,
   invoiceLabel = "Invoice",
   linkNotice,
+  pdfAction,
   onRetry,
   paymentHref,
   state,
@@ -57,6 +58,7 @@ export function InvoiceReceiptScreen({
   invoiceLabel?: string;
   /** Shown when the receipt does not (yet) reference its invoice. */
   linkNotice?: string;
+  pdfAction?: React.ReactNode;
   onRetry?: () => void;
   paymentHref?: (paymentId: string) => string;
   state: AdminDetailState<AdminReceiptDetail>;
@@ -99,15 +101,19 @@ export function InvoiceReceiptScreen({
       <div className="print:hidden">
         <AdminDetailHeader
           actions={
-            <Button
-              leadingIcon={<PrinterIcon />}
-              onClick={() => window.print()}
-              size="sm"
-              type="button"
-              variant="secondary"
-            >
-              Print
-            </Button>
+            <>
+              {" "}
+              {pdfAction}
+              <Button
+                leadingIcon={<PrinterIcon />}
+                onClick={() => window.print()}
+                size="sm"
+                type="button"
+                variant="secondary"
+              >
+                Print
+              </Button>
+            </>
           }
           back={
             invoiceHref ? { href: invoiceHref, label: invoiceLabel } : undefined

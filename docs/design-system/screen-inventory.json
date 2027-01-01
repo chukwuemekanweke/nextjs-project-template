@@ -742,7 +742,7 @@
           "apps/admin-portal/src/features/admin-invoices/invoice-detail.tsx"
         ],
         "existingFunctionality": [
-          "Live invoice snapshots and linked receipt by receipt id with settlement checks and local browser Print. Asynchronous PDF integration remains pending."
+          "Live invoice snapshots and linked receipt by receipt id with settlement checks and local browser Print. Email PDF is live."
         ],
         "publication": {
           "integrationStatus": "live",
@@ -763,7 +763,7 @@
       },
       "uiGaps": [
         "Resend/email operation",
-        "PDF request and redemption UI pending."
+        "Email PDF uses authenticated redemption."
       ],
       "dependencies": ["admin (financial-documents.read)"],
       "priority": "P3",
@@ -881,7 +881,7 @@
       "uiGaps": [
         "Filtered invoice CSV export",
         "Manual issuance",
-        "Summary integration and per-document PDF requests pending."
+        "Summary integration pending."
       ],
       "dependencies": ["admin (financial-documents.read)"],
       "priority": "P3",
@@ -6046,7 +6046,7 @@
         ],
         "existingFunctionality": [
           "CAF-FE-031 connects the responsive FE-UI-018 composition to the authenticated customer invoice detail read; display status, historical snapshots, lines, taxes, totals, settlement, collection availability and receipt reference are backend-authoritative.",
-          "No Pay action; Download PDF and Email me a copy are disabled with a visible reason; Print uses the browser; View receipt links only with a real receipt id. Print CSS is scoped to pages containing the sheet: the shell, header and summary are hidden and the light document fills the page.",
+          "No Pay action; Email PDF requests a secure link for the verified requester; Print uses the browser; View receipt links only with a real receipt id. Print CSS is scoped to pages containing the sheet: the shell, header and summary are hidden and the light document fills the page.",
           "/billing/invoices lists owner-scoped documents with issue-date and status filters and opaque cursor navigation."
         ]
       },
@@ -6058,7 +6058,7 @@
           "POST /api/v1/invoices/{invoiceId}/export (backend only; frontend pending)"
         ],
         "missingCapabilities": [
-          "Frontend integration for backend asynchronous PDF export; email copy and invoice payment remain unsupported"
+          "Direct email copy and invoice payment remain unsupported"
         ]
       },
       "uiGaps": [
@@ -6071,7 +6071,7 @@
       "notes": [
         "Live customer route; preview fixtures remain test-only. Overdue is read from displayStatus and never computed from the clock.",
         "List reads use opaque cursor/limit pagination; monetary values are actual decimal currency amounts.",
-        "Backend PR #121 implements asynchronous PDF generation; frontend request/redemption remains pending at https://trello.com/c/zDdrGsHW and is not represented as live."
+        "Email PDF uses authenticated export redemption."
       ],
       "qa": {
         "ticket": "FE-UI-016 (Trello)",
@@ -6606,7 +6606,7 @@
         ],
         "existingFunctionality": [
           "CAF-FE-031 connects the FE-UI-018 subscription receipt composition to the authenticated customer receipt detail read; wallet receipts are rejected by the live route adapter.",
-          "A successful purchase or wallet top-up is never shown as a receipt; Download PDF and Email me a copy are disabled with a visible reason.",
+          "A successful purchase or wallet top-up is never shown as a receipt; Email PDF requests a secure link for the verified requester.",
           "/billing/receipts lists owner-scoped documents with issue-date and source filters and opaque cursor navigation."
         ]
       },
@@ -6618,7 +6618,7 @@
           "POST /api/v1/receipts/{receiptId}/export (backend only; frontend pending)"
         ],
         "missingCapabilities": [
-          "Frontend integration for backend asynchronous PDF export; email copy and invoice payment remain unsupported"
+          "Direct email copy and invoice payment remain unsupported"
         ]
       },
       "uiGaps": [],
@@ -6633,7 +6633,7 @@
       "notes": [
         "Live customer route supports subscription purchase and renewal receipts only; preview fixtures remain test-only.",
         "A nullable related invoice and breakdown are rendered without fabricated data.",
-        "Backend PR #121 implements asynchronous PDF generation; frontend request/redemption remains pending at https://trello.com/c/zDdrGsHW and is not represented as live."
+        "Email PDF uses authenticated export redemption."
       ],
       "qa": {
         "ticket": "FE-UI-016 (Trello)",

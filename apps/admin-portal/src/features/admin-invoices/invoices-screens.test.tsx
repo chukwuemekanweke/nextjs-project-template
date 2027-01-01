@@ -299,7 +299,7 @@ describe("InvoiceDetailScreen", () => {
     expect(markup).not.toContain("Billed to");
     expect(markup).toMatch(/disabled=""[^>]*>Issue invoice/);
     expect(markup).toContain(
-      "Manual issuance, resending and PDF download are not available yet.",
+      "Manual issuance and resending are not available yet.",
     );
   });
 
@@ -337,10 +337,8 @@ describe("InvoiceDetailScreen", () => {
   it("disables resend and download with their reason, keeps print", () => {
     const markup = detail("paid");
     expect(markup).toMatch(/disabled=""[^>]*>.*Resend to customer/);
-    expect(markup).toMatch(/disabled=""[^>]*>.*Download PDF/);
-    expect(markup).toContain(
-      "Resending and PDF download are not available yet.",
-    );
+    expect(markup).not.toContain("Email PDF");
+    expect(markup).toContain("Resending is not available yet.");
     expect(markup).not.toMatch(/<button[^>]*disabled=""[^>]*>.*?Print</);
   });
 

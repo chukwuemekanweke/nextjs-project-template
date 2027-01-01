@@ -1,0 +1,128 @@
+import type {
+  CustomerInvoiceDetailResponse,
+  CustomerReceiptDetailResponse,
+} from "@template/api-client/financial-documents";
+const party = {
+  addressLine1: "1 Main Street",
+  addressLine2: null,
+  city: "Lagos",
+  countryCode: "NG",
+  email: "customer@example.test",
+  name: "Customer",
+  phone: "+2348000000000",
+  postalCode: null,
+  region: null,
+  taxIdentifier: "TAX-1",
+};
+
+const line = {
+  description: "Pro plan",
+  discount: "5.125",
+  quantity: "1.5",
+  sequence: 1,
+  subtotal: "150.375",
+  taxAmount: "10.125",
+  taxCode: "VAT-A",
+  taxPolicyType: "Exclusive",
+  taxRate: "7.5",
+  total: "155.375",
+  unitAmount: "100.25",
+};
+
+const subscription = {
+  billingInterval: "Monthly",
+  periodEndUtc: "2027-01-01T00:00:00Z",
+  periodStartUtc: "2026-12-01T00:00:00Z",
+  planCode: "PRO",
+  planName: "Pro",
+  subscriptionId: "01938a52-0000-7000-8000-000000000001",
+  subscriptionPurchaseId: null,
+  subscriptionRenewalId: "01938a52-0000-7000-8000-000000000002",
+};
+
+export const invoice = (
+  overrides: Partial<CustomerInvoiceDetailResponse> = {},
+): CustomerInvoiceDetailResponse => ({
+  amountDue: "155.375",
+  amountPaid: "0",
+  billingAccountOwnerType: "Stakeholder",
+  currencyCode: "KWD",
+  description: "Pro renewal",
+  displayStatus: "Issued",
+  dueAtUtc: "2026-12-08T09:00:00Z",
+  id: "01938a52-6f1e-7c2a-9d4b-1a2b3c4d5e6f",
+  isOverdue: false,
+  issuedAtUtc: "2026-12-01T09:00:00Z",
+  issuer: party,
+  lines: [line],
+  number: "INV-1",
+  paidAtUtc: null,
+  payment: {
+    automaticCollection: {
+      collectionDeadlineUtc: "2026-12-10T09:00:00Z",
+      nextAttemptAtUtc: "2026-12-07T09:00:00Z",
+      renewalStatus: "RetryScheduled",
+    },
+    availability: "AutomaticCollection",
+    isPayable: false,
+  },
+  receipt: null,
+  recipient: { ...party, name: "Historical Customer" },
+  settlement: null,
+  sourceType: "SubscriptionRenewal",
+  status: "Issued",
+  subscription,
+  subtotal: "150.375",
+  taxAmount: "10.125",
+  taxBreakdown: [
+    {
+      taxAmount: "10.125",
+      taxableAmount: "135.000",
+      taxCode: "VAT-A",
+      taxPolicyType: "Exclusive",
+      taxRate: "7.5",
+    },
+    {
+      taxAmount: "0",
+      taxableAmount: "15.375",
+      taxCode: "EXEMPT",
+      taxPolicyType: "Exempt",
+      taxRate: "0",
+    },
+  ],
+  total: "155.375",
+  totalDiscount: "5.125",
+  voidedAtUtc: null,
+  ...overrides,
+});
+
+export const receipt = (source: string): CustomerReceiptDetailResponse => ({
+  amountReceived: "155.375",
+  billingAccountOwnerType: "Stakeholder",
+  currencyCode: "NGN",
+  description: "Subscription",
+  id: "01938a52-7a2b-7d3c-8e5f-6a7b8c9d0e1f",
+  invoice: { id: invoice().id, number: "INV-1" },
+  invoiceBreakdown: {
+    lines: [line],
+    subtotal: "150.375",
+    taxAmount: "10.125",
+    taxBreakdown: invoice().taxBreakdown,
+    total: "155.375",
+    totalDiscount: "5.125",
+  },
+  issuedAtUtc: "2026-12-01T00:00:01Z",
+  issuer: party,
+  number: "RCT-1",
+  paidAtUtc: "2026-12-01T00:00:00Z",
+  payment: {
+    completedAtUtc: "2026-12-01T00:00:00Z",
+    merchantReference: "pay-1",
+    methodType: "Card",
+    providerName: "Provider",
+  },
+  recipient: party,
+  source,
+  subscription,
+  walletTransactionId: null,
+});

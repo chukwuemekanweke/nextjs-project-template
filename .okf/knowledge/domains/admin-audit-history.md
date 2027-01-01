@@ -17,6 +17,8 @@ code_refs:
     apps/admin-portal/src/app/api/v1/exports/**,
     packages/api-client/src/admin-audit-logs/**,
     packages/api-client/src/exports/**,
+    packages/api-client/src/server/export-routes.ts,
+    packages/dashboard-ui/src/export-download.tsx,
     packages/api-react/src/admin-audit-logs/**,
     packages/api-react/src/exports/**,
   ]
@@ -72,3 +74,16 @@ while filters are invalid.
   revalidate once. Download 403/404/410 answers suppress the action; 409
   revalidates status, while 429 and transient failures stay retryable. Forward
   backend `Retry-After` through the download BFF.
+
+- Both portals share `useExportRedemption` and `ExportDownload`. Before a direct
+  download the BFF checks status for an allowed type. Admin audit requires
+  `audit.export`, financial PDFs require `financial-documents.read`. The backend
+  checks PDF access context. Never infer document ids or follow redirects server-side.
+- Use the shell's latest permission snapshot even after a failed refresh. Block
+  confirmed denials and unsupported types. Loading or unavailable permissions
+  leave status and download to independent backend authorization. Only authorized
+  Failed reports show a validated short failure code alongside recovery text.
+- Both portals accept InvoicePdf and ReceiptPdf. Status omits the original
+  access context. The backend stores and enforces it, verifies requester
+  ownership and sends the portal-specific email link. Strict PDF portal
+  separation needs a backend contract change. User routes exclude AdministrativeAudit.

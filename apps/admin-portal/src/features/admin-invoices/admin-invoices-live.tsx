@@ -1,4 +1,5 @@
 "use client";
+import { PdfRequest } from "./pdf-request";
 
 import { isApiError } from "@template/api-client";
 import type {
@@ -132,6 +133,7 @@ function useRelatedLinks() {
   const can = (permission: string) =>
     !permissions || permissions.includes(permission);
   return {
+    canExport: permissions?.includes("financial-documents.read"),
     paymentHref: can("payments.read")
       ? (id: string) => `/payments/${encodeURIComponent(id)}`
       : undefined,
@@ -364,6 +366,14 @@ export function AdminInvoiceDetailLive({
   const links = useRelatedLinks();
   return (
     <InvoiceDetailScreen
+      pdfAction={
+        links.canExport &&
+        query.data?.number?.trim() &&
+        query.data.status !== "Draft" &&
+        query.data.displayStatus !== "Draft" ? (
+          <PdfRequest kind="invoice" id={invoiceId} key={invoiceId} />
+        ) : null
+      }
       backHref={backHref}
       brandName={branding.productName}
       onRetry={() => void query.refetch()}
@@ -515,6 +525,11 @@ export function AdminInvoiceReceiptLive({
   );
   return (
     <InvoiceReceiptScreen
+      pdfAction={
+        links.canExport && receiptReadable && receiptId ? (
+          <PdfRequest kind="receipt" id={receiptId} key={receiptId} />
+        ) : null
+      }
       brandName={branding.productName}
       fallbackLabel={view.subject}
       invoiceHref={invoiceDetailHref(invoiceId, backHref)}

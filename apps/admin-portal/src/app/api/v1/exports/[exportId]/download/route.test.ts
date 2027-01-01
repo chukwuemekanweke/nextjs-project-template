@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({
+  type: "AdministrativeAudit",
   accessToken: "admin-access-token" as string | undefined,
 }));
 vi.mock("@/config/server-env", () => ({
@@ -19,6 +20,16 @@ vi.mock("next/headers", () => ({
   headers: () => Promise.resolve(new Headers()),
 }));
 
+vi.mock("@/lib/server-api", () => ({
+  createAppServerApiClient: async () => ({
+    exports: {
+      get: async () => ({
+        exportType: state.type,
+        status: "Completed",
+      }),
+    },
+  }),
+}));
 import { GET } from "./route";
 
 const exportId = "019abc00-0000-7000-8000-000000000099";
@@ -26,6 +37,7 @@ let sent: Request[] = [];
 
 beforeEach(() => {
   state.accessToken = "admin-access-token";
+  state.type = "AdministrativeAudit";
   sent = [];
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -55,6 +67,17 @@ describe("GET export download (BFF)", () => {
     );
     expect(sent[0]!.redirect).toBe("manual");
     expect(await response.text()).not.toContain("admin-access-token");
+  });
+
+  it("rejects unsupported types before requesting a redirect", async () => {
+    state.type = "Future";
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const response = await GET(new Request("https://admin.test"), {
+      params: Promise.resolve({ exportId }),
+    });
+    expect(response.status).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("does not call the backend without a session", async () => {
@@ -131,4 +154,20 @@ describe("GET export download (BFF)", () => {
     expect(response.headers.get("retry-after")).toBe("30");
     expect(response.headers.get("cache-control")).toBe("no-store, private");
   });
+});
+
+it("discards unexpected file responses without reading the file", async () => {
+  const cancel = vi.fn();
+  vi.stubGlobal(
+    "fetch",
+    async () =>
+      new Response(new ReadableStream({ cancel }), {
+        headers: { "content-type": "application/pdf" },
+      }),
+  );
+  const result = await GET(new Request("https://admin.test"), {
+    params: Promise.resolve({ exportId }),
+  });
+  expect(result.status).toBe(502);
+  expect(cancel).toHaveBeenCalledOnce();
 });

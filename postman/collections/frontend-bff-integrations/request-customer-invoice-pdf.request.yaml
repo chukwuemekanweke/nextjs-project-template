@@ -1,0 +1,22 @@
+$kind: http-request
+name: Request customer invoice PDF
+order: 6000
+method: POST
+url: "{{user_base_url}}/api/billing/invoices/{{customer_invoice_id}}/export"
+headers:
+  - key: Cookie
+    value: "{{user_session_cookie}}"
+  - key: Idempotency-Key
+    value: "{{customer_invoice_request_key}}"
+    description: Supply a UUID per logical request and reuse it on retry.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('PDF request is accepted', () => {
+        pm.response.to.have.status(202);
+        const body = pm.response.json();
+        pm.expect(body.exportId).to.be.a('string').and.not.empty;
+        pm.expect(['Pending', 'Processing', 'Completed', 'Failed', 'Expired']).to.include(body.status);
+        pm.collectionVariables.set('user_export_id', body.exportId);
+      });

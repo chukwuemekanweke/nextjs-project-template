@@ -4,7 +4,7 @@ import type {
   AdminInvoicesListQuery,
   AdminReceiptsListQuery,
 } from "@template/api-client/admin-financial-documents";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { useApiClient } from "../query-client/api-provider";
 import {
   adminInvoiceDetailQueryOptions,
@@ -45,3 +45,26 @@ export const useAdminReceiptDetail = (receiptId: string | null | undefined) =>
       receiptId,
     ),
   );
+
+export function useAdminPdfRequest() {
+  const client = useApiClient().adminFinancialDocuments;
+  return useMutation({
+    retry: false,
+    gcTime: 0,
+    networkMode: "always",
+    mutationFn: ({
+      kind,
+      id,
+      key,
+      signal,
+    }: {
+      kind: "invoice" | "receipt";
+      id: string;
+      key: string;
+      signal: AbortSignal;
+    }) =>
+      kind === "invoice"
+        ? client.requestInvoicePdf({ invoiceId: id }, key, { signal })
+        : client.requestReceiptPdf({ receiptId: id }, key, { signal }),
+  });
+}

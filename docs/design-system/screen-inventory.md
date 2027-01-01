@@ -534,9 +534,9 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-031.
 - **QA:** The FE-UI-018 composition passed the FE-UI-016 preview visual comparison. CAF-FE-031 publishes `/billing/invoices`, `/billing/invoices/[invoiceId]` and connects them to live customer reads.
 - **Implementation:** `apps/user-portal/src/app/billing/invoices/`, `apps/user-portal/src/features/billing-documents/`, `packages/api-client/src/financial-documents/`, `packages/api-react/src/financial-documents/`. Lists use opaque `cursor`/`limit`, URL-held status and issue-date filters, shared cursor history, and customer-only BFF routes. Detail maps immutable issuer/recipient snapshots, backend `displayStatus`, lines, discounts, tax, authoritative totals, settlement, subscription, collection availability and related receipt.
-- **Actions:** Print uses the browser; Download PDF and Email me a copy are disabled with a visible reason; there is no Pay action; View receipt links only with a receipt id.
+- **Actions:** Print uses the browser; Email PDF requests a secure link for the verified requester; there is no Pay action; View receipt links only with a receipt id.
 - **Print:** browser print CSS scoped to pages containing the sheet: the dashboard shell, page header and summary are hidden; the light sheet fills the printable width, repeats the line-item header and keeps rows and totals whole. No print route.
-- **Unsupported in the frontend:** Backend PR #121 implements asynchronous invoice PDF generation, but its request/redemption UI is tracked separately at https://trello.com/c/zDdrGsHW. Email copy and customer-initiated invoice payment remain unsupported. Unknown collection availability safely falls back to unsupported; no Pay action is exposed.
+- **Document delivery:** Email PDF uses authenticated export redemption. Email copy and customer-initiated invoice payment remain unsupported. Unknown collection availability safely falls back to unsupported; no Pay action is exposed.
 - **Depends on:** USR-BILLING-HISTORY; backend invoice read model
 - **Discrepancies:** [DR-160](./discrepancy-register.md#dr-160), [DR-161](./discrepancy-register.md#dr-161), [DR-162](./discrepancy-register.md#dr-162), [DR-164](./discrepancy-register.md#dr-164)
 
@@ -605,7 +605,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **QA:** The FE-UI-018 composition passed the FE-UI-016 preview visual comparison. CAF-FE-031 publishes `/billing/receipts`, `/billing/receipts/[receiptId]` and connects them to live customer reads.
 - **Implementation:** Subscription purchase and renewal tabs issue separate source-filtered list requests, preserving cursor correctness. Detail maps receipt snapshots, verified payment, merchant reference, optional related invoice and optional invoice breakdown. Wallet receipts are neither queried nor presented through direct navigation.
 - **Actions:** as `USR-INVOICE-DETAIL`; no Pay. A successful purchase or wallet top-up is never presented as a receipt.
-- **Unsupported in the frontend:** Backend PR #121 implements asynchronous receipt PDF generation, but its request/redemption UI is tracked separately at https://trello.com/c/zDdrGsHW. Email copy remains unsupported. A subscription receipt can appear before its invoice; the screen shows the available receipt without fabricating a breakdown.
+- **Document delivery:** Email PDF uses authenticated export redemption. Email copy remains unsupported. A subscription receipt can appear before its invoice; the screen shows the available receipt without fabricating a breakdown.
 - **Depends on:** USR-BILLING-HISTORY; USR-WALLET; backend receipt read model
 - **Discrepancies:** [DR-160](./discrepancy-register.md#dr-160), [DR-161](./discrepancy-register.md#dr-161), [DR-162](./discrepancy-register.md#dr-162), [DR-164](./discrepancy-register.md#dr-164)
 
@@ -763,7 +763,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Artboards:** `AdminInvoiceDetail` — 4 reference files (desktop/mobile; dark/light), revision `ad9386e`.
 - **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-029 (done).
 - **Live:** `/invoices/[invoiceId]` and `/invoices/[invoiceId]/receipt` use the administrative invoice and receipt detail reads under `financial-documents.read`. Receipt navigation uses `invoice.receipt.id`; it never treats the invoice id as a receipt id. The sheet renders authoritative snapshots, lines, totals, settlement and status.
-- **Actions:** Browser Print is live. Resend/email is unsupported. Backend PR #121 provides asynchronous per-document PDF generation, but the frontend action is deliberately absent pending https://trello.com/c/zDdrGsHW.
+- **Actions:** Browser Print is live. Resending to the customer is unsupported. Email PDF targets the requesting administrator.
 - **Depends on:** ADM-INVOICES
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-160](./discrepancy-register.md#dr-160), [DR-161](./discrepancy-register.md#dr-161), [DR-162](./discrepancy-register.md#dr-162), [DR-164](./discrepancy-register.md#dr-164)
 
@@ -774,7 +774,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - **Artboards:** `AdminInvoices` — 4 reference files (desktop/mobile; dark/light), revision `ad9386e`.
 - **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-029 (done).
 - **Live:** `/invoices` uses `GET /api/v1/admin/invoices` with `financial-documents.read`, backend filters/sorting and sort-bound opaque cursor/limit pagination. Tenant/account/stakeholder filters narrow results but never grant access. Receipt reads are also implemented and used by the related detail route.
-- **KPI tiles:** GET /api/v1/admin/invoices/summary requires financial-documents.read. Optional tenantId, currencyCode and half-open issuedFromUtc/issuedToUtc bounds yield invoiceCount, invoiced, collected, outstanding and overdue per currency with currencyDecimalPlaces. All four tile amounts exist, but the summary cannot mirror every list filter (status, customer, number or source). No frontend operation, hook or BFF consumes it. Tiles stay unavailable and never total cursor pages. Filtered CSV has no endpoint. Per-document asynchronous PDF integration is pending.
+- **KPI tiles:** GET /api/v1/admin/invoices/summary requires financial-documents.read. Optional tenantId, currencyCode and half-open issuedFromUtc/issuedToUtc bounds yield invoiceCount, invoiced, collected, outstanding and overdue per currency with currencyDecimalPlaces. All four tile amounts exist, but the summary cannot mirror every list filter (status, customer, number or source). No frontend operation, hook or BFF consumes it. Tiles stay unavailable and never total cursor pages. Filtered CSV has no endpoint. Per-document Email PDF is live.
 - **Depends on:** FE-UI-006; backend admin invoice API
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-160](./discrepancy-register.md#dr-160), [DR-162](./discrepancy-register.md#dr-162), [DR-163](./discrepancy-register.md#dr-163)
 

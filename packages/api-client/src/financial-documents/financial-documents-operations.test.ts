@@ -11,8 +11,16 @@ afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 describe("customer financial document operations", () => {
-  it("uses only the four customer endpoints", () => {
+  it("uses only the six customer endpoints", () => {
     expect(financialDocumentsOperations).toEqual({
+      requestInvoicePdf: {
+        method: "POST",
+        path: "/api/v1/invoices/{invoiceId}/export",
+      },
+      requestReceiptPdf: {
+        method: "POST",
+        path: "/api/v1/receipts/{receiptId}/export",
+      },
       invoiceDetail: { method: "GET", path: "/api/v1/invoices/{invoiceId}" },
       listInvoices: { method: "GET", path: "/api/v1/invoices" },
       listReceipts: { method: "GET", path: "/api/v1/receipts" },

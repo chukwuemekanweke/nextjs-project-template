@@ -9,7 +9,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  DownloadIcon,
   KeyValueList,
   MailIcon,
   PrinterIcon,
@@ -46,8 +45,8 @@ import {
  * Invoice detail (reference `AdminInvoiceDetail*`): header, the invoice
  * document, an invoice card with related records and document milestones.
  * The document shows the persisted issuer and recipient snapshots, lines,
- * tax and totals; a draft is marked as such on screen and in print. Resend,
- * PDF download and manual issuance are disabled with their reason;
+ * tax and totals; a draft is marked as such on screen and in print.
+ * Resending and manual issuance are disabled with their reason;
  * related-record links appear only with authoritative ids and
  * caller-supplied URL builders. In print only the document remains.
  */
@@ -56,6 +55,7 @@ export function InvoiceDetailScreen({
   backHref,
   brandName,
   customerHref,
+  pdfAction,
   onRetry,
   paymentHref,
   receiptHref,
@@ -68,6 +68,7 @@ export function InvoiceDetailScreen({
   /** Product name for the document brand mark (never the legal issuer). */
   brandName: string;
   customerHref?: (customerId: string) => string;
+  pdfAction?: React.ReactNode;
   onRetry?: () => void;
   paymentHref?: (paymentId: string) => string;
   /** Receipt page for the invoice, used only when a receipt exists. */
@@ -110,15 +111,19 @@ export function InvoiceDetailScreen({
       <div className="print:hidden">
         <AdminDetailHeader
           actions={
-            <Button
-              leadingIcon={<PrinterIcon />}
-              onClick={() => window.print()}
-              size="sm"
-              type="button"
-              variant="secondary"
-            >
-              Print
-            </Button>
+            <>
+              {" "}
+              {pdfAction}
+              <Button
+                leadingIcon={<PrinterIcon />}
+                onClick={() => window.print()}
+                size="sm"
+                type="button"
+                variant="secondary"
+              >
+                Print
+              </Button>
+            </>
           }
           back={backHref ? { href: backHref, label: "Invoices" } : undefined}
           badges={
@@ -288,20 +293,11 @@ export function InvoiceDetailScreen({
                 >
                   Resend to customer
                 </Button>
-                <Button
-                  aria-describedby="invoice-actions-hint"
-                  disabled
-                  fullWidth
-                  leadingIcon={<DownloadIcon />}
-                  type="button"
-                  variant="secondary"
-                >
-                  Download PDF
-                </Button>
+
                 <UnavailableActionHint id="invoice-actions-hint">
                   {draft
-                    ? "Manual issuance, resending and PDF download are not available yet."
-                    : "Resending and PDF download are not available yet."}
+                    ? "Manual issuance and resending are not available yet."
+                    : "Resending is not available yet."}
                 </UnavailableActionHint>
               </div>
             </CardContent>

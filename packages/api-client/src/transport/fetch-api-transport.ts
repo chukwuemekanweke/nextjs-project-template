@@ -108,7 +108,24 @@ export function createFetchApiTransport(
           request,
           cancellation.signal,
         );
-        const response = await fetchImplementation(url, init);
+        const response = await fetchImplementation(
+          url,
+          request.jsonOnly ? { ...init, redirect: "error" } : init,
+        );
+        if (
+          request.jsonOnly &&
+          !response.headers.get("content-type")?.includes("json")
+        ) {
+          await response.body?.cancel();
+          if (!response.ok)
+            throw normalizeHttpError(response, undefined, request);
+          throw new ApiError({
+            kind: "unexpected",
+            code: "invalid_response",
+            status: 502,
+            safeMessage: "Expected a JSON response.",
+          });
+        }
         const payload = await parseResponse(response, request);
         if (!response.ok) {
           throw normalizeHttpError(response, payload, request);
