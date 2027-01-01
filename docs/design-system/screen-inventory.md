@@ -17,41 +17,41 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 - A **logical screen** is one user-facing surface (one route, one in-page state machine, one dialog, or one layout pattern). Visual variants (desktop/mobile, light/dark) and business states (billing `active`/`pastdue`, KYC `rejected`) are listed under the screen, never as separate screens.
 - Multi-artboard screens: `AUTH-REGISTER` (email, details), `AUTH-FORGOT-PASSWORD` (request, code entry) and `AUTH-RESET-PASSWORD` (password mismatch, invalid code, done) merge artboards that the design drew separately but that are states of one route (both password-reset screens are states of `/forgot-password`).
 - Transactional email designs (`6-emails/`, `email-pages/`) are not screens and are not in this inventory; see [`email-template-catalog.md`](./email-template-catalog.md) (Trello FE-UI-019).
-- **Status**: the frontend as recorded by each ticket (historical; whether a production route exists is **QA surface** / `qa.deployedRoute`). **Class**: A existing functional · B existing partial · C UI reference only (workflow not built; backend may exist) · D unsupported capability (the design needs backend support that the handwritten `api-client` does not have).
-- **Backend** support is judged from `packages/api-client` operations; the repository OpenAPI snapshot is stale ([DR-003](./discrepancy-register.md#dr-003)).
+- **Status** describes the current implementation. **Class** and priority retain historical design triage (A functional, B partial, C reference, D unsupported at review). FE-UI-016 QA fields describe the captured build only.
+- **Backend** describes support for the primary workflow. Partial indicates design controls that lack support, including payment CSV and transition history. See the matrix for individual operations and frontend gaps.
 - **Priority**: P0 foundation · P1 redesign of a live flow · P2 missing screen that is unblocked or low risk · P3 blocked on backend or product decisions.
 - Every design file path, git blob id, viewport, theme and state is in the JSON (`design.referenceFiles`). Tickets refer to [migration-roadmap.md](./migration-roadmap.md).
 
-> **Admin route coverage (2026-12-03):** every admin destination is published. Admin rows record the publishing route; JSON `implementation.publication` gives each screen's integration status (`live`, `partial` or `demo`), data source and integration ticket. See [admin-demo-data-policy.md](./admin-demo-data-policy.md).
+> Current routes, including in-place states, come from application composition. Published Roles and System Health use deliberate sample data. See [admin-demo-data-policy.md](./admin-demo-data-policy.md).
 
 ## Statistics
 
-| Measure                                                       | Count    |
-| ------------------------------------------------------------- | -------- |
-| Logical screens (incl. overlays, layout patterns, references) | 62       |
-| Design artboards                                              | 68       |
-| Canonical static reference files mapped                       | 337      |
-| Export copies (`project-template-design-html/screens`) mapped | 361      |
-| Screens with an existing route or in-app state                | 53       |
-| Screens with a proposed route only                            | 4        |
-| Screens whose design assumes unsupported backend capabilities | 48       |
-| Status: Implemented                                           | 57       |
-| Status: Missing                                               | 2        |
-| Status: Partial                                               | 3        |
-| Status: Reference-only                                        | 0        |
-| Classification A                                              | 20       |
-| Classification B                                              | 8        |
-| Classification C                                              | 8        |
-| Classification D                                              | 26       |
-| Backend: Existing                                             | 31       |
-| Backend: Missing                                              | 5        |
-| Backend: Not required                                         | 8        |
-| Backend: Partial                                              | 18       |
-| Screens with a deployed route (`qa.deployedRoute`)            | 29       |
-| QA result: pass / pass after fix                              | 43 / 13  |
-| QA result: open gap / reference reviewed                      | 2 / 4    |
-| Reference files compared / representative                     | 262 / 62 |
-| Reference files reference-only / external IdP                 | 5 / 8    |
+| Measure                                                          | Count    |
+| ---------------------------------------------------------------- | -------- |
+| Logical screens (incl. overlays, layout patterns, references)    | 62       |
+| Design artboards                                                 | 68       |
+| Canonical static reference files mapped                          | 337      |
+| Export copies (`project-template-design-html/screens`) mapped    | 361      |
+| Screens with an existing route or in-app state                   | 55       |
+| Screens with a proposed route only                               | 2        |
+| Screens with nonempty `backend.missingCapabilities`              | 42       |
+| Status: Implemented                                              | 59       |
+| Status: Missing                                                  | 2        |
+| Status: Partial                                                  | 1        |
+| Status: Reference-only                                           | 0        |
+| Classification A                                                 | 20       |
+| Classification B                                                 | 8        |
+| Classification C                                                 | 8        |
+| Classification D                                                 | 26       |
+| Backend: Existing                                                | 34       |
+| Backend: Missing                                                 | 4        |
+| Backend: Not required                                            | 7        |
+| Backend: Partial                                                 | 17       |
+| Historical QA screens with a deployed route (`qa.deployedRoute`) | 29       |
+| QA result: pass / pass after fix                                 | 43 / 13  |
+| QA result: open gap / reference reviewed                         | 2 / 4    |
+| Reference files compared / representative                        | 262 / 62 |
+| Reference files reference-only / external IdP                    | 5 / 8    |
 
 ## Inventory by category
 
@@ -76,19 +76,19 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 ### Authentication (11)
 
-| Screen ID                                       | Screen                                    | Kind       | App          | Existing route                   | Proposed route | Status      | Class | Backend  | Priority | Ticket    |
-| ----------------------------------------------- | ----------------------------------------- | ---------- | ------------ | -------------------------------- | -------------- | ----------- | ----- | -------- | -------- | --------- |
-| [`ADM-SIGN-IN`](#adm-sign-in)                   | Admin sign in                             | page       | admin-portal | `/sign-in`                       | —              | Implemented | B     | Partial  | P1       | FE-UI-014 |
-| [`AUTH-CONFIRM-EMAIL`](#auth-confirm-email)     | Confirm email                             | page       | user-portal  | `/confirm-email`                 | —              | Implemented | A     | Existing | P1       | FE-UI-012 |
-| [`AUTH-FORGOT-PASSWORD`](#auth-forgot-password) | Forgot password (email and code steps)    | state-flow | user-portal  | `/forgot-password`               | —              | Implemented | A     | Existing | P1       | FE-UI-013 |
-| [`AUTH-GOOGLE-LINK`](#auth-google-link)         | Link Google account                       | state-flow | user-portal  | `/sign-in (link_required state)` | —              | Implemented | A     | Existing | P1       | FE-UI-012 |
-| [`AUTH-GOOGLE-REGISTER`](#auth-google-register) | Complete Google sign-up                   | state-flow | user-portal  | `/register?google=continue`      | —              | Implemented | A     | Existing | P1       | FE-UI-012 |
-| [`AUTH-MESSAGES`](#auth-messages)               | Sign-in messages and errors catalogue     | reference  | user-portal  | —                                | —              | Implemented | B     | Partial  | P1       | FE-UI-012 |
-| [`AUTH-PASSKEY-SETUP`](#auth-passkey-setup)     | Passkey setup prompt                      | page       | user-portal  | `/passkey-setup`                 | —              | Implemented | A     | Existing | P1       | FE-UI-012 |
-| [`AUTH-REGISTER`](#auth-register)               | Register (email and details steps)        | state-flow | user-portal  | `/register`                      | —              | Implemented | A     | Existing | P1       | FE-UI-012 |
-| [`AUTH-RESET-PASSWORD`](#auth-reset-password)   | Reset password (code, invalid code, done) | state-flow | user-portal  | `/forgot-password (code step)`   | —              | Implemented | A     | Existing | P1       | FE-UI-013 |
-| [`AUTH-SIGN-IN`](#auth-sign-in)                 | Sign in                                   | page       | user-portal  | `/sign-in`                       | —              | Implemented | A     | Existing | P1       | FE-UI-012 |
-| [`AUTH-TWO-FACTOR`](#auth-two-factor)           | Two-factor challenge                      | page       | user-portal  | `/sign-in/two-factor`            | —              | Implemented | A     | Existing | P1       | FE-UI-012 |
+| Screen ID                                       | Screen                                    | Kind       | App          | Existing route                   | Proposed route | Status      | Class | Backend  | Priority | Ticket     |
+| ----------------------------------------------- | ----------------------------------------- | ---------- | ------------ | -------------------------------- | -------------- | ----------- | ----- | -------- | -------- | ---------- |
+| [`ADM-SIGN-IN`](#adm-sign-in)                   | Admin sign in                             | page       | admin-portal | `/sign-in`                       | —              | Implemented | B     | Partial  | P1       | CAF-FE-019 |
+| [`AUTH-CONFIRM-EMAIL`](#auth-confirm-email)     | Confirm email                             | page       | user-portal  | `/confirm-email`                 | —              | Implemented | A     | Existing | P1       | FE-UI-012  |
+| [`AUTH-FORGOT-PASSWORD`](#auth-forgot-password) | Forgot password (email and code steps)    | state-flow | user-portal  | `/forgot-password`               | —              | Implemented | A     | Existing | P1       | FE-UI-013  |
+| [`AUTH-GOOGLE-LINK`](#auth-google-link)         | Link Google account                       | state-flow | user-portal  | `/sign-in (link_required state)` | —              | Implemented | A     | Existing | P1       | FE-UI-012  |
+| [`AUTH-GOOGLE-REGISTER`](#auth-google-register) | Complete Google sign-up                   | state-flow | user-portal  | `/register?google=continue`      | —              | Implemented | A     | Existing | P1       | FE-UI-012  |
+| [`AUTH-MESSAGES`](#auth-messages)               | Sign-in messages and errors catalogue     | reference  | user-portal  | —                                | —              | Implemented | B     | Partial  | P1       | FE-UI-012  |
+| [`AUTH-PASSKEY-SETUP`](#auth-passkey-setup)     | Passkey setup prompt                      | page       | user-portal  | `/passkey-setup`                 | —              | Implemented | A     | Existing | P1       | FE-UI-012  |
+| [`AUTH-REGISTER`](#auth-register)               | Register (email and details steps)        | state-flow | user-portal  | `/register`                      | —              | Implemented | A     | Existing | P1       | FE-UI-012  |
+| [`AUTH-RESET-PASSWORD`](#auth-reset-password)   | Reset password (code, invalid code, done) | state-flow | user-portal  | `/forgot-password (code step)`   | —              | Implemented | A     | Existing | P1       | FE-UI-013  |
+| [`AUTH-SIGN-IN`](#auth-sign-in)                 | Sign in                                   | page       | user-portal  | `/sign-in`                       | —              | Implemented | A     | Existing | P1       | FE-UI-012  |
+| [`AUTH-TWO-FACTOR`](#auth-two-factor)           | Two-factor challenge                      | page       | user-portal  | `/sign-in/two-factor`            | —              | Implemented | A     | Existing | P1       | FE-UI-012  |
 
 ### User portal (16)
 
@@ -107,40 +107,40 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 | [`USR-RECEIPT-DETAIL`](#usr-receipt-detail)     | Subscription receipt detail (print)                                     | page           | user-portal | `/billing/receipts/[receiptId]`                                                    | —                                                                              | Implemented | A     | Existing     | P3       | CAF-FE-031 |
 | [`USR-SECURITY`](#usr-security)                 | Security (overview, password, passkeys, two-factor, sessions, activity) | state-flow     | user-portal | `/security`                                                                        | `/security?tab={overview\|password\|passkeys\|two-factor\|sessions\|activity}` | Implemented | A     | Existing     | P1       | FE-UI-017  |
 | [`USR-TWO-FACTOR-SETUP`](#usr-two-factor-setup) | Two-factor setup dialog and recovery codes                              | overlay        | user-portal | `/security (dialog)`                                                               | —                                                                              | Implemented | A     | Existing     | P1       | FE-UI-017  |
-| [`USR-VERIFICATION`](#usr-verification)         | Identity verification (KYC)                                             | state-flow     | user-portal | —                                                                                  | `/verification`                                                                | Missing     | D     | Missing      | P3       | FE-UI-022  |
+| [`USR-VERIFICATION`](#usr-verification)         | Identity verification (KYC)                                             | state-flow     | user-portal | `/verification`                                                                    | —                                                                              | Implemented | D     | Existing     | P3       | FE-UI-022  |
 | [`USR-WALLET`](#usr-wallet)                     | Wallet                                                                  | page           | user-portal | —                                                                                  | `/wallet`                                                                      | Missing     | D     | Partial      | P3       | FE-UI-021  |
 | [`USR-WALLET-TOP-UP`](#usr-wallet-top-up)       | Wallet top-up dialog                                                    | overlay        | user-portal | —                                                                                  | `/wallet (dialog)`                                                             | Missing     | D     | Partial      | P3       | FE-UI-021  |
 
 ### Admin portal (26)
 
-| Screen ID                                                   | Screen                                       | Kind           | App          | Existing route                                         | Proposed route                        | Status      | Class | Backend      | Priority | Ticket     |
-| ----------------------------------------------------------- | -------------------------------------------- | -------------- | ------------ | ------------------------------------------------------ | ------------------------------------- | ----------- | ----- | ------------ | -------- | ---------- |
-| [`ADM-ACTIVE-USERS`](#adm-active-users)                     | Active-user analytics                        | page           | admin-portal | `/analytics/active-users`                              | `/analytics/active-users`             | Implemented | D     | Live         | P3       | FE-UI-031  |
-| [`ADM-ALLOCATE`](#adm-allocate)                             | Allocate subscription                        | page           | admin-portal | `/subscriptions/allocate`                              | —                                     | Implemented | D     | Existing     | P3       | CAF-FE-016 |
-| [`ADM-AUDIT`](#adm-audit)                                   | Audit history                                | page           | admin-portal | `/audit`                                               | `/audit`                              | Implemented | D     | Existing     | P3       | FE-UI-030  |
-| [`ADM-DASHBOARD`](#adm-dashboard)                           | Operations overview                          | page           | admin-portal | `/`                                                    | —                                     | Implemented | C     | Existing     | P2       | FE-UI-023  |
-| [`ADM-FORBIDDEN`](#adm-forbidden)                           | 403 forbidden state                          | state-flow     | admin-portal | —                                                      | `(in-place state on any admin route)` | Partial     | C     | Partial      | P2       | FE-UI-023  |
-| [`ADM-INVOICE-DETAIL`](#adm-invoice-detail)                 | Invoice detail (admin)                       | page           | admin-portal | `/invoices/[invoiceId], /invoices/[invoiceId]/receipt` | `/invoices/[invoiceId]`               | Implemented | D     | Existing     | P3       | FE-UI-018  |
-| [`ADM-INVOICES`](#adm-invoices)                             | Invoices and receipts                        | page           | admin-portal | `/invoices`                                            | `/invoices`                           | Implemented | D     | Existing     | P3       | FE-UI-018  |
-| [`ADM-KYC`](#adm-kyc)                                       | KYC monitoring                               | page           | admin-portal | `/kyc`                                                 | —                                     | Implemented | D     | Existing     | P3       | CAF-FE-009 |
-| [`ADM-KYC-DETAIL`](#adm-kyc-detail)                         | KYC detail                                   | page           | admin-portal | `/kyc/[verificationId]`                                | —                                     | Implemented | D     | Partial      | P3       | CAF-FE-009 |
-| [`ADM-NAV-MOBILE`](#adm-nav-mobile)                         | Admin mobile navigation (top bar and drawer) | layout-pattern | admin-portal | —                                                      | —                                     | Implemented | B     | Not required | P1       | FE-UI-008  |
-| [`ADM-PAYMENT-ANALYTICS`](#adm-payment-analytics)           | Payment analytics                            | page           | admin-portal | `/analytics/payments`                                  | `/analytics/payments`                 | Implemented | D     | Missing      | P3       | FE-UI-031  |
-| [`ADM-PAYMENT-DETAIL`](#adm-payment-detail)                 | Payment detail                               | page           | admin-portal | `/payments/[paymentId]`                                | —                                     | Implemented | D     | Existing     | P3       | CAF-FE-012 |
-| [`ADM-PAYMENTS`](#adm-payments)                             | Payments                                     | page           | admin-portal | `/payments`                                            | —                                     | Implemented | D     | Existing     | P3       | CAF-FE-012 |
-| [`ADM-PLANS`](#adm-plans)                                   | Plans and plan editor drawer                 | page           | admin-portal | `/plans`                                               | —                                     | Implemented | D     | Existing     | P3       | CAF-FE-014 |
-| [`ADM-PROVIDERS`](#adm-providers)                           | Providers                                    | page           | admin-portal | `/providers`                                           | `/providers`                          | Implemented | D     | Existing     | P3       | FE-UI-029  |
-| [`ADM-REFERENCE-DATA`](#adm-reference-data)                 | Reference data                               | page           | admin-portal | `/reference-data`                                      | —                                     | Implemented | D     | Partial      | P2       | CAF-FE-030 |
-| [`ADM-REGISTRATIONS`](#adm-registrations)                   | Registration analytics                       | page           | admin-portal | `/analytics/registrations`                             | —                                     | Implemented | D     | Partial      | P3       | CAF-FE-010 |
-| [`ADM-ROLE-EDIT`](#adm-role-edit)                           | Role editor                                  | page           | admin-portal | `/roles/[roleId], /roles/new`                          | —                                     | Implemented | D     | Missing      | P3       | FE-UI-025  |
-| [`ADM-ROLES`](#adm-roles)                                   | Roles and permissions                        | page           | admin-portal | `/roles`                                               | —                                     | Implemented | D     | Missing      | P3       | FE-UI-025  |
-| [`ADM-STEP-UP`](#adm-step-up)                               | Step-up MFA confirmation dialog              | overlay        | admin-portal | —                                                      | `(dialog on sensitive admin actions)` | Partial     | D     | Missing      | P3       | FE-UI-024  |
-| [`ADM-SUBSCRIPTION-ANALYTICS`](#adm-subscription-analytics) | Subscription analytics                       | page           | admin-portal | `/analytics/subscriptions`                             | `/analytics/subscriptions`            | Implemented | D     | Existing     | P3       | FE-UI-031  |
-| [`ADM-SUBSCRIPTION-DETAIL`](#adm-subscription-detail)       | Subscription detail                          | page           | admin-portal | `/subscriptions/[subscriptionId]`                      | —                                     | Implemented | D     | Existing     | P3       | CAF-FE-015 |
-| [`ADM-SUBSCRIPTIONS`](#adm-subscriptions)                   | Subscriptions                                | page           | admin-portal | `/subscriptions`                                       | —                                     | Implemented | D     | Existing     | P3       | CAF-FE-015 |
-| [`ADM-SYSTEM-HEALTH`](#adm-system-health)                   | System health                                | page           | admin-portal | `/system-health`                                       | `/system-health`                      | Implemented | D     | Missing      | P3       | FE-UI-030  |
-| [`ADM-USER-DETAIL`](#adm-user-detail)                       | User detail                                  | page           | admin-portal | `/users/[userId]`                                      | —                                     | Implemented | D     | Partial      | P3       | CAF-FE-008 |
-| [`ADM-USERS`](#adm-users)                                   | Users                                        | page           | admin-portal | `/users`                                               | —                                     | Implemented | D     | Partial      | P3       | CAF-FE-008 |
+| Screen ID                                                   | Screen                                       | Kind           | App          | Existing route                                         | Proposed route | Status      | Class | Backend  | Priority | Ticket                                    |
+| ----------------------------------------------------------- | -------------------------------------------- | -------------- | ------------ | ------------------------------------------------------ | -------------- | ----------- | ----- | -------- | -------- | ----------------------------------------- |
+| [`ADM-ACTIVE-USERS`](#adm-active-users)                     | Active-user analytics                        | page           | admin-portal | `/analytics/active-users`                              | —              | Implemented | D     | Existing | P3       | CAF-FE-011                                |
+| [`ADM-ALLOCATE`](#adm-allocate)                             | Allocate subscription                        | page           | admin-portal | `/subscriptions/allocate`                              | —              | Implemented | D     | Existing | P3       | CAF-FE-016                                |
+| [`ADM-AUDIT`](#adm-audit)                                   | Audit history                                | page           | admin-portal | `/audit`                                               | —              | Implemented | D     | Existing | P3       | CAF-FE-022                                |
+| [`ADM-DASHBOARD`](#adm-dashboard)                           | Operations overview                          | page           | admin-portal | `/`                                                    | —              | Implemented | C     | Existing | P2       | CAF-FE-021                                |
+| [`ADM-FORBIDDEN`](#adm-forbidden)                           | 403 forbidden state                          | state-flow     | admin-portal | `(in-place state on any admin route)`                  | —              | Implemented | C     | Existing | P2       | CAF-FE-020                                |
+| [`ADM-INVOICE-DETAIL`](#adm-invoice-detail)                 | Invoice detail (admin)                       | page           | admin-portal | `/invoices/[invoiceId], /invoices/[invoiceId]/receipt` | —              | Implemented | D     | Existing | P3       | CAF-FE-029                                |
+| [`ADM-INVOICES`](#adm-invoices)                             | Invoices and receipts                        | page           | admin-portal | `/invoices`                                            | —              | Implemented | D     | Existing | P3       | CAF-FE-029                                |
+| [`ADM-KYC`](#adm-kyc)                                       | KYC monitoring                               | page           | admin-portal | `/kyc`                                                 | —              | Implemented | D     | Existing | P3       | CAF-FE-009                                |
+| [`ADM-KYC-DETAIL`](#adm-kyc-detail)                         | KYC detail                                   | page           | admin-portal | `/kyc/[verificationId]`                                | —              | Implemented | D     | Partial  | P3       | CAF-FE-009                                |
+| [`ADM-NAV-MOBILE`](#adm-nav-mobile)                         | Admin mobile navigation (top bar and drawer) | layout-pattern | admin-portal | —                                                      | —              | Implemented | B     | Existing | P1       | FE-UI-008 (delivered by Trello FE-UI-004) |
+| [`ADM-PAYMENT-ANALYTICS`](#adm-payment-analytics)           | Payment analytics                            | page           | admin-portal | `/analytics/payments`                                  | —              | Implemented | D     | Existing | P3       | CAF-FE-013                                |
+| [`ADM-PAYMENT-DETAIL`](#adm-payment-detail)                 | Payment detail                               | page           | admin-portal | `/payments/[paymentId]`                                | —              | Implemented | D     | Partial  | P3       | CAF-FE-012                                |
+| [`ADM-PAYMENTS`](#adm-payments)                             | Payments                                     | page           | admin-portal | `/payments`                                            | —              | Implemented | D     | Partial  | P3       | CAF-FE-012                                |
+| [`ADM-PLANS`](#adm-plans)                                   | Plans and plan editor drawer                 | page           | admin-portal | `/plans`                                               | —              | Implemented | D     | Existing | P3       | CAF-FE-014                                |
+| [`ADM-PROVIDERS`](#adm-providers)                           | Providers                                    | page           | admin-portal | `/providers`                                           | —              | Implemented | D     | Existing | P3       | CAF-FE-023                                |
+| [`ADM-REFERENCE-DATA`](#adm-reference-data)                 | Reference data                               | page           | admin-portal | `/reference-data`                                      | —              | Implemented | D     | Partial  | P2       | CAF-FE-030                                |
+| [`ADM-REGISTRATIONS`](#adm-registrations)                   | Registration analytics                       | page           | admin-portal | `/analytics/registrations`                             | —              | Implemented | D     | Partial  | P3       | CAF-FE-010                                |
+| [`ADM-ROLE-EDIT`](#adm-role-edit)                           | Role editor                                  | page           | admin-portal | `/roles/[roleId], /roles/new`                          | —              | Implemented | D     | Missing  | P3       | FE-UI-025                                 |
+| [`ADM-ROLES`](#adm-roles)                                   | Roles and permissions                        | page           | admin-portal | `/roles`                                               | —              | Implemented | D     | Missing  | P3       | FE-UI-025                                 |
+| [`ADM-STEP-UP`](#adm-step-up)                               | Step-up MFA confirmation dialog              | overlay        | admin-portal | `(dialog on sensitive admin actions)`                  | —              | Implemented | D     | Existing | P3       | CAF-FE-019                                |
+| [`ADM-SUBSCRIPTION-ANALYTICS`](#adm-subscription-analytics) | Subscription analytics                       | page           | admin-portal | `/analytics/subscriptions`                             | —              | Implemented | D     | Existing | P3       | CAF-FE-017                                |
+| [`ADM-SUBSCRIPTION-DETAIL`](#adm-subscription-detail)       | Subscription detail                          | page           | admin-portal | `/subscriptions/[subscriptionId]`                      | —              | Implemented | D     | Existing | P3       | CAF-FE-015                                |
+| [`ADM-SUBSCRIPTIONS`](#adm-subscriptions)                   | Subscriptions                                | page           | admin-portal | `/subscriptions`                                       | —              | Implemented | D     | Existing | P3       | CAF-FE-015                                |
+| [`ADM-SYSTEM-HEALTH`](#adm-system-health)                   | System health                                | page           | admin-portal | `/system-health`                                       | —              | Implemented | D     | Missing  | P3       | FE-UI-030                                 |
+| [`ADM-USER-DETAIL`](#adm-user-detail)                       | User detail                                  | page           | admin-portal | `/users/[userId]`                                      | —              | Implemented | D     | Partial  | P3       | CAF-FE-008                                |
+| [`ADM-USERS`](#adm-users)                                   | Users                                        | page           | admin-portal | `/users`                                               | —              | Implemented | D     | Partial  | P3       | CAF-FE-008                                |
 
 ## Screen details
 
@@ -150,7 +150,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `Main` — 1 reference files (desktop; light).
 - **Status:** Implemented (C); **backend:** Not required; **priority:** P0; **ticket:** FE-UI-003 (delivered by the Trello card numbered FE-UI-002, see [DR-077](./discrepancy-register.md#dr-077)).
-- **QA (FE-UI-016):** surface development-preview-route; no production route; **reference-reviewed**; 1 reference-only; open [DR-172](./discrepancy-register.md#dr-172).
+- **Historical QA (FE-UI-016):** surface development-preview-route; no production route at capture; **reference-reviewed**; 1 reference-only; open [DR-172](./discrepancy-register.md#dr-172).
 - **Implementation:** `packages/ui-core/src/styles/theme.css`, `packages/ui-core/src/theme/theme-provider.tsx`, `packages/ui-core/src/theme/theme-controls.tsx`, `packages/dashboard-ui/src/tailadmin-theme.css`, `apps/public-portal/src/app/globals.css`, `apps/public-portal/src/app/foundations/page.tsx`
 - **Works today:** All three apps import `@template/ui-core/theme.css`, load Outfit and JetBrains Mono with `next/font`, and use the shared `next-themes` `ThemeProvider` with `ThemeSwitch`/`ThemeSelect`.
 - **Works today:** A development-only specimen at `/foundations` in the public portal (404 in production builds) renders the real tokens; token values and WCAG contrast are unit-tested from `theme.css`.
@@ -167,7 +167,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicAbout` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (C); **backend:** Not required; **priority:** P3; **ticket:** FE-UI-010.
-- **QA (FE-UI-016):** surface route; route `/about`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/about`; **pass**; 4 compared.
 - **Implementation:** `apps/public-portal/src/app/about/page.tsx`, `apps/public-portal/src/config/site.tsx`, `packages/public-ui/src/components/feature-grid.tsx`
 - **Works today:** Trello FE-UI-005: hero and Mission / Values / Team cards per the reference, with configurable placeholder copy.
 - **Depends on:** FE-UI-009
@@ -179,7 +179,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicBlog` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (C); **backend:** Not required; **priority:** P3; **ticket:** FE-UI-010.
-- **QA (FE-UI-016):** surface route; route `/blog`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/blog`; **pass**; 4 compared.
 - **Implementation:** `apps/public-portal/src/app/blog/page.tsx`, `apps/public-portal/src/config/site.tsx`, `packages/public-ui/src/components/blog-card.tsx`
 - **Works today:** Trello FE-UI-005: card grid with brand banner, category chip and excerpt; cards keep #id anchors and do not link.
 - **Unsupported / missing backend:** Blog post content source (CMS/MDX) and post detail route
@@ -194,7 +194,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicContact` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Partial (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-010.
-- **QA (FE-UI-016):** surface route; route `/contact`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/contact`; **pass**; 4 compared.
 - **Implementation:** `apps/public-portal/src/app/contact/page.tsx`, `apps/public-portal/src/components/contact-form.tsx`, `apps/public-portal/src/lib/contact-mailto.ts`, `packages/public-ui/src/components/contact-layout.tsx`
 - **Works today:** Trello FE-UI-005: reference layout (name, email, topic, message; email and office cards). Submitting opens a mailto: draft to the support email and states that nothing is sent from the site.
 - **Unsupported / missing backend:** Contact/lead submission endpoint
@@ -208,7 +208,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicFeatures` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (C); **backend:** Not required; **priority:** P2; **ticket:** FE-UI-010.
-- **QA (FE-UI-016):** surface route; route `/features`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/features`; **pass**; 4 compared.
 - **Implementation:** `apps/public-portal/src/app/features/page.tsx`, `apps/public-portal/src/config/site.tsx`, `packages/public-ui/src/components/numbered-feature-list.tsx`
 - **Works today:** Trello FE-UI-005: numbered (01-06) capability list with soft icon panels per the reference.
 - **Gap:** Copy lists only implemented capabilities (accounts, strong sign-in, security, subscriptions, portals, branding) instead of the reference wallet/verification/administration claims (DR-031).
@@ -222,7 +222,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicHome` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (B); **backend:** Partial; **priority:** P2; **ticket:** FE-UI-010.
-- **QA (FE-UI-016):** surface route; route `/`; **pass-after-fix**; 4 compared; fixed [DR-165](./discrepancy-register.md#dr-165).
+- **Historical QA (FE-UI-016):** surface route; route `/`; **pass-after-fix**; 4 compared; fixed [DR-165](./discrepancy-register.md#dr-165).
 - **Implementation:** `apps/public-portal/src/app/page.tsx`, `apps/public-portal/src/config/site.tsx`, `packages/public-ui/src/components/hero.tsx`, `packages/public-ui/src/components/product-shot.tsx`, `packages/public-ui/src/components/feature-grid.tsx`, `packages/public-ui/src/components/cta-banner.tsx`
 - **Works today:** Trello FE-UI-005: hero, decorative product shot (no figures), six feature cards and CTA per the reference; static (no plan request).
 - **Gap:** Reference 'New: passkey sign-in' chip omitted (announcement copy is a product decision).
@@ -238,7 +238,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicLegal` — 4 reference files (desktop/mobile; dark/light; interactive: document:privacy, document:terms (segmented switch; only privacy drawn)).
 - **Status:** Implemented (C); **backend:** Not required; **priority:** P3; **ticket:** FE-UI-010.
-- **QA (FE-UI-016):** surface route; route `/privacy, /terms`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/privacy, /terms`; **pass**; 4 compared.
 - **Implementation:** `apps/public-portal/src/app/privacy/page.tsx`, `apps/public-portal/src/app/terms/page.tsx`, `apps/public-portal/src/components/legal-page.tsx`, `packages/public-ui/src/components/legal-document.tsx`
 - **Works today:** Trello FE-UI-005: 'On this page' contents, Privacy/Terms switch as links with aria-current, numbered sections; both routes kept.
 - **Gap:** Legal text remains configurable placeholder copy.
@@ -252,7 +252,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicMobileMenu` — 2 reference files (mobile; dark/light).
 - **Status:** Implemented (B); **backend:** Not required; **priority:** P1; **ticket:** FE-UI-009.
-- **QA (FE-UI-016):** surface layout-pattern; no production route; **pass**; 2 compared.
+- **Historical QA (FE-UI-016):** surface layout-pattern; no production route at capture; **pass**; 2 compared.
 - **Implementation:** `packages/public-ui/src/components/marketing-header.tsx`, `apps/public-portal/src/components/site-header.tsx`, `apps/public-portal/src/app/layout.tsx`
 - **Works today:** Trello FE-UI-005: compact bar (brand, Get started, menu) below lg opening a full-screen ui-core Drawer with navigation, both CTAs and a Dark mode switch; focus trap/return, Escape, closes on link choice and at lg.
 - **Depends on:** FE-UI-005 Dialog/Sheet
@@ -265,7 +265,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `PublicPricing` — 4 reference files (desktop/mobile; dark/light; interactive: interval:monthly, interval:yearly (only in the d23eb85 editable artboard; no static yearly prices at ad9386e)).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-011.
-- **QA (FE-UI-016):** surface route; route `/pricing`; **pass-after-fix**; 4 compared; fixed [DR-170](./discrepancy-register.md#dr-170).
+- **Historical QA (FE-UI-016):** surface route; route `/pricing`; **pass-after-fix**; 4 compared; fixed [DR-170](./discrepancy-register.md#dr-170).
 - **Implementation:** `apps/public-portal/src/app/pricing/page.tsx`, `apps/public-portal/src/components/subscription-pricing.tsx`, `apps/public-portal/src/lib/subscription-plans.ts`, `apps/public-portal/src/lib/subscription-pricing.ts`, `packages/public-ui/src/components/plan-card.tsx`, `packages/public-ui/src/components/pricing-intervals.tsx`
 - **Works today:** Plans from GET /api/v1/subscription-plans in a streamed Server Component (PlanGridSkeleton while loading); empty and unavailable states; CTA links to User Portal /billing/checkout?planId=&billingInterval=.
 - **Works today:** Trello FE-UI-005: plan cards and a Monthly/Yearly switch when plans offer several intervals; questions grid.
@@ -284,16 +284,13 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Admin sign in** — page; target `admin-portal`; auth: public.
 
 - **Artboards:** `AdminSignIn` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (B); **backend:** Partial; **priority:** P1; **ticket:** FE-UI-014.
-- **QA (FE-UI-016):** surface route; route `/sign-in`; **pass**; 4 compared.
+- **Status:** Implemented (B). **Backend:** Partial. **Ticket:** CAF-FE-019.
+- **Historical QA (FE-UI-016):** surface route; route `/sign-in`; **pass**; 4 compared.
 - **Implementation:** `apps/admin-portal/src/app/sign-in/page.tsx`, `apps/admin-portal/src/app/sign-in/sign-in-form.tsx`, `apps/admin-portal/src/lib/sign-in-feedback.ts`, `packages/dashboard-ui/src/components/auth-layout.tsx`, `apps/admin-portal/src/lib/admin-admission.ts`
-- **Works today:** Trello FE-UI-006 (design ad9386e): AuthLayout with 'Operations console' panel and 'Admin portal' chip; password flow unchanged; passkey button and authenticator notice omitted (DR-017, DR-041).
-- **Operations:** `signIn`; `refreshSession`; `logout`
-- **Unsupported / missing backend:** Admin two-factor completion in the admin BFF; Admin passkey BFF routes; Role claim in backend tokens (docs say currently absent)
-- **Gap:** Reference offers 'Use a passkey' and implies admins have an authenticator; neither is wired in the Admin Portal.
-- **Gap:** Split layout with 'Operations console' panel.
+- **Works today:** Password sign-in with inline authenticator or recovery-code challenge and role admission before session creation.
+- **Operations:** Password sign-in, two-factor completion, refresh and logout.
+- **Limits:** No Admin Portal passkey or Google sign-in.
 - **Depends on:** FE-UI-008 AuthLayout
-- **Note:** Passkey/2FA for admins need new admin BFF routes reusing existing api-client operations; scope as its own ticket.
 - **Discrepancies:** [DR-017](./discrepancy-register.md#dr-017), [DR-041](./discrepancy-register.md#dr-041)
 
 ### AUTH-CONFIRM-EMAIL
@@ -302,7 +299,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthConfirmEmail` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface route; route `/confirm-email`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/confirm-email`; **pass**; 4 compared.
 - **Implementation:** `apps/user-portal/src/app/confirm-email/page.tsx`, `apps/user-portal/src/app/confirm-email/confirm-email-form.tsx`, `apps/user-portal/src/lib/email-confirmation-session.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): step 3 with mail icon, six OTP boxes, backend cooldown row, 'Wrong address? Start again'; reason=email_not_confirmed shows the 'Email not confirmed' warning instead of progress.
 - **Operations:** `confirmEmail`; `requestEmailConfirmationCode`
@@ -315,7 +312,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthForgotPassword`, `AuthForgotSent` — 8 reference files (desktop/mobile; dark/light; states: code-entry, request).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-013.
-- **QA (FE-UI-016):** surface route; route `/forgot-password`; **pass-after-fix**; 6 compared, 2 compared-representative; fixed [DR-167](./discrepancy-register.md#dr-167), [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/forgot-password`; **pass-after-fix**; 6 compared, 2 compared-representative; fixed [DR-167](./discrepancy-register.md#dr-167), [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/forgot-password/page.tsx`, `apps/user-portal/src/app/forgot-password/forgot-password-flow.tsx`, `apps/user-portal/src/app/forgot-password/password-reset-completion-form.tsx`, `apps/user-portal/src/lib/password-reset.ts`, `apps/user-portal/src/lib/password-reset-bff.ts`, `apps/user-portal/src/lib/auth-feedback.ts`, `apps/user-portal/src/app/api/auth/password-resets/route.ts`
 - **Works today:** Trello FE-UI-020 (design ad9386e): one public route; email step requests a 6-digit code through the same-origin BFF (unknown emails answered like accepted requests), then the code, new password and confirmation are submitted together; resend and Change email; 'Forgot password?' on sign-in.
 - **Operations:** requestPasswordReset POST /api/v1/authentication/password-resets
@@ -333,7 +330,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthGoogleLink` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface route; route `/sign-in (link_required state)`; **reference-reviewed**; 4 not-captured-external.
+- **Historical QA (FE-UI-016):** surface route; route `/sign-in (link_required state)`; **reference-reviewed**; 4 not-captured-external.
 - **Implementation:** `apps/user-portal/src/components/google-link-form.tsx`, `apps/user-portal/src/app/api/auth/google/link/route.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): in-page state of the Google flow; password only (link_required carries no email, DR-086).
 - **Operations:** `linkGoogleAccount`
@@ -346,7 +343,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthGoogleRegister` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface route; route `/register?google=continue`; **reference-reviewed**; 4 not-captured-external.
+- **Historical QA (FE-UI-016):** surface route; route `/register?google=continue`; **reference-reviewed**; 4 not-captured-external.
 - **Implementation:** `apps/user-portal/src/app/register/registration-form.tsx`, `apps/user-portal/src/app/api/auth/registrations/google/route.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): names and country only; 'Signed in with Google' identity block and terms checkbox omitted (DR-086).
 - **Operations:** `signUpWithGoogle`; `getCountries`
@@ -359,7 +356,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthStates` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (B); **backend:** Partial; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface reference; no production route; **reference-reviewed**; 4 reference-only.
+- **Historical QA (FE-UI-016):** surface reference; no production route at capture; **reference-reviewed**; 4 reference-only.
 - **Implementation:** `apps/user-portal/src/lib/auth-feedback.ts`, `apps/user-portal/src/components/auth-feedback-alert.tsx`, `apps/admin-portal/src/lib/sign-in-feedback.ts`, `apps/user-portal/src/lib/sign-in.ts`, `apps/user-portal/src/lib/two-factor.ts`, `apps/user-portal/src/lib/passkey-sign-in.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): titled Alerts mapped from HTTP status / stable error codes; no attempt counts, lockout durations or 'No account for this email' (DR-016); password-updated, code and rate-limit states are used by the reset flow (Trello FE-UI-020).
 - **Unsupported / missing backend:** Remaining-attempts count ('3 attempts left'); Lockout duration ('15 minutes') unless returned by backend
@@ -374,7 +371,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthPasskeySetup` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface route; route `/passkey-setup`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/passkey-setup`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/passkey-setup/page.tsx`, `apps/user-portal/src/app/passkey-setup/passkey-setup-prompt.tsx`, `apps/user-portal/src/lib/passkey-setup.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): split layout, benefit list, passkey name field kept (backend binds a name), Create passkey / Skip for now.
 - **Operations:** `listPasskeys`; `createPasskeyRegistrationOptions`; `completePasskeyRegistration`
@@ -387,7 +384,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthRegisterEmail`, `AuthRegisterDetails` — 8 reference files (desktop/mobile; dark/light; states: step:details, step:email).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface route; route `/register`; **pass**; 6 compared, 2 compared-representative.
+- **Historical QA (FE-UI-016):** surface route; route `/register`; **pass**; 6 compared, 2 compared-representative.
 - **Implementation:** `apps/user-portal/src/app/register/page.tsx`, `apps/user-portal/src/app/register/registration-form.tsx`, `apps/user-portal/src/components/registration-steps.tsx`, `packages/dashboard-ui/src/components/auth-layout.tsx`, `apps/user-portal/src/components/user-auth-layout.tsx`, `apps/user-portal/src/lib/registration.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): Steps Email → Your details → Confirm email; details = profile + password schemas combined (DR-014 adopted); searchable country select kept; policy hint instead of a strength meter.
 - **Operations:** `checkEmailExistence`; `getCountries`; `signUp`; `startGoogleAuthenticationFlow`
@@ -404,7 +401,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthResetPassword`, `AuthResetDone`, `AuthResetExpired` — 12 reference files (desktop/mobile; dark/light; states: done, invalid-code, password-mismatch).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-013.
-- **QA (FE-UI-016):** surface route; route `/forgot-password (code step)`; **pass-after-fix**; 6 compared, 6 compared-representative; fixed [DR-167](./discrepancy-register.md#dr-167).
+- **Historical QA (FE-UI-016):** surface route; route `/forgot-password (code step)`; **pass-after-fix**; 6 compared, 6 compared-representative; fixed [DR-167](./discrepancy-register.md#dr-167).
 - **Implementation:** `apps/user-portal/src/app/forgot-password/page.tsx`, `apps/user-portal/src/app/forgot-password/forgot-password-flow.tsx`, `apps/user-portal/src/app/forgot-password/password-reset-completion-form.tsx`, `apps/user-portal/src/lib/password-reset.ts`, `apps/user-portal/src/lib/password-reset-bff.ts`, `apps/user-portal/src/lib/auth-feedback.ts`, `apps/user-portal/src/app/api/auth/password-resets/completions/route.ts`
 - **Works today:** Trello FE-UI-020 (design ad9386e): code, new password and confirmation in one form (no auto-submit); one combined 'That code didn't work' state (new code via Resend code); field-mapped backend validation; success only after the backend confirms, then Sign in. No session or cookie is created.
 - **Operations:** completePasswordReset POST /api/v1/authentication/password-resets/completions
@@ -421,7 +418,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthSignIn` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface route; route `/sign-in`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/sign-in`; **pass**; 4 compared.
 - **Implementation:** `apps/user-portal/src/app/sign-in/page.tsx`, `apps/user-portal/src/app/sign-in/sign-in-form.tsx`, `apps/user-portal/src/app/sign-in/passkey-sign-in-button.tsx`, `apps/user-portal/src/components/google-authentication-button.tsx`, `packages/dashboard-ui/src/components/auth-layout.tsx`, `apps/user-portal/src/components/user-auth-layout.tsx`, `apps/user-portal/src/lib/sign-in.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): AuthLayout split layout; official GIS button kept (DR-013); passkey sign-in; titled alerts from auth-feedback; 'Keep me signed in' omitted (DR-012). 'Forgot password?' links to /forgot-password, keeping a validated returnTo (Trello FE-UI-020).
 - **Operations:** `signIn`; `signInWithGoogle`; `startGoogleAuthenticationFlow`; `createPasskeyAuthenticationOptions`; `completePasskeyAuthentication`; `requestEmailConfirmationCode`
@@ -437,7 +434,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `AuthTwoFactor` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-012.
-- **QA (FE-UI-016):** surface route; route `/sign-in/two-factor`; **pass**; 4 compared.
+- **Historical QA (FE-UI-016):** surface route; route `/sign-in/two-factor`; **pass**; 4 compared.
 - **Implementation:** `apps/user-portal/src/app/sign-in/two-factor/page.tsx`, `apps/user-portal/src/app/sign-in/two-factor/two-factor-sign-in-form.tsx`, `apps/user-portal/src/lib/two-factor.ts`
 - **Works today:** Trello FE-UI-006 (design ad9386e): authenticator/recovery code switch in the reference help panel, explicit 'Verify and sign in', expiry state on Alert in the same layout (DR-040 resolved).
 - **Operations:** `completeTwoFactorChallenge`
@@ -451,7 +448,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserBilling` — 24 reference files (desktop/mobile; dark/light; states: active, cancelling, expired, none, pastdue, pending).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-018 (UI delivered by Trello FE-UI-010, design `ad9386e`; see DR-055–DR-058).
-- **QA (FE-UI-016):** surface route; route `/billing`; **pass-after-fix**; 14 compared, 10 compared-representative; fixed [DR-168](./discrepancy-register.md#dr-168), [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/billing`; **pass-after-fix**; 14 compared, 10 compared-representative; fixed [DR-168](./discrepancy-register.md#dr-168), [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/billing/page.tsx`, `apps/user-portal/src/app/billing/billing-overview.tsx`, `apps/user-portal/src/app/billing/current-subscription-card.tsx`, `apps/user-portal/src/app/billing/subscription-plan-grid.tsx`, `apps/user-portal/src/lib/billing-view.ts`
 - **Works today:** View switch (loading/error/discovery/pending/subscription) from current subscription; plan grid with interval toggle; cancel at period end with confirmation; history placement rules.
 - **Operations:** `getCurrentSubscription`; `listSubscriptionPlans`; `getBillingHistory`; `cancelSubscriptionAtPeriodEnd`
@@ -469,7 +466,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserBillingHistory` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Partial; **priority:** P1; **ticket:** FE-UI-018 (UI delivered by Trello FE-UI-010, design `ad9386e`; see DR-055–DR-058).
-- **QA (FE-UI-016):** surface route; route `/billing/history`; **pass-after-fix**; 4 compared; fixed [DR-168](./discrepancy-register.md#dr-168), [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/billing/history`; **pass-after-fix**; 4 compared; fixed [DR-168](./discrepancy-register.md#dr-168), [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/billing/history/page.tsx`, `apps/user-portal/src/app/billing/billing-history-card.tsx`
 - **Works today:** Cursor-paginated table (limit 20) with the original seven billing fields plus document actions, reference copy button, empty/loading/error, previous/next navigation and invalid-cursor recovery. Invoice and receipt links appear only with authoritative document ids; completed payments without references show "Documents being prepared".
 - **Operations:** `getBillingHistory`
@@ -486,7 +483,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserCheckout` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-018 (UI delivered by Trello FE-UI-010, design `ad9386e`; see DR-055–DR-058).
-- **QA (FE-UI-016):** surface route; route `/billing/checkout`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/billing/checkout`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/billing/checkout/page.tsx`, `apps/user-portal/src/app/billing/checkout/checkout-view.tsx`, `apps/user-portal/src/app/billing/checkout/plan-picker.tsx`, `apps/user-portal/src/lib/checkout-submission.ts`, `apps/user-portal/src/lib/checkout-attempt.ts`
 - **Works today:** Plan picker or order summary; eligible providers; PaymentLink/BankTransfer (Card disabled); auto-renew; idempotent purchase; hosted redirect or bank-transfer instructions.
 - **Operations:** `listSubscriptionPlans`; `listEligiblePaymentProviders`; `purchaseSubscription`
@@ -503,7 +500,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserCheckoutResult` — 12 reference files (desktop/mobile; dark/light; states: cancelled, pending, success).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-018 (UI delivered by Trello FE-UI-010, design `ad9386e`; see DR-055–DR-058).
-- **QA (FE-UI-016):** surface route; route `/billing/checkout/success, /billing/checkout/cancelled, /billing/checkout/return`; **pass-after-fix**; 8 compared, 4 compared-representative; fixed [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/billing/checkout/success, /billing/checkout/cancelled, /billing/checkout/return`; **pass-after-fix**; 8 compared, 4 compared-representative; fixed [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/billing/checkout/payment-return.tsx`, `apps/user-portal/src/app/billing/checkout/payment-result.tsx`, `apps/user-portal/src/lib/payment-return.ts`
 - **Works today:** Outcome resolved only from purchase status polling (3 s x 40); ~10 views (checking, missing, active, activating, pending, not completed, cancelled, failed/expired, underpaid/blocked, unknown).
 - **Operations:** `getSubscriptionPurchaseStatus`; `listSubscriptionPlans`
@@ -519,12 +516,12 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserDashboard` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (B); **backend:** Partial; **priority:** P1; **ticket:** FE-UI-015 (delivered by Trello FE-UI-007).
-- **QA (FE-UI-016):** surface route; route `/dashboard`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/dashboard`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/dashboard/page.tsx`, `dashboard-live.tsx`, `dashboard-sections.tsx`, `dashboard-overview.ts`, `dashboard-preview.fixtures.ts`, `loading.tsx`, `error.tsx`
 - **UI implemented:** greeting header with View billing, four metric tiles, profile summary, security checklist, recent billing activity (stacked rows on phones); per-widget loading, empty, error and retry states.
 - **Existing integration preserved:** identity from the server-side `getProfile`; empty-profile state.
 - **Live (existing hooks, no new operations or BFF routes):** current plan (`getCurrentSubscription`), security score and checklist (`getTwoFactorStatus`, `listPasskeys`), active sessions (`listActiveSessions`), recent billing activity (first `getBillingHistory` page, shared with Billing).
-- **Unsupported, shown honestly:** wallet tile "Not available"; KYC callout, "Top up wallet", country/language/member-since and wallet activity are not rendered.
+- **Verification:** The live verification callout links to `/verification`. Wallet balance and top-up remain unavailable.
 - **Preview-only:** typed reference fixtures (wallet balance, KYC callout, mixed wallet/billing rows) used by tests only; a test forbids production imports.
 - **Gap:** security score counts three backend-reported steps; the password is not scored ([DR-087](./discrepancy-register.md#dr-087)). Recent activity is billing history only.
 - **Discrepancies:** [DR-018](./discrepancy-register.md#dr-018), [DR-050](./discrepancy-register.md#dr-050), [DR-087](./discrepancy-register.md#dr-087), [DR-088](./discrepancy-register.md#dr-088)
@@ -549,11 +546,11 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserMobileMenu` — 2 reference files (mobile; dark/light), revision `a7e2a63` (unchanged since `d23eb85`).
 - **Status:** Implemented (B); **backend:** Not required; **priority:** P1; **ticket:** FE-UI-008 (delivered by Trello FE-UI-004).
-- **QA (FE-UI-016):** surface layout-pattern; no production route; **pass**; 2 compared.
+- **Historical QA (FE-UI-016):** surface layout-pattern; no production route at capture; **pass**; 2 compared.
 - **Implementation:** `apps/user-portal/src/components/user-layout-shell.tsx`, `apps/user-portal/src/config/navigation.ts`, `packages/dashboard-ui/src/components/{dashboard-shell,dashboard-topbar,mobile-nav,mobile-tab-bar,sidebar}.tsx`
 - **Works today:** Mobile top bar (menu, brand, account menu); phone tab bar Home, Billing, Security, Account; 304px drawer with profile identity, the implemented destinations, Dark mode switch and Sign out. Tablet (`md`–`lg`) uses top bar + drawer without the tab bar.
 - **Operations:** getProfile (identity in top bar and drawer)
-- **Gap:** Wallet (tab and drawer) and Verification are omitted until their routes ship. Preferences (Trello FE-UI-007) is in the sidebar and drawer, not the tab bar.
+- **Navigation:** Verification and Preferences are in the drawer. Wallet remains excluded.
 - **Note:** Mobile-only artboards. "Account" links to `/profile`, as the reference markup does.
 - **Discrepancies:** [DR-022](./discrepancy-register.md#dr-022), [DR-023](./discrepancy-register.md#dr-023)
 
@@ -563,7 +560,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserPreferences` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (C); **backend:** Partial; **priority:** P2; **ticket:** FE-UI-020 (delivered by Trello FE-UI-007).
-- **QA (FE-UI-016):** surface route; route `/preferences`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/preferences`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/preferences/page.tsx`; navigation in `config/navigation.ts` and `components/user-layout-shell.tsx`.
 - **UI implemented:** Theme card with the shared `ThemeSelect` (Light/Dark/System), applied immediately and stored per portal origin by the existing `ThemeProvider`; sidebar item after Security; breadcrumb Account › Preferences. Not in the phone tab bar.
 - **Preview-only:** Language (disabled, English only) and Email notifications ("Proposed": security alerts always on and not toggleable; billing and product updates "Not available"). No save action or success message.
@@ -576,7 +573,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserProfile` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (A); **backend:** Partial; **priority:** P1; **ticket:** FE-UI-016 (delivered by Trello FE-UI-007).
-- **QA (FE-UI-016):** surface route; route `/profile`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/profile`; **pass-after-fix**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/profile/page.tsx`, `profile-edit-form.tsx`, `profile-update-submission.ts`, `avatar-upload-control.tsx`, `avatar-upload-guard.ts`; `apps/user-portal/src/lib/avatar-upload.ts`, `profile-editing.ts`, `profile-display.ts`
 - **UI implemented:** Photo card and Personal information card (Cancel resets, Save changes); verification badge in the card header; indeterminate upload status and a success message only after completion.
 - **Existing integration preserved:** server-side `getProfile`; `updateProfile` with Zod and backend validation mapping and profile cache invalidation; signed direct avatar upload (create → storage request without credentials → complete) with duplicate-upload guard, input reset and refresh; BFF routes unchanged.
@@ -590,7 +587,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserPurchaseDetail` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Implemented (B); **backend:** Partial; **priority:** P2; **ticket:** FE-UI-018 (UI delivered by Trello FE-UI-010, design `ad9386e`; see DR-055–DR-058).
-- **QA (FE-UI-016):** surface route; route `/billing/purchases/[purchaseId]`; **gap**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171); open [DR-172](./discrepancy-register.md#dr-172), [DR-175](./discrepancy-register.md#dr-175).
+- **Historical QA (FE-UI-016):** surface route; route `/billing/purchases/[purchaseId]`; **gap**; 4 compared; fixed [DR-171](./discrepancy-register.md#dr-171); open [DR-172](./discrepancy-register.md#dr-172), [DR-175](./discrepancy-register.md#dr-175).
 - **Implementation:** `apps/user-portal/src/app/billing/purchases/[purchaseId]/page.tsx`, `apps/user-portal/src/app/billing/purchases/[purchaseId]/purchase-status-view.tsx`
 - **Works today:** Purchase status card with polling, bank-transfer details and blocked/underpaid warnings.
 - **Operations:** `getSubscriptionPurchaseStatus`
@@ -618,7 +615,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserSecurity` — 24 reference files (desktop/mobile; dark/light; states: activity, overview, passkeys, password, sessions, two-factor).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-017 (delivered by Trello FE-UI-008).
-- **QA (FE-UI-016):** surface route; route `/security`; **pass-after-fix**; 14 compared, 10 compared-representative; fixed [DR-171](./discrepancy-register.md#dr-171).
+- **Historical QA (FE-UI-016):** surface route; route `/security`; **pass-after-fix**; 14 compared, 10 compared-representative; fixed [DR-171](./discrepancy-register.md#dr-171).
 - **Implementation:** `apps/user-portal/src/app/security/page.tsx`, `apps/user-portal/src/app/security/security-tab.ts`, `apps/user-portal/src/app/security/security-tabs.tsx`, `apps/user-portal/src/app/security/security-overview.ts`, `apps/user-portal/src/app/security/security-overview-card.tsx`, `apps/user-portal/src/app/security/password-change-card.tsx`, `apps/user-portal/src/app/security/passkeys-card.tsx`, `apps/user-portal/src/app/security/two-factor-security-card.tsx`, `apps/user-portal/src/app/security/active-sessions-card.tsx`, `apps/user-portal/src/app/security/security-activity-card.tsx`, `apps/user-portal/src/app/security/activity-presentation.tsx`
 - **UI implemented:** six URL-addressable tabs (`?tab=overview|password|passkeys|two-factor|sessions|activity`; absent/unknown → overview) on design-system primitives, light/dark, phone to desktop.
 - **Existing integration preserved:** password change (backend validation mapping); passkey register/rename/remove (WebAuthn ceremony); 2FA status/setup/verify/regenerate/disable with proof; sessions revoke one/others (each now confirmed); cursor-paginated activity ("Load more").
@@ -636,8 +633,8 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserTwoFactorSetup` — 4 reference files (desktop/mobile; dark/light; interactive: step:2-of-3 (scan + verify), step:3-of-3 (recovery codes)).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P1; **ticket:** FE-UI-017 (delivered by Trello FE-UI-008).
-- **QA (FE-UI-016):** surface dialog-on-route; route `/security (dialog)`; **pass**; 2 compared-representative, 2 compared.
-- **Implementation:** `apps/user-portal/src/app/security/two-factor-security-card.tsx`, `apps/user-portal/src/app/security/two-factor-setup-dialog.tsx`, `apps/user-portal/src/app/security/two-factor-proof-dialog.tsx`, `apps/user-portal/src/app/security/recovery-codes-panel.tsx`, `apps/user-portal/src/app/security/two-factor-flow.ts`
+- **Historical QA (FE-UI-016):** surface dialog-on-route; route `/security (dialog)`; **pass**; 2 compared-representative, 2 compared.
+- **Implementation:** `apps/user-portal/src/app/security/two-factor-security-card.tsx`, `apps/user-portal/src/app/security/two-factor-setup-dialog.tsx`, `apps/user-portal/src/app/security/two-factor-proof-dialog.tsx`, `packages/auth-ui/src/recovery-codes-panel.tsx`, `apps/user-portal/src/app/security/two-factor-flow.ts`
 - **UI implemented:** three-step `Dialog` on `/security` (1 explain, 2 QR + grouped manual key with copy + six-digit code, 3 recovery codes with download/copy and an "I have saved my recovery codes" gate before Finish); focus trap, Escape and focus return from ui-core `Dialog`.
 - **Existing integration preserved:** `setupTwoFactor`; `verifyTwoFactorEnrollment`; `regenerateRecoveryCodes`; disable and regenerate still require an authenticator (6-digit) or recovery-code (10-character) proof.
 - **Gap:** Step 1 is not drawn in the reference; implemented as a short explanation (DR-098).
@@ -651,7 +648,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserVerification` — 24 reference files (desktop/mobile; dark/light; states: expired, inprogress, notstarted, pending, rejected, verified).
 - **Status:** Implemented (A); **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-006.
-- **QA (FE-UI-016):** approved composition baseline passed (14 compared, 10 representative); CAF-FE-006 preserved it for the live route.
+- **Historical QA (FE-UI-016):** approved composition baseline passed (14 compared, 10 representative); CAF-FE-006 preserved it for the live route.
 - **Works today:** `/verification`, sidebar/breadcrumb navigation and the dashboard callout use authoritative current KYC state through authenticated BFF routes.
 - **Composition:** `verification-live.tsx` connects the existing `verification-model.ts` and `verification-sections.tsx` through `verification-adapter.ts`. Preview fixtures remain deterministic and test-only.
 - **Actions:** start / continue / retry use the single backend start endpoint; review states refresh only. Duplicate clicks are ignored, navigation accepts only the backend-returned HTTPS URL, and verified has no action.
@@ -667,7 +664,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserWallet` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Missing (D); **backend:** Partial; **priority:** P3; **ticket:** FE-UI-021.
-- **QA (FE-UI-016):** historical preview-composition visual pass; 4 compared. CAF-FE-011 adds the production route.
+- **Historical QA (FE-UI-016):** historical preview-composition visual pass; 4 compared. CAF-FE-011 adds the production route.
 - **Implementation:** `apps/user-portal/src/features/wallet/wallet-model.ts`, `apps/user-portal/src/features/wallet/wallet-screen.tsx`, `apps/user-portal/src/features/wallet/wallet-preview.fixtures.ts`, `packages/api-client/src/payments/operations.ts`, `packages/api-react/src/payments`
 - **Works today:** api-client/api-react wallet transaction operations exist.
 - **Composition (Trello FE-UI-011, design `ad9386e`):** `apps/user-portal/src/features/wallet/` — `wallet-model.ts` (summary figures, transaction list typed on `WalletTransactionResponse` plus preview-only status/provider/reference, filters, top-up config, intents, amount parsing), `wallet-screen.tsx` (header with Top up, summary tiles, filters, transactions table with stacked phone rows and Load more), `wallet-top-up-dialog.tsx`, `wallet-preview.fixtures.ts` (tests only). Rendered by `wallet-screen.test.tsx`; no route, navigation item, API call or production import.
@@ -685,7 +682,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 - **Artboards:** `UserWalletTopUp` — 4 reference files (desktop/mobile; dark/light).
 - **Status:** Missing (D); **backend:** Partial; **priority:** P3; **ticket:** FE-UI-021.
-- **QA (FE-UI-016):** surface pattern-component; no production route; **pass**; 2 compared-representative, 2 compared.
+- **Historical QA (FE-UI-016):** surface pattern-component; no production route at capture; **pass**; 2 compared-representative, 2 compared.
 - **Works today:** initiatePayment and getWalletTopUpTransaction operations exist.
 - **Composition (Trello FE-UI-011):** `wallet-top-up-dialog.tsx` on ui-core `Dialog` — amount (exact actual-amount parsing with the shared `parseMoneyInput`, optional limits), preset buttons (`aria-pressed`), provider select and redirect notice; submit validates and reports a `topUp` intent only (no charge, redirect or result screen). Not dismissible while pending.
 - **Operations:** initiatePayment POST /api/v1/payments/initiate; `getWalletTopUpTransaction`
@@ -699,7 +696,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Active-user analytics** — page; target `admin-portal`; auth: admin (users.analytics.read).
 
 - **Artboards:** `AdminActiveUsers` — 4 reference files (desktop/mobile; dark/light; interactive: range:7d|30d|90d|custom, day-selected drill-down).
-- **Status:** Implemented (D); **backend:** Live; **priority:** P3; **ticket:** CAF-FE-011.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-011 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/analytics/active-users` was published; the current route renders the live analytics composition.
 - **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-active-user-analytics/` — live DAU/WAU/MAU and stickiness metrics, daily chart with selected-day drill-down, URL-backed preset/custom UTC ranges, and a paged active-user table. Deterministic fixtures remain test/preview-only.
 - **Unsupported / missing backend:** Previous-day DAU comparison is not reported and is shown as unavailable.
@@ -709,27 +706,26 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 ### ADM-ALLOCATE
 
-**Allocate subscription** — page; target `admin-portal`; auth: admin (subscriptions.allocate).
+**Allocate subscription** — page; target `admin-portal`; auth: admin (subscriptions.allocate, subscriptions.read for plans, users.read for stakeholder search).
 
 - **Artboards:** `AdminAllocate` — 4 reference files (desktop/mobile; dark/light; interactive: owner:user, owner:tenant, overlap-warning).
-- **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-026; **integration:** live (CAF-FE-016, backend `2b917ff`).
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-016 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/subscriptions/allocate` was published; the current route renders `AllocateLive`.
 - **Composition (Trello FE-UI-014, design ad9386e):** `apps/admin-portal/src/features/admin-subscriptions/allocate-screen.tsx` + `allocation-model.ts` — User/Tenant control, tenant, user lookup (user only), active plan, billing interval, optional UTC start and end dates, auto-renew fixed off, required reason; review summary.
-- **Live (CAF-FE-016):** `allocate-live.tsx` searches the tenant directory (`GET /api/v1/admin/tenants`), tenant-scoped users (stakeholder id) and active plans, then posts `POST /api/v1/admin/subscriptions/allocations` through the step-up BFF with a stable idempotency key; 201 and 200 replay both open the subscription.
-- **Unsupported / missing backend:** Stable allocation error codes
-- **Gap:** Form with owner type segmented control, plan, start, duration, auto-renew, required reason; summary + overlap warning.
+- **Live:** CAF-FE-016 is live. AllocateLive searches tenants (tenants.read or subscriptions.allocate), optionally selects a stakeholder from the first 20 tenant-scoped user matches (users.read), and lists active plans (subscriptions.read). After review, confirmation requires subscriptions.allocate and request-bound authenticator step-up. The BFF submits a complimentary AdminAllocation with autoRenew false, separate from paid checkout. An unchanged manual retry reuses the body UUID, a changed request gets a fresh key. Both 201 created and 200 replay open subscription detail with distinct notices. Backend validation rejects invalid periods or intervals, missing or inactive plans, invalid owners, tenant mismatches and conflicting key reuse.
+- **Errors:** Stable problem codes distinguish missing owners or plans, inactive plans, tenant or entitlement conflicts and key reuse.
 - **Depends on:** ADM-SUBSCRIPTIONS
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-133](./discrepancy-register.md#dr-133)
 
 ### ADM-AUDIT
 
-**Audit history** — page; target `admin-portal`; auth: admin.
+**Audit history** — page; target `admin-portal`; auth: admin (audit.read, audit.export for export).
 
 - **Artboards:** `AdminAudit` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-030; **integration:** live (CAF-FE-022, backend `13ccbcd`).
-- **QA (FE-UI-016):** the composition passed the preview comparison; `/audit` is now a live production route.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-022 (done).
+- **Historical QA (FE-UI-016):** the composition passed the preview comparison; `/audit` is now a live production route.
 - **Live (CAF-FE-022):** `audit-live.tsx` reads `GET /api/v1/admin/audit-logs` through an allowlisted `no-store, private` BFF. Search, action, target type, identifier and UTC-range filters are backend-applied and URL-held. Pagination uses opaque `cursor`/`limit` and `items`/`nextCursor`; it never derives page numbers or totals.
-- **Asynchronous export (FE-EXPORT-01):** `POST /api/v1/admin/audit-logs/export` requires `audit.export`, sends the exact applied filters without cursor/limit, and uses a UUID `Idempotency-Key` reused on retry. A `202 Accepted` links to authenticated `/exports/{exportId}` status/redemption; the BFF forwards the private short-lived redirect without exposing a bearer token or buffering the file.
+- **Asynchronous export (FE-EXPORT-01):** POST /api/v1/admin/audit-logs/export accepts filters without paging and a UUID Idempotency-Key (audit.export, verified email). A 202 queues private CSV generation. ExportReady links to the authenticated portal, never to storage. At /exports/[exportId], useExport polls Pending or Processing every five seconds in the foreground. Status and download revalidate ownership, identity and current access. The download BFF validates the short-lived HTTPS redirect and returns a no-store location for the client or a 302 for navigation.
 - **Unsupported:** Administrator, tenant and resource lookup pickers (identifier inputs are used).
 - **Depends on:** `audit.read` for history and `audit.export` for export.
 - **Discrepancies:** [DR-071](./discrepancy-register.md#dr-071)
@@ -739,8 +735,8 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Operations overview** — page; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminDashboard` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (C), live; **backend:** Existing; **priority:** P2; **ticket:** CAF-FE-021 (done).
-- **QA (FE-UI-016):** surface route; route `/`; **pass**; 4 compared.
+- **Status:** Implemented (C). **Backend:** Existing. **Ticket:** CAF-FE-021 (done).
+- **Historical QA (FE-UI-016):** surface route; route `/`; **pass**; 4 compared.
 - **Implementation:** `apps/admin-portal/src/app/page.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard-live.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard.tsx`, `apps/admin-portal/src/app/_dashboard/admin-dashboard-data.ts`
 - **Works today:** Live registration, active-user, payment, subscription, KYC-summary and payment-provider reads feed independent panels. The 7d/30d/90d UTC period re-queries analytics panels; each panel owns loading, error and permission-unavailable state, and failures never fall back to demo data. Money stays separated by backend-reported currency.
 - **Unavailable indicators:** Missing period data, missing currency metadata, or a panel permission is shown as unavailable. Payment-provider Active/Inactive is administrative activation state; provider health is not implemented or implied.
@@ -752,22 +748,20 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **403 forbidden state** — state-flow; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminForbidden` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Partial (C); **backend:** Partial; **priority:** P2; **ticket:** FE-UI-023.
-- **QA (FE-UI-016):** surface pattern-component; no production route; **pass**; 2 compared, 2 compared-representative.
+- **Status:** Implemented (C). **Backend:** Existing. **Ticket:** CAF-FE-020.
+- **Historical QA (FE-UI-016):** surface pattern-component; no production route at capture; **pass**; 2 compared, 2 compared-representative.
 - **Implementation:** `apps/admin-portal/src/components/admin-patterns/forbidden.tsx`, `apps/admin-portal/src/components/admin-patterns/forbidden-details.ts`, `apps/admin-portal/src/proxy.ts`, `apps/admin-portal/src/lib/admin-admission.ts`
-- **Works today:** Non-admin sessions are still redirected to sign-in by the proxy (unchanged). Reusable AdminForbidden (Trello FE-UI-012): 403 card, permission text only when supplied, Back to dashboard (/), Copy request details limited to status, path without query, correlation id and UTC time; forbiddenDetailsFromError maps a 403 ApiError. No live consumer: the admin portal has no backend reads that can return 403 yet.
-- **Unsupported / missing backend:** Permission names in tokens or a permissions endpoint (reference cites payments.analytics.read)
-- **Gap:** Wire into admin screens when their backend reads exist.
+- **Works today:** An admitted administrator sees an in-place denial on backend 403. The permissions snapshot helps gate controls. Server authorization remains final.
 - **Depends on:** FE-UI-008
 - **Note:** Render when a backend call returns 403 inside an admitted admin session; never relax the proxy role check.
 - **Discrepancies:** [DR-073](./discrepancy-register.md#dr-073), [DR-111](./discrepancy-register.md#dr-111)
 
 ### ADM-INVOICE-DETAIL
 
-**Invoice detail (admin)** — page; target `admin-portal`; auth: admin (invoices.read; invoices.manage for actions).
+**Invoice detail (admin)** — page; target `admin-portal`; auth: admin (financial-documents.read).
 
 - **Artboards:** `AdminInvoiceDetail` — 4 reference files (desktop/mobile; dark/light), revision `ad9386e`.
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-029 (done).
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-029 (done).
 - **Live:** `/invoices/[invoiceId]` and `/invoices/[invoiceId]/receipt` use the administrative invoice and receipt detail reads under `financial-documents.read`. Receipt navigation uses `invoice.receipt.id`; it never treats the invoice id as a receipt id. The sheet renders authoritative snapshots, lines, totals, settlement and status.
 - **Actions:** Browser Print is live. Resend/email is unsupported. Backend PR #121 provides asynchronous per-document PDF generation, but the frontend action is deliberately absent pending https://trello.com/c/zDdrGsHW.
 - **Depends on:** ADM-INVOICES
@@ -775,12 +769,12 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 ### ADM-INVOICES
 
-**Invoices and receipts** — page; target `admin-portal`; auth: admin (invoices.read).
+**Invoices and receipts** — page; target `admin-portal`; auth: admin (financial-documents.read).
 
 - **Artboards:** `AdminInvoices` — 4 reference files (desktop/mobile; dark/light), revision `ad9386e`.
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-029 (done).
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-029 (done).
 - **Live:** `/invoices` uses `GET /api/v1/admin/invoices` with `financial-documents.read`, backend filters/sorting and sort-bound opaque cursor/limit pagination. Tenant/account/stakeholder filters narrow results but never grant access. Receipt reads are also implemented and used by the related detail route.
-- **Unsupported:** KPI aggregates and CSV export remain unavailable. Backend asynchronous PDF export is per document and not exposed by the frontend until https://trello.com/c/zDdrGsHW is implemented.
+- **KPI tiles:** GET /api/v1/admin/invoices/summary requires financial-documents.read. Optional tenantId, currencyCode and half-open issuedFromUtc/issuedToUtc bounds yield invoiceCount, invoiced, collected, outstanding and overdue per currency with currencyDecimalPlaces. All four tile amounts exist, but the summary cannot mirror every list filter (status, customer, number or source). No frontend operation, hook or BFF consumes it. Tiles stay unavailable and never total cursor pages. Filtered CSV has no endpoint. Per-document asynchronous PDF integration is pending.
 - **Depends on:** FE-UI-006; backend admin invoice API
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-160](./discrepancy-register.md#dr-160), [DR-162](./discrepancy-register.md#dr-162), [DR-163](./discrepancy-register.md#dr-163)
 
@@ -789,7 +783,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **KYC monitoring** — page; target `admin-portal`; auth: admin (kyc.read).
 
 - **Artboards:** `AdminKyc` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-009.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-009 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/kyc` was published; the route now renders `AdminKycLive`.
 - **Live:** `listAdminKyc`/`useAdminKycList` and `getAdminKycSummary`/`useAdminKycSummary` run through authenticated admin BFF routes. Search, status, provider and UTC-period filters and opaque cursor pagination are server-backed.
 - **Unsupported / missing backend:** None for the list and summary composition.
@@ -800,7 +794,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **KYC detail** — page; target `admin-portal`; auth: admin (kyc.read).
 
 - **Artboards:** `AdminKycDetail` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live read; **backend:** Partial; **priority:** P3; **ticket:** CAF-FE-009.
+- **Status:** Implemented (D). **Backend:** Partial. **Ticket:** CAF-FE-009 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/kyc/[verificationId]` was published; the route now renders `AdminKycDetailLive`.
 - **Live:** `getAdminKycDetail`/`useAdminKycDetail` runs through the authenticated verification-detail BFF route.
 - **Unsupported / missing backend:** Manual refresh/reconcile action; the control stays unavailable with a reason.
@@ -812,12 +806,11 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Admin mobile navigation (top bar and drawer)** — layout-pattern; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminMobileMenu` — 2 reference files (mobile; dark/light), revision `a7e2a63` (adds Invoices under Operations).
-- **Status:** Implemented (B); **backend:** Not required; **priority:** P1; **ticket:** FE-UI-008 (delivered by Trello FE-UI-004).
-- **QA (FE-UI-016):** surface layout-pattern; no production route; **pass**; 2 compared.
+- **Status:** Implemented (B). **Backend:** Existing. **Ticket:** FE-UI-008 (delivered by Trello FE-UI-004).
+- **Historical QA (FE-UI-016):** surface layout-pattern; no production route at capture; **pass**; 2 compared.
 - **Implementation:** `apps/admin-portal/src/components/admin-layout-shell.tsx`, `apps/admin-portal/src/config/navigation.ts`, `packages/dashboard-ui/src/components/{dashboard-shell,dashboard-topbar,mobile-nav,sidebar}.tsx`
-- **Works today:** Mobile top bar (menu, brand with Admin chip, account menu); drawer with grouped navigation, the admitted role, Dark mode switch and Sign out. Only implemented routes are listed (Dashboard).
+- **Works today:** Published destinations are filtered by effective permissions. The drawer includes account and sign-out controls.
 - **Unsupported / missing backend:** Global admin search API (top-bar search)
-- **Gap:** The 17 reference destinations appear only with their routes and admin APIs; the full grouped navigation is previewed in the UI workbench.
 - **Gap:** Identity shows the admitted role, not a name (no admin profile read).
 - **Note:** Mobile-only artboards.
 - **Discrepancies:** [DR-022](./discrepancy-register.md#dr-022), [DR-027](./discrepancy-register.md#dr-027), [DR-070](./discrepancy-register.md#dr-070), [DR-071](./discrepancy-register.md#dr-071), [DR-075](./discrepancy-register.md#dr-075)
@@ -827,11 +820,9 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Payment analytics** — page; target `admin-portal`; auth: admin (payments.analytics.read).
 
 - **Artboards:** `AdminPaymentAnalytics` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Missing; **priority:** P3; **ticket:** FE-UI-031.
-- **QA (FE-UI-016):** surface preview-composition; no production route; **gap**; 4 compared; fixed [DR-169](./discrepancy-register.md#dr-169); open [DR-174](./discrepancy-register.md#dr-174).
-- **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-payment-analytics/` — currency-scoped supplied metrics, volume/outcome charts, provider and intent breakdowns, controlled filters with source-supplied currency and provider options, and screen-level loading/error/forbidden states. Figures stay labelled with the reported currency during filter transitions ([DR-136](./discrepancy-register.md#dr-136)); missing values stay unavailable; no route or production source.
-- **Unsupported / missing backend:** Payment volume/success aggregates by status, provider and intent
-- **Gap:** 7 stat tiles, stacked bar chart, donut, two breakdown tables, filter buttons.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-013 (done).
+- **Historical QA (FE-UI-016):** surface preview-composition; no production route at capture; **gap**; 4 compared; fixed [DR-169](./discrepancy-register.md#dr-169); open [DR-174](./discrepancy-register.md#dr-174).
+- **Live:** Live summary, timeline, statuses, providers and intents. Decimal amounts stay separate by currency.
 - **Depends on:** FE-UI-031
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070)
 
@@ -840,7 +831,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Payment detail** — page; target `admin-portal`; auth: admin (payments.read).
 
 - **Artboards:** `AdminPaymentDetail` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-012.
+- **Status:** Implemented (D). **Backend:** Partial. **Ticket:** CAF-FE-012 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/payments/[paymentId]` was published.
 - **Live:** the detail route reads `GET /api/v1/admin/payments/{paymentId}` through the authenticated BFF and renders backend-reported payment and fulfillment fields.
 - **Unsupported / missing backend:** Persisted status-transition and webhook/reconciliation history.
@@ -852,34 +843,33 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Payments** — page; target `admin-portal`; auth: admin (payments.read).
 
 - **Artboards:** `AdminPayments` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-012.
+- **Status:** Implemented (D). **Backend:** Partial. **Ticket:** CAF-FE-012 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/payments` was published.
 - **Live:** the list route reads `GET /api/v1/admin/payments` with server filters and opaque cursor pagination; provider options come from `GET /api/v1/payment-providers`.
-- **Unsupported / missing backend:** CSV export and a general currency directory.
+- **Limits:** CSV export is unavailable. The currency picker uses loaded records and the current selection.
 - **Depends on:** FE-UI-006
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-130](./discrepancy-register.md#dr-130)
 
 ### ADM-PLANS
 
-**Plans and plan editor drawer** — page; target `admin-portal`; auth: admin (subscriptions.plans.manage).
+**Plans and plan editor drawer** — page; target `admin-portal`; auth: admin (subscriptions.read; subscriptions.plans.manage for writes).
 
 - **Artboards:** `AdminPlans` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-014.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-014 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/plans` was published; current route renders `PlansLive`.
 - **Works today:** live inactive-inclusive plan list plus create, update and activation through authenticated BFF routes and request-bound step-up MFA.
 - **Operations:** `GET`/`POST /api/v1/admin/subscription-plans`; `PUT /api/v1/admin/subscription-plans/{id}` and `/{id}/activation`.
 - **Composition:** `apps/admin-portal/src/features/admin-plans/plans-live.tsx` owns the production integration; the earlier preview fixtures remain test-only.
-- **Unsupported / missing backend:** Subscriber counts; a standalone currency directory for creating the first plan.
-- **Gap:** Table + right drawer editor (name, immutable code, description, monthly/yearly price, features list, active switch).
+- **Limits:** No subscriber counts. The currency directory supplies precision while choices come from existing plans.
 - **Depends on:** FE-UI-005 Drawer
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-130](./discrepancy-register.md#dr-130), [DR-132](./discrepancy-register.md#dr-132)
 
 ### ADM-PROVIDERS
 
-**Providers** — page; target `admin-portal`; auth: admin (payments.manage, providers.manage).
+**Providers** — page; target `admin-portal`; auth: admin (payments.read, payments.manage for activation).
 
 - **Artboards:** `AdminProviders` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-023 (done).
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-023 (done).
 - **Live:** `/providers` lists payment providers from `GET /api/v1/payment-providers` under `payments.read`. Active/Inactive is administrative activation state, not health. Search is local over the bounded returned directory.
 - **Activation:** `PUT /api/v1/payment-providers/{id}/activation` requires `payments.manage` and fresh step-up MFA. The optional reason is forwarded; the single-use proof stays server-side and session refresh never replays the write.
 - **Unsupported:** Credentials/configuration, connection tests, provider health and the separate service-provider directory are not exposed.
@@ -891,7 +881,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Reference data** — page; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminReferenceData` — 4 reference files (desktop/mobile; dark/light; interactive: tab:countries, tab:languages (not drawn), tab:currencies (not drawn)).
-- **Status:** Implemented (D), live read-only; **backend:** Existing reads; **priority:** P2; **ticket:** CAF-FE-030.
+- **Status:** Implemented (D). **Backend:** Partial. **Ticket:** CAF-FE-030 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/reference-data` was published; the current route renders `ReferenceDataLive`.
 - **Composition (CAF-FE-030):** `apps/admin-portal/src/features/admin-reference-data/` — live, read-only category tabs with URL-backed search and client-side paging. All reads use authenticated Admin Portal BFF routes and shared React Query hooks; preview fixtures remain isolated from production.
 - **Operations:** `GET /api/v1/reference-data/countries`, `GET /api/v1/reference-data/languages`, `GET /api/v1/reference-data/currencies`.
@@ -906,7 +896,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Registration analytics** — page; target `admin-portal`; auth: admin (users.analytics.read).
 
 - **Artboards:** `AdminRegistrations` — 4 reference files (desktop/mobile; dark/light; interactive: granularity:day|week|month|year, day-selected drill-down).
-- **Status:** Implemented (D), live; **backend:** Partial; **priority:** P3; **ticket:** CAF-FE-010.
+- **Status:** Implemented (D). **Backend:** Partial. **Ticket:** CAF-FE-010 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/analytics/registrations` was published.
 - **Live:** `getRegistrationAnalytics`/`useRegistrationAnalytics` supplies metrics and trend data, while `listRegisteredUsers`/`useRegisteredUsers` supplies the paged drill-down through authenticated BFF routes.
 - **Unsupported / missing backend:** Registered-user free-text search.
@@ -916,10 +906,10 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 ### ADM-ROLE-EDIT
 
-**Role editor** — page; target `admin-portal`; auth: admin (roles.manage).
+**Role editor** — page; target `admin-portal`; auth: admin (demo).
 
 - **Artboards:** `AdminRoleEdit` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), demo-only; **backend:** Missing; **priority:** P3; **ticket:** FE-UI-025.
+- **Status:** Implemented (D). **Backend:** Missing. **Ticket:** None (DR-073).
 - **Publication:** `/roles/[roleId]` and `/roles/new` render `RoleEditDemo`; every mutation remains disabled and the page is visibly sample data.
 - **Composition (Trello FE-UI-013):** `apps/admin-portal/src/features/admin-roles/` provides the read-only visual role details and permission checklist; no backend role-management contract is implied.
 - **Unsupported / missing backend:** Role CRUD, permission assignment, membership
@@ -929,15 +919,14 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 
 ### ADM-ROLES
 
-**Roles and permissions** — page; target `admin-portal`; auth: admin (roles.read).
+**Roles and permissions** — page; target `admin-portal`; auth: admin (demo).
 
 - **Artboards:** `AdminRoles` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), demo-only; **backend:** Missing; **priority:** P3; **ticket:** FE-UI-025.
+- **Status:** Implemented (D). **Backend:** Missing. **Ticket:** None (DR-073).
 - **Publication:** `/roles` renders `RolesDemo` with explicit sample-data disclosure. It is not a live permission directory.
 - **Composition (Trello FE-UI-013):** `apps/admin-portal/src/features/admin-roles/` provides a roles table and read-only permission matrix. The reference catalogue is demo data and is never evaluated for authorization.
-- **Unsupported / missing backend:** Role/permission model and APIs (reference itself says 'Needs new role-management APIs')
-- **Gap:** Route `/roles`, navigation item and adapter once a permission model exists.
-- **Depends on:** permission model
+- **Limit:** Role and permission catalogue APIs are unavailable. Per-user role assignment is live.
+- **Depends on:** Admin shell.
 - **Discrepancies:** [DR-073](./discrepancy-register.md#dr-073), [DR-122](./discrepancy-register.md#dr-122)
 
 ### ADM-STEP-UP
@@ -945,13 +934,12 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Step-up MFA confirmation dialog** — overlay, child of `ADM-USER-DETAIL`; target `admin-portal`; auth: admin + fresh MFA.
 
 - **Artboards:** `AdminStepUp` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-008 and subsequent admin integrations.
-- **QA (FE-UI-016):** surface pattern-component; no production route; **pass**; 2 compared-representative, 2 compared.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-019.
+- **Historical QA (FE-UI-016):** surface pattern-component; no production route at capture; **pass**; 2 compared-representative, 2 compared.
 - **Implementation:** `apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx`, `apps/admin-portal/src/components/admin-patterns/step-up-form.ts`
-- **Works today:** `AdminStepUpDialog` collects the authenticator code and required reason for live privileged actions. Each BFF obtains a request-bound proof from `POST /api/v1/authentication/security/step-up/verifications`; the single-use proof stays server-side and is never replayed after refresh.
+- **Works today:** AdminStepUpDialog collects a fresh code. withAdminStepUp binds the proof to one exact request and keeps it server-side. Reason requirements vary by operation.
 - **Unsupported / missing backend:** None for live privileged actions; demo-only role controls remain disabled because role-management APIs do not exist.
 - **Depends on:** FE-UI-005 Dialog; FE-UI-007 OTP; admin 2FA
-- **Note:** Build as a reusable app-level dialog used by lock, cancel, provider change, role change.
 - **Discrepancies:** [DR-041](./discrepancy-register.md#dr-041), [DR-072](./discrepancy-register.md#dr-072), [DR-112](./discrepancy-register.md#dr-112)
 
 ### ADM-SUBSCRIPTION-ANALYTICS
@@ -959,13 +947,12 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Subscription analytics** — page; target `admin-portal`; auth: admin (subscriptions.analytics.read).
 
 - **Artboards:** `AdminSubscriptionAnalytics` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D); **backend:** Existing; **priority:** P3; **ticket:** FE-UI-031.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-017 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/analytics/subscriptions` was published; the current route renders the live analytics composition.
-- **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-subscription-analytics/` — supplied recurring-revenue, churn, growth, lifecycle, renewal and plan metrics/charts formatted in the reported currency, source-supplied plan/owner/currency options and screen-level states ([DR-136](./discrepancy-register.md#dr-136)). No frontend calculation, route or production source.
+- **Composition:** Summary, timeline, renewals, active plans and status distribution are live with subscriptions.analytics.read. MRR and ARR stay in their original currencies. Selecting a count, chart point, bar, legend or plan/status segment opens a records dialog. It inherits the report filters, narrows dates for buckets and additionally requires subscriptions.read. The server supplies totalCount and nextCursor. Rows link to subscription detail.
 - **Live (CAF-FE-017, backend `2b917ff`):** `subscription-analytics-live.tsx` on the summary, timeline, renewals, plans and statuses reports through `/api/v1/admin/subscriptions/analytics/[report]` (`subscriptions.analytics.read`). URL filters: range (7/30/90 days or custom UTC dates, max 366), interval, plan, owner type, tenant and currency id. MRR/ARR are shown per currency and never combined; plan and status percentages and the renewal success rate are the backend's.
 - **Drill-downs:** count KPIs, Active-over-time points, New/Churned and renewal bars and legends, and plan and status segments open one records dialog (`subscription-analytics-drilldown-dialog.tsx`) on the backend `subscriptions` and `renewal-records` drill-downs (also `subscriptions.read`), with inherited filters, cursor paging and links to subscription details.
 - **Unsupported / missing backend:** Cross-currency totals (by design); a "view all" list link (`/subscriptions` has no date, tenant or currency filter).
-- **Gap:** 8 stat tiles, 6 charts.
 - **Depends on:** FE-UI-031
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070)
 
@@ -974,11 +961,10 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Subscription detail** — page; target `admin-portal`; auth: admin (subscriptions.read; subscriptions.manage for actions).
 
 - **Artboards:** `AdminSubscriptionDetail` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-015.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-015 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before the detail route was published; current `/subscriptions/[subscriptionId]` renders the live composition.
 - **Composition:** `subscriptions-live.tsx` supplies live detail, periods, fulfillment, cancellations, linked payments, renewals, allocations and status history. Cancel-at-period-end, immediate cancellation and fulfillment retry use request-bound step-up MFA.
 - **Unsupported / missing backend:** Reactivation, lifetime paid totals and saved payment-method display.
-- **Gap:** Actions, stat tiles, kv, timeline, renewals table.
 - **Depends on:** ADM-SUBSCRIPTIONS; ADM-STEP-UP
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-130](./discrepancy-register.md#dr-130), [DR-131](./discrepancy-register.md#dr-131)
 
@@ -987,11 +973,10 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Subscriptions** — page; target `admin-portal`; auth: admin (subscriptions.read).
 
 - **Artboards:** `AdminSubscriptions` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Existing; **priority:** P3; **ticket:** CAF-FE-015.
+- **Status:** Implemented (D). **Backend:** Existing. **Ticket:** CAF-FE-015 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/subscriptions` was published; the route now renders `SubscriptionsLive`.
 - **Composition:** the live list uses backend status/plan/owner/renewal filters and opaque cursor pagination; Allocate links to the live allocation route and rows link to live detail.
 - **Unsupported / missing backend:** Free-text subscription search.
-- **Gap:** Search, 4 filters, owner type chips, table.
 - **Depends on:** FE-UI-006
 - **Discrepancies:** [DR-070](./discrepancy-register.md#dr-070), [DR-130](./discrepancy-register.md#dr-130)
 
@@ -1000,7 +985,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **System health** — page; target `admin-portal`; auth: admin.
 
 - **Artboards:** `AdminSystemHealth` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), demo-only; **backend:** Missing; **priority:** P3; **ticket:** FE-UI-030; **integration:** demo.
+- **Status:** Implemented (D). **Backend:** Missing. **Ticket:** None.
 - **Publication:** `/system-health` renders the design composition from explicit demo data. It is not a live integration and never presents demo status as backend health.
 - **Composition (Trello FE-UI-015, design ad9386e):** `apps/admin-portal/src/features/admin-system-health/` supplies overall/service states, latency, uptime and check timestamps. Unknown never reads as healthy; no Grafana link, polling or production source.
 - **Unsupported / missing backend:** Aggregated health-check read API (reference marks the screen 'Proposed'); Grafana URL configuration
@@ -1013,7 +998,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **User detail** — page; target `admin-portal`; auth: admin (users.read; users.manage for actions).
 
 - **Artboards:** `AdminUserDetail` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Partial; **priority:** P3; **ticket:** CAF-FE-008.
+- **Status:** Implemented (D). **Backend:** Partial. **Ticket:** CAF-FE-008 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/users/[userId]` was published.
 - **Live:** the route reads user detail and roles. Lock/unlock, role assignment/removal and single/all-session revocation run through authenticated BFF routes with request-bound step-up authorization.
 - **Unsupported / missing backend:** User security-activity history.
@@ -1025,7 +1010,7 @@ Human-readable view of [`screen-inventory.json`](./screen-inventory.json), the a
 **Users** — page; target `admin-portal`; auth: admin (users.read).
 
 - **Artboards:** `AdminUsers` — 4 reference files (desktop/mobile; dark/light).
-- **Status:** Implemented (D), live; **backend:** Partial; **priority:** P3; **ticket:** CAF-FE-008.
+- **Status:** Implemented (D). **Backend:** Partial. **Ticket:** CAF-FE-008 (done).
 - **Historical QA (FE-UI-016):** the preview composition passed before `/users` was published.
 - **Live:** `listAdminUsers`/`useAdminUsers` runs through the authenticated admin-users BFF; supported search, role, lock and tenant filters and backend pagination are live, and rows link to live detail.
 - **Unsupported / missing backend:** KYC filter.

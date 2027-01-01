@@ -135,10 +135,10 @@ never link to preview documents as real records.
   reuses `SubscriptionPlanGrid`.
 - Billing history keeps all seven columns (date, plan, period, amount, status,
   provider, reference); below `md` rows stack with every field (OD-02). No
-  status filter, CSV export, or invoice/receipt/detail row action: the contract
+  status filter, CSV export or purchase-detail action: the contract
   has no filter, export, or `purchaseId` on rows. It pages with opaque
   `cursor`/`limit` and `nextCursor`; no total record count is displayed. Nullable
-  invoice/receipt references remain unlinked until live document routes exist.
+  invoice and receipt IDs link to live document routes only when present.
 - Redesigned billing views (Trello FE-UI-010) word backend facts through pure
   helpers in `lib/billing-presentation.ts` (summary line, period bar, provider
   description, next-step disclosure, purchase timeline from recorded
@@ -159,7 +159,7 @@ never link to preview documents as real records.
   `admin-subscription-analytics`. `/invoices`,
   `/invoices/[invoiceId]` and its `/receipt` (CAF-FE-029,
   `financial-documents.read`) are live; see `admin-financial-documents`.
-- Allocation picks a tenant from the directory (search, opaque cursor), a
+- Allocation picks a tenant from the directory (tenants.read or subscriptions.allocate, opaque cursor), a
   user only inside that tenant (send the backend `stakeholderId`, never the
   `userId`), an active plan and an interval it offers; dates are optional UTC
   and the period end is backend-computed. `autoRenew` is always `false` and
@@ -167,9 +167,9 @@ never link to preview documents as real records.
   reason is required and trimmed (max 1000). The `idempotencyKey` (body) is
   reused for a retry of the unchanged request and replaced when it changes;
   never retry automatically. `201` created and `200` replay both navigate to
-  `/subscriptions/{subscriptionId}` with distinct copy. Errors carry no stable
-  codes: map by status and validation field. A tenant-directory `403` hides
-  the Allocate entry point (tokens carry no permissions).
+  `/subscriptions/{subscriptionId}` with distinct copy. Use allocation-model.ts to map
+  problem codes, validation fields and fallback statuses. A tenant-directory `403` hides
+  the Allocate entry point. Lookup access alone never grants allocation.
 - Every admin plan/subscription write (plan create, update, activation;
   immediate cancellation; cancellation at period end; purchase fulfillment
   retry; allocation) goes through `withAdminStepUp` (see `authentication`) with the step-up

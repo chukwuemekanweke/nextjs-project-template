@@ -265,9 +265,9 @@ Parallel streams after FE-UI-008/009: **public** (010, 011), **auth** (012 → 0
 - **Scope:** restyled overview placeholder (no mock numbers); in-shell 403 state for backend `403` responses; grouped navigation ready for later items.
 - **Prerequisites:** FE-UI-008.
 - **At risk:** admin proxy admission (unchanged).
-- **Status:** delivered by Trello FE-UI-012: `/` redesigned with KPI, chart and summary panels that are all "Not available" until admin APIs exist ([DR-110](./discrepancy-register.md#dr-110)); reusable `AdminForbidden` without a live consumer ([DR-111](./discrepancy-register.md#dr-111)); admin patterns and a presentation-only `AdminStepUpDialog` for FE-UI-024+ ([admin-patterns.md](./admin-patterns.md), [DR-112](./discrepancy-register.md#dr-112)). Navigation unchanged (Dashboard only).
+- **Historical FE-UI-012 delivery:** delivered by Trello FE-UI-012: `/` redesigned with KPI, chart and summary panels that are all "Not available" until admin APIs exist ([DR-110](./discrepancy-register.md#dr-110)); reusable `AdminForbidden` without a live consumer ([DR-111](./discrepancy-register.md#dr-111)); admin patterns and a presentation-only `AdminStepUpDialog` for FE-UI-024+ ([admin-patterns.md](./admin-patterns.md), [DR-112](./discrepancy-register.md#dr-112)). Navigation unchanged (Dashboard only). CAF-FE-021 subsequently connected the live dashboard panels.
 
-### FE-UI-024 … FE-UI-031 — Admin operations and analytics (backend-gated)
+### FE-UI-024 … FE-UI-031 — Admin operations and analytics (original dependencies)
 
 | Ticket    | Screens                                                                                        | Needs                                         |
 | --------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -280,10 +280,10 @@ Parallel streams after FE-UI-008/009: **public** (010, 011), **auth** (012 → 0
 | FE-UI-030 | `ADM-AUDIT`, `ADM-SYSTEM-HEALTH`                                                               | audit and health APIs                         |
 | FE-UI-031 | `ADM-REGISTRATIONS`, `ADM-ACTIVE-USERS`, `ADM-PAYMENT-ANALYTICS`, `ADM-SUBSCRIPTION-ANALYTICS` | analytics APIs; introduces Recharts (TD-10)   |
 
-Each adds api-client contracts/operations and api-react hooks for the new endpoints (handwritten, per AGENTS.md), routes under the admin proxy, a navigation item, and screens composed from existing primitives.
+The table records design-era dependencies. Current integrations use handwritten operations, hooks and Admin Portal BFF routes.
 
-- **Current status (2026-12-28):** the users and KYC list/detail routes are live through CAF-FE-008 and CAF-FE-009. Role-editor publication remains separately constrained by the permission model; KYC provider refresh remains unavailable.
-- **Current status (2026-12-28):** payments and payment detail are live through CAF-FE-012; plans are live through CAF-FE-014; subscriptions and subscription detail are live through CAF-FE-015; allocation is live through CAF-FE-016. Remaining unsupported controls are recorded in the screen inventory and contract matrix rather than treated as route blockers.
+- **Current status (2026-12-28):** the users and KYC list/detail routes are live through CAF-FE-008 and CAF-FE-009. Roles and the read-only editor are published demos; KYC provider refresh remains unavailable.
+- **Current status (2026-12-28):** payments and payment detail are live through CAF-FE-012; plans are live through CAF-FE-014; subscriptions and subscription detail are live through CAF-FE-015; allocation is live through CAF-FE-016. Remaining unsupported controls are recorded in the screen inventory and contract matrix rather than treated as route blockers. Allocation is complimentary and uses request-bound step-up. CAF-FE-017 includes status distribution and cursor-paged records dialogs. Audit export and redemption are live. Invoice summary consumption and document PDF requests remain pending.
 
 ### FE-UI-032 — Legacy removal and final verification
 

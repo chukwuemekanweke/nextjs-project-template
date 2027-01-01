@@ -38,7 +38,8 @@
       "mock-preview-only": "Isolated, fixture-tested composition or control; no production route/adapter.",
       "unavailable": "Shown disabled/unavailable or omitted because no source exists or it is not wired.",
       "local-static": "Purely local UI, navigation, browser print or static content; no backend call by design.",
-      "unverified": "Code path exists but usage or backend behaviour could not be confirmed."
+      "unverified": "Code path exists but usage or backend behaviour could not be confirmed.",
+      "demo": "Published with explicit sample data. No live backend integration."
     },
     "backendCapability": {
       "verified-existing": "Endpoint verified in backend source and called by a frontend operation.",
@@ -46,7 +47,9 @@
       "partial": "Some backend support; a required part is missing or mismatched.",
       "missing": "No backend endpoint at the recorded commit.",
       "not-required": "No backend needed.",
-      "unverified": "Could not be verified."
+      "unverified": "Could not be verified.",
+      "integrated": "Existing operation in use.",
+      "verified-integrated": "Integration verified against implementation source."
     },
     "verbs": [
       "read",
@@ -78,7 +81,7 @@
   },
   "conventions": {
     "userPortalTransport": "Authenticated browser calls go to same-origin BFF routes (browser-api.ts rewrites backend-shaped paths); BFFs attach the bearer token from HttpOnly __Host- cookies. Anonymous operations without secrets may go browser-direct to NEXT_PUBLIC_API_BASE_URL with the public tenant header. Server Components use private API_BASE_URL via server-api.ts.",
-    "adminPortalTransport": "Only sign-in/refresh/logout BFFs exist. Admin data reads/mutations need new server reads/BFF routes; mutations also need step-up (SHARED.admin-verify-step-up).",
+    "adminPortalTransport": "Admin reads and writes use same-origin BFF routes. The server binds step-up proof to the exact protected request. Browser code receives no proof or session tokens.",
     "tenant": "Tenant header comes from app configuration (TENANT_ID_HEADER); admin list endpoints additionally accept tenantId filters.",
     "errors": "Transport normalizes ApiError; apps map status/stable codes; validation problems map to fields where known."
   },
@@ -93,7 +96,7 @@
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserRolesController.cs:45@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users removeAdminUserRole",
       "webhook": false
     },
     "DELETE /api/v1/admin/users/{userId}/sessions": {
@@ -106,7 +109,7 @@
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserSessionsController.cs:42@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users revokeAllAdminUserSessions",
       "webhook": false
     },
     "DELETE /api/v1/admin/users/{userId}/sessions/{sessionId}": {
@@ -119,7 +122,7 @@
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserSessionsController.cs:23@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users revokeAdminUserSession",
       "webhook": false
     },
     "DELETE /api/v1/authentication/passkeys/{credentialId}": {
@@ -186,7 +189,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:44@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-active-user-analytics getActiveUserAnalytics",
       "webhook": false
     },
     "GET /api/v1/admin/analytics/registrations": {
@@ -203,7 +206,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsController.cs:23@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-registration-analytics getRegistrationAnalytics",
       "webhook": false
     },
     "GET /api/v1/admin/audit-logs": {
@@ -303,7 +306,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/AdminKyc/AdminKycController.cs:50@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-kyc listAdminKyc",
       "webhook": false
     },
     "GET /api/v1/admin/kyc/{verificationId}": {
@@ -324,7 +327,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/AdminKyc/AdminKycController.cs:82@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-kyc getAdminKycDetail",
       "webhook": false
     },
     "GET /api/v1/admin/kyc/summary": {
@@ -344,7 +347,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/AdminKyc/AdminKycController.cs:29@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-kyc getAdminKycSummary",
       "webhook": false
     },
     "GET /api/v1/admin/payments": {
@@ -364,7 +367,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:23@50834bb",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payments listAdminPayments",
       "webhook": false
     },
     "GET /api/v1/admin/payments/{id}": {
@@ -385,7 +388,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/AdminPaymentsController.cs:55@50834bb",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payments getAdminPaymentDetail",
       "webhook": false
     },
     "GET /api/v1/admin/payments/analytics/intents": {
@@ -402,7 +405,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:65@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payment-analytics getPaymentAnalyticsIntents",
       "webhook": false
     },
     "GET /api/v1/admin/payments/analytics/providers": {
@@ -419,7 +422,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:58@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payment-analytics getPaymentAnalyticsProviders",
       "webhook": false
     },
     "GET /api/v1/admin/payments/analytics/statuses": {
@@ -436,7 +439,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:51@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payment-analytics getPaymentAnalyticsStatuses",
       "webhook": false
     },
     "GET /api/v1/admin/payments/analytics/summary": {
@@ -453,7 +456,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:31@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payment-analytics getPaymentAnalyticsSummary",
       "webhook": false
     },
     "GET /api/v1/admin/payments/analytics/timeline": {
@@ -470,7 +473,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/AdminPayments/Analytics/AdminPaymentAnalyticsController.cs:38@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payment-analytics getPaymentAnalyticsTimeline",
       "webhook": false
     },
     "GET /api/v1/admin/receipts": {
@@ -529,7 +532,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:34@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-plans listAdminSubscriptionPlans",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions": {
@@ -549,7 +552,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:43@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscriptions listAdminSubscriptions",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions/{id}": {
@@ -570,7 +573,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:79@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscriptions getAdminSubscription",
       "webhook": false
     },
     "GET /api/v1/admin/subscriptions/analytics/plans": {
@@ -585,7 +588,7 @@
       "declaredResponses": [
         "200:SubscriptionAnalyticsPlansResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:60@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsPlans",
       "webhook": false
@@ -605,7 +608,7 @@
       "declaredResponses": [
         "200:SubscriptionAnalyticsRenewalRecordsResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@feat/caf-fe-017-subscription-analytics-drilldowns",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsRenewalRecords",
       "webhook": false
@@ -622,7 +625,7 @@
       "declaredResponses": [
         "200:SubscriptionAnalyticsRenewalsResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:53@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsRenewals",
       "webhook": false
@@ -639,7 +642,7 @@
       "declaredResponses": [
         "200:SubscriptionAnalyticsStatusesResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:67@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsStatuses",
       "webhook": false
@@ -659,7 +662,7 @@
       "declaredResponses": [
         "200:SubscriptionAnalyticsSubscriptionsResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@feat/caf-fe-017-subscription-analytics-drilldowns",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsSubscriptions",
       "webhook": false
@@ -676,7 +679,7 @@
       "declaredResponses": [
         "200:SubscriptionAnalyticsSummaryResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsSummary",
       "webhook": false
@@ -693,7 +696,7 @@
       "declaredResponses": [
         "200:SubscriptionAnalyticsTimelineResponse"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:37@1fcad50",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-subscription-analytics getSubscriptionAnalyticsTimeline",
       "webhook": false
@@ -701,7 +704,7 @@
     "GET /api/v1/admin/tenants": {
       "method": "GET",
       "path": "/api/v1/admin/tenants",
-      "authorization": "permission subscriptions.allocate (active session required)",
+      "authorization": "Active session and either tenants.read or subscriptions.allocate.",
       "stepUpOperation": null,
       "rateLimitPolicy": null,
       "declaredStatuses": [
@@ -713,7 +716,7 @@
       "declaredResponses": [
         "200:ListAdminTenantsResult"
       ],
-      "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs:27@2b917ff",
+      "source": "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs@886954c8",
       "inCheckedInOpenApi": true,
       "frontendOperation": "@template/api-client/admin-tenants listAdminTenants",
       "webhook": false
@@ -732,7 +735,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:29@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users listAdminUsers",
       "webhook": false
     },
     "GET /api/v1/admin/users/{userId}": {
@@ -749,7 +752,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:46@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users getAdminUser",
       "webhook": false
     },
     "GET /api/v1/admin/users/{userId}/roles": {
@@ -762,7 +765,7 @@
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserRolesController.cs:25@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users getAdminUserRoles",
       "webhook": false
     },
     "GET /api/v1/admin/users/active": {
@@ -779,7 +782,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsUsersController.cs:40@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-active-user-analytics listActiveUsers",
       "webhook": false
     },
     "GET /api/v1/admin/users/registrations": {
@@ -796,7 +799,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Analytics/AdminAnalyticsUsersController.cs:22@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-registration-analytics listRegisteredUsers",
       "webhook": false
     },
     "GET /api/v1/authentication/me/permissions": {
@@ -959,7 +962,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Payments/Providers/PaymentProvidersController.cs:31@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-payments listAdminPaymentProviders",
       "webhook": false
     },
     "GET /api/v1/payments/wallet-transactions": {
@@ -1072,7 +1075,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/ReferenceData/Currencies/CurrenciesController.cs@886954c8",
       "inCheckedInOpenApi": true,
-      "frontendOperation": "@template/api-client/reference-data listCurrencies",
+      "frontendOperation": "@template/api-client/reference-data getCurrencies",
       "webhook": false
     },
     "GET /api/v1/reference-data/languages": {
@@ -1089,7 +1092,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/ReferenceData/Languages/LanguagesController.cs:12@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/reference-data getLanguages",
       "webhook": false
     },
     "GET /api/v1/stakeholders/me/kyc": {
@@ -1107,7 +1110,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/KycController.cs:41@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/kyc getCurrentKycVerification",
       "webhook": false
     },
     "GET /api/v1/stakeholders/me/preferences": {
@@ -1367,7 +1370,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:44@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-plans createAdminSubscriptionPlan",
       "webhook": false
     },
     "POST /api/v1/admin/subscriptions/{id}/cancellation-at-period-end": {
@@ -1389,7 +1392,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:186@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscriptions cancelAdminSubscriptionAtPeriodEnd",
       "webhook": false
     },
     "POST /api/v1/admin/subscriptions/{id}/immediate-cancellation": {
@@ -1411,7 +1414,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:155@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscriptions cancelAdminSubscriptionImmediately",
       "webhook": false
     },
     "POST /api/v1/admin/subscriptions/{id}/purchase-fulfillment-retries": {
@@ -1433,7 +1436,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:218@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscriptions retryAdminSubscriptionPurchaseFulfillment",
       "webhook": false
     },
     "POST /api/v1/admin/subscriptions/allocations": {
@@ -1471,7 +1474,7 @@
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:57@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users lockAdminUser",
       "webhook": false
     },
     "POST /api/v1/admin/users/{userId}/unlock": {
@@ -1484,7 +1487,7 @@
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs:66@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users unlockAdminUser",
       "webhook": false
     },
     "POST /api/v1/authentication/email-confirmations": {
@@ -1740,7 +1743,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/StepUpMfaController.cs:28@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users verifyAdminStepUp",
       "webhook": false
     },
     "POST /api/v1/authentication/security/two-factor/disable": {
@@ -2047,7 +2050,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Kyc/KycController.cs:20@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/kyc startKycVerification",
       "webhook": false
     },
     "POST /api/v1/stakeholders/me/profile/avatar/uploads": {
@@ -2164,7 +2167,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:84@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-plans updateAdminSubscriptionPlan",
       "webhook": false
     },
     "PUT /api/v1/admin/subscription-plans/{id}/activation": {
@@ -2185,7 +2188,7 @@
       ],
       "source": "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:121@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-subscription-plans setAdminSubscriptionPlanActivation",
       "webhook": false
     },
     "PUT /api/v1/admin/users/{userId}/roles/{roleName}": {
@@ -2198,7 +2201,7 @@
       "declaredResponses": null,
       "source": "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUserRolesController.cs:35@1fcad50",
       "inCheckedInOpenApi": true,
-      "frontendOperation": null,
+      "frontendOperation": "@template/api-client/admin-users assignAdminUserRole",
       "webhook": false
     },
     "PUT /api/v1/authentication/password": {
@@ -2683,8 +2686,8 @@
       "screenId": "SHARED",
       "verb": "confirm",
       "name": "Obtain a request-bound step-up MFA proof for a privileged admin mutation",
-      "classification": "unavailable",
-      "backendCapability": "verified-existing-not-integrated",
+      "classification": "live",
+      "backendCapability": "verified-existing",
       "backend": {
         "endpoint": "POST /api/v1/authentication/security/step-up/verifications",
         "method": "POST",
@@ -2693,37 +2696,166 @@
         "inCheckedInOpenApi": true
       },
       "bff": {
-        "value": null,
-        "reason": "No admin BFF route; must be added server-side so the proof and bearer token stay off the browser."
+        "value": "apps/admin-portal/src/lib/admin-step-up.ts",
+        "reason": null
       },
       "apiClient": {
-        "value": null,
-        "reason": "No handwritten api-client operation exists for this verified backend endpoint (proposed integration)."
+        "value": "@template/api-client/admin-users verifyAdminStepUp",
+        "reason": null
       },
       "apiReact": {
         "value": null,
-        "reason": "No api-react adapter (proposed integration)."
+        "reason": "Server helper inside each protected mutation BFF."
       },
       "dto": {
         "summary": "StepUpMfaVerificationRequest {verificationMethod: 'authenticator' (recovery codes and passkeys are rejected), code: six digits, operation: StepUpMfaOperations name, intendedRequest {method, versioned path, optional query, optional JSON body}} -> StepUpMfaVerificationResponse {authorizationToken (opaque, one use), expiresAtUtc (2 minutes)}; sent as X-Step-Up-Authorization on the protected request."
       },
       "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession)",
       "statusSemantics": "Declared 200, 400, 401, 403, 429; Cache-Control no-store.",
-      "uiBehavior": "AdminStepUpDialog collects a code but never verifies it today. Stable failures: mfa_enrollment_required, mfa_verification_required, mfa_verification_failed, mfa_proof_expired, mfa_proof_invalid, mfa_proof_consumed, mfa_operation_mismatch, mfa_verification_rate_limited.",
+      "uiBehavior": "AdminStepUpDialog collects a fresh code. withAdminStepUp binds the proof to one exact request and keeps it server-side.",
       "backendAuthoritativeFields": [
         "authorizationToken",
         "expiresAtUtc"
       ],
       "evidence": [
+        "apps/admin-portal/src/lib/admin-step-up.ts",
         "apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx",
-        "docs/architecture/authorization.md@1fcad50 (backend)",
         "src/BackendProjectTemplate.WebAPI/Features/Authentication/Security/StepUpMfaController.cs:28@1fcad50"
       ],
       "gapIds": [
         "GAP-017-002",
         "GAP-017-003"
       ],
-      "followUp": "Proposed new card (no existing owner found): admin step-up MFA + admin MFA sign-in."
+      "followUp": null
+    },
+    {
+      "id": "SHARED.admin-export-status",
+      "screenId": "SHARED",
+      "verb": "read",
+      "name": "Retrieve export status",
+      "classification": "live",
+      "backendCapability": "verified-existing",
+      "backend": {
+        "endpoint": "GET /api/v1/exports/{exportId}",
+        "method": "GET",
+        "path": "/api/v1/exports/{exportId}",
+        "stepUpOperation": null,
+        "inCheckedInOpenApi": false
+      },
+      "bff": {
+        "value": "apps/admin-portal/src/app/api/v1/exports/[exportId]/route.ts",
+        "reason": null
+      },
+      "apiClient": {
+        "value": "@template/api-client/exports getExport",
+        "reason": null
+      },
+      "apiReact": {
+        "value": "@template/api-react/exports useExport",
+        "reason": null
+      },
+      "dto": {
+        "summary": "UUID exportId → export type, status, expiry and availability metadata."
+      },
+      "authPolicy": "active session; requester ownership, verified email and current permissions revalidated",
+      "statusSemantics": "Declared 200, 404.",
+      "uiBehavior": "POST /api/v1/admin/audit-logs/export accepts filters without paging and a UUID Idempotency-Key (audit.export, verified email). A 202 queues private CSV generation. ExportReady links to the authenticated portal, never to storage. At /exports/[exportId], useExport polls Pending or Processing every five seconds in the foreground. Status and download revalidate ownership, identity and current access. The download BFF validates the short-lived HTTPS redirect and returns a no-store location for the client or a 302 for navigation.",
+      "backendAuthoritativeFields": [],
+      "evidence": [
+        "src/BackendProjectTemplate.WebAPI/Features/Exports/ExportsController.cs@886954c8",
+        "apps/admin-portal/src/features/admin-exports/export-redemption.tsx",
+        "apps/admin-portal/src/app/api/v1/exports/[exportId]/route.ts",
+        "packages/api-client/src/exports/operations.ts",
+        "packages/api-react/src/exports/exports.hooks.ts"
+      ],
+      "gapIds": [],
+      "followUp": null
+    },
+    {
+      "id": "SHARED.admin-export-download",
+      "screenId": "SHARED",
+      "verb": "export",
+      "name": "Redeem a completed export",
+      "classification": "live",
+      "backendCapability": "verified-existing",
+      "backend": {
+        "endpoint": "GET /api/v1/exports/{exportId}/download",
+        "method": "GET",
+        "path": "/api/v1/exports/{exportId}/download",
+        "stepUpOperation": null,
+        "inCheckedInOpenApi": false
+      },
+      "bff": {
+        "value": "apps/admin-portal/src/app/api/v1/exports/[exportId]/download/route.ts",
+        "reason": null
+      },
+      "apiClient": {
+        "value": "@template/api-client/exports getExportDownloadDestination",
+        "reason": null
+      },
+      "apiReact": {
+        "value": null,
+        "reason": "Imperative download through the client, no query hook."
+      },
+      "dto": {
+        "summary": "UUID exportId → backend 302. The Admin BFF handles the redirect manually. JSON requests receive {location}."
+      },
+      "authPolicy": "active session; requester ownership, verified email, expiry and current permissions revalidated",
+      "statusSemantics": "Declared 302, 403, 404, 409, 410.",
+      "uiBehavior": "ExportRedemption calls exports.getDownloadDestination on demand and navigates after validation. A 409 refreshes status, 410 means expired. No file buffering or persistent URL.",
+      "backendAuthoritativeFields": [],
+      "evidence": [
+        "src/BackendProjectTemplate.WebAPI/Features/Exports/ExportsController.cs@886954c8",
+        "apps/admin-portal/src/features/admin-exports/export-redemption.tsx",
+        "apps/admin-portal/src/app/api/v1/exports/[exportId]/download/route.ts",
+        "packages/api-client/src/exports/operations.ts"
+      ],
+      "gapIds": [],
+      "followUp": null,
+      "integrationNote": "The helper uses a literal request outside the operation metadata count. The backend catalogue records declarations only."
+    },
+    {
+      "id": "SHARED.admin-current-permissions",
+      "screenId": "SHARED",
+      "verb": "read",
+      "name": "Read effective admin permissions",
+      "classification": "live",
+      "backendCapability": "verified-existing",
+      "backend": {
+        "endpoint": "GET /api/v1/authentication/me/permissions",
+        "method": "GET",
+        "path": "/api/v1/authentication/me/permissions",
+        "stepUpOperation": null,
+        "inCheckedInOpenApi": true
+      },
+      "bff": {
+        "value": "apps/admin-portal/src/app/api/v1/authentication/me/permissions/route.ts",
+        "reason": null
+      },
+      "apiClient": {
+        "value": "@template/api-client/authentication getCurrentPermissions",
+        "reason": null
+      },
+      "apiReact": {
+        "value": "@template/api-react/authentication useCurrentPermissions",
+        "reason": null
+      },
+      "dto": {
+        "summary": "Current permissions and isAdminPortalEligible for this session."
+      },
+      "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession); no permission policy, no step-up",
+      "statusSemantics": "Declared 200, 400, 401, 403, 500.",
+      "uiBehavior": "Filter navigation and gate dashboard panels. Backend policies remain authoritative.",
+      "backendAuthoritativeFields": [],
+      "evidence": [
+        "src/BackendProjectTemplate.WebAPI/Features/Authentication/Permissions/CurrentPermissionsController.cs@0050486",
+        "apps/admin-portal/src/app/_dashboard/admin-dashboard-live.tsx",
+        "apps/admin-portal/src/app/api/v1/authentication/me/permissions/route.ts",
+        "packages/api-client/src/authentication/operations.ts",
+        "packages/api-react/src/authentication/authentication.hooks.ts"
+      ],
+      "gapIds": [],
+      "followUp": null
     }
   ],
   "screens": [
@@ -2745,8 +2877,9 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-active-user-analytics",
         "apps/admin-portal/src/app/analytics/active-users/page.tsx",
+        "apps/admin-portal/src/features/admin-active-user-analytics/active-user-analytics-live.tsx",
+        "apps/admin-portal/src/features/admin-active-user-analytics",
         "packages/api-client/src/admin-active-user-analytics",
         "packages/api-react/src/admin-active-user-analytics"
       ],
@@ -2906,11 +3039,11 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-subscriptions/allocate-screen.tsx",
+        "apps/admin-portal/src/app/subscriptions/allocate/page.tsx",
+        "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
         "apps/admin-portal/src/features/admin-subscriptions/allocation-model.ts",
         "apps/admin-portal/src/features/admin-subscriptions/allocation-mappers.ts",
-        "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
-        "apps/admin-portal/src/app/subscriptions/allocate/page.tsx",
+        "apps/admin-portal/src/features/admin-subscriptions/allocate-screen.tsx",
         "apps/admin-portal/src/app/api/v1/admin/subscriptions/allocations/route.ts",
         "apps/admin-portal/src/app/api/v1/admin/tenants/route.ts"
       ],
@@ -2950,12 +3083,13 @@
           "dto": {
             "summary": "Query {Search? (<=200), Cursor?, Limit (1-100)} -> {items: [{id, name}], nextCursor}."
           },
-          "authPolicy": "permission subscriptions.allocate (active session required)",
+          "authPolicy": "Active session and either tenants.read or subscriptions.allocate for directory lookup. Only subscriptions.allocate authorizes allocation.",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
           "uiBehavior": "Debounced search (limit 20) with opaque cursor 'Load more'; a 403 shows the forbidden page and hides the Allocate entry point.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs:27@2b917ff"
+            "src/BackendProjectTemplate.WebAPI/Features/Stakeholders/AdminTenants/AdminTenantsController.cs@886954c8",
+            "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx"
           ],
           "gapIds": [],
           "followUp": null
@@ -3032,7 +3166,7 @@
           },
           "authPolicy": "permission subscriptions.allocate (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation AllocateSubscription)",
           "statusSemantics": "Declared: 201, 200, 400, 401, 403, 404, 409, 422.",
-          "uiBehavior": "Review summary, then AdminStepUpDialog (operation admin.subscriptions.allocate) bound to the exact body. autoRenew is always false and allocationSource AdminAllocation. The idempotency key is reused for an unchanged retry and replaced when the request changes; no automatic retry. 201 created and 200 replay are both navigated to /subscriptions/{subscriptionId} with distinct notices.",
+          "uiBehavior": "CAF-FE-016 is live. AllocateLive searches tenants (tenants.read or subscriptions.allocate), optionally selects a stakeholder from the first 20 tenant-scoped user matches (users.read), and lists active plans (subscriptions.read). After review, confirmation requires subscriptions.allocate and request-bound authenticator step-up. The BFF submits a complimentary AdminAllocation with autoRenew false, separate from paid checkout. An unchanged manual retry reuses the body UUID, a changed request gets a fresh key. Both 201 created and 200 replay open subscription detail with distinct notices. Backend validation rejects invalid periods or intervals, missing or inactive plans, invalid owners, tenant mismatches and conflicting key reuse.",
           "backendAuthoritativeFields": [
             "period end",
             "price",
@@ -3040,7 +3174,10 @@
             "subscription id"
           ],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@2b917ff"
+            "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
+            "apps/admin-portal/src/app/api/v1/admin/subscriptions/allocations/route.ts",
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@1fcad50",
+            "src/BackendProjectTemplate.Application/Subscriptions/Features/AllocateSubscription/AllocateSubscriptionHandler.cs@886954c8"
           ],
           "gapIds": [
             "GAP-017-009"
@@ -3081,6 +3218,49 @@
           "evidence": [],
           "gapIds": [],
           "followUp": null
+        },
+        {
+          "id": "ADM-ALLOCATE.select-plan",
+          "screenId": "ADM-ALLOCATE",
+          "verb": "read",
+          "name": "Select an active plan",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "endpoint": "GET /api/v1/admin/subscription-plans",
+            "method": "GET",
+            "path": "/api/v1/admin/subscription-plans",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
+          },
+          "bff": {
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscription-plans/route.ts",
+            "reason": null
+          },
+          "apiClient": {
+            "value": "@template/api-client/admin-subscription-plans listAdminSubscriptionPlans",
+            "reason": null
+          },
+          "apiReact": {
+            "value": "@template/api-react/admin-subscription-plans useAdminSubscriptionPlans",
+            "reason": null
+          },
+          "dto": {
+            "summary": "IsActive=true → plan options and supported intervals."
+          },
+          "authPolicy": "permission subscriptions.read (active session required)",
+          "statusSemantics": "Declared 200, 401, 403.",
+          "uiBehavior": "Choose an active plan before review.",
+          "backendAuthoritativeFields": [],
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:34@1fcad50",
+            "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
+            "apps/admin-portal/src/app/api/v1/admin/subscription-plans/route.ts",
+            "packages/api-client/src/admin-subscription-plans/operations.ts",
+            "packages/api-react/src/admin-subscription-plans/admin-subscription-plans.hooks.ts"
+          ],
+          "gapIds": [],
+          "followUp": null
         }
       ]
     },
@@ -3102,13 +3282,15 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/audit/page.tsx",
         "apps/admin-portal/src/features/admin-audit/audit-live.tsx",
         "apps/admin-portal/src/features/admin-audit/audit-screen.tsx",
         "apps/admin-portal/src/features/admin-audit/audit-event-dialog.tsx",
         "apps/admin-portal/src/features/admin-audit/audit-model.ts",
         "apps/admin-portal/src/features/admin-audit/audit-mappers.ts",
-        "apps/admin-portal/src/app/audit/page.tsx",
-        "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts"
+        "apps/admin-portal/src/app/api/v1/admin/audit-logs/route.ts",
+        "apps/admin-portal/src/features/admin-exports/export-redemption.tsx",
+        "apps/admin-portal/src/app/exports/[exportId]/page.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -3273,6 +3455,79 @@
           ],
           "gapIds": [],
           "followUp": null
+        },
+        {
+          "id": "ADM-AUDIT.export-status",
+          "screenId": "ADM-AUDIT",
+          "verb": "read",
+          "name": "Retrieve export status",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "bff": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "apiClient": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "apiReact": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "dto": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "authPolicy": "active session; requester ownership, verified email and current permissions revalidated",
+          "statusSemantics": "Declared 200, 404.",
+          "uiBehavior": "See SHARED.admin-export-status.",
+          "backendAuthoritativeFields": [],
+          "evidence": [],
+          "gapIds": [],
+          "followUp": null,
+          "sharedActionRef": "SHARED.admin-export-status"
+        },
+        {
+          "id": "ADM-AUDIT.download-export",
+          "screenId": "ADM-AUDIT",
+          "verb": "export",
+          "name": "Redeem a completed export",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "bff": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "apiClient": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "apiReact": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "dto": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "authPolicy": "active session; requester ownership, verified email, expiry and current permissions revalidated",
+          "statusSemantics": "Declared 302, 403, 404, 409, 410.",
+          "uiBehavior": "See SHARED.admin-export-download.",
+          "backendAuthoritativeFields": [],
+          "evidence": [],
+          "gapIds": [],
+          "followUp": null,
+          "integrationNote": "The helper uses a literal request outside the operation metadata count. The backend catalogue records declarations only.",
+          "sharedActionRef": "SHARED.admin-export-download"
         }
       ]
     },
@@ -3645,7 +3900,7 @@
           },
           "apiClient": {
             "domain": "reference-data",
-            "operation": "listCurrencies",
+            "operation": "getCurrencies",
             "export": "@template/api-client/reference-data",
             "metadata": "packages/api-client/src/reference-data/contracts.ts",
             "implementation": "packages/api-client/src/reference-data/operations.ts"
@@ -3748,7 +4003,7 @@
           "followUp": null
         }
       ],
-      "note": "Live route renders productionAdminDashboard: every panel 'unavailable' with reasons that claim no admin API exists; BE-DS-002 closed those gaps at backend 503a4e5."
+      "note": "AdminDashboardLive renders independent live panels with permission and error states."
     },
     {
       "screenId": "ADM-FORBIDDEN",
@@ -3763,27 +4018,30 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "(in-place state on any admin route)",
+        "existing": "(in-place state on any admin route)",
+        "proposed": null,
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/components/admin-patterns/forbidden.tsx",
         "apps/admin-portal/src/components/admin-patterns/forbidden-details.ts",
+        "apps/admin-portal/src/proxy.ts",
+        "apps/admin-portal/src/lib/admin-admission.ts",
         "apps/admin-portal/src/components/admin-patterns"
       ],
       "inventoryClassification": {
-        "status": "Partial",
+        "status": "Implemented",
         "classification": "C",
-        "backendSupport": "Partial"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "partial",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-FORBIDDEN.render-forbidden",
           "screenId": "ADM-FORBIDDEN",
           "verb": "authorize",
           "name": "Show in-shell 403 for a backend-denied admin operation",
-          "classification": "partial",
+          "classification": "live",
           "backendCapability": "verified-existing",
           "backend": {
             "value": null,
@@ -3807,7 +4065,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "AdminForbidden shows details from forbidden-details.ts; only for backend 403s inside an admitted session (missing admission role redirects to sign-in). Unreachable in production until admin reads are wired.",
+          "uiBehavior": "AdminForbidden shows details from forbidden-details.ts; only for backend 403s inside an admitted session (missing admission role redirects to sign-in).",
           "backendAuthoritativeFields": [],
           "evidence": [
             "apps/admin-portal/src/components/admin-patterns/forbidden-details.ts",
@@ -3833,14 +4091,14 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": "/invoices/[invoiceId]",
+        "existing": "/invoices/[invoiceId], /invoices/[invoiceId]/receipt",
         "proposed": null,
         "previewOnly": false
       },
       "implementationFiles": [
         "apps/admin-portal/src/app/invoices/[invoiceId]/page.tsx",
         "apps/admin-portal/src/app/invoices/[invoiceId]/receipt/page.tsx",
-        "apps/admin-portal/src/features/admin-invoices/admin-invoice-detail-live.tsx",
+        "apps/admin-portal/src/features/admin-invoices/admin-invoices-live.tsx",
         "apps/admin-portal/src/features/admin-invoices/invoice-detail.tsx"
       ],
       "inventoryClassification": {
@@ -4243,6 +4501,48 @@
           ],
           "followUp": null,
           "integrationNote": "Do not map this filtered-list action to the individual invoice PDF endpoint."
+        },
+        {
+          "id": "ADM-INVOICES.read-summary",
+          "screenId": "ADM-INVOICES",
+          "verb": "read",
+          "name": "Display invoice totals",
+          "classification": "unavailable",
+          "backendCapability": "verified-existing-not-integrated",
+          "backend": {
+            "endpoint": "GET /api/v1/admin/invoices/summary",
+            "method": "GET",
+            "path": "/api/v1/admin/invoices/summary",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": false
+          },
+          "bff": {
+            "value": null,
+            "reason": "No summary BFF."
+          },
+          "apiClient": {
+            "value": null,
+            "reason": "No summary operation."
+          },
+          "apiReact": {
+            "value": null,
+            "reason": "No summary hook."
+          },
+          "dto": {
+            "summary": "Optional tenantId, currencyCode, issuedFromUtc inclusive and issuedToUtc exclusive → per-currency invoiceCount, invoiced, collected, outstanding, overdue and precision."
+          },
+          "authPolicy": "permission financial-documents.read (active session required)",
+          "statusSemantics": "Declared 200, 400, 401, 403.",
+          "uiBehavior": "GET /api/v1/admin/invoices/summary requires financial-documents.read. Optional tenantId, currencyCode and half-open issuedFromUtc/issuedToUtc bounds yield invoiceCount, invoiced, collected, outstanding and overdue per currency with currencyDecimalPlaces. All four tile amounts exist, but the summary cannot mirror every list filter (status, customer, number or source). No frontend operation, hook or BFF consumes it. Tiles stay unavailable and never total cursor pages.",
+          "backendAuthoritativeFields": [],
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/FinancialDocuments/AdminInvoices/AdminInvoicesController.cs@886954c8",
+            "apps/admin-portal/src/features/admin-invoices/admin-invoices-live.tsx"
+          ],
+          "gapIds": [
+            "GAP-017-016"
+          ],
+          "followUp": "Frontend summary integration and filter scope decision."
         }
       ]
     },
@@ -4264,9 +4564,11 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-kyc/kyc-list.tsx",
+        "apps/admin-portal/src/app/kyc/page.tsx",
+        "apps/admin-portal/src/features/admin-kyc/admin-kyc-live.tsx",
+        "apps/admin-portal/src/features/admin-kyc/kyc-model.ts",
         "apps/admin-portal/src/features/admin-kyc/kyc-filters.tsx",
-        "apps/admin-portal/src/features/admin-kyc/kyc-model.ts"
+        "apps/admin-portal/src/features/admin-kyc/kyc-list.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -4513,6 +4815,9 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/kyc/[verificationId]/page.tsx",
+        "apps/admin-portal/src/features/admin-kyc/admin-kyc-live.tsx",
+        "apps/admin-portal/src/features/admin-kyc/kyc-model.ts",
         "apps/admin-portal/src/features/admin-kyc/kyc-detail.tsx"
       ],
       "inventoryClassification": {
@@ -4634,9 +4939,9 @@
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "B",
-        "backendSupport": "Not required"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "local-static",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-NAV-MOBILE.navigate",
@@ -4708,6 +5013,42 @@
           "evidence": [],
           "gapIds": [],
           "followUp": null
+        },
+        {
+          "id": "ADM-NAV-MOBILE.read-permissions",
+          "screenId": "ADM-NAV-MOBILE",
+          "verb": "read",
+          "name": "Read effective admin permissions",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "bff": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "apiClient": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "apiReact": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "dto": {
+            "value": null,
+            "reason": "See sharedActionRef."
+          },
+          "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession); no permission policy, no step-up",
+          "statusSemantics": "Declared 200, 400, 401, 403, 500.",
+          "uiBehavior": "See SHARED.admin-current-permissions.",
+          "backendAuthoritativeFields": [],
+          "evidence": [],
+          "gapIds": [],
+          "followUp": null,
+          "sharedActionRef": "SHARED.admin-current-permissions"
         }
       ]
     },
@@ -4729,10 +5070,13 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-screen.tsx",
-        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-mappers.ts",
+        "apps/admin-portal/src/app/analytics/payments/page.tsx",
         "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-live.tsx",
-        "apps/admin-portal/src/app/analytics/payments/page.tsx"
+        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-screen.tsx",
+        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-model.ts",
+        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-mappers.ts",
+        "apps/admin-portal/src/features/admin-payment-analytics/payment-analytics-url.ts",
+        "apps/admin-portal/src/app/api/v1/admin/payments/analytics/[report]/route.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -4991,14 +5335,17 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-payments/payment-detail.tsx",
+        "apps/admin-portal/src/app/payments/[paymentId]/page.tsx",
         "apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx",
-        "apps/admin-portal/src/app/payments/[paymentId]/page.tsx"
+        "apps/admin-portal/src/features/admin-payments/payment-detail.tsx",
+        "apps/admin-portal/src/features/admin-payments/payments-model.ts",
+        "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
+        "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Existing"
+        "backendSupport": "Partial"
       },
       "mappedClassification": "live",
       "actions": [
@@ -5065,15 +5412,17 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-payments/payments-list.tsx",
-        "apps/admin-portal/src/features/admin-payments/payments-model.ts",
+        "apps/admin-portal/src/app/payments/page.tsx",
         "apps/admin-portal/src/features/admin-payments/admin-payments-live.tsx",
-        "apps/admin-portal/src/app/payments/page.tsx"
+        "apps/admin-portal/src/features/admin-payments/payments-model.ts",
+        "apps/admin-portal/src/features/admin-payments/payments-list.tsx",
+        "apps/admin-portal/src/features/admin-billing-shared/billing-model.ts",
+        "apps/admin-portal/src/features/admin-billing-shared/billing-sections.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Existing"
+        "backendSupport": "Partial"
       },
       "mappedClassification": "live",
       "actions": [
@@ -5249,10 +5598,14 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-plans/plans-screen.tsx",
-        "apps/admin-portal/src/features/admin-plans/plans-model.ts",
+        "apps/admin-portal/src/app/plans/page.tsx",
         "apps/admin-portal/src/features/admin-plans/plans-live.tsx",
-        "apps/admin-portal/src/app/plans/page.tsx"
+        "apps/admin-portal/src/features/admin-plans/plans-model.ts",
+        "apps/admin-portal/src/features/admin-plans/plans-screen.tsx",
+        "apps/admin-portal/src/app/api/v1/admin/subscription-plans/route.ts",
+        "apps/admin-portal/src/app/api/v1/admin/subscription-plans/[planId]/route.ts",
+        "apps/admin-portal/src/app/api/v1/admin/subscription-plans/[planId]/activation/route.ts",
+        "apps/admin-portal/src/lib/admin-step-up.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -5331,7 +5684,7 @@
           },
           "authPolicy": "permission subscriptions.plans.manage (active session required); step-up MFA proof required (X-Step-Up-Authorization, operation CreateSubscriptionPlan)",
           "statusSemantics": "Declared: 201, 400, 401, 403, 409, 422.",
-          "uiBehavior": "RHF + Zod editor (useValidatedForm, parseMoneyInput actual decimal prices, currency-directory decimalPlaces); currency chosen only from existing plans (no currency directory), so creation is disabled with a reason when no plan exists; step-up dialog with code and required reason; 409/422/400 mapped to fields; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
+          "uiBehavior": "RHF + Zod editor (useValidatedForm, parseMoneyInput actual decimal prices, currency-directory decimalPlaces); currency chosen only from existing plans (the directory supplies display precision), so creation is disabled with a reason when no plan exists; step-up dialog with code and required reason; 409/422/400 mapped to fields; retry:false. Step-up needs an enrolled authenticator; on mfa_enrollment_required the dialog links to /security to enroll one.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptionPlans/AdminSubscriptionPlansController.cs:44@a4d3274"
@@ -5672,11 +6025,13 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": "/reference-data?tab={countries|languages|currencies}",
+        "existing": "/reference-data",
         "proposed": null,
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/reference-data/page.tsx",
+        "apps/admin-portal/src/features/admin-reference-data/reference-data-live.tsx",
         "apps/admin-portal/src/features/admin-reference-data"
       ],
       "inventoryClassification": {
@@ -5732,7 +6087,7 @@
             "GAP-017-013"
           ],
           "followUp": null,
-          "note": "Operation exists (used by registration); not wired in the Admin Portal."
+          "note": "Registration and Admin reference data both use the countries read."
         },
         {
           "id": "ADM-REFERENCE-DATA.read-languages",
@@ -5789,8 +6144,11 @@
           "classification": "live",
           "backendCapability": "verified-integrated",
           "backend": {
-            "value": null,
-            "reason": "No currencies endpoint."
+            "endpoint": "GET /api/v1/reference-data/currencies",
+            "method": "GET",
+            "path": "/api/v1/reference-data/currencies",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
           },
           "bff": {
             "portal": "admin-portal",
@@ -5810,14 +6168,16 @@
             "implementation": "packages/api-react/src/reference-data"
           },
           "dto": {
-            "value": null,
-            "reason": "Not applicable: no wire contract."
+            "summary": "Recognized currencies with activation and decimalPlaces."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
+          "authPolicy": "active session required",
+          "statusSemantics": "200 on success.",
           "uiBehavior": "Live production route; loading, error, forbidden and unavailable states remain explicit.",
           "backendAuthoritativeFields": [],
-          "evidence": [],
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/ReferenceData/Currencies/CurrenciesController.cs@886954c8",
+            "apps/admin-portal/src/features/admin-reference-data/reference-data-live.tsx"
+          ],
           "gapIds": [
             "GAP-017-013"
           ],
@@ -5880,6 +6240,8 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/analytics/registrations/page.tsx",
+        "apps/admin-portal/src/features/admin-registration-analytics/registration-analytics-live.tsx",
         "apps/admin-portal/src/features/admin-registration-analytics"
       ],
       "inventoryClassification": {
@@ -6040,11 +6402,15 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": "/roles/[roleId] and /roles/new",
+        "existing": "/roles/[roleId], /roles/new",
         "proposed": null,
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/roles/[roleId]/page.tsx",
+        "apps/admin-portal/src/app/roles/new/page.tsx",
+        "apps/admin-portal/src/features/admin-roles/roles-demo.tsx",
+        "apps/admin-portal/src/features/admin-roles/roles-model.ts",
         "apps/admin-portal/src/features/admin-roles/role-editor.tsx"
       ],
       "inventoryClassification": {
@@ -6052,14 +6418,14 @@
         "classification": "D",
         "backendSupport": "Missing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "demo",
       "actions": [
         {
           "id": "ADM-ROLE-EDIT.read-role",
           "screenId": "ADM-ROLE-EDIT",
           "verb": "read",
           "name": "Read a role's permissions and members",
-          "classification": "mock-preview-only",
+          "classification": "demo",
           "backendCapability": "missing",
           "backend": {
             "value": null,
@@ -6083,7 +6449,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Read-only composition; every control disabled (CAF-FE-008).",
+          "uiBehavior": "Published sample data only. No live management or monitoring request.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/authorization.md@1fcad50 (backend)"
@@ -6122,7 +6488,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Disabled with explanation.",
+          "uiBehavior": "Published sample data only. No live management or monitoring request.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [
@@ -6150,6 +6516,9 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/roles/page.tsx",
+        "apps/admin-portal/src/features/admin-roles/roles-demo.tsx",
+        "apps/admin-portal/src/features/admin-roles/roles-model.ts",
         "apps/admin-portal/src/features/admin-roles/roles-list.tsx",
         "apps/admin-portal/src/features/admin-roles/permission-matrix.tsx"
       ],
@@ -6158,18 +6527,18 @@
         "classification": "D",
         "backendSupport": "Missing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "demo",
       "actions": [
         {
           "id": "ADM-ROLES.read-roles",
           "screenId": "ADM-ROLES",
           "verb": "read",
           "name": "List roles and permission matrix",
-          "classification": "mock-preview-only",
+          "classification": "demo",
           "backendCapability": "missing",
           "backend": {
             "value": null,
-            "reason": "No roles/permissions read endpoint; four seeded roles and 15 permissions exist only in backend source (RolePermissionMappings)."
+            "reason": "Role definitions and permission mappings are source-controlled. Effective permissions do not form a role directory."
           },
           "bff": {
             "value": null,
@@ -6189,7 +6558,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Published sample data only. No live management or monitoring request.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "docs/architecture/authorization.md@1fcad50 (backend)"
@@ -6220,9 +6589,12 @@
       },
       "implementationFiles": [
         "apps/admin-portal/src/app/sign-in/page.tsx",
+        "apps/admin-portal/src/app/api/auth/session/two-factor/route.ts",
         "apps/admin-portal/src/app/sign-in/sign-in-form.tsx",
-        "apps/admin-portal/src/app/api/auth/session/route.ts",
-        "apps/admin-portal/src/lib/sign-in-feedback.ts"
+        "apps/admin-portal/src/lib/sign-in-feedback.ts",
+        "packages/dashboard-ui/src/components/auth-layout.tsx",
+        "apps/admin-portal/src/lib/admin-admission.ts",
+        "apps/admin-portal/src/app/api/auth/session/route.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -6415,51 +6787,53 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": null,
-        "proposed": "(dialog on sensitive admin actions)",
-        "previewOnly": true
+        "existing": "(dialog on sensitive admin actions)",
+        "proposed": null,
+        "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx"
+        "apps/admin-portal/src/lib/admin-step-up.ts",
+        "apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx",
+        "apps/admin-portal/src/components/admin-patterns/step-up-form.ts"
       ],
       "inventoryClassification": {
-        "status": "Partial",
+        "status": "Implemented",
         "classification": "D",
-        "backendSupport": "Missing"
+        "backendSupport": "Existing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "live",
       "actions": [
         {
           "id": "ADM-STEP-UP.verify-step-up",
           "screenId": "ADM-STEP-UP",
           "verb": "confirm",
           "name": "Verify a fresh authenticator code for the pending action",
-          "classification": "unavailable",
+          "classification": "live",
           "sharedActionRef": "SHARED.admin-verify-step-up",
-          "backendCapability": "verified-existing-not-integrated",
+          "backendCapability": "verified-existing",
           "backend": {
             "value": null,
             "reason": "See sharedActionRef."
           },
           "bff": {
             "value": null,
-            "reason": "Not applicable: no backend call."
+            "reason": "See sharedActionRef."
           },
           "apiClient": {
             "value": null,
-            "reason": "Not applicable: no backend call."
+            "reason": "See sharedActionRef."
           },
           "apiReact": {
             "value": null,
-            "reason": "Not applicable: no backend call."
+            "reason": "See sharedActionRef."
           },
           "dto": {
             "value": null,
-            "reason": "Not applicable: no wire contract."
+            "reason": "See sharedActionRef."
           },
-          "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
-          "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": null,
+          "authPolicy": "authenticated customer/admin bearer token with an active session (RequireActiveSession)",
+          "statusSemantics": "Declared 200, 400, 401, 403, 429; Cache-Control no-store.",
+          "uiBehavior": "AdminStepUpDialog collects a fresh code. withAdminStepUp binds the proof to one exact request and keeps it server-side.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [
@@ -6523,13 +6897,15 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/analytics/subscriptions/page.tsx",
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx",
         "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-screen.tsx",
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-model.ts",
         "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-mappers.ts",
         "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-url.ts",
-        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx",
-        "apps/admin-portal/src/app/analytics/subscriptions/page.tsx",
         "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
-        "apps/admin-portal/src/app/api/v1/reference-data/currencies/route.ts"
+        "apps/admin-portal/src/app/api/v1/reference-data/currencies/route.ts",
+        "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-drilldown-dialog.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -6572,7 +6948,7 @@
           "uiBehavior": "KPIs exactly as reported: active, past-due and cancel-at-period-end at period end; new, churned and renewal counts in the period; renewal success rate from the backend (number | null: null is 'not available', a real 0 is 0%). MRR/ARR are actual decimal amounts of one currency, never combined: several currencies without a selection show per-currency figures; a currency without revenue reads 'no recurring revenue', never zero.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:30@2b917ff"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8"
           ],
           "gapIds": [],
           "followUp": null
@@ -6611,7 +6987,7 @@
           "uiBehavior": "Backend buckets and interval used unchanged for active, MRR (selected currency only), new vs churned and successful vs failed renewal charts.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:37@2b917ff"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8"
           ],
           "gapIds": [],
           "followUp": null
@@ -6650,7 +7026,7 @@
           "uiBehavior": "Pending, awaiting-reconciliation and failed-payment-attempt counts shown with the renewals chart.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:53@2b917ff"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8"
           ],
           "gapIds": [],
           "followUp": null
@@ -6686,10 +7062,10 @@
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "'Active by plan' donut with backend counts and percentages (not recomputed); each plan links to its current active subscriptions on /subscriptions (plan, owner, status).",
+          "uiBehavior": "Active by plan uses backend counts and percentages. Selecting a segment opens the filtered subscription records dialog.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:60@2b917ff"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8"
           ],
           "gapIds": [],
           "followUp": null
@@ -6699,7 +7075,7 @@
           "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
           "verb": "read",
           "name": "Read status breakdown",
-          "classification": "partial",
+          "classification": "live",
           "backendCapability": "integrated",
           "backend": {
             "endpoint": "GET /api/v1/admin/subscriptions/analytics/statuses",
@@ -6725,10 +7101,13 @@
           },
           "authPolicy": "permission subscriptions.analytics.read (active session required)",
           "statusSemantics": "Declared: 200.",
-          "uiBehavior": "Client, hook and BFF are available; not rendered because the approved AdminSubscriptionAnalytics design has no status chart.",
+          "uiBehavior": "Subscription status distribution renders backend period-end statuses. Cancel at period end remains an Active flag. Select a segment for matching records.",
           "backendAuthoritativeFields": [],
           "evidence": [
-            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs:67@2b917ff"
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
+            "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-live.tsx",
+            "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-screen.tsx",
+            "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-drilldown-dialog.tsx"
           ],
           "gapIds": [],
           "followUp": null
@@ -6762,9 +7141,95 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days, custom dates), interval, plan, owner type, tenant id and currency id; every report refetches with the same validated query. Tenant options come from GET /api/v1/admin/tenants (tenants.read, first 100) and currency options from GET /api/v1/reference-data/currencies (recognized currencies incl. deactivated, with decimalPlaces used as display precision, never a scale).",
+          "uiBehavior": "URL-backed inclusive UTC DateOnly From/To (max 366 days, custom dates), interval, plan, owner type, tenant id and currency id; every report refetches with the same validated query. Tenant options come from GET /api/v1/admin/tenants (tenants.read or subscriptions.allocate, first 100) and currency options from GET /api/v1/reference-data/currencies (recognized currencies incl. deactivated, with decimalPlaces used as display precision, never a scale).",
           "backendAuthoritativeFields": [],
           "evidence": [],
+          "gapIds": [],
+          "followUp": null
+        },
+        {
+          "id": "ADM-SUBSCRIPTION-ANALYTICS.read-subscriptions",
+          "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
+          "verb": "read",
+          "name": "Inspect subscriptions",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "endpoint": "GET /api/v1/admin/subscriptions/analytics/subscriptions",
+            "method": "GET",
+            "path": "/api/v1/admin/subscriptions/analytics/subscriptions",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
+          },
+          "bff": {
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "reason": null
+          },
+          "apiClient": {
+            "value": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsSubscriptions",
+            "reason": null
+          },
+          "apiReact": {
+            "value": "@template/api-react/admin-subscription-analytics useSubscriptionAnalyticsSubscriptions",
+            "reason": null
+          },
+          "dto": {
+            "summary": "From, To, PlanId, TenantId, OwnerType, CurrencyId, Metric and optional Status, Cursor, Limit (1–100) → items, nextCursor and totalCount."
+          },
+          "authPolicy": "permissions subscriptions.analytics.read and subscriptions.read (active session required)",
+          "statusSemantics": "Declared 200, 400, 401, 403.",
+          "uiBehavior": "Summary, timeline, renewals, active plans and status distribution are live with subscriptions.analytics.read. MRR and ARR stay in their original currencies. Selecting a count, chart point, bar, legend or plan/status segment opens a records dialog. It inherits the report filters, narrows dates for buckets and additionally requires subscriptions.read. The server supplies totalCount and nextCursor. Rows link to subscription detail. Previous uses saved cursors. A different selection resets paging.",
+          "backendAuthoritativeFields": [],
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
+            "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-drilldown-dialog.tsx",
+            "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "packages/api-client/src/admin-subscription-analytics/operations.ts",
+            "packages/api-react/src/admin-subscription-analytics/admin-subscription-analytics.hooks.ts"
+          ],
+          "gapIds": [],
+          "followUp": null
+        },
+        {
+          "id": "ADM-SUBSCRIPTION-ANALYTICS.read-renewal-records",
+          "screenId": "ADM-SUBSCRIPTION-ANALYTICS",
+          "verb": "read",
+          "name": "Inspect renewal records",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "endpoint": "GET /api/v1/admin/subscriptions/analytics/renewal-records",
+            "method": "GET",
+            "path": "/api/v1/admin/subscriptions/analytics/renewal-records",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
+          },
+          "bff": {
+            "value": "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "reason": null
+          },
+          "apiClient": {
+            "value": "@template/api-client/admin-subscription-analytics listSubscriptionAnalyticsRenewalRecords",
+            "reason": null
+          },
+          "apiReact": {
+            "value": "@template/api-react/admin-subscription-analytics useSubscriptionAnalyticsRenewalRecords",
+            "reason": null
+          },
+          "dto": {
+            "summary": "From, To, PlanId, TenantId, OwnerType, CurrencyId, Outcome, Cursor, Limit (1–100) → items, nextCursor and totalCount."
+          },
+          "authPolicy": "permissions subscriptions.analytics.read and subscriptions.read (active session required)",
+          "statusSemantics": "Declared 200, 400, 401, 403.",
+          "uiBehavior": "Summary, timeline, renewals, active plans and status distribution are live with subscriptions.analytics.read. MRR and ARR stay in their original currencies. Selecting a count, chart point, bar, legend or plan/status segment opens a records dialog. It inherits the report filters, narrows dates for buckets and additionally requires subscriptions.read. The server supplies totalCount and nextCursor. Rows link to subscription detail. Previous uses saved cursors. A different selection resets paging.",
+          "backendAuthoritativeFields": [],
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/Analytics/AdminSubscriptionAnalyticsController.cs@886954c8",
+            "apps/admin-portal/src/features/admin-subscription-analytics/subscription-analytics-drilldown-dialog.tsx",
+            "apps/admin-portal/src/app/api/v1/admin/subscriptions/analytics/[report]/route.ts",
+            "packages/api-client/src/admin-subscription-analytics/operations.ts",
+            "packages/api-react/src/admin-subscription-analytics/admin-subscription-analytics.hooks.ts"
+          ],
           "gapIds": [],
           "followUp": null
         }
@@ -6788,10 +7253,14 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-subscriptions/subscription-detail.tsx",
-        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-mappers.ts",
+        "apps/admin-portal/src/app/subscriptions/[subscriptionId]/page.tsx",
         "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx",
-        "apps/admin-portal/src/app/subscriptions/[subscriptionId]/page.tsx"
+        "apps/admin-portal/src/features/admin-subscriptions/subscription-detail.tsx",
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-model.ts",
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-mappers.ts",
+        "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/route.ts",
+        "apps/admin-portal/src/app/api/v1/admin/subscriptions/[subscriptionId]/[action]/route.ts",
+        "apps/admin-portal/src/lib/admin-step-up.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -6976,10 +7445,12 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/subscriptions/page.tsx",
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx",
+        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-model.ts",
         "apps/admin-portal/src/features/admin-subscriptions/subscriptions-list.tsx",
         "apps/admin-portal/src/features/admin-subscriptions/subscriptions-mappers.ts",
-        "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx",
-        "apps/admin-portal/src/app/subscriptions/page.tsx"
+        "apps/admin-portal/src/app/api/v1/admin/subscriptions/route.ts"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -7015,7 +7486,7 @@
             "reason": null
           },
           "dto": {
-            "summary": "ListSubscriptionsRequest {tenantId?, billingAccountId?, billingAccountOwnerType?, stakeholderId?, planId?, status?, allocationSource?, autoRenew?, cancelAtPeriodEnd?, createdFromUtc?, createdToUtc?, …} -> ListSubscriptionsResult."
+            "summary": "ListSubscriptionsRequest {tenantId?, billingAccountId?, billingAccountOwnerType?, stakeholderId?, planId?, status?, allocationSource?, autoRenew?, cancelAtPeriodEnd?, createdFromUtc?, createdToUtc?, currentPeriodFromUtc?, currentPeriodToUtc?, cursor?, limit=20} -> ListSubscriptionsResult."
           },
           "authPolicy": "permission subscriptions.read (active session required)",
           "statusSemantics": "Declared: 200, 400, 401, 403.",
@@ -7169,9 +7640,13 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Navigates to /subscriptions/allocate, which remains a demo composition (CAF-FE-016).",
+          "uiBehavior": "Opens the live /subscriptions/allocate route (AllocateLive, CAF-FE-016). A tenant directory 403 hides the entry. Directory access alone does not grant allocation.",
           "backendAuthoritativeFields": [],
-          "evidence": [],
+          "evidence": [
+            "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
+            "apps/admin-portal/src/app/subscriptions/allocate/page.tsx",
+            "apps/admin-portal/src/features/admin-subscriptions/subscriptions-live.tsx"
+          ],
           "gapIds": [],
           "followUp": null
         }
@@ -7195,6 +7670,8 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/system-health/page.tsx",
+        "apps/admin-portal/src/features/admin-system-health/system-health-demo.tsx",
         "apps/admin-portal/src/features/admin-system-health"
       ],
       "inventoryClassification": {
@@ -7202,14 +7679,14 @@
         "classification": "D",
         "backendSupport": "Missing"
       },
-      "mappedClassification": "mock-preview-only",
+      "mappedClassification": "demo",
       "actions": [
         {
           "id": "ADM-SYSTEM-HEALTH.read-system-health",
           "screenId": "ADM-SYSTEM-HEALTH",
           "verb": "read",
           "name": "Read dependency health",
-          "classification": "mock-preview-only",
+          "classification": "demo",
           "backendCapability": "partial",
           "backend": {
             "value": null,
@@ -7233,7 +7710,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Preview-only composition: typed loading/empty/error/forbidden states rendered from fixtures in tests; no production route, navigation item or adapter.",
+          "uiBehavior": "Published sample data only. No live management or monitoring request.",
           "backendAuthoritativeFields": [],
           "evidence": [
             "apps/admin-portal/src/app/api/health/route.ts",
@@ -7242,14 +7719,14 @@
           "gapIds": [
             "GAP-017-015"
           ],
-          "followUp": "FE-UI-030 (roadmap)"
+          "followUp": null
         },
         {
           "id": "ADM-SYSTEM-HEALTH.refresh-system-health",
           "screenId": "ADM-SYSTEM-HEALTH",
           "verb": "retry",
           "name": "Refresh health",
-          "classification": "mock-preview-only",
+          "classification": "demo",
           "backendCapability": "partial",
           "backend": {
             "value": null,
@@ -7273,7 +7750,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "Re-read; no auto-polling defined.",
+          "uiBehavior": "Published sample data only. No live management or monitoring request.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [
@@ -7301,7 +7778,11 @@
         "previewOnly": false
       },
       "implementationFiles": [
+        "apps/admin-portal/src/app/users/[userId]/page.tsx",
+        "apps/admin-portal/src/features/admin-users/admin-users-live.tsx",
+        "apps/admin-portal/src/features/admin-users/users-model.ts",
         "apps/admin-portal/src/features/admin-users/user-detail.tsx",
+        "apps/admin-portal/src/features/admin-users/user-summary-cards.tsx",
         "apps/admin-portal/src/features/admin-users/user-sessions.tsx",
         "apps/admin-portal/src/features/admin-users/user-action-confirmation.tsx"
       ],
@@ -7694,9 +8175,11 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/admin-portal/src/features/admin-users/users-list.tsx",
+        "apps/admin-portal/src/app/users/page.tsx",
+        "apps/admin-portal/src/features/admin-users/admin-users-live.tsx",
+        "apps/admin-portal/src/features/admin-users/users-model.ts",
         "apps/admin-portal/src/features/admin-users/users-filters.tsx",
-        "apps/admin-portal/src/features/admin-users/users-model.ts"
+        "apps/admin-portal/src/features/admin-users/users-list.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -7738,7 +8221,7 @@
             "implementation": "packages/api-react/src/admin-users"
           },
           "dto": {
-            "summary": "ListAdminUsersRequest {search?, role?, isLocked?, tenantId?, page=1, pageSize=25} -> AdminUserListPage."
+            "summary": "search, role, isLocked, tenantId, cursor and limit → items and nextCursor."
           },
           "authPolicy": "permission users.read (active session required)",
           "statusSemantics": "Declared: 200.",
@@ -9487,7 +9970,7 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": "/foundations (public portal)",
+        "existing": null,
         "proposed": null,
         "previewOnly": false
       },
@@ -10653,7 +11136,7 @@
               "billingHistoryQueryOptions"
             ],
             "keys": [
-              "subscriptionKeys.billingHistory(ownerType, {page, pageSize})"
+              "subscriptionKeys.billingHistory(ownerType, {cursor, limit})"
             ],
             "invalidation": []
           },
@@ -10711,7 +11194,7 @@
               "billingHistoryQueryOptions"
             ],
             "keys": [
-              "subscriptionKeys.billingHistory(ownerType, {page, pageSize})"
+              "subscriptionKeys.billingHistory(ownerType, {cursor, limit})"
             ],
             "invalidation": []
           },
@@ -10811,7 +11294,7 @@
           "backendCapability": "integrated",
           "backend": {
             "value": null,
-            "reason": "Rows carry no purchaseId or invoice/receipt ids."
+            "reason": "Nullable invoiceId and receiptId come from history rows. No purchaseId is supplied."
           },
           "bff": {
             "value": null,
@@ -11118,7 +11601,7 @@
         "designCommit": "ad9386efe354d0d4d6d9b57d5e1cd492a29cb80d"
       },
       "route": {
-        "existing": "/billing/checkout/success, /cancelled, /return",
+        "existing": "/billing/checkout/success, /billing/checkout/cancelled, /billing/checkout/return",
         "proposed": null,
         "previewOnly": false
       },
@@ -11529,7 +12012,9 @@
       },
       "implementationFiles": [
         "apps/user-portal/src/features/billing-documents/invoice-detail-screen.tsx",
-        "apps/user-portal/src/features/billing-documents/billing-documents-model.ts"
+        "apps/user-portal/src/features/billing-documents/billing-documents-model.ts",
+        "apps/user-portal/src/app/billing/invoices/page.tsx",
+        "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -11682,6 +12167,49 @@
             "GAP-017-016"
           ],
           "followUp": "https://trello.com/c/zDdrGsHW"
+        },
+        {
+          "id": "USR-INVOICE-DETAIL.list-invoices",
+          "screenId": "USR-INVOICE-DETAIL",
+          "verb": "read",
+          "name": "List customer invoices",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "endpoint": "GET /api/v1/invoices",
+            "method": "GET",
+            "path": "/api/v1/invoices",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
+          },
+          "bff": {
+            "value": "apps/user-portal/src/app/api/billing/invoices/route.ts",
+            "reason": null
+          },
+          "apiClient": {
+            "value": "@template/api-client/financial-documents listCustomerInvoices",
+            "reason": null
+          },
+          "apiReact": {
+            "value": "@template/api-react/financial-documents useCustomerInvoicesList",
+            "reason": null
+          },
+          "dto": {
+            "summary": "billingAccountOwnerType, issuedFromUtc, issuedToUtc, cursor, limit and display status → items, nextCursor."
+          },
+          "authPolicy": "active session, tenant membership and owner-scoped billing-account access",
+          "statusSemantics": "Declared 200, 400, 401, 404.",
+          "uiBehavior": "/billing/invoices uses opaque cursors and resets navigation when filters change. Open the document by id. PDF requests remain pending.",
+          "backendAuthoritativeFields": [],
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/FinancialDocuments/Invoices/InvoicesController.cs@886954c8",
+            "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx",
+            "apps/user-portal/src/app/api/billing/invoices/route.ts",
+            "packages/api-client/src/financial-documents/operations.ts",
+            "packages/api-react/src/financial-documents/financial-documents.hooks.ts"
+          ],
+          "gapIds": [],
+          "followUp": null
         }
       ]
     },
@@ -11741,7 +12269,7 @@
           },
           "authPolicy": "Not applicable (no backend call); route guard as for the screen.",
           "statusSemantics": "Not applicable (no backend call).",
-          "uiBehavior": "App-owned navigation; no wallet/verification items.",
+          "uiBehavior": "Verification is published. Wallet stays excluded.",
           "backendAuthoritativeFields": [],
           "evidence": [],
           "gapIds": [],
@@ -12346,7 +12874,9 @@
         "previewOnly": false
       },
       "implementationFiles": [
-        "apps/user-portal/src/features/billing-documents/receipt-detail-screen.tsx"
+        "apps/user-portal/src/features/billing-documents/receipt-detail-screen.tsx",
+        "apps/user-portal/src/app/billing/receipts/page.tsx",
+        "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -12497,6 +13027,49 @@
             "GAP-017-016"
           ],
           "followUp": "https://trello.com/c/zDdrGsHW"
+        },
+        {
+          "id": "USR-RECEIPT-DETAIL.list-receipts",
+          "screenId": "USR-RECEIPT-DETAIL",
+          "verb": "read",
+          "name": "List customer receipts",
+          "classification": "live",
+          "backendCapability": "verified-existing",
+          "backend": {
+            "endpoint": "GET /api/v1/receipts",
+            "method": "GET",
+            "path": "/api/v1/receipts",
+            "stepUpOperation": null,
+            "inCheckedInOpenApi": true
+          },
+          "bff": {
+            "value": "apps/user-portal/src/app/api/billing/receipts/route.ts",
+            "reason": null
+          },
+          "apiClient": {
+            "value": "@template/api-client/financial-documents listCustomerReceipts",
+            "reason": null
+          },
+          "apiReact": {
+            "value": "@template/api-react/financial-documents useCustomerReceiptsList",
+            "reason": null
+          },
+          "dto": {
+            "summary": "billingAccountOwnerType, issuedFromUtc, issuedToUtc, cursor, limit and source (SubscriptionPurchase or SubscriptionRenewal in the UI) → items, nextCursor."
+          },
+          "authPolicy": "active session, tenant membership and owner-scoped billing-account access",
+          "statusSemantics": "Declared 200, 400, 401, 404.",
+          "uiBehavior": "/billing/receipts uses opaque cursors and resets navigation when filters change. Open the document by id. PDF requests remain pending.",
+          "backendAuthoritativeFields": [],
+          "evidence": [
+            "src/BackendProjectTemplate.WebAPI/Features/FinancialDocuments/Receipts/ReceiptsController.cs@886954c8",
+            "apps/user-portal/src/features/billing-documents/billing-documents-live.tsx",
+            "apps/user-portal/src/app/api/billing/receipts/route.ts",
+            "packages/api-client/src/financial-documents/operations.ts",
+            "packages/api-react/src/financial-documents/financial-documents.hooks.ts"
+          ],
+          "gapIds": [],
+          "followUp": null
         }
       ]
     },
@@ -13339,7 +13912,7 @@
       "implementationFiles": [
         "apps/user-portal/src/app/security/two-factor-setup-dialog.tsx",
         "apps/user-portal/src/app/security/two-factor-flow.ts",
-        "apps/user-portal/src/app/security/recovery-codes-panel.tsx"
+        "packages/auth-ui/src/recovery-codes-panel.tsx"
       ],
       "inventoryClassification": {
         "status": "Implemented",
@@ -14052,9 +14625,9 @@
       "id": "GAP-017-001",
       "severity": "high",
       "kind": "drift",
-      "title": "Checked-in OpenAPI reference is far behind the backend",
+      "title": "Checked-in OpenAPI drift remains open under CAF-FE-018",
       "owner": "frontend",
-      "observed": "Resolved (2026-12-11, CAF-FE-020 review, backend 0050486): backendprojecttemplatewebapi.json was refreshed with pnpm sync:openapi from the running backend and now lists 113 operations, including GET /api/v1/authentication/me/permissions. Every endpoint in this catalogue and all 84 handwritten frontend operations are present (path parameter names differ only: the backend names some {id}). The retired POST /api/v1/stakeholders/me/profile/avatar is gone. No TypeScript was generated and no handwritten contract changed. Previously: backendprojecttemplatewebapi.json lists 21 operations; backend 1fcad50 has 100 controller endpoints (80 absent from the file). 31 of 48 frontend operations are not in the file, and it still documents POST /api/v1/stakeholders/me/profile/avatar, which the backend no longer exposes (replaced by avatar/uploads + complete). All 48 frontend operation methods/paths match the backend.",
+      "observed": "The snapshot has 113 operations at 0050486, of which 112 match 120 current controller actions at 886954c8. The 96 literal-path declarations (95 distinct) plus five payment and seven subscription analytics paths composed from base constants give 108 contract declarations and 107 normalized signatures. Two domains declare provider activation. All match backend source. OpenAPI contains 106 declarations and 105 distinct signatures. The imperative export download helper is outside contract metadata.",
       "desired": "Refresh the reference with pnpm sync:openapi against the recorded backend revision in a separately authorized change; review the diff; no code generation.",
       "evidence": [
         "backendprojecttemplatewebapi.json",
@@ -14079,10 +14652,10 @@
     {
       "id": "GAP-017-002",
       "severity": "blocker",
-      "kind": "missing-integration",
-      "title": "Admin step-up MFA is enforced by the backend but absent in the frontend",
+      "kind": "resolved-integration",
+      "title": "Resolved — request-bound admin step-up",
       "owner": "frontend",
-      "observed": "Resolved for every live admin mutation (2026-12-04, backend a4d3274, CAF-FE-019): lock/unlock, role assign/remove, session revoke(s), plan create/update/activation and subscription cancel/retry go through withAdminStepUp (apps/admin-portal/src/lib/admin-step-up.ts), which verifies a fresh authenticator code for the backend operation and exact method/path/query/body and attaches the single-use X-Step-Up-Authorization proof to one backend request; the proof never reaches the browser. The admin session fetch never replays a privileged write after a session refresh. Still on demo pages, outside this gap: subscription allocation (CAF-FE-016), payment-provider activation and active provider (CAF-FE-023; setPaymentProviderActivation/setActiveProvider still cannot send the header).",
+      "observed": "AdminStepUpDialog collects a fresh code. withAdminStepUp binds the proof to one exact request and keeps it server-side. This includes allocation and payment-provider activation.",
       "desired": "api-client operation for step-up verification; per-operation optional step-up header parameter; admin BFF routes that obtain and attach the proof server-side; dialog wired to verify with authenticator codes only.",
       "evidence": [
         "apps/admin-portal/src/components/admin-patterns/step-up-dialog.tsx",
@@ -14104,16 +14677,16 @@
       "relatedTickets": [
         "CAF-FE-019 — Implement admin MFA sign-in and step-up (https://trello.com/c/zH2S4loY/40-caf-fe-019-implement-admin-mfa-sign-in-and-step-up)"
       ],
-      "blocker": true,
+      "blocker": false,
       "ticketStatusVerified": true
     },
     {
       "id": "GAP-017-003",
       "severity": "blocker",
-      "kind": "security",
-      "title": "Admin Portal cannot complete MFA sign-in",
+      "kind": "resolved-integration",
+      "title": "Resolved — admin password sign-in completes MFA",
       "owner": "frontend+product",
-      "observed": "Resolved (2026-12-04, CAF-FE-019): password and Google sign-in keep a two_factor_required challenge in an HttpOnly cookie, and /api/auth/session/two-factor completes it and applies admin role admission. Admins enroll an authenticator on the Admin Portal /security page (backend two-factor status/setup/verify through no-store BFF routes); the step-up dialog links there on mfa_enrollment_required.",
+      "observed": "Password sign-in with inline authenticator or recovery-code challenge and role admission before session creation.",
       "desired": "A decided enrollment path for admins.",
       "evidence": [
         "apps/admin-portal/src/app/api/auth/session/two-factor/route.ts",
@@ -14132,16 +14705,16 @@
       "relatedTickets": [
         "CAF-FE-019 — Implement admin MFA sign-in and step-up (https://trello.com/c/zH2S4loY/40-caf-fe-019-implement-admin-mfa-sign-in-and-step-up)"
       ],
-      "blocker": true,
+      "blocker": false,
       "ticketStatusVerified": true
     },
     {
       "id": "GAP-017-004",
       "severity": "high",
-      "kind": "security",
-      "title": "Admin admission and per-permission UX do not reflect backend roles",
+      "kind": "resolved-integration",
+      "title": "Resolved — admin admission and effective permissions",
       "owner": "frontend+product",
-      "observed": "Resolved (2026-12-06, CAF-FE-020, backend 7977d3c): admission admits any of the four seeded roles (Administrator, ComplianceOfficer, FinanceOfficer, SupportAgent) through one policy (apps/admin-portal/src/lib/admin-admission.ts) on sign-in, two-factor, BFF refresh, the proxy's token check and every proxy refresh; ADMIN_REQUIRED_ROLE is removed. Backend BE-AUTH-02 added GET /api/v1/authentication/me/permissions; the shell reads it once and hides navigation items whose primary read the caller lacks, showing everything when the read fails. A 403 inside an admitted session never refreshes or signs out; a denied section renders AdminSectionForbidden (AdminSection state 'forbidden') while independent sections render.",
+      "observed": "An admitted administrator sees an in-place denial on backend 403. The permissions snapshot helps gate controls. Server authorization remains final.",
       "desired": "Decide admission (any admin role vs one); per-section 403 handling via AdminForbidden/section states; optional backend 'my permissions' read to avoid probing.",
       "evidence": [
         "apps/admin-portal/src/lib/admin-admission.ts",
@@ -14196,11 +14769,11 @@
     {
       "id": "GAP-017-006",
       "severity": "high",
-      "kind": "missing-integration",
-      "title": "Admin users: backend list/detail/lock/roles/sessions exist; frontend preview-only",
+      "kind": "partial",
+      "title": "Admin users integrated, KYC filter unavailable",
       "owner": "frontend",
-      "observed": "Endpoints under /api/v1/admin/users (users.read / users.manage + step-up). Compositions describe 'no admin user API (DR-071, DR-072)'. Preview revokes a single session with ConfirmDialog, but the backend requires step-up for it. Users list has no KYC filter parameter.",
-      "desired": "Read adapters first (list/detail/roles); mutations after GAP-017-002/003.",
+      "observed": "Live server search and filters, URL state, opaque cursor navigation and links to user detail through the Admin BFF. Live user and role reads. Lock, unlock, assign or remove role and revoke one or all sessions through step-up protected BFF routes.",
+      "desired": "Keep the unsupported KYC filter unavailable.",
       "evidence": [
         "apps/admin-portal/src/features/admin-users/users-model.ts",
         "src/BackendProjectTemplate.WebAPI/Features/Authentication/AdminUsers/AdminUsersController.cs@1fcad50"
@@ -14223,11 +14796,11 @@
     {
       "id": "GAP-017-007",
       "severity": "medium",
-      "kind": "missing-integration",
+      "kind": "partial",
       "title": "Admin KYC monitoring reads exist; no admin refresh action",
       "owner": "frontend (reads) / backend (refresh)",
-      "observed": "GET /admin/kyc, /admin/kyc/summary, /admin/kyc/{id} exist (kyc.read). kyc.manage permission exists but no endpoint uses it; preview 'request latest status' has no endpoint.",
-      "desired": "Wire reads; keep refresh disabled until a backend operation exists.",
+      "observed": "Live verification queue with summary, backend filters and cursor navigation through the KYC BFF. Live verification detail by verificationId. The screen is read-only.",
+      "desired": "Keep manual reconciliation unavailable without backend support.",
       "evidence": [
         "apps/admin-portal/src/features/admin-kyc/kyc-model.ts",
         "docs/kycaid-kyc.md@1fcad50 (backend)"
@@ -14276,11 +14849,11 @@
     {
       "id": "GAP-017-009",
       "severity": "medium",
-      "kind": "missing-integration",
-      "title": "Admin plans, subscriptions and allocation are integrated; directory and search gaps remain",
+      "kind": "partial",
+      "title": "Plans, subscriptions and allocation integrated",
       "owner": "backend (directories, search) / product",
-      "observed": "CAF-FE-014 (plans), CAF-FE-015 (subscriptions) and CAF-FE-016 (allocation, backend 2b917ff, tenant directory GET /api/v1/admin/tenants) are live with shared step-up. Allocation failures carry no stable error codes, so the UI maps by status and field. Tokens carry no permission claims, so the Allocate entry point is shown only after the tenant directory answers. Admin user search is page-based, so allocation shows the first 20 matches in a tenant. There is no currency directory, subscriber count, subscription search or reactivation endpoint.",
-      "desired": "Stable allocation error codes; backend currency directory and subscription search (or product decisions).",
+      "observed": "CAF-FE-016 is live. AllocateLive searches tenants (tenants.read or subscriptions.allocate), optionally selects a stakeholder from the first 20 tenant-scoped user matches (users.read), and lists active plans (subscriptions.read). After review, confirmation requires subscriptions.allocate and request-bound authenticator step-up. The BFF submits a complimentary AdminAllocation with autoRenew false, separate from paid checkout. An unchanged manual retry reuses the body UUID, a changed request gets a fresh key. Both 201 created and 200 replay open subscription detail with distinct notices. Backend validation rejects invalid periods or intervals, missing or inactive plans, invalid owners, tenant mismatches and conflicting key reuse. Live plan list, creation, editing and activation. Writes use request-bound step-up. Existing plans supply currency choices and the currency directory supplies precision.",
+      "desired": "Subscriber counts, subscription search and reactivation remain unavailable.",
       "evidence": [
         "apps/admin-portal/src/features/admin-subscriptions/allocate-live.tsx",
         "src/BackendProjectTemplate.WebAPI/Features/Subscriptions/AdminSubscriptions/AdminSubscriptionsController.cs:101@2b917ff",
@@ -14289,10 +14862,10 @@
       "prerequisite": "GAP-017-002/003 for mutations.",
       "acceptanceCriteria": [
         "Allocation sends idempotencyKey in body and treats 200 as replay.",
-        "Plan prices converted exactly between editor and wire units."
+        "Plan prices remain actual decimal amounts from editor to wire."
       ],
       "tests": [
-        "Operation tests incl. idempotency and 201/200; BFF boundary tests; allocation browser tests; editor conversion tests."
+        "Operation, replay, BFF, editor and allocation browser tests."
       ],
       "sequencing": "After users.",
       "relatedTickets": [
@@ -14308,9 +14881,9 @@
       "id": "GAP-017-010",
       "severity": "medium",
       "kind": "resolved-integration",
-      "title": "Resolved — admin analytics screens are live",
+      "title": "Resolved — analytics reports and drill-downs integrated",
       "owner": "frontend",
-      "observed": "Registration and active-user analytics (CAF-FE-010/011), payment analytics (CAF-FE-013, backend a4d3274) and subscription analytics (CAF-FE-017, backend 2b917ff) are integrated. Requests use inclusive UTC DateOnly from/to; amounts are never combined across currencies and rates without data read 'not available'.",
+      "observed": "Registration and active-user analytics (CAF-FE-010/011), payment analytics (CAF-FE-013, backend a4d3274) and subscription analytics (CAF-FE-017, backend 2b917ff) are integrated. Requests use inclusive UTC DateOnly from/to; amounts are never combined across currencies and rates without data read 'not available'. Summary, timeline, renewals, active plans and status distribution are live with subscriptions.analytics.read. MRR and ARR stay in their original currencies. Selecting a count, chart point, bar, legend or plan/status segment opens a records dialog. It inherits the report filters, narrows dates for buckets and additionally requires subscriptions.read. The server supplies totalCount and nextCursor. Rows link to subscription detail.",
       "desired": "Keep the analytics adapters, URL filters and tests aligned with the backend contracts.",
       "evidence": [
         "docs/architecture/admin-subscription-analytics.md",
@@ -14399,10 +14972,10 @@
       "id": "GAP-017-013",
       "severity": "low",
       "kind": "backend-missing",
-      "title": "Reference data: no currencies or admin mutation endpoints",
+      "title": "Reference catalogues are live and read-only",
       "owner": "backend",
-      "observed": "Only GET countries (anonymous) and GET languages exist.",
-      "desired": "Product decision; backend endpoints if admin management is required.",
+      "observed": "Live countries, languages and currencies. Filtering and paging operate locally on complete catalogues. Management controls are unavailable.",
+      "desired": "Management endpoints would be needed for edits.",
       "evidence": [
         "src/BackendProjectTemplate.WebAPI/Features/ReferenceData@1fcad50"
       ],
@@ -14459,7 +15032,7 @@
       ],
       "prerequisite": "Product decision.",
       "acceptanceCriteria": [
-        "Screen stays preview-only until then."
+        "Keep the published demo labelled until real monitoring is available."
       ],
       "tests": [
         "n/a"
@@ -14474,13 +15047,13 @@
     {
       "id": "GAP-017-016",
       "severity": "medium",
-      "kind": "resolved-integration",
-      "title": "Invoice and receipt reads integrated; asynchronous frontend PDF export pending",
+      "kind": "partial",
+      "title": "Live document reads, summary and PDF integration pending",
       "owner": "frontend",
-      "observed": "Customer and administrative invoice/receipt list and detail reads are live with owner scoping or financial-documents.read, opaque cursor paging, authoritative identifiers and browser printing. Backend PR #121 adds asynchronous PDF request endpoints, but no frontend request action or customer redemption integration exists yet.",
-      "desired": "Keep reads and browser printing live; integrate PDF requests only in the separate ticket.",
+      "observed": "GET /api/v1/admin/invoices/summary requires financial-documents.read. Optional tenantId, currencyCode and half-open issuedFromUtc/issuedToUtc bounds yield invoiceCount, invoiced, collected, outstanding and overdue per currency with currencyDecimalPlaces. All four tile amounts exist, but the summary cannot mirror every list filter (status, customer, number or source). No frontend operation, hook or BFF consumes it. Tiles stay unavailable and never total cursor pages. Browser Print is live. Filtered invoice CSV has no endpoint. Asynchronous document PDF requests and redemption remain separate frontend work.",
+      "desired": "Connect statistics after agreeing the filter scope. Keep document PDF requests and redemption separate.",
       "evidence": [
-        "packages/api-client/src/customer-financial-documents",
+        "packages/api-client/src/financial-documents",
         "packages/api-client/src/admin-financial-documents",
         ".okf/knowledge/domains/customer-financial-documents.md",
         ".okf/knowledge/domains/admin-financial-documents.md"
@@ -14636,10 +15209,10 @@
     {
       "id": "GAP-017-023",
       "severity": "low",
-      "kind": "docs",
-      "title": "Screen inventory backend/implementation fields and ticket numbering are stale",
+      "kind": "resolved-integration",
+      "title": "Resolved — historical design and current integration fields separated",
       "owner": "lead (shared docs)",
-      "observed": "Admin screens marked backend 'Missing' though endpoints exist; compositions marked 'Missing' though implemented; USR-VERIFICATION/USR-PREFERENCES backend support stale; MKT-HOME lists a plan operation it no longer calls; roadmapTicket uses roadmap numbering (FE-UI-017 = Security) that collides with Trello numbering (FE-UI-017 = this mapping).",
+      "observed": "Current route and implementation fields supersede visual QA snapshots.",
       "desired": "Apply the patch proposal in api-contract-matrix.md.",
       "evidence": [
         "docs/design-system/screen-inventory.json"
@@ -14767,31 +15340,32 @@
     "inventoryScreens": 62,
     "screensMapped": 62,
     "screensUnmapped": [],
-    "actions": 229,
-    "screenActions": 221,
-    "sharedActions": 8,
-    "actionsBySharedRef": 15,
+    "actions": 241,
+    "screenActions": 230,
+    "sharedActions": 11,
+    "actionsBySharedRef": 18,
     "actionsByClassification": {
-      "live": 156,
+      "live": 171,
       "local-static": 37,
-      "mock-preview-only": 8,
-      "partial": 2,
-      "unavailable": 26
+      "unavailable": 25,
+      "demo": 4,
+      "mock-preview-only": 4
     },
     "actionsByBackendCapability": {
+      "verified-existing": 93,
       "integrated": 46,
-      "missing": 19,
       "not-required": 47,
-      "partial": 5,
-      "verified-existing": 80,
-      "verified-existing-not-integrated": 9,
-      "verified-integrated": 23
+      "verified-integrated": 23,
+      "verified-existing-not-integrated": 8,
+      "missing": 19,
+      "partial": 5
     },
     "screensByMappedClassification": {
-      "live": 42,
-      "local-static": 10,
-      "mock-preview-only": 6,
-      "partial": 4
+      "live": 45,
+      "partial": 3,
+      "demo": 3,
+      "local-static": 9,
+      "mock-preview-only": 2
     },
     "gaps": 26,
     "gapsBySeverity": {
@@ -14802,36 +15376,28 @@
     },
     "backendEndpoints": 120,
     "backendNonWebhookEndpoints": 115,
-    "backendNonWebhookEndpointsReferenced": 106,
+    "backendNonWebhookEndpointsReferenced": 114,
     "backendNonWebhookEndpointsUnreferenced": [
-      "GET /api/v1/admin/invoices/summary",
-      "GET /api/v1/admin/receipts",
-      "GET /api/v1/admin/subscriptions/analytics/renewal-records",
-      "GET /api/v1/admin/subscriptions/analytics/subscriptions",
-      "GET /api/v1/authentication/me/permissions",
-      "GET /api/v1/exports/{exportId}",
-      "GET /api/v1/exports/{exportId}/download",
-      "GET /api/v1/invoices",
-      "GET /api/v1/receipts"
+      "GET /api/v1/admin/receipts"
     ],
-    "frontendOperations": 96,
-    "frontendOperationsMatchingBackend": 96,
-    "frontendOperationsInCheckedInOpenApi": 94,
+    "frontendOperations": 108,
+    "frontendOperationsMatchingBackend": 108,
+    "frontendOperationsInCheckedInOpenApi": 106,
     "checkedInOpenApiOperations": 113,
     "checkedInOpenApiOperationsNotInBackend": [
       "GET /api/v1/admin/audit-logs/export"
     ],
-    "generatedOn": "2026-12-28",
-    "frontendOperationDeclarations": 96,
-    "frontendDistinctMethodPaths": 95,
-    "frontendDistinctMethodPathsMatchingBackend": 95,
-    "frontendDistinctMethodPathsInCheckedInOpenApi": 93,
+    "generatedOn": "2027-01-01",
+    "frontendOperationDeclarations": 108,
+    "frontendDistinctMethodPaths": 107,
+    "frontendDistinctMethodPathsMatchingBackend": 107,
+    "frontendDistinctMethodPathsInCheckedInOpenApi": 105,
     "frontendOperationsMissingFromCheckedInOpenApi": [
       "POST /api/v1/admin/audit-logs/export",
       "GET /api/v1/exports/{}"
     ],
     "checkedInOpenApiOperationsMatchingBackend": 112,
-    "openApiCoverageOfFrontendOperationsPercent": 97.9,
+    "openApiCoverageOfFrontendOperationsPercent": 98.1,
     "openApiCoverageOfBackendActionsPercent": 93.3
   },
   "trelloReconciliation": {
