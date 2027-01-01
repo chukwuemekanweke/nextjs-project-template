@@ -74,3 +74,30 @@ it.each(["InvoicePdf", "ReceiptPdf", "Future"])(
     });
   },
 );
+
+it.each([
+  undefined,
+  null,
+  "",
+  " ",
+  "x".repeat(65),
+  "<b>error</b>",
+  "/storage/file",
+  { message: "internal" },
+  123,
+])("drops invalid optional failure codes (%j)", async (failureCode) => {
+  const api = createApiClient({
+    baseUrl: "http://api.test",
+    fetch: async () =>
+      Response.json({
+        exportId: id,
+        exportType: "AdministrativeAudit",
+        status: "Failed",
+        failureCode,
+      }),
+  });
+  await expect(api.exports.get({ exportId: id })).resolves.toMatchObject({
+    status: "Failed",
+    failureCode: null,
+  });
+});

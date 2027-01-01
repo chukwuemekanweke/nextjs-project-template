@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const state = vi.hoisted(() => ({
+  type: "AdministrativeAudit",
   accessToken: "admin-access-token" as string | undefined,
 }));
 vi.mock("@/config/server-env", () => ({
@@ -23,7 +24,7 @@ vi.mock("@/lib/server-api", () => ({
   createAppServerApiClient: async () => ({
     exports: {
       get: async () => ({
-        exportType: "AdministrativeAudit",
+        exportType: state.type,
         status: "Completed",
       }),
     },
@@ -36,6 +37,7 @@ let sent: Request[] = [];
 
 beforeEach(() => {
   state.accessToken = "admin-access-token";
+  state.type = "AdministrativeAudit";
   sent = [];
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -65,6 +67,17 @@ describe("GET export download (BFF)", () => {
     );
     expect(sent[0]!.redirect).toBe("manual");
     expect(await response.text()).not.toContain("admin-access-token");
+  });
+
+  it("rejects unsupported types before requesting a redirect", async () => {
+    state.type = "Future";
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const response = await GET(new Request("https://admin.test"), {
+      params: Promise.resolve({ exportId }),
+    });
+    expect(response.status).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("does not call the backend without a session", async () => {

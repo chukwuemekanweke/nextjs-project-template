@@ -75,3 +75,9 @@ on ambiguous retries. A 202 includes exportId and status even on replay.
 Deploy authenticated `/exports/{exportId}` before enabling requests. Only
 InvoicePdf and ReceiptPdf are allowed at `/api/exports`. See admin-audit-history
 for shared redemption. Resend, invoice payment and wallet remain unsupported.
+
+Both portals own separate in-memory PDF attempts for their configured tenant.
+Keep one UUID per kind and document across remounts, ambiguous failures, local
+abort and token refresh. Only retry explicitly. Retire on valid 202 or explicit
+conflict cancellation. Clear on termination or authentication replacement.
+Full reloads lose unresolved keys.

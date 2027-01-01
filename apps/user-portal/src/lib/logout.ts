@@ -1,9 +1,12 @@
+import { createPdfRequestSession } from "@template/api-react/exports";
 import { signInPathWithNotice } from "./auth-feedback";
 import {
   type SessionLogoutResult,
   isLogoutConfirmed,
   readSessionLogoutResult,
 } from "@template/api-client/authentication";
+
+export const pdfRequests = createPdfRequestSession();
 
 const SESSION_PATH = "/api/auth/session";
 const SIGN_IN_PATH = "/sign-in";
@@ -58,6 +61,8 @@ function notifyTerminationListeners(): void {
 }
 
 export function resetPortalSessionTermination(): void {
+  // Authentication may replace an account without a full page reload.
+  pdfRequests.clear();
   if (!activeTermination) return;
   activeTermination = undefined;
   notifyTerminationListeners();
@@ -76,6 +81,7 @@ export function logoutPortalSession(
     promise: Promise.resolve(),
   };
   activeTermination = termination;
+  pdfRequests.clear();
   termination.promise = performLogout(termination, options);
   notifyTerminationListeners();
   return termination.promise;

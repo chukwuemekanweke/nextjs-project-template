@@ -1,3 +1,14 @@
+import { createPortalSessionFetch } from "@/lib/session-fetch";
+import {
+  logoutPortalSession,
+  pdfRequests,
+  resetPortalSessionTermination,
+} from "@/lib/logout";
+import {
+  createPdfRequestSession,
+  usePdfRequest,
+} from "@template/api-react/exports";
+import { afterEach } from "vitest";
 import {
   ApiProvider,
   createApiQueryClient,
@@ -167,4 +178,159 @@ it("redeems via same-origin routes and stops after permission loss", async () =>
     "/api/exports/" + id,
     "/api/exports/" + id + "/download",
   ]);
+});
+
+afterEach(() => resetPortalSessionTermination());
+
+it.each(["invoice", "receipt"] as const)(
+  "keeps the %s key across timeouts, remounts and invalid 202 until explicit conflict cancellation",
+  async (kind) => {
+    const keys: string[] = [];
+    const show = () =>
+      mount(
+        async (_, init) => {
+          keys.push(new Headers(init?.headers).get("Idempotency-Key")!);
+          switch (keys.length) {
+            case 1:
+              throw new DOMException("timeout", "TimeoutError");
+            case 2:
+              return Response.json({}, { status: 202 });
+            case 3:
+              return Response.json({ code: "conflict" }, { status: 409 });
+            default:
+              return Response.json(
+                { exportId: id, status: "Pending" },
+                { status: 202 },
+              );
+          }
+        },
+        <PdfRequest kind={kind} id={id} />,
+      );
+    let screen = await show();
+    const click = async (name: string) =>
+      screen.getByRole("button", { name }).click();
+    const request = async () => {
+      await click("Email PDF");
+      await click("Request PDF");
+    };
+    await request();
+    await expect.element(screen.getByText(/couldn't confirm/)).toBeVisible();
+    await screen.unmount();
+    screen = await show();
+    await request();
+    await expect.element(screen.getByText(/couldn't confirm/)).toBeVisible();
+    await click("Cancel");
+    await request();
+    await expect.element(screen.getByText(/start a new request/)).toBeVisible();
+    await click("Cancel");
+    await request();
+    await expect.element(screen.getByText("PDF requested")).toBeVisible();
+    expect(keys[0]).toMatch(
+      /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
+    );
+    expect(keys.slice(0, 3)).toEqual(Array(3).fill(keys[0]));
+    expect(keys[3]).not.toBe(keys[0]);
+  },
+);
+
+type Submit = Parameters<typeof usePdfRequest>[3];
+async function action(
+  submit: Submit,
+  session = pdfRequests,
+  kind: "invoice" | "receipt" = "invoice",
+  documentId: string = id,
+) {
+  function Probe() {
+    const request = usePdfRequest(session, kind, documentId, submit);
+    return (
+      <button onClick={request.open ? request.confirm : request.start}>
+        {request.open ? "confirm" : "open"}
+      </button>
+    );
+  }
+  const screen = await render(<Probe />);
+  await screen.getByText("open").click();
+  const confirm = async () => screen.container.querySelector("button")!.click();
+  return { screen, confirm };
+}
+
+it("shares one flight, survives navigation and ignores late acceptance after a newer request", async () => {
+  let resolve!: (value: typeof accepted) => void;
+  const old = new Promise<typeof accepted>((done) => {
+    resolve = done;
+  });
+  const accepted = { exportId: id, status: "Pending" };
+  const submit = vi
+    .fn<Submit>()
+    .mockReturnValueOnce(old)
+    .mockResolvedValueOnce(accepted)
+    .mockRejectedValue(new Error("offline"));
+  const first = await action(submit);
+  const other = await action(submit);
+  await first.confirm();
+  await other.confirm();
+  expect(submit).toHaveBeenCalledTimes(1);
+  await first.screen.unmount();
+  expect(submit.mock.calls[0]![0].signal.aborted).toBe(true);
+  await other.confirm();
+  await expect.element(other.screen.getByText("open")).toBeVisible();
+  await other.screen.getByText("open").click();
+  await other.confirm();
+  resolve(accepted);
+  await old;
+  await other.confirm();
+  const keys = submit.mock.calls.map(([input]) => input.key);
+  expect(keys).toEqual([keys[0], keys[0], keys[2], keys[2]]);
+  expect(keys[2]).not.toBe(keys[0]);
+});
+
+it("isolates document, portal and tenant sessions and discards keys on logout and account replacement", async () => {
+  const submit = vi.fn<Submit>().mockRejectedValue(new Error("offline"));
+  for (const view of [
+    await action(submit),
+    await action(submit, pdfRequests, "receipt"),
+    await action(submit, pdfRequests, "invoice", crypto.randomUUID()),
+    await action(submit, createPdfRequestSession()),
+  ]) {
+    await view.confirm();
+    await view.screen.unmount();
+  }
+  await logoutPortalSession({ skipBffLogout: true, redirect: () => {} });
+  expect(pdfRequests.attempts.size).toBe(0);
+  resetPortalSessionTermination();
+  const next = await action(submit);
+  await next.confirm();
+  await next.screen.unmount();
+  resetPortalSessionTermination();
+  await (await action(submit)).confirm();
+  expect(new Set(submit.mock.calls.map(([input]) => input.key)).size).toBe(6);
+});
+
+it("preserves unresolved keys through ordinary token refresh and aborts active attempts on termination", async () => {
+  const submit = vi
+    .fn<Submit>()
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockImplementation(() => new Promise(() => {}));
+  const view = await action(submit);
+  await view.confirm();
+  let refreshed = false;
+  const fetch = createPortalSessionFetch({
+    fetch: async (input) => {
+      if (String(input).endsWith("/refresh")) {
+        refreshed = true;
+        return new Response(null, { status: 204 });
+      }
+      return refreshed
+        ? Response.json({})
+        : Response.json({ code: "authentication_required" }, { status: 401 });
+    },
+  });
+  await fetch("/api/profile");
+  expect(refreshed).toBe(true);
+  await view.confirm();
+  const second = submit.mock.calls[1]![0];
+  expect(second.key).toBe(submit.mock.calls[0]![0].key);
+  await logoutPortalSession({ skipBffLogout: true, redirect: () => {} });
+  expect(second.signal.aborted).toBe(true);
+  expect(pdfRequests.attempts.size).toBe(0);
 });

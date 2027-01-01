@@ -1,3 +1,4 @@
+import { createPdfRequestSession } from "@template/api-react/exports";
 import {
   signInPathWithNotice,
   type SignInNoticeReason,
@@ -7,6 +8,8 @@ import {
   isLogoutConfirmed,
   readSessionLogoutResult,
 } from "@template/api-client/authentication";
+
+export const pdfRequests = createPdfRequestSession();
 
 const SESSION_PATH = "/api/auth/session";
 const SIGN_IN_PATH = "/sign-in";
@@ -95,6 +98,8 @@ function notifyTerminationListeners() {
  * the page and this state with it; this covers a page kept in memory.
  */
 export function resetPortalSessionTermination(): void {
+  // Authentication may replace an account without a full page reload.
+  pdfRequests.clear();
   if (!activeTermination) return;
   activeTermination = undefined;
   notifyTerminationListeners();
@@ -134,6 +139,7 @@ export function logoutPortalSession(
     reason: options.reason,
   };
   activeTermination = termination;
+  pdfRequests.clear();
   termination.promise = performLogout(termination, options);
   notifyTerminationListeners();
   return termination.promise;

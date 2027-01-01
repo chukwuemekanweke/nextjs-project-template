@@ -20,6 +20,7 @@ export function ExportDownload({
     report?: {
       exportType: string;
       status: string;
+      failureCode?: string | null;
       fileName: string | null;
       recordCount: number | null;
     };
@@ -121,6 +122,11 @@ export function ExportDownload({
             <Alert variant="error">
               The export could not be generated. Request a new export from{" "}
               {source}.
+              {report.failureCode ? (
+                <span className="block break-all">
+                  Error reference: {report.failureCode}
+                </span>
+              ) : null}
             </Alert>
           ) : report?.status === "Expired" ? (
             <Alert variant="warning">

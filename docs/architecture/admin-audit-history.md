@@ -56,3 +56,7 @@ session refresh against the BFF and navigates to the validated short-lived
 HTTPS destination. Files go directly from private object storage to the browser.
 
 The same `/exports/{exportId}` page handles [invoice and receipt PDFs](./11-subscriptions-and-billing.md#email-pdf). Only audit files use `audit.export` and link back to audit history. Unknown types have no download action.
+
+The shell owns the permissions read. A loading or unavailable first read leaves both status and download authorization to the backend. A current or last successful snapshot blocks redemption if the relevant grant is missing. Lost portal eligibility ends the session. A rejected download takes precedence over a previously successful status.
+
+For an authorized Failed export, the generic recovery message can include a plain-text error reference. The API client accepts up to 64 ASCII letters, digits and underscores starting with a letter. It drops malformed optional references without losing the status.

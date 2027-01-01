@@ -92,6 +92,8 @@ live in `api-client/src/shared/financial-document-contracts.ts`.
   `/api/v1/admin/receipts/{receiptId}/export` with `financial-documents.read`.
   Require a numbered non-draft invoice or a validated receipt. Preserve cross-tenant
   reads and address only the verified administrator. Reuse the key on retries.
+  See customer-financial-documents for the shared PDF key lifecycle and
+  admin-audit-history for the limits of portal type checks.
 - PDF requests require a non-empty UUID `Idempotency-Key` and return `202` with
   an export id. Private generation leads to generic `ExportReady`; authenticated
   status/download revalidate the requester and current permission. Notification

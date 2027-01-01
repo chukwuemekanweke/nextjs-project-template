@@ -59,7 +59,11 @@ export const getExport = async (
     requestedAtUtc,
     completedAtUtc,
     expiresAtUtc,
-    failureCode,
+    failureCode:
+      typeof failureCode === "string" &&
+      /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(failureCode)
+        ? failureCode
+        : null,
   };
 };
 

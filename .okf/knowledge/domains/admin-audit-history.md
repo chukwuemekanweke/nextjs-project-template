@@ -79,3 +79,11 @@ while filters are invalid.
   download the BFF checks status for an allowed type. Admin audit requires
   `audit.export`, financial PDFs require `financial-documents.read`. The backend
   checks PDF access context. Never infer document ids or follow redirects server-side.
+- Use the shell's latest permission snapshot even after a failed refresh. Block
+  confirmed denials and unsupported types. Loading or unavailable permissions
+  leave status and download to independent backend authorization. Only authorized
+  Failed reports show a validated short failure code alongside recovery text.
+- Both portals accept InvoicePdf and ReceiptPdf. Status omits the original
+  access context. The backend stores and enforces it, verifies requester
+  ownership and sends the portal-specific email link. Strict PDF portal
+  separation needs a backend contract change. User routes exclude AdministrativeAudit.

@@ -33,47 +33,69 @@ type PdfInput = {
   key: string;
   signal: AbortSignal;
 };
+type Attempt = { key: string; controller?: AbortController };
+
+export function createPdfRequestSession() {
+  const attempts = new Map<string, Attempt>();
+  return {
+    attempts,
+    clear() {
+      for (const attempt of attempts.values()) attempt.controller?.abort();
+      attempts.clear();
+    },
+  };
+}
+
 /** Mount keyed by document and portal. Only a confirmed result or a definitive
  * key conflict retires a submitted key. Closing after a timeout keeps it. */
 export function usePdfRequest(
+  { attempts }: ReturnType<typeof createPdfRequestSession>,
   kind: PdfInput["kind"],
   id: string,
   submit: (input: PdfInput) => Promise<FinancialDocumentExportAcceptedResponse>,
 ) {
-  const key = useRef<string | null>(null);
+  const scope = kind + ":" + id.toLowerCase();
+  const current = () => attempts.get(scope);
   const flight = useRef<AbortController | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState(false);
+  const [conflict, setConflict] = useState<Attempt | null>(null);
   const [result, setResult] =
     useState<FinancialDocumentExportAcceptedResponse | null>(null);
   useEffect(() => () => flight.current?.abort(), []);
   async function confirm() {
     if (flight.current || conflict || !open) return;
+    const previous = current();
+    if (previous?.controller && !previous.controller.signal.aborted) return;
     const controller = new AbortController();
+    const attempt: Attempt = {
+      key: previous?.key ?? crypto.randomUUID(),
+      controller,
+    };
+    attempts.set(scope, attempt);
     flight.current = controller;
     setPending(true);
     setError(null);
     try {
-      key.current ??= crypto.randomUUID();
       const accepted = await submit({
         kind,
         id,
-        key: key.current,
+        key: attempt.key,
         signal: controller.signal,
       });
-      if (controller.signal.aborted) return;
-      key.current = null;
+      if (controller.signal.aborted || current() !== attempt) return;
+      attempts.delete(scope);
       setResult(accepted);
       setOpen(false);
     } catch (error) {
-      if (controller.signal.aborted) return;
-      setConflict(isApiError(error) && error.status === 409);
+      if (controller.signal.aborted || current() !== attempt) return;
+      setConflict(isApiError(error) && error.status === 409 ? attempt : null);
       setError(requestError(error));
     } finally {
       flight.current = null;
       if (!controller.signal.aborted) setPending(false);
+      attempt.controller = undefined;
     }
   }
   return {
@@ -82,7 +104,7 @@ export function usePdfRequest(
     pending,
     error,
     result,
-    conflict,
+    conflict: !!conflict,
     confirm,
     start() {
       setResult(null);
@@ -91,8 +113,8 @@ export function usePdfRequest(
     cancel() {
       if (flight.current) return;
       if (conflict) {
-        key.current = null;
-        setConflict(false);
+        if (current() === conflict) attempts.delete(scope);
+        setConflict(null);
         setError(null);
       }
       setOpen(false);
