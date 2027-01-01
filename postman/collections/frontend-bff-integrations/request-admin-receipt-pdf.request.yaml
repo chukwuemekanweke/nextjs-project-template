@@ -1,0 +1,22 @@
+$kind: http-request
+name: Request admin receipt PDF
+order: 5000
+method: POST
+url: "{{base_url}}/api/v1/admin/receipts/{{admin_receipt_id}}/export"
+headers:
+  - key: Cookie
+    value: "__Host-admin-session={{admin_session_token}}"
+  - key: Idempotency-Key
+    value: "{{admin_receipt_request_key}}"
+    description: Supply a UUID per logical request and reuse it on retry.
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('PDF request is accepted', () => {
+        pm.response.to.have.status(202);
+        const body = pm.response.json();
+        pm.expect(body.exportId).to.be.a('string').and.not.empty;
+        pm.expect(['Pending', 'Processing', 'Completed', 'Failed', 'Expired']).to.include(body.status);
+        pm.collectionVariables.set('export_id', body.exportId);
+      });
