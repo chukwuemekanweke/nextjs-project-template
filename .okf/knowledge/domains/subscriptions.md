@@ -201,7 +201,7 @@ never link to preview documents as real records.
   those tokens.
 
 Unsupported by the backend customer API: upgrades, downgrades, proration,
-refunds, invoice payment, PDF/email delivery, resume, and immediate cancellation. Do not add them
+refunds, invoice payment, resume, and immediate cancellation. Do not add them
 without backend endpoints. Customer reads (including the active-only plan
 list) are never admin inventories; admin screens use only the admin
 operations.

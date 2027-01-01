@@ -87,12 +87,11 @@ live in `api-client/src/shared/financial-document-contracts.ts`.
   (status, customer, number or source). No frontend operation, hook or BFF
   consumes it. Tiles stay unavailable and never total cursor pages.
 - Unavailable in the frontend: filtered
-  list CSV export (no backend endpoint), and the distinct asynchronous
-  administrative invoice/receipt PDF request/redemption actions (backend
-  `POST /admin/invoices/{invoiceId}/export` and
-  `/admin/receipts/{receiptId}/export` exist; frontend ticket
-  https://trello.com/c/zDdrGsHW is pending),
-  resend, manual issuance and payment. Keep these disabled with a reason.
+  list CSV export (no backend endpoint), resend, manual issuance and payment.
+- Email PDF uses bodyless POSTs to `/api/v1/admin/invoices/{invoiceId}/export` and
+  `/api/v1/admin/receipts/{receiptId}/export` with `financial-documents.read`.
+  Require a numbered non-draft invoice or a validated receipt. Preserve cross-tenant
+  reads and address only the verified administrator. Reuse the key on retries.
 - PDF requests require a non-empty UUID `Idempotency-Key` and return `202` with
   an export id. Private generation leads to generic `ExportReady`; authenticated
   status/download revalidate the requester and current permission. Notification
