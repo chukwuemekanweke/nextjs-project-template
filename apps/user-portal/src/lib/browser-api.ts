@@ -149,6 +149,15 @@ export function createUserPortalBrowserApi({
           credentials: "same-origin",
         });
       }
+      if (
+        init?.method === "GET" &&
+        /^\/api\/v1\/exports\/[^/]+(?:\/download)?$/.test(requestUrl.pathname)
+      ) {
+        return fetchImplementation(
+          requestUrl.pathname.replace("/api/v1/", "/api/"),
+          { ...init, credentials: "same-origin" },
+        );
+      }
       const passwordResetRoute = PASSWORD_RESET_BFF_ROUTES.get(
         requestUrl.pathname,
       );

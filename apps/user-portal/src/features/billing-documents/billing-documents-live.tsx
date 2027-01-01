@@ -1,4 +1,5 @@
 "use client";
+import { PdfRequest } from "./pdf-request";
 
 import { isApiError } from "@template/api-client";
 import {
@@ -564,6 +565,13 @@ export function CustomerInvoiceDetailLive({
   );
   return (
     <InvoiceDetailScreen
+      pdfAction={
+        query.data?.number?.trim() &&
+        query.data.status !== "Draft" &&
+        query.data.displayStatus !== "Draft" ? (
+          <PdfRequest kind="invoice" id={invoiceId} key={invoiceId} />
+        ) : null
+      }
       back={{ href: billingRoutes.invoices, label: "All invoices" }}
       brandName={branding.productName}
       onRetry={() => void query.refetch()}
@@ -587,6 +595,11 @@ export function CustomerReceiptDetailLive({
   );
   return (
     <ReceiptDetailScreen
+      pdfAction={
+        state.state === "ready" ? (
+          <PdfRequest kind="receipt" id={receiptId} key={receiptId} />
+        ) : null
+      }
       back={{ href: billingRoutes.receipts, label: "All receipts" }}
       brandName={branding.productName}
       invoiceHref={billingRoutes.invoice}

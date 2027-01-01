@@ -8,7 +8,6 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  MailIcon,
   RefreshIcon,
   buttonVariants,
   formatMoney,
@@ -43,6 +42,7 @@ import {
 export function InvoiceDetailScreen({
   back,
   brandName,
+  pdfAction,
   onRetry,
   receiptHref,
   refreshing = false,
@@ -51,6 +51,7 @@ export function InvoiceDetailScreen({
   back?: DocumentBackLink;
   /** Product name for the document brand mark. */
   brandName: string;
+  pdfAction?: React.ReactNode;
   onRetry?: () => void;
   receiptHref?: (receiptId: string) => string;
   refreshing?: boolean;
@@ -89,6 +90,7 @@ export function InvoiceDetailScreen({
     >
       <DocumentBack back={back} />
       <DocumentPageHeader
+        pdfAction={pdfAction}
         description={invoicePageDescription(invoice)}
         title={`Invoice ${invoice.invoiceNumber}`}
       />
@@ -162,16 +164,6 @@ export function InvoiceDetailScreen({
                     ) : null}
                   </div>
                 ) : null}
-                <Button
-                  aria-describedby="document-actions-hint"
-                  disabled
-                  fullWidth
-                  leadingIcon={<MailIcon />}
-                  type="button"
-                  variant="ghost"
-                >
-                  Email me a copy
-                </Button>
               </div>
             </CardContent>
           </Card>
