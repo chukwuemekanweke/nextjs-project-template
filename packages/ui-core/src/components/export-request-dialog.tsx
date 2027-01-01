@@ -6,6 +6,9 @@ import { Dialog } from "./dialog";
 
 /** Reusable confirmation and pending/error UX for asynchronous email exports. */
 export function ExportRequestDialog({
+  description = "The report is generated in the background and sent to your verified email when it is ready. You may leave this page.",
+  explanation = "The export uses the filters currently applied to this report. No immediate download will start.",
+  confirmLabel = "Request export",
   confirmDisabled = false,
   error,
   onCancel,
@@ -14,6 +17,9 @@ export function ExportRequestDialog({
   pending = false,
   title = "Request export?",
 }: Readonly<{
+  description?: string;
+  explanation?: string;
+  confirmLabel?: string;
   confirmDisabled?: boolean;
   error?: string | null;
   onCancel: () => void;
@@ -24,7 +30,7 @@ export function ExportRequestDialog({
 }>) {
   return (
     <Dialog
-      description="The report is generated in the background and sent to your verified email when it is ready. You may leave this page."
+      description={description}
       dismissible={!pending}
       footer={
         <>
@@ -36,7 +42,7 @@ export function ExportRequestDialog({
             loading={pending}
             onClick={onConfirm}
           >
-            Request export
+            {confirmLabel}
           </Button>
         </>
       }
@@ -48,10 +54,7 @@ export function ExportRequestDialog({
       title={title}
     >
       <div className="grid gap-3">
-        <p className="text-small text-fg-muted">
-          The export uses the filters currently applied to this report. No
-          immediate download will start.
-        </p>
+        <p className="text-small text-fg-muted">{explanation}</p>
         {error ? <Alert variant="error">{error}</Alert> : null}
       </div>
     </Dialog>
